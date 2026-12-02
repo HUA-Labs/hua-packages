@@ -1,6 +1,6 @@
 {
   "claim": null,
-  "planDigest": "c31ffd30916d9e51ecd881fc4dfd8ceec1f7c0e0fa693fef34f0a49b12592cf2",
+  "planDigest": "8b8c29c7f0c234bc138eabdcf46692e56570351fadf08f421fa2dace3d2206f5",
   "policy": {
     "platformCommit": "049aa34d8b6ea06316f126310ebc89a16b445e86",
     "policySha256": "5437a8de81b1f31bfc7dfc7a974314a22e5e8181ebcea24e6d67fc5cdb5a6a00",
@@ -90,10 +90,10 @@
         }
       ],
       "fromVersion": "2.4.1",
-      "manifestSha256": "f6559aea288cb4fc37eb638fae687c5c0e9d13e6db46841114aaa1d6c3152c07",
+      "manifestSha256": "776d24383266e679aa006843a7d9090345ef926cb22fd09358a5c1d2010608f8",
       "name": "@hua-labs/ui",
       "path": "packages/hua-ui",
-      "sourceManifestSha256": "eef4ba9c0ff17338e8a3f403132631e8358cb83e92eea4c8d0afd10b39239cec",
+      "sourceManifestSha256": "78b71ace8efe8b0b4505511d5ad07448e68701ec6c4be06e95991916586b9f90",
       "toVersion": "3.0.0",
       "type": "major"
     }
@@ -188,7 +188,7 @@
     {
       "name": "@hua-labs/ui",
       "path": "packages/hua-ui",
-      "sha256": "f6559aea288cb4fc37eb638fae687c5c0e9d13e6db46841114aaa1d6c3152c07",
+      "sha256": "776d24383266e679aa006843a7d9090345ef926cb22fd09358a5c1d2010608f8",
       "version": "3.0.0"
     },
     {

@@ -4701,6 +4701,48 @@ test("version mode captures source bytes then writes a deterministic UI-only dur
   );
 });
 
+test("version mode permits a local build link with an unchanged optional peer", (t) => {
+  for (const changePeer of [false, true]) {
+    const fixture = makeFixture();
+    t.after(() => fixture.cleanup());
+    const name = "@hua-labs/motion-core";
+    const path = "packages/hua-ui";
+    const manifestPath = join(fixture.root, path, "package.json");
+    mutateJson(manifestPath, (manifest) => {
+      manifest.devDependencies = { [name]: "workspace:*" };
+      manifest.peerDependenciesMeta = { [name]: { optional: true } };
+    });
+    const lockPath = join(fixture.root, "pnpm-lock.yaml");
+    const lock = parseDocument(readFileSync(lockPath, "utf8")).toJS();
+    delete lock.importers[path].dependencies[name];
+    lock.importers[path].devDependencies = {
+      [name]: { specifier: "workspace:*", version: "link:../hua-motion-core" },
+    };
+    writeFileSync(lockPath, stringify(lock));
+    runRefresh({ root: fixture.root });
+    writeFileSync(
+      join(fixture.root, ".changeset/ui-safe-release.md"),
+      '---\n"@hua-labs/ui": patch\n---\n\nSafe release fixture.\n',
+    );
+
+    const version = () =>
+      runVersionFixture(fixture, versionStatus(), {
+        afterVersion() {
+          if (changePeer) {
+            mutateJson(manifestPath, (manifest) => {
+              manifest.peerDependencies[name] = ">=3.0.0";
+            });
+          }
+        },
+      });
+    if (changePeer) {
+      assertCode(version, "version-lock-source-manifest-duplicate");
+    } else {
+      assert.equal(version().result.releases.length, 1);
+    }
+  }
+});
+
 test("version mode closes only selected workspace importer relations before planning", (t) => {
   const first = createFivePackageVersionFixture();
   const second = createFivePackageVersionFixture();

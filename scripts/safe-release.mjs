@@ -17,6 +17,7 @@ import {
   realpathSync,
   renameSync,
   rmSync,
+  unlinkSync,
   writeFileSync,
   writeSync,
 } from "node:fs";
@@ -658,7 +659,12 @@ function readWorkspaceManifestValues(root, manifests, label) {
   );
 }
 
-function workspaceManifestSpecifiers(manifest, workspaceNames, label) {
+function workspaceManifestSpecifiers(
+  manifest,
+  workspaceNames,
+  localBuildPeers,
+  label,
+) {
   const specifiers = new Map();
   for (const field of MANIFEST_DEPENDENCY_FIELDS) {
     const dependencies = manifest[field];
@@ -666,6 +672,7 @@ function workspaceManifestSpecifiers(manifest, workspaceNames, label) {
     assert(isRecord(dependencies), `${label}-shape`);
     for (const name of Object.keys(dependencies).sort(compareUtf8)) {
       if (!workspaceNames.has(name)) continue;
+      if (field === "peerDependencies" && localBuildPeers.has(name)) continue;
       const specifier = stringValue(
         dependencies[name],
         /^.{1,512}$/u,
@@ -712,14 +719,29 @@ function validateVersionLockClosure({
       sourceManifest !== undefined && finalManifest !== undefined,
       "version-lock-manifest-missing",
     );
+    // pnpm links the explicit build dependency. The unchanged optional peer
+    // still describes the consumer's runtime range.
+    const localBuildPeers = new Set(
+      Object.keys(sourceManifest.peerDependencies ?? {}).filter(
+        (name) =>
+          sourceManifest.peerDependenciesMeta?.[name]?.optional === true &&
+          finalManifest.peerDependenciesMeta?.[name]?.optional === true &&
+          sourceManifest.devDependencies?.[name] === "workspace:*" &&
+          finalManifest.devDependencies?.[name] === "workspace:*" &&
+          sourceManifest.peerDependencies[name] ===
+            finalManifest.peerDependencies?.[name],
+      ),
+    );
     const sourceSpecifiers = workspaceManifestSpecifiers(
       sourceManifest,
       workspaceNames,
+      localBuildPeers,
       "version-lock-source-manifest",
     );
     const finalSpecifiers = workspaceManifestSpecifiers(
       finalManifest,
       workspaceNames,
+      localBuildPeers,
       "version-lock-final-manifest",
     );
     const names = [
@@ -2575,6 +2597,45 @@ function versionLockEnvironment(
   };
 }
 
+function prepareUiPackIgnore(packageDirectory) {
+  const { value: manifest } = readStrictJsonFile(
+    join(packageDirectory, "package.json"),
+    MANIFEST_MAX_BYTES,
+    "pack-ui-manifest",
+  );
+  if (manifest.huaUiProfile !== "public-web-28") return null;
+
+  const { value: profile } = readStrictJsonFile(
+    join(packageDirectory, "public-core-profile.json"),
+    MANIFEST_MAX_BYTES,
+    "pack-ui-profile",
+  );
+  assert(Array.isArray(profile.entries), "pack-ui-profile-entries");
+  const requiredSduiDeclarations = new Set([
+    "./dist/sdui/manifest.d.ts",
+    "./dist/sdui/validation.d.ts",
+  ]);
+  const rules = ["**/__tests__/"];
+  for (const entry of profile.entries) {
+    if (entry.disposition !== "deferred" || entry.kind !== "javascript")
+      continue;
+    const target = stringValue(
+      entry.manifestTarget?.types,
+      /^\.\/dist\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.d\.ts$/iu,
+      "pack-ui-deferred-declaration",
+    );
+    if (requiredSduiDeclarations.has(target)) continue;
+    const declaration = target.slice("./dist/".length);
+    rules.push(`/${declaration}`, `/${declaration}.map`);
+  }
+  const dist = join(packageDirectory, "dist");
+  assert(lstatSync(dist).isDirectory(), "pack-ui-dist-directory");
+  const ignorePath = join(dist, ".npmignore");
+  const bytes = Buffer.from(rules.join("\n") + "\n");
+  writeNewFileAtomically(ignorePath, bytes);
+  return { ignorePath, bytes };
+}
+
 export function runPack(options = {}) {
   const root = options.root ?? DEFAULT_ROOT;
   const execFile = options.execFile ?? execFileSync;
@@ -2620,12 +2681,30 @@ export function runPack(options = {}) {
   for (const release of releaseState.plan.releases) {
     const packageDirectory = safeRelativePath(root, release.path);
     const beforeEntries = new Set(readdirSync(artifactDirectory));
-    execFile("pnpm", ["pack", "--pack-destination", artifactDirectory], {
-      cwd: packageDirectory,
-      encoding: "utf8",
-      env: lifecycleFreeEnvironment(process.env),
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    const uiFilter =
+      release.name === "@hua-labs/ui"
+        ? prepareUiPackIgnore(packageDirectory)
+        : null;
+    try {
+      execFile("pnpm", ["pack", "--pack-destination", artifactDirectory], {
+        cwd: packageDirectory,
+        encoding: "utf8",
+        env: lifecycleFreeEnvironment(process.env),
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+    } finally {
+      if (uiFilter) {
+        assert(
+          readRegularFile(
+            uiFilter.ignorePath,
+            MANIFEST_MAX_BYTES,
+            "pack-ui-ignore",
+          ).equals(uiFilter.bytes),
+          "pack-ui-ignore-drift",
+        );
+        unlinkSync(uiFilter.ignorePath);
+      }
+    }
     assertPackReleaseStateUnchanged(root, releaseState);
     const addedEntries = readdirSync(artifactDirectory).filter(
       (entry) => !beforeEntries.has(entry),
