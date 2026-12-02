@@ -119,6 +119,51 @@ describe('useTypewriter', () => {
     expect(result.current.isTyping).toBe(false)
   })
 
+  it('waits a new start delay and completes once when restarted after completion', () => {
+    const onComplete = vi.fn()
+    const { result } = renderHook(() => useTypewriter({
+      text: 'A', delay: 100, speed: 50, onComplete,
+    }))
+    const advance = (time: number) => act(() => { vi.advanceTimersByTime(time) })
+    advance(100)
+    advance(50)
+    expect(result.current.displayText).toBe('A')
+    expect(onComplete).toHaveBeenCalledTimes(1)
+
+    act(() => { result.current.restart() })
+    advance(99)
+    expect(result.current.displayText).toBe('')
+    expect(result.current.isTyping).toBe(false)
+    advance(1)
+    expect(result.current.isTyping).toBe(true)
+    advance(50)
+    expect(result.current.displayText).toBe('A')
+    expect(onComplete).toHaveBeenCalledTimes(2)
+  })
+
+  it('discards a pending character when an equal-length replacement starts', () => {
+    const onComplete = vi.fn()
+    const { result, rerender } = renderHook(({ text }) =>
+      useTypewriter({ text, delay: 100, speed: 50, onComplete }),
+      { initialProps: { text: 'AB' } },
+    )
+    const advance = (time: number) => act(() => { vi.advanceTimersByTime(time) })
+    advance(100)
+    advance(50)
+    expect(result.current.displayText).toBe('A')
+    rerender({ text: 'XY' })
+
+    advance(50)
+    expect(result.current.displayText).toBe('')
+    expect(result.current.isTyping).toBe(false)
+    advance(50)
+    advance(50)
+    expect(result.current.displayText).toBe('X')
+    advance(50)
+    expect(result.current.displayText).toBe('XY')
+    expect(onComplete).toHaveBeenCalledTimes(1)
+  })
+
   it('progress goes from 0 to 1', () => {
     const { result } = renderHook(() => useTypewriter({ text: 'AB', speed: 50, delay: 0 }))
 
@@ -219,6 +264,81 @@ describe('useSmoothScroll', () => {
     expect(typeof result.current.scrollTo).toBe('function')
     expect(typeof result.current.stop).toBe('function')
     expect(typeof result.current.targetScroll).toBe('number')
+  })
+
+  it('cancels the active frame and restores the document style across an enable toggle', () => {
+    const element = document.documentElement
+    const style = element.style
+    const previous = style.cssText
+    const height = vi.spyOn(element, 'scrollHeight', 'get').mockReturnValue(4000)
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const onScroll = vi.fn()
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] })
+    style.setProperty('scroll-behavior', 'smooth', 'important')
+    const { result, rerender, unmount } = renderHook(
+      ({ enabled }) => useSmoothScroll({ enabled, onScroll }),
+      { initialProps: { enabled: true } },
+    )
+
+    try {
+      act(() => {
+        result.current.scrollTo(1000)
+        vi.advanceTimersToNextFrame()
+      })
+      expect(onScroll).toHaveBeenCalledTimes(1)
+
+      rerender({ enabled: false })
+      act(() => vi.advanceTimersToNextFrame())
+      expect(onScroll).toHaveBeenCalledTimes(1)
+      expect(style.getPropertyValue('scroll-behavior')).toBe('smooth')
+      expect(style.getPropertyPriority('scroll-behavior')).toBe('important')
+
+      rerender({ enabled: true })
+      act(() => {
+        result.current.scrollTo(1500)
+        vi.advanceTimersToNextFrame()
+      })
+      expect(onScroll).toHaveBeenCalledTimes(2)
+
+      unmount()
+      act(() => vi.advanceTimersToNextFrame())
+      expect(onScroll).toHaveBeenCalledTimes(2)
+      expect(style.getPropertyValue('scroll-behavior')).toBe('smooth')
+      expect(style.getPropertyPriority('scroll-behavior')).toBe('important')
+    } finally {
+      unmount()
+      style.cssText = previous
+      scrollTo.mockRestore()
+      height.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
+  it.each([
+    ['', ''],
+    ['smooth', 'important'],
+  ])('restores the original scroll behavior %j after the last active hook releases it', (value, priority) => {
+    const style = document.documentElement.style
+    const previous = style.cssText
+    style.setProperty('scroll-behavior', value, priority)
+    const first = renderHook(({ enabled }) => useSmoothScroll({ enabled }), {
+      initialProps: { enabled: true },
+    })
+    const second = renderHook(() => useSmoothScroll())
+
+    try {
+      expect(style.getPropertyValue('scroll-behavior')).toBe('auto')
+      first.rerender({ enabled: false })
+      expect(style.getPropertyValue('scroll-behavior')).toBe('auto')
+      expect(style.getPropertyPriority('scroll-behavior')).toBe('')
+      second.unmount()
+      expect(style.getPropertyValue('scroll-behavior')).toBe(value)
+      expect(style.getPropertyPriority('scroll-behavior')).toBe(priority)
+    } finally {
+      first.unmount()
+      second.unmount()
+      style.cssText = previous
+    }
   })
 })
 

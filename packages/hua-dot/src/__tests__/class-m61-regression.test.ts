@@ -125,6 +125,56 @@ describe("dotRunInScopeAsync — async SSR request isolation", () => {
 
 // ── Bug 2: syncClassConfig cache invalidation ──
 
+describe("atomic collection lifetime", () => {
+  it("recollects shared tokens in a different request's cache miss", async () => {
+    const first = await dotRunInScopeAsync(async () =>
+      dotClass("p-4", { naming: "atomic" }),
+    );
+    const second = await dotRunInScopeAsync(async () =>
+      dotClass("p-4 m-2", { naming: "atomic" }),
+    );
+    expect(first.css).toContain("padding: 16px");
+    expect(second.css).toContain("padding: 16px");
+    expect(second.css).toContain("margin: 8px");
+    expect(dotFlush()).toBe("");
+  });
+
+  it("isolates overlapping concurrent scopes and preserves same-scope dedup", async () => {
+    const [a, b] = await Promise.all([
+      dotRunInScopeAsync(async () => {
+        dotClass("p-6", { naming: "atomic" });
+        await Promise.resolve();
+        return dotClass("p-6 m-1", { naming: "atomic" });
+      }),
+      dotRunInScopeAsync(async () => {
+        await Promise.resolve();
+        return dotClass("p-6 m-3", { naming: "atomic" });
+      }),
+    ]);
+    expect(a.css.match(/padding: 24px/g)).toHaveLength(1);
+    expect(b.css.match(/padding: 24px/g)).toHaveLength(1);
+    expect(a.css).not.toContain("margin: 12px");
+    expect(b.css).not.toContain("margin: 4px");
+  });
+
+  it("flush starts a new global collection without resetting reusable cache", () => {
+    dotClass("p-4", { naming: "atomic" });
+    expect(dotFlush()).toContain("padding: 16px");
+    dotClass("p-4 m-2", { naming: "atomic" });
+    expect(dotFlush()).toContain("padding: 16px");
+    dotClass("p-4", { naming: "atomic" });
+    expect(dotFlush()).toContain("padding: 16px");
+  });
+
+  it("collects distinct class and media rules for the same atomic name", () => {
+    dotClass("dark:p-4", { naming: "atomic", darkMode: "class" });
+    dotClass("dark:p-4", { naming: "atomic", darkMode: "media" });
+    const css = dotFlush();
+    expect(css).toContain(".dark");
+    expect(css).toContain("prefers-color-scheme");
+  });
+});
+
 describe("syncClassConfig — cache invalidation", () => {
   it("cache is invalidated after syncClassConfig", () => {
     // First call with default config

@@ -139,16 +139,52 @@ describe('Breadcrumb', () => {
     expect(screen.getByText('/')).toBeInTheDocument();
   });
 
-  it('should apply dot style', () => {
-    const { container } = render(
-      <Breadcrumb dot="p-4">
-        <BreadcrumbItem>Home</BreadcrumbItem>
-      </Breadcrumb>
+  it('applies caller classes, Dot and explicit style to the rendered hosts', () => {
+    render(
+      <Breadcrumb
+        className="outline-offset-4"
+        dot="p-2"
+        style={{ paddingLeft: 20 }}
+      >
+        <BreadcrumbItem
+          href="/products"
+          className="underline"
+          dot="mt-2"
+          style={{ marginTop: 12 }}
+        >
+          Products
+        </BreadcrumbItem>
+        <BreadcrumbItem className="lowercase" dot="mt-2">
+          Category
+        </BreadcrumbItem>
+        <BreadcrumbItem
+          href="/details"
+          isCurrent
+          className="uppercase"
+          dot="mt-2"
+          style={{ marginTop: 16 }}
+        >
+          Details
+        </BreadcrumbItem>
+      </Breadcrumb>,
     );
 
-    // dot is resolved to inline style, component renders without error
-    const nav = container.querySelector('nav');
-    expect(nav).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    const link = screen.getByRole('link', { name: 'Products' });
+    const text = screen.getByText('Category');
+    const current = screen.getByText('Details');
+    expect(nav).toHaveClass('outline-offset-4');
+    expect(nav).toHaveStyle({ paddingTop: '8px', paddingLeft: '20px' });
+    expect(link).toHaveClass('underline');
+    expect(link).toHaveStyle({ marginTop: '12px' });
+    expect(text.tagName).toBe('SPAN');
+    expect(text).toHaveClass('lowercase');
+    expect(text).toHaveStyle({ marginTop: '8px' });
+    expect(current.tagName).toBe('SPAN');
+    expect(current).toHaveClass('uppercase');
+    expect(current).toHaveAttribute('aria-current', 'page');
+    expect(current).toHaveStyle({ marginTop: '16px' });
+    expect(screen.getAllByRole('link')).toEqual([link]);
   });
 });
 

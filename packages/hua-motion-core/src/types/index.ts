@@ -16,52 +16,20 @@ export type PageType = "home" | "dashboard" | "product" | "blog";
 // 2단계: usePageMotions (페이지 레벨)
 // ========================================
 
-export type MotionType =
-  | "hero"
-  | "title"
-  | "button"
-  | "card"
-  | "text"
-  | "image";
-export type EntranceType =
-  | "fadeIn"
-  | "slideUp"
-  | "slideLeft"
-  | "slideRight"
-  | "scaleIn"
-  | "bounceIn";
-
-export interface PageMotionElement {
-  type: MotionType;
-  entrance?: EntranceType;
-  hover?: boolean;
-  click?: boolean;
-  delay?: number;
-  duration?: number;
-  threshold?: number;
-}
+import type {
+  MotionType,
+  EntranceType,
+  PageMotionElement,
+} from "./page-motion";
+export type {
+  MotionType,
+  EntranceType,
+  PageMotionElement,
+  MotionState,
+} from "./page-motion";
 
 export interface PageMotionsConfig {
   [elementId: string]: PageMotionElement;
-}
-
-export interface MotionState {
-  // 상태 관리 분리 (먼팀장님 제안)
-  internalVisibility: boolean; // 내부 로직 (초기화, 리셋 등)
-  triggeredVisibility: boolean; // 외부 트리거 (Intersection Observer)
-  finalVisibility: boolean; // 최종 계산된 상태
-
-  // 모션 값
-  opacity: number;
-  translateY: number;
-  translateX: number;
-  scale: number;
-  rotation: number;
-
-  // 인터랙션 상태
-  isHovered: boolean;
-  isClicked: boolean;
-  isAnimating: boolean;
 }
 
 export interface PageMotionRef<T extends HTMLElement = HTMLElement> {
@@ -128,11 +96,29 @@ export interface GestureConfig {
   tilt?: boolean;
 }
 
-/** @deprecated Renamed to SequenceOrchestrationConfig to avoid collision with useOrchestration's config. */
-export type OrchestrationConfig = SequenceOrchestrationConfig;
-
+/**
+ * Deprecated sequence-orchestration options preserved for 2.x compatibility.
+ *
+ * This was exported by the published 2.4.1 payload. It is not the same type as
+ * `UseOrchestrationConfig`; new code should use `useOrchestration` instead.
+ *
+ * @deprecated use `UseOrchestrationConfig` / `useOrchestration` for new code.
+ * This compatibility type should only be removed in a future major release.
+ */
 export interface SequenceOrchestrationConfig {
   sequence?: "sequential" | "parallel" | "stagger";
   staggerDelay?: number;
   staggerDuration?: number;
 }
+
+/**
+ * Deprecated root alias preserved for 2.x compatibility.
+ *
+ * Published 2.4.1 exposed `OrchestrationConfig` from the package root for the
+ * legacy sequence-orchestration shape. New timeline code should use
+ * `UseOrchestrationConfig` from `useOrchestration` instead.
+ *
+ * @deprecated use `UseOrchestrationConfig` / `useOrchestration` for new code.
+ * This compatibility alias should only be removed in a future major release.
+ */
+export type OrchestrationConfig = SequenceOrchestrationConfig;

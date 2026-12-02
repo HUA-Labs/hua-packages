@@ -75,26 +75,27 @@ export function useMouse(options: MouseOptions = {}): MouseReturn {
 
   useEffect(() => {
     const target = targetRef?.current
+    let isOver = false
 
     const handleMouseMove = (e: MouseEvent) => {
+      isOver = target ? target.contains(e.target as Node) : true
       if (rafIdRef.current) {
         cancelAnimationFrame(rafIdRef.current)
       }
 
       rafIdRef.current = requestAnimationFrame(() => {
-        const isOver = target
-          ? target.contains(e.target as Node)
-          : true
-
+        // A boundary event may have changed isOver since this move.
         updateMousePosition(e.clientX, e.clientY, isOver)
       })
     }
 
     const handleMouseEnter = () => {
+      isOver = true
       setState((prev: MouseReturn) => ({ ...prev, isOver: true }))
     }
 
     const handleMouseLeave = () => {
+      isOver = false
       setState((prev: MouseReturn) => ({ ...prev, isOver: false }))
     }
 

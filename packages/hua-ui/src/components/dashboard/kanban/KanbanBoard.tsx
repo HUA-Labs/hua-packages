@@ -11,7 +11,6 @@ import {
   DndContext,
   DragOverlay,
   closestCenter,
-  KeyboardSensor,
   MouseSensor,
   TouchSensor,
   useSensor,
@@ -29,6 +28,7 @@ import {
 } from "@dnd-kit/sortable";
 import { mergeStyles, resolveDot } from "../../../hooks/useDotMap";
 import { KanbanProvider } from "./KanbanContext";
+import { KanbanKeyboardSensor } from "./KanbanKeyboardSensor";
 import { KanbanColumn } from "./KanbanColumn";
 import { KanbanCard } from "./KanbanCard";
 import { KanbanAddColumn } from "./KanbanAddColumn";
@@ -626,8 +626,10 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
       return transaction;
     }, []);
 
+    const keyboardCleanup = useRef<(() => void) | null>(null);
     useEffect(
       () => () => {
+        keyboardCleanup.current?.();
         const transaction = takeDragTransaction();
         announcementOutcomeRef.current = null;
         if (transaction) {
@@ -658,7 +660,8 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
       useSensor(TouchSensor, {
         activationConstraint: { delay: 250, tolerance: 5 },
       }),
-      useSensor(KeyboardSensor, {
+      useSensor(KanbanKeyboardSensor, {
+        cleanup: keyboardCleanup,
         coordinateGetter: sortableKeyboardCoordinates,
       }),
     );

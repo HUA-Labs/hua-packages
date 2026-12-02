@@ -2,6 +2,8 @@
 
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { composeRefs } from "../lib/Slot";
+import { useToggleWebStyle } from "./useToggleWebStyle";
 
 // ─── Style constants ────────────────────────────────────────────────────────
 
@@ -119,6 +121,7 @@ function DropdownItem({ language, isActive, onSelect }: DropdownItemProps) {
 
   return (
     <button
+      type="button"
       style={itemStyle}
       onClick={() => onSelect(language.code)}
       onMouseEnter={() => setIsHovered(true)}
@@ -147,10 +150,7 @@ function DropdownItem({ language, isActive, onSelect }: DropdownItemProps) {
  * @property {string} [dot] - dot 유틸리티 스타일 문자열 / dot utility style string
  * @property {React.CSSProperties} [style] - 추가 인라인 스타일 / Additional inline style
  */
-export interface LanguageToggleProps extends Omit<
-  React.HTMLAttributes<HTMLElement>,
-  "className"
-> {
+export interface LanguageToggleProps extends React.HTMLAttributes<HTMLElement> {
   size?: "sm" | "md" | "lg";
   variant?: "button" | "icon" | "dropdown";
   showLabel?: boolean;
@@ -164,6 +164,8 @@ export interface LanguageToggleProps extends Omit<
   dot?: string;
   style?: React.CSSProperties;
 }
+
+type LanguageToggleElement = HTMLButtonElement | HTMLDivElement;
 
 // ─── Component ──────────────────────────────────────────────────────────────
 
@@ -190,13 +192,17 @@ export interface LanguageToggleProps extends Omit<
  * />
  *
  * @param {LanguageToggleProps} props - LanguageToggle 컴포넌트의 props / LanguageToggle component props
- * @param {React.Ref<HTMLDivElement>} ref - div 요소 ref / div element ref
+ * @param {React.Ref<HTMLButtonElement | HTMLDivElement>} ref - variant의 native root ref / native root ref for the variant
  * @returns {JSX.Element} LanguageToggle 컴포넌트 / LanguageToggle component
  */
-const LanguageToggle = React.forwardRef<HTMLDivElement, LanguageToggleProps>(
+const LanguageToggle = React.forwardRef<
+  LanguageToggleElement,
+  LanguageToggleProps
+>(
   (
     {
       dot: dotProp,
+      className,
       style,
       size = "md",
       variant = "button",
@@ -211,12 +217,16 @@ const LanguageToggle = React.forwardRef<HTMLDivElement, LanguageToggleProps>(
       onLanguageChange,
       ...props
     },
-    _ref,
+    forwardedRef,
   ) => {
     const [isOpen, setIsOpen] = useState(false);
     const [isButtonHovered, setIsButtonHovered] = useState(false);
     const [isButtonFocused, setIsButtonFocused] = useState(false);
-    const dropdownRef = React.useRef<HTMLDivElement>(null);
+    const dropdownRef = React.useRef<LanguageToggleElement>(null);
+    const rootRef = useMemo(
+      () => composeRefs<LanguageToggleElement>(dropdownRef, forwardedRef),
+      [forwardedRef],
+    );
 
     const currentLang =
       languages.find((lang) => lang.code === currentLanguage) || languages[0];
@@ -244,31 +254,22 @@ const LanguageToggle = React.forwardRef<HTMLDivElement, LanguageToggleProps>(
       setIsOpen(false);
     };
 
-    // icon-button shared style (square, centered)
-    const iconButtonStyle = useMemo(
-      () =>
-        mergeStyles(
-          BASE_BUTTON,
-          SIZE_STYLES[size],
-          isButtonHovered ? HOVER_BG : undefined,
-          isButtonFocused ? FOCUS_RING : undefined,
-          resolveDot(dotProp),
-          style,
-        ),
-      [size, isButtonHovered, isButtonFocused, dotProp, style],
+    const wrapsButton = variant === "icon" || variant === "dropdown";
+    const host = useToggleWebStyle(
+      [
+        ...(variant === "icon"
+          ? [BASE_BUTTON, SIZE_STYLES[size]]
+          : [BASE_LABELED_BUTTON]),
+        isButtonHovered ? HOVER_BG : undefined,
+        isButtonFocused ? FOCUS_RING : undefined,
+      ],
+      dotProp,
+      wrapsButton ? undefined : className,
+      style,
     );
-
-    // labeled-button shared style (gap, padding)
-    const labeledButtonStyle = useMemo(
-      () =>
-        mergeStyles(
-          BASE_LABELED_BUTTON,
-          isButtonHovered ? HOVER_BG : undefined,
-          isButtonFocused ? FOCUS_RING : undefined,
-          resolveDot(dotProp),
-          style,
-        ),
-      [isButtonHovered, isButtonFocused, dotProp, style],
+    const buttonRef = useMemo(
+      () => composeRefs<HTMLButtonElement>(rootRef, host.props.ref),
+      [rootRef, host.props.ref],
     );
 
     const buttonHandlers = {
@@ -281,12 +282,19 @@ const LanguageToggle = React.forwardRef<HTMLDivElement, LanguageToggleProps>(
     // ── icon variant ─────────────────────────────────────────────────────────
     if (variant === "icon") {
       return (
-        <div ref={dropdownRef} style={DROPDOWN_CONTAINER} {...props}>
+        <div
+          ref={rootRef}
+          className={className}
+          style={DROPDOWN_CONTAINER}
+          {...props}
+        >
           <button
-            style={iconButtonStyle}
+            type="button"
+            {...host.props}
             onClick={() => setIsOpen(!isOpen)}
             {...buttonHandlers}
           >
+            {host.resources}
             <div
               style={{
                 display: "flex",
@@ -317,12 +325,19 @@ const LanguageToggle = React.forwardRef<HTMLDivElement, LanguageToggleProps>(
     // ── dropdown variant ─────────────────────────────────────────────────────
     if (variant === "dropdown") {
       return (
-        <div ref={dropdownRef} style={DROPDOWN_CONTAINER} {...props}>
+        <div
+          ref={rootRef}
+          className={className}
+          style={DROPDOWN_CONTAINER}
+          {...props}
+        >
           <button
-            style={labeledButtonStyle}
+            type="button"
+            {...host.props}
             onClick={() => setIsOpen(!isOpen)}
             {...buttonHandlers}
           >
+            {host.resources}
             <span style={FLAG_TEXT}>{currentLang.flag}</span>
             {showLabel && (
               <span style={{ color: "var(--color-foreground)" }}>
@@ -366,7 +381,9 @@ const LanguageToggle = React.forwardRef<HTMLDivElement, LanguageToggleProps>(
     // ── default button variant ────────────────────────────────────────────────
     return (
       <button
-        style={labeledButtonStyle}
+        type="button"
+        {...host.props}
+        ref={buttonRef}
         onClick={() => {
           const currentIndex = languages.findIndex(
             (lang) => lang.code === currentLanguage,
@@ -377,6 +394,7 @@ const LanguageToggle = React.forwardRef<HTMLDivElement, LanguageToggleProps>(
         {...buttonHandlers}
         {...props}
       >
+        {host.resources}
         <span style={FLAG_TEXT}>{currentLang.flag}</span>
         {showLabel && (
           <span style={{ color: "var(--color-foreground)" }}>

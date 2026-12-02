@@ -3,6 +3,7 @@ import { Animated } from 'react-native'
 import { useMotionProfile } from '../profiles/MotionProfileContext'
 import { getEasing, easeOut } from '../utils/easing'
 import type { NativeMotionOptions } from './types'
+import { useReducedMotionState } from './useReducedMotion'
 
 export interface NativeStaggerOptions extends NativeMotionOptions {
   /** Number of items */
@@ -30,6 +31,19 @@ export interface NativeStaggerReturn {
   reset: () => void
 }
 
+interface StaggerRun {
+  animation?: Animated.CompositeAnimation
+  onComplete: NativeMotionOptions['onComplete']
+}
+
+function createValues(count: number, distance: number, visible: boolean) {
+  return Array.from({ length: count }, () => ({
+    opacity: new Animated.Value(visible ? 1 : 0),
+    translateY: new Animated.Value(visible ? 0 : distance),
+    scale: new Animated.Value(visible ? 1 : 0.8),
+  }))
+}
+
 export function useStagger(options: NativeStaggerOptions): NativeStaggerReturn {
   const profile = useMotionProfile()
   const {
@@ -45,32 +59,55 @@ export function useStagger(options: NativeStaggerOptions): NativeStaggerReturn {
     onStart,
   } = options
 
+  const { prefersReducedMotion, isReady } = useReducedMotionState()
   const [isVisible, setIsVisible] = useState(false)
-  const animRef = useRef<Animated.CompositeAnimation | null>(null)
+  const pendingStart = useRef(false)
+  const runRef = useRef<StaggerRun | null>(null)
 
-  // Create animated values for each item (stable across renders)
-  const animatedValues = useRef(
-    Array.from({ length: count }, () => ({
-      opacity: new Animated.Value(0),
-      translateY: new Animated.Value(distance),
-      scale: new Animated.Value(0.8),
-    }))
-  ).current
+  const [animatedValues, setAnimatedValues] = useState(() =>
+    createValues(count, distance, prefersReducedMotion)
+  )
+  if (animatedValues.length < count) {
+    setAnimatedValues([
+      ...animatedValues,
+      ...createValues(count - animatedValues.length, distance, prefersReducedMotion),
+    ])
+  }
 
-  // Rebuild if count changes
-  useEffect(() => {
-    while (animatedValues.length < count) {
-      animatedValues.push({
-        opacity: new Animated.Value(0),
-        translateY: new Animated.Value(distance),
-        scale: new Animated.Value(0.8),
-      })
-    }
-  }, [count, animatedValues, distance])
+  const stop = useCallback(() => {
+    pendingStart.current = false
+    const run = runRef.current
+    runRef.current = null
+    run?.animation?.stop()
+  }, [])
+
+  const reveal = useCallback(() => {
+    animatedValues.forEach((v) => {
+      v.opacity.setValue(1)
+      v.translateY.setValue(0)
+      v.scale.setValue(1)
+    })
+    setIsVisible(true)
+  }, [animatedValues])
 
   const start = useCallback(() => {
+    if (!isReady) {
+      pendingStart.current = true
+      return
+    }
+    stop()
+    const run: StaggerRun = { onComplete }
+    runRef.current = run
+
+    if (prefersReducedMotion) {
+      onStart?.()
+      if (runRef.current !== run) return
+      runRef.current = null
+      reveal()
+      run.onComplete?.()
+      return
+    }
     setIsVisible(false)
-    onStart?.()
 
     const animations = animatedValues.slice(0, count).map((v) => {
       const itemAnims: Animated.CompositeAnimation[] = [
@@ -105,36 +142,53 @@ export function useStagger(options: NativeStaggerOptions): NativeStaggerReturn {
       return Animated.parallel(itemAnims)
     })
 
-    animRef.current = Animated.stagger(staggerDelay, animations)
-    animRef.current.start(({ finished }) => {
+    const animation = Animated.stagger(staggerDelay, animations)
+    run.animation = animation
+    onStart?.()
+    if (runRef.current !== run) return
+    animation.start(({ finished }) => {
+      if (runRef.current !== run) return
+      runRef.current = null
       if (finished) {
         setIsVisible(true)
-        onComplete?.()
+        run.onComplete?.()
       }
     })
-  }, [animatedValues, count, staggerDelay, duration, easing, useNativeDriver, motionType, onStart, onComplete])
-
-  const stop = useCallback(() => {
-    animRef.current?.stop()
-  }, [])
+  }, [
+    animatedValues, count, staggerDelay, duration, easing, useNativeDriver,
+    motionType, isReady, prefersReducedMotion, stop, reveal, onStart, onComplete,
+  ])
 
   const reset = useCallback(() => {
-    animRef.current?.stop()
+    stop()
+    if (prefersReducedMotion) {
+      reveal()
+      return
+    }
     animatedValues.forEach((v) => {
       v.opacity.setValue(0)
       v.translateY.setValue(distance)
       v.scale.setValue(0.8)
     })
     setIsVisible(false)
-  }, [animatedValues, distance])
+  }, [stop, prefersReducedMotion, reveal, animatedValues, distance])
 
   useEffect(() => {
-    if (autoStart) start()
+    if (autoStart) pendingStart.current = true
+    return stop
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    return () => { animRef.current?.stop() }
-  }, [])
+    if (isReady && pendingStart.current) start()
+  }, [isReady, start])
+
+  useEffect(() => {
+    if (!prefersReducedMotion) return
+    const run = runRef.current
+    stop()
+    reveal()
+    run?.onComplete?.()
+  }, [prefersReducedMotion, reveal, stop])
 
   const items = useMemo<NativeStaggerItem[]>(() => {
     return animatedValues.slice(0, count).map((v) => {

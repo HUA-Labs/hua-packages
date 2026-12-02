@@ -7,6 +7,59 @@ import { createGlassStyle } from "../lib/styles/glass";
 import { FOCUS_RING_CONTROL } from "../lib/styles/focus";
 import { TRANSITIONS } from "../lib/styles/transition";
 
+import { hasLayerRollback, useWebDotStyles } from "./DotStyleContext";
+import { joinWebClassNames } from "../lib/web-classname";
+
+const BADGE_INLINE_PROPERTIES = [
+  "backgroundColor",
+  "borderColor",
+  "boxShadow",
+  "color",
+  "opacity",
+] as const;
+
+const INLINE_DOT_PADDING_SIDES = [
+  "paddingTop",
+  "paddingRight",
+  "paddingBottom",
+  "paddingLeft",
+] as const;
+
+/** Bind a resolved fallback without transferring the declaration to a CSS layer. */
+function bindInlineDotVariables(
+  style: React.CSSProperties,
+  properties: readonly (keyof React.CSSProperties)[],
+  className: string,
+): void {
+  for (const property of properties) {
+    const value = style[property];
+    if (
+      typeof value === "string" ||
+      (property === "opacity" && typeof value === "number")
+    ) {
+      const name = property.replace(
+        /[A-Z]/g,
+        (letter) => `-${letter.toLowerCase()}`,
+      );
+      Object.assign(style, {
+        [property]: `var(--hua-inline-${className}-${name}, ${value})`,
+      });
+    }
+  }
+}
+
+function badgeCallerClassName(value: unknown): string | undefined {
+  if (
+    value == null ||
+    typeof value === "boolean" ||
+    typeof value === "function" ||
+    typeof value === "symbol"
+  ) {
+    return undefined;
+  }
+  return String(value);
+}
+
 export const badgeVariantStyles = dotVariants({
   base: "inline-flex items-center border px-2.5 py-0.5 text-xs font-semibold",
   variants: {
@@ -52,10 +105,7 @@ const GLASS_EXTRAS: React.CSSProperties = createGlassStyle("light");
 /**
  * Badge component props
  */
-export interface BadgeProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?:
     | "default"
     | "secondary"
@@ -81,38 +131,101 @@ export interface BadgeProps extends Omit<
 const Badge = React.memo(
   React.forwardRef<HTMLDivElement, BadgeProps>(
     (
-      { dot: dotProp, variant = "default", rounded = "full", style, ...props },
+      {
+        dot: dotProp,
+        variant = "default",
+        rounded = "full",
+        className,
+        style,
+        onMouseEnter,
+        onMouseLeave,
+        onFocus,
+        onBlur,
+        ...props
+      },
       ref,
     ) => {
       const [isHovered, setIsHovered] = useState(false);
       const [isFocused, setIsFocused] = useState(false);
+
+      const web = useWebDotStyles(
+        hasLayerRollback(style) ? undefined : dotProp,
+        undefined,
+        style,
+        "style-map-inline",
+      );
+      const inlineClassName = web.hasDotRules ? web.className : undefined;
 
       const computedStyle = useMemo(() => {
         const base = badgeVariantStyles({
           variant,
           rounded,
         }) as React.CSSProperties;
-        return mergeStyles(
+        const layers = [
           base,
           { transition: TRANSITIONS.normal },
           variant === "glass" ? GLASS_EXTRAS : undefined,
           isHovered ? VARIANT_HOVER[variant] : undefined,
           isFocused ? FOCUS_RING_CONTROL : undefined,
           resolveDot(dotProp),
-          style,
+        ];
+        if (!inlineClassName) return mergeStyles(...layers, style);
+        const inline = mergeStyles(...layers);
+        bindInlineDotVariables(
+          inline,
+          BADGE_INLINE_PROPERTIES,
+          inlineClassName,
         );
-      }, [variant, rounded, isHovered, isFocused, dotProp, style]);
+        if (inline.padding == null)
+          bindInlineDotVariables(
+            inline,
+            INLINE_DOT_PADDING_SIDES,
+            inlineClassName,
+          );
+        return mergeStyles(inline, style);
+      }, [
+        variant,
+        rounded,
+        isHovered,
+        isFocused,
+        dotProp,
+        style,
+        inlineClassName,
+      ]);
 
       return (
-        <div
-          ref={ref}
-          style={computedStyle}
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          {...props}
-        />
+        <>
+          {web.resources}
+          <div
+            ref={ref}
+            className={
+              inlineClassName
+                ? joinWebClassNames(
+                    inlineClassName,
+                    badgeCallerClassName(className),
+                  )
+                : className
+            }
+            style={computedStyle}
+            onMouseEnter={(event) => {
+              setIsHovered(true);
+              onMouseEnter?.(event);
+            }}
+            onMouseLeave={(event) => {
+              setIsHovered(false);
+              onMouseLeave?.(event);
+            }}
+            onFocus={(event) => {
+              setIsFocused(true);
+              onFocus?.(event);
+            }}
+            onBlur={(event) => {
+              setIsFocused(false);
+              onBlur?.(event);
+            }}
+            {...props}
+          />
+        </>
       );
     },
   ),

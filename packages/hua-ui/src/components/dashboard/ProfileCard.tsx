@@ -35,10 +35,7 @@ export interface MembershipTier {
  * @property {string} [dot] - dot 스타일 유틸리티 문자열 / Dot style utility string
  * @property {React.CSSProperties} [style] - 인라인 스타일 / Inline style
  */
-export interface ProfileCardProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface ProfileCardProps extends React.HTMLAttributes<HTMLDivElement> {
   name: string;
   email?: string;
   avatar?: string;
@@ -363,6 +360,7 @@ export const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
                 </a>
               ) : (
                 <button
+                  type="button"
                   onClick={onSettingsClick}
                   style={SETTINGS_BTN_BASE}
                   title="설정"

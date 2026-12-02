@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 1,
+  "package": "@hua-labs/ui",
+  "categories": {
+    "compat-root": [
+      {
+        "export": ".",
+        "canonicalImport": "@hua-labs/ui",
+        "description": "Broad 2.x compatibility root with web runtime and React Native conditional routing.",
+        "routing": [
+          "web",
+          "native"
+        ],
+        "reactNativeCanonicalImport": "@hua-labs/ui/native",
+        "deprecated": false,
+        "allowedOptionalPeers": [
+          "react-dom"
+        ]
+      }
+    ],
+    "runtime-neutral": [],
+    "web-runtime": [
+      {
+        "export": "./theme",
+        "canonicalImport": "@hua-labs/ui/theme",
+        "description": "React web theme provider, controls, and theme hooks.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": []
+      },
+      {
+        "export": "./advanced",
+        "canonicalImport": "@hua-labs/ui/advanced",
+        "description": "Broad advanced React web component aggregation entry.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": []
+      },
+      {
+        "export": "./advanced/motion",
+        "canonicalImport": "@hua-labs/ui/advanced/motion",
+        "description": "Advanced React web motion components and helpers.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": []
+      },
+      {
+        "export": "./advanced/emotion",
+        "canonicalImport": "@hua-labs/ui/advanced/emotion",
+        "description": "Emotion-oriented React web components.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": []
+      },
+      {
+        "export": "./form",
+        "canonicalImport": "@hua-labs/ui/form",
+        "description": "React web form controls and form composition components.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": []
+      },
+      {
+        "export": "./navigation",
+        "canonicalImport": "@hua-labs/ui/navigation",
+        "description": "React web navigation, breadcrumb, and pagination components.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": [
+          "react-dom"
+        ]
+      },
+      {
+        "export": "./feedback",
+        "canonicalImport": "@hua-labs/ui/feedback",
+        "description": "React web feedback, toast, alert, loading, and status components.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": []
+      },
+      {
+        "export": "./overlay",
+        "canonicalImport": "@hua-labs/ui/overlay",
+        "description": "React web Modal and Drawer accessibility contracts plus Popover, Dropdown, BottomSheet, and overlay components.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": [
+          "react-dom"
+        ]
+      },
+      {
+        "export": "./data",
+        "canonicalImport": "@hua-labs/ui/data",
+        "description": "React web table, code, timeline, and data display components.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": [
+          "react-dom"
+        ]
+      },
+      {
+        "export": "./interactive",
+        "canonicalImport": "@hua-labs/ui/interactive",
+        "description": "React web interactive controls and composite interaction components.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": [
+          "react-dom"
+        ]
+      },
+      {
+        "export": "./interactive/kanban",
+        "canonicalImport": "@hua-labs/ui/interactive/kanban",
+        "description": "React web Kanban interaction surface backed by optional DnD peers.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": [
+          "@dnd-kit/core",
+          "@dnd-kit/sortable",
+          "@dnd-kit/utilities"
+        ]
+      },
+      {
+        "export": "./sdui",
+        "canonicalImport": "@hua-labs/ui/sdui",
+        "description": "React web SDUI renderer plus schema, registry, and authoring helpers.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": [
+          "react-dom"
+        ]
+      },
+      {
+        "export": "./landing",
+        "canonicalImport": "@hua-labs/ui/landing",
+        "description": "React web landing-page sections backed by optional motion-core runtime.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": [
+          "@hua-labs/motion-core"
+        ]
+      },
+      {
+        "export": "./icons",
+        "canonicalImport": "@hua-labs/ui/icons",
+        "description": "Regular HUA icon component entry.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": []
+      },
+      {
+        "export": "./icons-bold",
+        "canonicalImport": "@hua-labs/ui/icons-bold",
+        "description": "Bold HUA icon component entry.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": []
+      },
+      {
+        "export": "./iconsax",
+        "canonicalImport": "@hua-labs/ui/iconsax",
+        "description": "Curated Iconsax React component entry.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": []
+      },
+      {
+        "export": "./iconsax-extended",
+        "canonicalImport": "@hua-labs/ui/iconsax-extended",
+        "description": "Extended Iconsax React component entry for gallery and administration surfaces.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": []
+      }
+    ],
+    "native-runtime": [
+      {
+        "export": "./native",
+        "canonicalImport": "@hua-labs/ui/native",
+        "description": "Canonical React Native Box, Text, Pressable, and useDotMap entry.",
+        "routing": [
+          "native"
+        ],
+        "deprecated": false,
+        "allowedOptionalPeers": [
+          "react-native"
+        ]
+      }
+    ],
+    "asset": [
+      {
+        "export": "./styles/web.css",
+        "canonicalImport": "@hua-labs/ui/styles/web.css",
+        "description": "Shared defaults for the web components enabled by WebStylesProvider.",
+        "routing": [
+          "asset"
+        ],
+        "deprecated": false
+      },
+      {
+        "export": "./styles/base.css",
+        "canonicalImport": "@hua-labs/ui/styles/base.css",
+        "description": "Base UI CSS asset.",
+        "routing": [
+          "asset"
+        ],
+        "deprecated": false
+      },
+      {
+        "export": "./styles/toast.css",
+        "canonicalImport": "@hua-labs/ui/styles/toast.css",
+        "description": "Toast component CSS asset.",
+        "routing": [
+          "asset"
+        ],
+        "deprecated": false
+      },
+      {
+        "export": "./styles/codeblock.css",
+        "canonicalImport": "@hua-labs/ui/styles/codeblock.css",
+        "description": "Code block component CSS asset.",
+        "routing": [
+          "asset"
+        ],
+        "deprecated": false
+      },
+      {
+        "export": "./styles/recommended-theme.css",
+        "canonicalImport": "@hua-labs/ui/styles/recommended-theme.css",
+        "description": "Recommended semantic theme CSS asset.",
+        "routing": [
+          "asset"
+        ],
+        "deprecated": false
+      },
+      {
+        "export": "./styles/utilities.css",
+        "canonicalImport": "@hua-labs/ui/styles/utilities.css",
+        "description": "UI utility CSS asset.",
+        "routing": [
+          "asset"
+        ],
+        "deprecated": false
+      },
+      {
+        "export": "./styles/landing.css",
+        "canonicalImport": "@hua-labs/ui/styles/landing.css",
+        "description": "Landing component CSS asset.",
+        "routing": [
+          "asset"
+        ],
+        "deprecated": false
+      },
+      {
+        "export": "./styles/prose.css",
+        "canonicalImport": "@hua-labs/ui/styles/prose.css",
+        "description": "Prose typography CSS asset.",
+        "routing": [
+          "asset"
+        ],
+        "deprecated": false
+      }
+    ],
+    "compatibility-alias": [
+      {
+        "export": "./advanced/dashboard",
+        "canonicalImport": "@hua-labs/ui/advanced/dashboard",
+        "description": "Deprecated dashboard aggregation retained for 2.x compatibility with bounded replacement imports.",
+        "routing": [
+          "web"
+        ],
+        "deprecated": true,
+        "replacementImports": [
+          "@hua-labs/ui/data",
+          "@hua-labs/ui/feedback",
+          "@hua-labs/ui/navigation",
+          "@hua-labs/ui/interactive",
+          "@hua-labs/ui/interactive/kanban"
+        ],
+        "allowedOptionalPeers": [
+          "@dnd-kit/core",
+          "@dnd-kit/sortable",
+          "@dnd-kit/utilities",
+          "react-dom"
+        ]
+      }
+    ]
+  }
+}

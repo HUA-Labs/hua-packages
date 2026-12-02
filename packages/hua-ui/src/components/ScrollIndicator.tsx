@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import type { IconName } from "../lib/icons";
+import { composeRefs } from "../lib/Slot";
 
 /**
  * ScrollIndicator 컴포넌트의 props / ScrollIndicator component props
  * @typedef {Object} ScrollIndicatorProps
+ * @property {string} [className] - External CSS classes on the wrapper
  * @property {string} [dot] - dot 스타일 유틸리티 문자열 / Dot style utility string
  * @property {React.CSSProperties} [style] - 추가 인라인 스타일 (inherited) / Additional inline style (inherited)
  * @property {string} [targetId] - 스크롤 대상 요소 ID / Target element ID to scroll to
@@ -22,10 +24,7 @@ import type { IconName } from "../lib/icons";
  * @property {boolean} [autoHide=true] - 자동 숨김 여부 / Auto hide
  * @property {number} [hideThreshold=100] - 숨김 임계값 (px) / Hide threshold (px)
  */
-export interface ScrollIndicatorProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface ScrollIndicatorProps extends React.HTMLAttributes<HTMLDivElement> {
   dot?: string;
   targetId?: string;
   text?: string;
@@ -122,6 +121,8 @@ const ScrollIndicator = React.forwardRef<HTMLDivElement, ScrollIndicatorProps>(
     ref,
   ) => {
     const [isVisible, setIsVisible] = useState(true);
+    const wrapperRef = useRef<HTMLDivElement>(null);
+    const mergedRef = useMemo(() => composeRefs(wrapperRef, ref), [ref]);
 
     useEffect(() => {
       if (!autoHide) return;
@@ -146,13 +147,9 @@ const ScrollIndicator = React.forwardRef<HTMLDivElement, ScrollIndicatorProps>(
         }
       } else {
         // 기본적으로 다음 섹션으로 스크롤
-        const currentSection = ref as React.RefObject<HTMLDivElement>;
-        if (currentSection?.current) {
-          const nextSection = currentSection.current.nextElementSibling;
-          if (nextSection) {
-            nextSection.scrollIntoView({ behavior: "smooth" });
-          }
-        }
+        wrapperRef.current?.nextElementSibling?.scrollIntoView({
+          behavior: "smooth",
+        });
       }
     };
 
@@ -174,6 +171,9 @@ const ScrollIndicator = React.forwardRef<HTMLDivElement, ScrollIndicatorProps>(
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
+            height: "auto",
+            minHeight: "2rem",
+            paddingBlock: "0.5rem",
             ...resolveDot("gap-2"),
             transition: "all 300ms",
           },
@@ -184,7 +184,7 @@ const ScrollIndicator = React.forwardRef<HTMLDivElement, ScrollIndicatorProps>(
       [size, variant, animated],
     );
 
-    if (!isVisible) return null;
+    if (autoHide && !isVisible) return null;
 
     return (
       <>
@@ -196,7 +196,7 @@ const ScrollIndicator = React.forwardRef<HTMLDivElement, ScrollIndicatorProps>(
           }
         `}</style>
         )}
-        <div ref={ref} style={wrapperStyle} {...props}>
+        <div ref={mergedRef} style={wrapperStyle} {...props}>
           <Button
             onClick={scrollToTarget}
             variant="ghost"

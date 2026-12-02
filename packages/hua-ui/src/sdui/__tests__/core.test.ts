@@ -6,8 +6,24 @@ import {
   resolveProps,
   resolveTextBindings,
   resolveDotString,
+  resolveSDUIStyleIntentSource,
+  normalizeV1ActionForRuntime,
+  normalizeV1EventsForRuntime,
+  resolveSDUINodeRuntimeFields,
   iterateEach,
 } from "../core";
+import type { SDUIActionV1, SDUIEventMap, SDUINodeV1 } from "../types";
+
+function tokens(...rawValues: string[]) {
+  return rawValues.map((raw) => ({
+    raw,
+    variants: [],
+    prefix: "",
+    value: raw,
+    negative: false,
+    important: false,
+  }));
+}
 
 describe("getByPath", () => {
   const data = { user: { profile: { name: "Kim" } }, count: 42 };
@@ -52,26 +68,48 @@ describe("evaluateCondition", () => {
   const data = { score: 7, active: true, name: "test" };
 
   it("eq", () => {
-    expect(evaluateCondition({ path: "score", operator: "eq", value: 7 }, data)).toBe(true);
-    expect(evaluateCondition({ path: "score", operator: "eq", value: 8 }, data)).toBe(false);
+    expect(
+      evaluateCondition({ path: "score", operator: "eq", value: 7 }, data),
+    ).toBe(true);
+    expect(
+      evaluateCondition({ path: "score", operator: "eq", value: 8 }, data),
+    ).toBe(false);
   });
 
   it("neq", () => {
-    expect(evaluateCondition({ path: "score", operator: "neq", value: 5 }, data)).toBe(true);
+    expect(
+      evaluateCondition({ path: "score", operator: "neq", value: 5 }, data),
+    ).toBe(true);
   });
 
   it("gt / gte / lt / lte", () => {
-    expect(evaluateCondition({ path: "score", operator: "gt", value: 5 }, data)).toBe(true);
-    expect(evaluateCondition({ path: "score", operator: "gt", value: 7 }, data)).toBe(false);
-    expect(evaluateCondition({ path: "score", operator: "gte", value: 7 }, data)).toBe(true);
-    expect(evaluateCondition({ path: "score", operator: "lt", value: 10 }, data)).toBe(true);
-    expect(evaluateCondition({ path: "score", operator: "lte", value: 7 }, data)).toBe(true);
+    expect(
+      evaluateCondition({ path: "score", operator: "gt", value: 5 }, data),
+    ).toBe(true);
+    expect(
+      evaluateCondition({ path: "score", operator: "gt", value: 7 }, data),
+    ).toBe(false);
+    expect(
+      evaluateCondition({ path: "score", operator: "gte", value: 7 }, data),
+    ).toBe(true);
+    expect(
+      evaluateCondition({ path: "score", operator: "lt", value: 10 }, data),
+    ).toBe(true);
+    expect(
+      evaluateCondition({ path: "score", operator: "lte", value: 7 }, data),
+    ).toBe(true);
   });
 
   it("exists / notExists", () => {
-    expect(evaluateCondition({ path: "score", operator: "exists" }, data)).toBe(true);
-    expect(evaluateCondition({ path: "missing", operator: "exists" }, data)).toBe(false);
-    expect(evaluateCondition({ path: "missing", operator: "notExists" }, data)).toBe(true);
+    expect(evaluateCondition({ path: "score", operator: "exists" }, data)).toBe(
+      true,
+    );
+    expect(
+      evaluateCondition({ path: "missing", operator: "exists" }, data),
+    ).toBe(false);
+    expect(
+      evaluateCondition({ path: "missing", operator: "notExists" }, data),
+    ).toBe(true);
   });
 });
 
@@ -112,7 +150,9 @@ describe("resolveTextBindings", () => {
   });
 
   it("replaces multiple bindings", () => {
-    expect(resolveTextBindings("{{ name }} v{{ version }}", data)).toBe("Sum v2");
+    expect(resolveTextBindings("{{ name }} v{{ version }}", data)).toBe(
+      "Sum v2",
+    );
   });
 
   it("returns empty string for missing path", () => {
@@ -128,12 +168,15 @@ describe("resolveDotString", () => {
   const data = { emotion: { color: "cyan-500" }, size: "lg" };
 
   it("resolves single binding in dot string", () => {
-    expect(resolveDotString("bg-{{ emotion.color }}", data)).toBe("bg-cyan-500");
+    expect(resolveDotString("bg-{{ emotion.color }}", data)).toBe(
+      "bg-cyan-500",
+    );
   });
 
   it("resolves multiple bindings", () => {
-    expect(resolveDotString("bg-{{ emotion.color }} text-{{ size }}", data))
-      .toBe("bg-cyan-500 text-lg");
+    expect(
+      resolveDotString("bg-{{ emotion.color }} text-{{ size }}", data),
+    ).toBe("bg-cyan-500 text-lg");
   });
 
   it("returns empty for missing path", () => {
@@ -142,6 +185,152 @@ describe("resolveDotString", () => {
 
   it("returns original if no bindings", () => {
     expect(resolveDotString("p-4 flex gap-2", data)).toBe("p-4 flex gap-2");
+  });
+});
+
+describe("resolveSDUIStyleIntentSource", () => {
+  it("prefers V1 style.source and resolves data bindings", () => {
+    expect(
+      resolveSDUIStyleIntentSource(
+        {
+          source: "grid grid-cols-{{ columns }} gap-4",
+          tokens: tokens("flex", "gap-2"),
+        },
+        { columns: 3 },
+      ),
+    ).toBe("grid grid-cols-3 gap-4");
+  });
+
+  it("falls back to canonical V1 token raw values", () => {
+    expect(
+      resolveSDUIStyleIntentSource(
+        { tokens: tokens("grid", "grid-cols-3", "gap-4") },
+        {},
+      ),
+    ).toBe("grid grid-cols-3 gap-4");
+  });
+
+  it("returns undefined for empty style intent", () => {
+    expect(resolveSDUIStyleIntentSource({}, {})).toBeUndefined();
+  });
+});
+
+describe("normalizeV1ActionForRuntime", () => {
+  const action = (overrides: Partial<SDUIActionV1> = {}): SDUIActionV1 => ({
+    id: "action-1",
+    type: "navigate",
+    config: { path: "/next" },
+    ...overrides,
+  });
+
+  it("maps supported V1 action types to the legacy runtime payload shape", () => {
+    expect(normalizeV1ActionForRuntime(action())).toEqual({
+      type: "navigate",
+      payload: { path: "/next" },
+    });
+  });
+
+  it("preserves unsupported V1 action intent as a custom runtime action", () => {
+    expect(
+      normalizeV1ActionForRuntime(
+        action({ type: "toast", config: { message: "Saved" } }),
+      ),
+    ).toEqual({
+      type: "custom",
+      payload: {
+        id: "action-1",
+        type: "toast",
+        config: { message: "Saved" },
+      },
+    });
+  });
+
+  it("skips disabled and conditional V1 actions", () => {
+    expect(
+      normalizeV1ActionForRuntime(action({ disabled: true })),
+    ).toBeUndefined();
+    expect(
+      normalizeV1ActionForRuntime(
+        action({
+          condition: {
+            rules: [{ field: "ready", operator: "eq", value: true }],
+          },
+        }),
+      ),
+    ).toBeUndefined();
+  });
+});
+
+describe("normalizeV1EventsForRuntime", () => {
+  it("maps click, submit, and change events to legacy runtime handlers", () => {
+    const events: SDUIEventMap = {
+      click: [{ id: "open", type: "navigate", config: { path: "/docs" } }],
+      submit: [{ id: "save", type: "api", config: { url: "/api/save" } }],
+      change: [
+        {
+          id: "set",
+          type: "setState",
+          config: { path: "form.name", value: "Ada" },
+        },
+      ],
+      focus: [{ id: "focus", type: "custom", config: { name: "ignored" } }],
+    };
+
+    expect(normalizeV1EventsForRuntime(events)).toEqual({
+      click: { type: "navigate", payload: { path: "/docs" } },
+      submit: { type: "api", payload: { url: "/api/save" } },
+      change: {
+        type: "setState",
+        payload: { path: "form.name", value: "Ada" },
+      },
+    });
+  });
+
+  it("uses the first enabled unconditional action for each supported event", () => {
+    expect(
+      normalizeV1EventsForRuntime({
+        click: [
+          { id: "disabled", type: "navigate", config: {}, disabled: true },
+          { id: "enabled", type: "navigate", config: { path: "/ok" } },
+        ],
+      }),
+    ).toEqual({
+      click: { type: "navigate", payload: { path: "/ok" } },
+    });
+  });
+});
+
+describe("resolveSDUINodeRuntimeFields", () => {
+  it("preserves legacy dot and on fields", () => {
+    expect(
+      resolveSDUINodeRuntimeFields(
+        {
+          type: "Button",
+          dot: "bg-{{ color }}",
+          on: { click: { type: "navigate", payload: { path: "/legacy" } } },
+        },
+        { color: "cyan-500" },
+      ),
+    ).toEqual({
+      dot: "bg-cyan-500",
+      on: { click: { type: "navigate", payload: { path: "/legacy" } } },
+    });
+  });
+
+  it("resolves canonical V1 style and event fields for the legacy renderer", () => {
+    const node: SDUINodeV1 = {
+      id: "cta",
+      type: "Button",
+      style: { source: "px-4 text-{{ tone }}" },
+      events: {
+        click: [{ id: "go", type: "navigate", config: { path: "/v1" } }],
+      },
+    };
+
+    expect(resolveSDUINodeRuntimeFields(node, { tone: "cyan-600" })).toEqual({
+      dot: "px-4 text-cyan-600",
+      on: { click: { type: "navigate", payload: { path: "/v1" } } },
+    });
   });
 });
 
@@ -206,17 +395,21 @@ describe("iterateEach", () => {
 
   it("supports nested each (scoped data includes parent iteration)", () => {
     const nestedData = {
-      categories: [
-        { name: "A", items: [{ id: 1 }, { id: 2 }] },
-      ],
+      categories: [{ name: "A", items: [{ id: 1 }, { id: 2 }] }],
     };
     const outer = iterateEach({ of: "categories", as: "cat" }, nestedData);
     expect(outer).toHaveLength(1);
 
     // Simulate inner each using outer scoped data
-    const inner = iterateEach({ of: "cat.items", as: "sub" }, outer[0].scopedData);
+    const inner = iterateEach(
+      { of: "cat.items", as: "sub" },
+      outer[0].scopedData,
+    );
     expect(inner).toHaveLength(2);
     expect(inner[0].scopedData.sub).toEqual({ id: 1 });
-    expect(inner[0].scopedData.cat).toEqual({ name: "A", items: [{ id: 1 }, { id: 2 }] });
+    expect(inner[0].scopedData.cat).toEqual({
+      name: "A",
+      items: [{ id: 1 }, { id: 2 }],
+    });
   });
 });

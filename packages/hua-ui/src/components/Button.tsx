@@ -1,13 +1,25 @@
 "use client";
 
+import { LoadingMotionStyles, LOADING_SPIN } from "../lib/loading-motion";
+
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { mergeCallerBorderStyle } from "../lib/styles/caller-border";
+import { parse } from "@hua-labs/dot";
 import { dotClass } from "@hua-labs/dot/class";
+import { ELEVATION_SHADOWS } from "../lib/styles/elevation";
 import { Slot } from "../lib/Slot";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { joinWebClassNames } from "../lib/web-classname";
+import { useButtonStyles } from "./ButtonStyleContext";
+import { hasLayerRollback, useWebDotStyles } from "./DotStyleContext";
 import {
+  buttonVariantRecipe,
   buttonVariantStyles,
+  BUTTON_SIZE_RADIUS,
+  BUTTON_LINK_STYLE,
+  BUTTON_LINK_AUTO_SIZE,
+  SR_ONLY,
   VARIANT_EXTRAS,
   VARIANT_HOVER,
   HOVER_TRANSITIONS,
@@ -65,7 +77,7 @@ type AnchorProps = CommonProps &
   };
 
 type NativeButtonProps = CommonProps &
-  Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "className" | "type"> & {
+  Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "className"> & {
     href?: undefined;
   };
 
@@ -73,17 +85,50 @@ export type ButtonProps = AnchorProps | NativeButtonProps;
 
 type AnchorOrButton = HTMLAnchorElement | HTMLButtonElement;
 
-const SR_ONLY: React.CSSProperties = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  borderWidth: 0,
-};
+type ButtonSlotProps = React.HTMLAttributes<HTMLElement>;
+
+// Geometry tokens share their inline and CSS semantics. CSS-only utilities
+// and variants keep their existing behavior on Button's compatibility path.
+const BUTTON_WEB_DOT_PREFIXES = new Set([
+  "w",
+  "min-w",
+  "max-w",
+  "h",
+  "min-h",
+  "max-h",
+  "p",
+  "px",
+  "py",
+  "pt",
+  "pr",
+  "pb",
+  "pl",
+  "m",
+  "mx",
+  "my",
+  "mt",
+  "mr",
+  "mb",
+  "ml",
+  "gap",
+  "gap-x",
+  "gap-y",
+  "rounded",
+  "rounded-t",
+  "rounded-r",
+  "rounded-b",
+  "rounded-l",
+  "rounded-tl",
+  "rounded-tr",
+  "rounded-bl",
+  "rounded-br",
+]);
+function isStaticButtonDot(input: string) {
+  return parse(input).every(
+    ({ prefix, variants }) =>
+      !variants.length && BUTTON_WEB_DOT_PREFIXES.has(prefix),
+  );
+}
 
 /**
  * Button 컴포넌트
@@ -97,15 +142,15 @@ const SR_ONLY: React.CSSProperties = {
 const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
   function ButtonInner(
     {
-      variant = "default",
-      size = "md",
+      variant = buttonVariantRecipe.defaultVariants.variant,
+      size: requestedSize,
       loading = false,
       icon,
       iconPosition = "left",
       gradient = "blue",
       customGradient,
-      rounded = "md",
-      shadow = "md",
+      rounded,
+      shadow,
       hover,
       fullWidth,
       iconOnly,
@@ -121,26 +166,84 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
     },
     ref,
   ) {
+    const size = requestedSize ?? buttonVariantRecipe.defaultVariants.size;
+    const webStyles = useButtonStyles();
+    const usesCss = webStyles !== null;
+    const usesCssDefaults = usesCss && !unstyled;
+    const isDisabled = !!disabled || loading;
+    const childArray = asChild ? React.Children.toArray(children) : [];
+    const slottableChild =
+      childArray.length === 1 &&
+      React.isValidElement<ButtonSlotProps>(childArray[0])
+        ? childArray[0]
+        : null;
+    const canUseWebDot =
+      usesCssDefaults &&
+      !isDisabled &&
+      !classDotProp &&
+      !className &&
+      !slottableChild?.props.className &&
+      (!asChild || typeof slottableChild?.type === "string") &&
+      // Keep the override and Dot in the same layer for CSS rollback.
+      !hasLayerRollback(style) &&
+      !hasLayerRollback(slottableChild?.props.style) &&
+      !(variant === "gradient" && customGradient);
+    const webDotInput = useMemo(
+      () =>
+        canUseWebDot && dotProp && isStaticButtonDot(dotProp)
+          ? dotProp
+          : undefined,
+      [canUseWebDot, dotProp],
+    );
+    const webDot = useWebDotStyles(
+      webDotInput,
+      undefined,
+      style,
+      "style",
+      slottableChild?.props.style,
+    );
+    const usesWebDot = Boolean(webDotInput && webDot.enabled);
+    const cssAttributes = usesCssDefaults
+      ? {
+          "data-hua-button-theme": webStyles?.themeId,
+          "data-hua-button-variant": variant,
+          "data-hua-button-size": size,
+          "data-hua-button-auto-size":
+            variant === "link" && !requestedSize ? "" : undefined,
+          "data-hua-button-rounded": rounded,
+          "data-hua-button-shadow": shadow,
+          "data-hua-button-gradient":
+            variant === "gradient" && gradient !== "blue"
+              ? gradient
+              : undefined,
+          "data-hua-button-hover": hover === "none" ? undefined : hover,
+          "data-hua-button-full-width": fullWidth ? "" : undefined,
+          "data-hua-button-disabled": isDisabled ? "" : undefined,
+        }
+      : { "data-hua-button-theme": webStyles?.themeId };
     const reduced = useReducedMotion();
-    const effectiveHover: HoverEffect = reduced
-      ? "none"
-      : (hover ?? (unstyled ? "none" : "springy"));
+    const effectiveHover: HoverEffect = reduced ? "none" : (hover ?? "none");
     const classDotName = useMemo(
       () => (classDotProp ? dotClass(classDotProp) : undefined),
       [classDotProp],
     );
     const composedClassName = useMemo(
-      () => joinWebClassNames(classDotName, className),
-      [classDotName, className],
+      () =>
+        joinWebClassNames(
+          usesCssDefaults ? "hua-button" : undefined,
+          classDotName,
+          webDot.className,
+          className,
+        ),
+      [usesCssDefaults, classDotName, webDot.className, className],
     );
-    const isDisabled = !!disabled || loading;
 
     const [isHovered, setIsHovered] = useState(false);
     const [isActive, setIsActive] = useState(false);
     const [isFocused, setIsFocused] = useState(false);
-    const explicitStyle = useMemo(
-      () => mergeStyles(resolveDot(dotProp), style),
-      [dotProp, style],
+    const explicitDotStyle = useMemo(
+      () => (usesWebDot ? undefined : resolveDot(dotProp)),
+      [usesWebDot, dotProp, webDot.configVersion],
     );
 
     React.useEffect(() => {
@@ -151,6 +254,12 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
     }, [isDisabled]);
 
     const baseStyle = useMemo(() => {
+      if (usesCssDefaults) {
+        return variant === "gradient" && customGradient
+          ? { backgroundImage: customGradient }
+          : {};
+      }
+
       if (unstyled) {
         const requestedTransition = hover
           ? { transition: HOVER_TRANSITIONS[effectiveHover] }
@@ -163,18 +272,14 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
             ? { willChange: "transform" }
             : undefined;
 
-        return mergeStyles(
-          requestedTransition,
-          requestedGpuHint,
-          explicitStyle,
-        );
+        return mergeStyles(requestedTransition, requestedGpuHint);
       }
 
       const variantBase = buttonVariantStyles({
         variant,
         size,
-        rounded,
-        shadow,
+        rounded: rounded ?? "md",
+        shadow: "none",
         fullWidth: fullWidth ?? false,
       });
 
@@ -204,28 +309,60 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
       return mergeStyles(
         variantBase as React.CSSProperties,
         extras,
+        { boxShadow: ELEVATION_SHADOWS[shadow ?? "none"] },
+        rounded === undefined
+          ? { borderRadius: BUTTON_SIZE_RADIUS[size] }
+          : undefined,
+        variant === "link"
+          ? {
+              display: requestedSize || fullWidth ? "inline-flex" : "inline",
+              ...BUTTON_LINK_STYLE,
+              ...(!requestedSize ? BUTTON_LINK_AUTO_SIZE : undefined),
+              ...(rounded === undefined ? { borderRadius: 0 } : {}),
+            }
+          : undefined,
         gradientStyle,
         transitionStyle,
         gpuHint,
-        explicitStyle,
       );
     }, [
       variant,
       size,
+      requestedSize,
       rounded,
       shadow,
       fullWidth,
       gradient,
       customGradient,
       effectiveHover,
-      explicitStyle,
       unstyled,
       hover,
+      usesCssDefaults,
     ]);
 
     const computedStyle = useMemo(() => {
+      if (usesCssDefaults) {
+        const merged = mergeCallerBorderStyle(
+          mergeStyles(baseStyle, explicitDotStyle),
+          style,
+        );
+        if (isDisabled) {
+          if (merged.opacity !== undefined)
+            merged.opacity = DISABLED_STYLES.opacity;
+          if (merged.pointerEvents !== undefined)
+            merged.pointerEvents = DISABLED_STYLES.pointerEvents;
+        }
+        return merged;
+      }
+
       if (isDisabled && !unstyled)
-        return mergeStyles(baseStyle, DISABLED_STYLES);
+        return mergeStyles(
+          mergeCallerBorderStyle(
+            mergeStyles(baseStyle, explicitDotStyle),
+            style,
+          ),
+          DISABLED_STYLES,
+        );
 
       let result = baseStyle;
 
@@ -247,7 +384,11 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
         );
       }
 
-      return unstyled ? mergeStyles(result, explicitStyle) : result;
+      // Caller dot/style owns the final presentation layer in every host mode.
+      return mergeCallerBorderStyle(
+        mergeStyles(result, explicitDotStyle),
+        style,
+      );
     }, [
       baseStyle,
       isDisabled,
@@ -257,14 +398,16 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
       variant,
       effectiveHover,
       unstyled,
-      explicitStyle,
+      explicitDotStyle,
+      style,
+      usesCssDefaults,
     ]);
 
     const interactionProps = rest as React.HTMLAttributes<HTMLElement>;
     const handleMouseEnter: React.MouseEventHandler<AnchorOrButton> = (
       event,
     ) => {
-      if (!isDisabled) setIsHovered(true);
+      if (!usesCssDefaults && !isDisabled) setIsHovered(true);
       interactionProps.onMouseEnter?.(event);
     };
     const handleMouseLeave: React.MouseEventHandler<AnchorOrButton> = (
@@ -277,7 +420,7 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
     const handleMouseDown: React.MouseEventHandler<AnchorOrButton> = (
       event,
     ) => {
-      if (!isDisabled) setIsActive(true);
+      if (!usesCssDefaults && !isDisabled) setIsActive(true);
       interactionProps.onMouseDown?.(event);
     };
     const handleMouseUp: React.MouseEventHandler<AnchorOrButton> = (event) => {
@@ -285,11 +428,11 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
       interactionProps.onMouseUp?.(event);
     };
     const handleFocus: React.FocusEventHandler<AnchorOrButton> = (event) => {
-      setIsFocused(true);
+      if (!usesCssDefaults) setIsFocused(true);
       interactionProps.onFocus?.(event);
     };
     const handleBlur: React.FocusEventHandler<AnchorOrButton> = (event) => {
-      setIsFocused(false);
+      if (!usesCssDefaults) setIsFocused(false);
       interactionProps.onBlur?.(event);
     };
 
@@ -297,23 +440,31 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
       <span
         role="status"
         aria-live="polite"
-        style={{
-          marginLeft: "-4px",
-          ...resolveDot("mr-2"),
-          display: "inline-flex",
-        }}
+        className={usesCss ? "hua-button__spinner" : undefined}
+        style={
+          usesCss
+            ? undefined
+            : {
+                marginLeft: "-4px",
+                ...resolveDot("mr-2"),
+                display: "inline-flex",
+              }
+        }
       >
+        {!usesCss && <LoadingMotionStyles />}
         <svg
-          style={{
-            animation: "spin 1s linear infinite",
-            height: "16px",
-            width: "16px",
-          }}
+          data-hua-loading-motion=""
+          style={
+            usesCss
+              ? undefined
+              : { animation: LOADING_SPIN, height: "16px", width: "16px" }
+          }
           viewBox="0 0 24 24"
           fill="none"
         >
           <circle
-            style={{ opacity: 0.25 }}
+            style={usesCss ? undefined : { opacity: 0.25 }}
+            opacity={usesCss ? 0.25 : undefined}
             cx="12"
             cy="12"
             r="10"
@@ -321,25 +472,40 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
             strokeWidth="4"
           />
           <path
-            style={{ opacity: 0.75 }}
+            style={usesCss ? undefined : { opacity: 0.75 }}
+            opacity={usesCss ? 0.75 : undefined}
             fill="currentColor"
             d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
           />
         </svg>
-        <span style={SR_ONLY}>로딩 중</span>
+        <span
+          className={usesCss ? "hua-button__sr-only" : undefined}
+          style={usesCss ? undefined : SR_ONLY}
+        >
+          로딩 중
+        </span>
+      </span>
+    );
+
+    const adornment = !loading && icon && (
+      <span
+        className={usesCss ? `hua-button__icon-${iconPosition}` : undefined}
+        style={
+          usesCss
+            ? undefined
+            : resolveDot(iconPosition === "left" ? "mr-2" : "ml-2")
+        }
+      >
+        {icon}
       </span>
     );
 
     const content = (
       <>
         {loading && Spinner}
-        {!loading && icon && iconPosition === "left" && (
-          <span style={resolveDot("mr-2")}>{icon}</span>
-        )}
+        {iconPosition === "left" && adornment}
         {children}
-        {!loading && icon && iconPosition === "right" && (
-          <span style={resolveDot("ml-2")}>{icon}</span>
-        )}
+        {iconPosition === "right" && adornment}
       </>
     );
 
@@ -353,26 +519,12 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
 
     // asChild: Slot을 사용하여 자식 요소에 props 병합
     if (asChild) {
-      const childArray = React.Children.toArray(children);
-      const slottableChild =
-        childArray.length === 1 && React.isValidElement(childArray[0])
-          ? (childArray[0] as React.ReactElement<{
-              children?: React.ReactNode;
-              "aria-busy"?: React.AriaAttributes["aria-busy"];
-              "aria-disabled"?: React.AriaAttributes["aria-disabled"];
-              tabIndex?: number;
-            }>)
-          : null;
       const slottedContent = slottableChild ? (
         <>
           {loading && Spinner}
-          {!loading && icon && iconPosition === "left" && (
-            <span style={resolveDot("mr-2")}>{icon}</span>
-          )}
+          {iconPosition === "left" && adornment}
           {slottableChild.props.children}
-          {!loading && icon && iconPosition === "right" && (
-            <span style={resolveDot("ml-2")}>{icon}</span>
-          )}
+          {iconPosition === "right" && adornment}
         </>
       ) : (
         children
@@ -416,24 +568,28 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
       };
 
       return (
-        <Slot
-          ref={ref}
-          {...rest}
-          className={composedClassName}
-          style={computedStyle}
-          {...(loading ? { "aria-busy": true } : {})}
-          {...(isDisabled ? { "aria-disabled": true, tabIndex: -1 } : {})}
-          onClickCapture={handleSlotClickCapture}
-          onClick={handleSlotClick}
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
-          onMouseDown={handleMouseDown}
-          onMouseUp={handleMouseUp}
-          onFocus={handleFocus}
-          onBlur={handleBlur}
-        >
-          {guardedChild}
-        </Slot>
+        <>
+          {webDot.resources}
+          <Slot
+            ref={ref}
+            {...rest}
+            {...cssAttributes}
+            className={composedClassName}
+            style={computedStyle}
+            {...(loading ? { "aria-busy": true } : {})}
+            {...(isDisabled ? { "aria-disabled": true, tabIndex: -1 } : {})}
+            onClickCapture={handleSlotClickCapture}
+            onClick={handleSlotClick}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+            onMouseDown={handleMouseDown}
+            onMouseUp={handleMouseUp}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
+          >
+            {guardedChild}
+          </Slot>
+        </>
       );
     }
 
@@ -472,19 +628,56 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
       };
 
       return (
-        <a
-          {...anchorProps}
-          ref={ref as React.Ref<HTMLAnchorElement>}
-          href={href}
+        <>
+          {webDot.resources}
+          <a
+            {...anchorProps}
+            {...cssAttributes}
+            ref={ref as React.Ref<HTMLAnchorElement>}
+            href={href}
+            className={composedClassName}
+            style={computedStyle}
+            onClickCapture={handleAnchorClickCapture}
+            onClick={handleAnchorClick}
+            {...(loading ? { "aria-busy": true } : {})}
+            aria-disabled={isDisabled || undefined}
+            tabIndex={isDisabled ? -1 : anchorProps.tabIndex}
+            target={target}
+            rel={target === "_blank" ? (rel ?? "noopener noreferrer") : rel}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+            onMouseDown={handleMouseDown}
+            onMouseUp={handleMouseUp}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
+          >
+            {content}
+          </a>
+        </>
+      );
+    }
+
+    // 버튼 모드
+    const {
+      onFocus: _onFocusProp,
+      onBlur: _onBlurProp,
+      type = "button",
+      ...btnProps
+    } = rest as NativeButtonProps;
+
+    return (
+      <>
+        {webDot.resources}
+        <button
+          {...btnProps}
+          {...cssAttributes}
+          ref={ref as React.Ref<HTMLButtonElement>}
           className={composedClassName}
           style={computedStyle}
-          onClickCapture={handleAnchorClickCapture}
-          onClick={handleAnchorClick}
+          type={type}
+          disabled={isDisabled}
           {...(loading ? { "aria-busy": true } : {})}
           aria-disabled={isDisabled || undefined}
-          tabIndex={isDisabled ? -1 : anchorProps.tabIndex}
-          target={target}
-          rel={target === "_blank" ? (rel ?? "noopener noreferrer") : rel}
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
           onMouseDown={handleMouseDown}
@@ -493,36 +686,8 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
           onBlur={handleBlur}
         >
           {content}
-        </a>
-      );
-    }
-
-    // 버튼 모드
-    const {
-      onFocus: _onFocusProp,
-      onBlur: _onBlurProp,
-      ...btnProps
-    } = rest as NativeButtonProps;
-
-    return (
-      <button
-        {...btnProps}
-        ref={ref as React.Ref<HTMLButtonElement>}
-        className={composedClassName}
-        style={computedStyle}
-        type="button"
-        disabled={isDisabled}
-        {...(loading ? { "aria-busy": true } : {})}
-        aria-disabled={isDisabled || undefined}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        onMouseDown={handleMouseDown}
-        onMouseUp={handleMouseUp}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-      >
-        {content}
-      </button>
+        </button>
+      </>
     );
   },
 );

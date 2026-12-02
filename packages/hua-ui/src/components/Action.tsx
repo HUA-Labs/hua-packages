@@ -194,8 +194,6 @@ export const Action = React.forwardRef<AnchorOrButton, ActionProps>(
             document.head.appendChild(style);
           }
 
-          button.style.position = "relative";
-          button.style.overflow = "hidden";
           button.appendChild(ripple);
 
           setTimeout(() => {
@@ -244,7 +242,6 @@ export const Action = React.forwardRef<AnchorOrButton, ActionProps>(
               document.head.appendChild(style);
             }
 
-            button.style.position = "relative";
             button.appendChild(particle);
 
             setTimeout(() => {
@@ -274,6 +271,18 @@ export const Action = React.forwardRef<AnchorOrButton, ActionProps>(
       [transparency, blurIntensity, glowIntensity, glowColor],
     );
 
+    const feedbackDot = React.useMemo(
+      () =>
+        [
+          !reduced && (rippleEffect || particleEffect) ? "relative" : "",
+          !reduced && rippleEffect ? "overflow-hidden" : "",
+          dot ?? "",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      [dot, reduced, rippleEffect, particleEffect],
+    );
+
     const cls = React.useMemo(
       () =>
         [
@@ -281,11 +290,11 @@ export const Action = React.forwardRef<AnchorOrButton, ActionProps>(
           "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60",
           loading ? "cursor-wait opacity-80" : "",
           iconOnly ? "justify-center" : "",
-          dot ?? "",
+          feedbackDot,
         ]
           .filter(Boolean)
           .join(" "),
-      [dot, loading, iconOnly],
+      [feedbackDot, loading, iconOnly],
     );
 
     /** 분기 1) href가 있으면 앵커 브랜치 */
@@ -309,7 +318,7 @@ export const Action = React.forwardRef<AnchorOrButton, ActionProps>(
         <Button
           ref={ref as React.Ref<AnchorEl>}
           href={href}
-          dot={unstyled ? dot : cls}
+          dot={unstyled ? feedbackDot : cls}
           style={unstyled ? undefined : styleVars}
           unstyled={unstyled}
           onClick={handleClick}
@@ -343,7 +352,7 @@ export const Action = React.forwardRef<AnchorOrButton, ActionProps>(
     return (
       <Button
         ref={ref as React.Ref<ButtonEl>}
-        dot={unstyled ? dot : cls}
+        dot={unstyled ? feedbackDot : cls}
         style={unstyled ? undefined : styleVars}
         unstyled={unstyled}
         onClick={handleClick}

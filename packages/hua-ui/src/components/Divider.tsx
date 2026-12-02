@@ -1,12 +1,13 @@
 "use client"
 
 import React from "react"
-import { mergeStyles, resolveDot } from "../hooks/useDotMap"
+import { resolveDot } from "../hooks/useDotMap"
+import { useInlineWebDotStyle } from "./useInlineWebDotStyle"
 
 /**
  * Divider 컴포넌트의 props / Divider component props
  */
-export interface DividerProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'className'> {
+export interface DividerProps extends React.HTMLAttributes<HTMLDivElement> {
   orientation?: "horizontal" | "vertical"
   variant?: "solid" | "dashed" | "dotted" | "gradient" | "glass"
   size?: "sm" | "md" | "lg"
@@ -93,11 +94,12 @@ const DividerComponent = React.forwardRef<HTMLDivElement, DividerProps>(
   ({
     orientation = "horizontal",
     variant = "solid",
-    size = "md",
+    size = "sm",
     spacing = "md",
     color = "default",
     dot: dotProp,
     style: styleProp,
+    className,
     ...props
   }, ref) => {
     const classes = [
@@ -109,12 +111,18 @@ const DividerComponent = React.forwardRef<HTMLDivElement, DividerProps>(
       SPACING[orientation][spacing],
     ].filter(Boolean).join(" ")
 
+    const { resources, ...host } = useInlineWebDotStyle(
+      resolveDot(classes),
+      dotProp,
+      className,
+      styleProp,
+    )
+
     return (
-      <div
-        ref={ref}
-        style={mergeStyles(resolveDot(classes), resolveDot(dotProp), styleProp)}
-        {...props}
-      />
+      <>
+        {resources}
+        <div ref={ref} {...host} {...props} />
+      </>
     )
   }
 )

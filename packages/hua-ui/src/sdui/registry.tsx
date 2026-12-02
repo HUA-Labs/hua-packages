@@ -7,9 +7,19 @@
  * dot 기반 cross-platform 스타일링
  */
 
-import React, { useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
+import { parse } from "@hua-labs/dot";
 import type { SDUIComponentRegistry } from "./types";
+import type { SDUIWebStyleHostResolver } from "./manifest";
+import { resolveConstraints } from "./constraints";
+import {
+  canUseWebDotRules,
+  hasLayerRollback,
+  useDotStylesEnabled,
+} from "../components/DotStyleContext";
 import { resolveDot, mergeStyles } from "../hooks/useDotMap";
+import { useInlineWebDotStyle } from "../components/useInlineWebDotStyle";
+import { gapStyleForOwnership } from "../components/useResolvedGapStyle";
 
 // hua-ui primitives (dot 지원)
 import { Box as PrimitiveBox } from "../components/Box";
@@ -25,7 +35,7 @@ import {
   CardContent,
   CardFooter,
 } from "../components/Card";
-import { Badge } from "../components/Badge";
+import { Badge, badgeVariantStyles } from "../components/Badge";
 import { Avatar, AvatarImage, AvatarFallback } from "../components/Avatar";
 import { Container } from "../components/Container";
 import { Input } from "../components/Input";
@@ -37,8 +47,13 @@ import { type InputProps } from "../components/Input";
 import { type TextareaProps } from "../components/Textarea";
 import { Skeleton } from "../components/Skeleton";
 import { Progress } from "../components/Progress";
-import { Alert } from "../components/Alert";
+import {
+  Alert,
+  resolveAlertContainerStyle,
+  type AlertProps,
+} from "../components/Alert";
 import { Icon } from "../components/Icon";
+import { isIconRecipeSize } from "../components/Icon/Icon";
 import type { IconName } from "../lib/icons";
 
 // Advanced 컴포넌트들
@@ -103,11 +118,14 @@ const alignDot: Record<string, string> = {
   end: "items-end",
   stretch: "items-stretch",
 };
-const textAlignDot: Record<string, string> = {
+const textAlignDot = {
   left: "text-left",
   center: "text-center",
   right: "text-right",
+  inherit: "",
 };
+
+type TextAlign = keyof typeof textAlignDot;
 
 /** 임의값 style props → CSSProperties */
 function buildCustomStyle(
@@ -229,7 +247,7 @@ const Flex: React.FC<{
   direction?: "row" | "column";
   gap?: number;
   justify?: "start" | "center" | "end" | "between";
-  align?: "start" | "center" | "end" | "stretch";
+  align?: "start" | "center" | "end" | "stretch" | "baseline";
   backgroundColor?: string;
   padding?: string | number;
   dot?: string;
@@ -253,7 +271,7 @@ const Flex: React.FC<{
       direction === "column" && "flex-col",
       gap > 0 && `gap-${gap}`,
       justifyDot[justify],
-      alignDot[align],
+      align === "baseline" ? "items-baseline" : alignDot[align],
       dotProp,
     )}
     style={buildCustomStyle(style, { backgroundColor, padding })}
@@ -305,15 +323,26 @@ const Section: React.FC<{
   </PrimitiveBox>
 );
 
-const Divider: React.FC<{
-  dot?: string;
-  style?: React.CSSProperties;
-}> = ({ dot: dotProp, style, ...rest }) => (
-  <hr
-    style={mergeStyles(resolveDot(buildDot("border-border", dotProp)), style)}
-    {...rest}
-  />
-);
+const Divider: React.FC<
+  React.HTMLAttributes<HTMLHRElement> & {
+    dot?: string;
+  }
+> = ({ dot: dotProp, style, className, ...rest }) => {
+  const { resources, ...host } = useInlineWebDotStyle(
+    resolveDot("border-border"),
+    dotProp,
+    className,
+    style,
+    undefined,
+    { gapOwner: true },
+  );
+  return (
+    <>
+      {resources}
+      <hr {...host} {...rest} />
+    </>
+  );
+};
 
 // ── Typography ──────────────────────────────────────────
 
@@ -326,7 +355,7 @@ const variantDotMap: Record<string, string> = {
 const Text: React.FC<
   {
     variant?: "body" | "muted" | "lead";
-    align?: "left" | "center" | "right";
+    align?: TextAlign;
     dot?: string;
     style?: React.CSSProperties;
     children?: React.ReactNode;
@@ -359,7 +388,7 @@ const Text: React.FC<
 );
 
 type HeadingProps = {
-  align?: "left" | "center" | "right";
+  align?: TextAlign;
   dot?: string;
   style?: React.CSSProperties;
   children?: React.ReactNode;
@@ -390,6 +419,586 @@ const H1: React.FC<HeadingProps> = ({
     {children}
   </PrimitiveText>
 );
+
+// Badge binds only these string fallbacks (plus numeric opacity) to variables.
+const badgeMappedSlots = new Set([
+  "backgroundColor",
+  "borderColor",
+  "boxShadow",
+  "color",
+  "opacity",
+  "paddingTop",
+  "paddingRight",
+  "paddingBottom",
+  "paddingLeft",
+]);
+
+// Identity, not the persisted name, selects the shared Card styling contract.
+const cardWebStyleHosts = [
+  [Card, "Card", "div"],
+  [CardHeader, "CardHeader", "div"],
+  [CardTitle, "CardTitle", "h3"],
+  [CardDescription, "CardDescription", "p"],
+  [CardContent, "CardContent", "div"],
+  [CardFooter, "CardFooter", "div"],
+] as const;
+
+function resolveRegisteredInteractionHost(
+  registry: SDUIComponentRegistry,
+  node: Parameters<SDUIWebStyleHostResolver>[0],
+) {
+  const adapter = registry[node.type];
+  const card = cardWebStyleHosts.some(([component]) => component === adapter);
+  const shell = adapter === Header || adapter === Spacer;
+  if (!card && !shell) return undefined;
+  // Header's inner Box retains DOM ancestry; Spacer ignores its own inert prop.
+  // Neither fact depends on whether the authored style can be resolved yet.
+  const inert = adapter === Spacer ? undefined : node.props?.inert;
+  return {
+    family: card ? ("Card" as const) : ("Box" as const),
+    inert:
+      inert === true
+        ? ("present" as const)
+        : inert == null || inert === false
+          ? ("absent" as const)
+          : undefined,
+  };
+}
+
+/** Preview context for registered Web hosts, including the V1 inline panels. */
+export function useSDUIWebStyleHost(
+  registry: SDUIComponentRegistry,
+  stylesheetAvailable?: boolean,
+): SDUIWebStyleHostResolver {
+  const providerEnabled = useDotStylesEnabled();
+  const resolve = useCallback<SDUIWebStyleHostResolver>(
+    (node, source) => {
+      const adapter = registry[node.type];
+      // These adapters send dot to their panel, but style/class/data props
+      // stay on its display:contents wrapper. The panel evaluates dot with its
+      // own useBreakpoint, even without a provider or stylesheet.
+      if (adapter === SDUIDrawer || adapter === SDUIBottomSheet) {
+        return source.includes("{{")
+          ? undefined
+          : {
+              host: adapter === SDUIDrawer ? "Drawer" : "BottomSheet",
+              mode: "inline",
+            };
+      }
+      if (adapter === Button) {
+        // Button sends variant-bearing caller Dot to resolveDot even with WebStylesProvider.
+        if (
+          !node.props?.asChild &&
+          !node.props?.href &&
+          !source.includes("{{") &&
+          parse(source).some(({ variants }) => variants.length > 0)
+        )
+          return { host: "Button", mode: "inline" };
+        return undefined;
+      }
+      const cardHost = cardWebStyleHosts.find(
+        ([component]) => component === adapter,
+      );
+      if (cardHost) {
+        const [, host, tag] = cardHost;
+        // Parts use the same selector/inline contract, without Card's animation mode.
+        const { style: rawStyle, classDot } = node.props ?? {};
+        const animated = adapter === Card ? node.props?.animated : undefined;
+        if (
+          (rawStyle != null &&
+            (typeof rawStyle !== "object" || Array.isArray(rawStyle))) ||
+          [source, animated, classDot, ...Object.values(rawStyle ?? {})].some(
+            (value) => typeof value === "string" && value.includes("{{"),
+          )
+        )
+          return undefined;
+        const style = {
+          ...rawStyle,
+          ...(node.constraints && resolveConstraints(node.constraints).style),
+        };
+        const inline =
+          !providerEnabled ||
+          !!animated ||
+          !!classDot ||
+          hasLayerRollback(style) ||
+          !canUseWebDotRules(source, undefined, style);
+        const interaction = {
+          inert: resolveRegisteredInteractionHost(registry, node)?.inert,
+        };
+        if (inline) return { host, mode: "inline", tag, interaction };
+        if (!stylesheetAvailable) return undefined;
+        return {
+          host,
+          mode: "css",
+          tag,
+          overriddenProperties: Object.entries(mergeStyles(style))
+            .filter(([, value]) =>
+              typeof value === "string"
+                ? !!value.trim()
+                : Number.isFinite(value),
+            )
+            .map(([property]) => property),
+          writingMode: style.writingMode,
+          direction: style.direction,
+          interaction,
+        };
+      }
+      if (adapter === SDUITextarea || adapter === SDUIInput) {
+        // Both adapters forward merged style and Dot to the native field.
+        const host = adapter === SDUIInput ? "Input" : "Textarea";
+        const rawStyle = node.props?.style;
+        if (
+          source.includes("{{") ||
+          (rawStyle != null &&
+            (typeof rawStyle !== "object" || Array.isArray(rawStyle))) ||
+          Object.values(rawStyle ?? {}).some(
+            (value) => typeof value === "string" && value.includes("{{"),
+          )
+        )
+          return undefined;
+        const style = {
+          ...rawStyle,
+          ...(node.constraints && resolveConstraints(node.constraints).style),
+        };
+        if (!providerEnabled || !canUseWebDotRules(source, undefined, style))
+          return { host, mode: "inline" };
+        if (!stylesheetAvailable || hasLayerRollback(style)) return undefined;
+        return {
+          host,
+          mode: "css",
+          // React clears boolean style values; numeric zero is a declaration.
+          overriddenProperties: Object.entries(mergeStyles(style))
+            .filter(([, value]) =>
+              typeof value === "string"
+                ? !!value.trim()
+                : Number.isFinite(value),
+            )
+            .map(([property]) => property),
+          writingMode: style.writingMode,
+          direction: style.direction,
+        };
+      }
+      if (adapter === SDUIIcon) {
+        const { size = 24, className, style: rawStyle } = node.props ?? {};
+        if (
+          [
+            source,
+            size,
+            className,
+            rawStyle,
+            ...Object.values(rawStyle ?? {}),
+          ].some(
+            (value) => typeof value === "string" && value.includes("{{"),
+          ) ||
+          (typeof size !== "number" && typeof size !== "string")
+        )
+          return undefined;
+        const style = {
+          ...iconWrapperStyle(rawStyle),
+          ...(node.constraints && resolveConstraints(node.constraints).style),
+        };
+        if (
+          !providerEnabled ||
+          (typeof className === "string" && !!className) ||
+          !isIconRecipeSize(size) ||
+          hasLayerRollback(style) ||
+          !canUseWebDotRules(source, undefined, style)
+        )
+          return { host: "Icon", mode: "inline" };
+        return stylesheetAvailable
+          ? {
+              host: "Icon",
+              mode: "css",
+              overriddenProperties: Object.keys(mergeStyles(style)),
+              writingMode: style.writingMode,
+              direction: style.direction,
+            }
+          : undefined;
+      }
+      if (adapter === SDUITabs || adapter === SDUIAccordion) {
+        // These data adapters forward only resolved Dot to the public root.
+        if (source.includes("{{")) return undefined;
+        const host = adapter === SDUITabs ? "Tabs" : "Accordion";
+        if (
+          !providerEnabled ||
+          !canUseWebDotRules(source, undefined, undefined)
+        )
+          return { host, mode: "inline" };
+        return stylesheetAvailable ? { host, mode: "css" } : undefined;
+      }
+      if (adapter === SDUIModal) {
+        // Only dot reaches Modal's fullscreen root. style/class/data/slotProps
+        // stay on the V1 wrapper, not the overlay or dialog. The root resolves
+        // caller Dot once; unlike Drawer it does not observe breakpoints inline.
+        // The root is a nonfocusable div; wrapper tabindex is not forwarded.
+        if (source.includes("{{")) return undefined;
+        if (
+          !providerEnabled ||
+          !canUseWebDotRules(source, undefined, undefined)
+        )
+          return { host: "Modal", mode: "inline" };
+        if (!stylesheetAvailable) return undefined;
+        const inline = mergeStyles(resolveDot(source));
+        return {
+          host: "Modal",
+          mode: "css",
+          disabledAttribute: "absent",
+          // useModalHostStyle(root) binds string fallbacks, not numbers.
+          // Root has no panel preset or forwarded caller style to override them.
+          mappedProperties: Object.entries(inline)
+            .filter(
+              ([key, value]) =>
+                typeof value === "string" && !key.startsWith("--"),
+            )
+            .map(([key]) => key),
+          inlineProperties: Object.keys(inline),
+        };
+      }
+      const usesText =
+        adapter === Text ||
+        adapter === H1 ||
+        adapter === H2 ||
+        adapter === H3 ||
+        adapter === H4;
+      const usesLayoutBox = adapter === Flex || adapter === Grid;
+      const usesSection = adapter === Section;
+      const usesHeader = adapter === Header;
+      const usesSpacer = adapter === Spacer;
+      const usesBoxShell = usesSection || usesHeader || usesSpacer;
+      const usesNativeBox = usesLayoutBox || usesBoxShell;
+      const host =
+        adapter === Box || usesNativeBox
+          ? "Box"
+          : usesText
+            ? "Text"
+            : adapter === Label
+              ? "Label"
+              : adapter === Badge
+                ? "Badge"
+                : adapter === Alert
+                  ? "Alert"
+                  : adapter === Divider
+                    ? "Divider"
+                    : undefined;
+      if (!host) return undefined;
+      if (!providerEnabled && host !== "Text" && !usesBoxShell)
+        return { host, mode: "inline" };
+
+      // Spacer consumes only size and Dot. Authored style, constraints, classDot,
+      // as and interaction attributes never reach its PrimitiveBox.
+      const spacerSize = node.props?.size === undefined ? 16 : node.props.size;
+      if (
+        usesSpacer &&
+        typeof spacerSize === "string" &&
+        spacerSize.includes("{{")
+      )
+        return undefined;
+      const hostProps: Record<string, unknown> = usesSpacer
+        ? { style: { width: spacerSize, height: spacerSize } }
+        : (node.props ?? {});
+      const props = hostProps as HeadingProps &
+        React.ComponentProps<typeof Box> &
+        React.ComponentProps<typeof Badge> & { classDot?: string };
+      // These hosts consume dot/style directly, not the adapters' classDot input.
+      const mappedInline =
+        host === "Label" ||
+        host === "Badge" ||
+        host === "Alert" ||
+        host === "Divider";
+      const classDot = mappedInline ? undefined : props.classDot;
+      if (classDot != null && typeof classDot !== "string") {
+        return undefined;
+      }
+      // Keep whole-style uncertainty before either adapter spreads its input.
+      if ((usesNativeBox || host === "Text") && typeof props.style === "string")
+        return undefined;
+      // Renderer merges constraints before the adapter's convenience props.
+      let layoutStyle = props.style;
+      if (usesNativeBox && !usesSpacer && node.constraints) {
+        const constraintStyle = resolveConstraints(node.constraints).style;
+        if (Object.keys(constraintStyle).length)
+          layoutStyle = { ...layoutStyle, ...constraintStyle };
+      }
+      // Flex/Grid consume only these two convenience style props.
+      let style = usesBoxShell
+        ? layoutStyle
+        : usesLayoutBox
+          ? buildCustomStyle(layoutStyle, {
+              backgroundColor: props.backgroundColor,
+              padding: props.padding,
+            })
+          : host === "Box"
+            ? buildCustomStyle(props.style, props)
+            : host === "Text"
+              ? buildTypoStyle(props.style, props)
+              : props.style;
+      if (
+        providerEnabled &&
+        [source, classDot, style, ...Object.values(style ?? {})].some(
+          (value) => typeof value === "string" && value.includes("{{"),
+        )
+      ) {
+        return undefined;
+      }
+      if (host === "Divider" && node.constraints) {
+        // Same final merge as SDUIRenderer, after binding resolution. Do not
+        // hide an unresolved authored style by spreading it before the guard.
+        const constraintStyle = resolveConstraints(node.constraints).style;
+        if (Object.keys(constraintStyle).length)
+          style = { ...style, ...constraintStyle };
+      }
+      const inline =
+        !providerEnabled ||
+        (mappedInline && hasLayerRollback(style)) ||
+        !canUseWebDotRules(source, classDot, style);
+      if (host === "Text") {
+        if (!inline && !stylesheetAvailable) return undefined;
+        const overriddenProperties = Object.entries(mergeStyles(style))
+          .filter(
+            ([, value]) =>
+              typeof value === "number" ||
+              (typeof value === "string" && value !== ""),
+          )
+          .map(([key]) => key);
+        return { host, mode: inline ? "inline" : "css", overriddenProperties };
+      }
+      // Inline clears remove the Dot side too; retain null/empty/undefined keys.
+      const sectionOwners = usesBoxShell
+        ? Object.entries(mergeStyles(style))
+            // React omits boolean CSS values, but inline merge clears the Dot
+            // declaration with them. Keep original mode selection and clears.
+            .filter(
+              ([, value]) =>
+                inline || !usesHeader || typeof value !== "boolean",
+            )
+            .map(([property]) => property)
+        : undefined;
+      const sectionAxes = usesBoxShell
+        ? {
+            writingMode:
+              typeof style?.writingMode === "string"
+                ? style.writingMode
+                : undefined,
+            direction:
+              typeof style?.direction === "string"
+                ? style.direction
+                : undefined,
+          }
+        : undefined;
+      if (inline)
+        return {
+          host,
+          mode: "inline",
+          ...(sectionOwners
+            ? { overriddenProperties: sectionOwners, ...sectionAxes }
+            : {}),
+        };
+      if (!stylesheetAvailable) return undefined;
+      if (host === "Divider") {
+        const inline = mergeStyles(
+          resolveDot("border-border"),
+          resolveDot(source),
+        );
+        // Gap has a compiler-ordered inline binding. Base declarations do not
+        // block its conditional values; explicit caller style still does.
+        delete inline.gap;
+        delete inline.rowGap;
+        delete inline.columnGap;
+        const disabled = node.props?.["data-dot-disabled"];
+        const tabindex = node.props?.tabIndex;
+        const inert = node.props?.inert;
+        const inertState =
+          inert === true
+            ? "present"
+            : inert == null || inert === false
+              ? "absent"
+              : undefined;
+        return {
+          host,
+          mode: "css",
+          mappedProperties: Object.entries(inline)
+            .filter(
+              ([key, value]) =>
+                !key.startsWith("--") &&
+                ((typeof value === "string" &&
+                  !/!important\s*$/i.test(value)) ||
+                  (typeof value === "number" &&
+                    (key === "opacity" || value === 0))),
+            )
+            .map(([key]) => key),
+          inlineProperties: Object.entries(inline)
+            .filter(([, value]) => value != null)
+            .map(([key]) => key),
+          overriddenProperties: Object.keys(
+            mergeStyles(gapStyleForOwnership(style)),
+          ),
+          disabledAttribute:
+            disabled == null
+              ? "absent"
+              : (typeof disabled === "string" && !disabled.includes("{{")) ||
+                  typeof disabled === "boolean" ||
+                  (typeof disabled === "number" && Number.isFinite(disabled))
+                ? "present"
+                : undefined,
+          inert: inertState,
+          focusable:
+            inertState === "present"
+              ? false
+              : inertState === undefined
+                ? undefined
+                : tabindex === undefined &&
+                    node.props?.contentEditable === undefined
+                  ? false
+                  : typeof tabindex === "number" && Number.isFinite(tabindex)
+                    ? true
+                    : undefined,
+        };
+      }
+      if (host === "Badge" || host === "Alert") {
+        if (
+          [
+            props.variant,
+            props.rounded,
+            ...(host === "Alert" ? [node.props?.shadow] : []),
+          ].some(
+            (value) =>
+              value !== undefined &&
+              (typeof value !== "string" || value.includes("{{")),
+          )
+        )
+          return undefined;
+        // Both hosts forward data attributes; neither derives this
+        // selector from the native disabled prop. Bindings need render data.
+        const disabledAttribute = node.props?.["data-dot-disabled"];
+        const disabledAttributePresence =
+          disabledAttribute == null
+            ? "absent"
+            : (typeof disabledAttribute === "string" &&
+                  !disabledAttribute.includes("{{")) ||
+                typeof disabledAttribute === "boolean" ||
+                (typeof disabledAttribute === "number" &&
+                  Number.isFinite(disabledAttribute))
+              ? "present"
+              : undefined;
+        if (host === "Alert") {
+          // Use the actual pure render calculation, not a parallel variant map.
+          // The marker is only a variable namespace in returned data; no DOM,
+          // stylesheet insertion, hook or caller callback runs here.
+          const marker = "sdui-alert";
+          const inline = resolveAlertContainerStyle(
+            { ...(node.props as AlertProps), dot: source },
+            marker,
+          );
+          const mappedProperties = new Set<string>();
+          for (const value of Object.values(inline)) {
+            if (typeof value !== "string") continue;
+            const variables =
+              value.match(/var\(--hua-inline-sdui-alert-[a-z-]+,/g) ?? [];
+            for (const variable of variables) {
+              const property = variable.slice(
+                `var(--hua-inline-${marker}-`.length,
+                -1,
+              );
+              mappedProperties.add(
+                property.replace(/-([a-z])/g, (_, letter: string) =>
+                  letter.toUpperCase(),
+                ),
+              );
+            }
+          }
+          return {
+            host,
+            mode: "css",
+            disabledAttribute: disabledAttributePresence,
+            mappedProperties: [...mappedProperties],
+            inlineProperties: Object.keys(inline),
+            overriddenProperties: Object.keys(mergeStyles(style)),
+          };
+        }
+        // Reuse Badge's actual static variant/Dot merge; hover/focus fallbacks
+        // are not inferred here. Missing consumers remain conditional.
+        const fallback = mergeStyles(
+          badgeVariantStyles({
+            variant: props.variant === undefined ? "default" : props.variant,
+            rounded: props.rounded === undefined ? "full" : props.rounded,
+          }),
+          resolveDot(source),
+        );
+        return {
+          host,
+          mode: "css",
+          disabledAttribute: disabledAttributePresence,
+          mappedProperties: Object.entries(fallback)
+            .filter(
+              ([key, value]) =>
+                badgeMappedSlots.has(key) &&
+                (!key.startsWith("padding") || fallback.padding == null) &&
+                (typeof value === "string" ||
+                  (key === "opacity" && typeof value === "number")),
+            )
+            .map(([key]) => key),
+          overriddenProperties: Object.keys(mergeStyles(style)),
+        };
+      }
+      if (host !== "Box") return { host, mode: "css" };
+
+      const tag =
+        hostProps.as === undefined
+          ? usesSection
+            ? "section"
+            : usesHeader
+              ? "header"
+              : "div"
+          : hostProps.as;
+      const knownTag =
+        typeof tag === "string" && /^[a-z][a-z0-9-]*$/i.test(tag)
+          ? tag.toLowerCase()
+          : undefined;
+      // Only confirmed layout adapters opt into state qualification. An inert
+      // or unresolved host is not made focusable by a descendant or wrapper.
+      const inert = hostProps.inert;
+      const disabled = hostProps.disabled;
+      const interaction = usesNativeBox
+        ? {
+            inert:
+              inert === true
+                ? ("present" as const)
+                : inert == null || inert === false
+                  ? ("absent" as const)
+                  : undefined,
+            // Positive focusability depends on rendered layout, ancestors and
+            // native behavior; tabIndex alone is not a static guarantee.
+            nativeDisabled:
+              disabled === true &&
+              knownTag !== undefined &&
+              ["button", "input", "select", "textarea"].includes(knownTag),
+          }
+        : undefined;
+      return {
+        host,
+        mode: "css",
+        ...(knownTag ? { tag: knownTag } : {}),
+        ...(interaction ? { interaction } : {}),
+        ...(usesHeader || usesSpacer
+          ? { content: usesSpacer ? ("empty" as const) : ("wrapped" as const) }
+          : {}),
+        ...(sectionOwners
+          ? { overriddenProperties: sectionOwners, ...sectionAxes }
+          : {}),
+      };
+    },
+    [registry, providerEnabled, stylesheetAvailable],
+  );
+  return useMemo(
+    () =>
+      Object.assign(resolve, {
+        resolveInteractionHost: (
+          node: Parameters<SDUIWebStyleHostResolver>[0],
+        ) => resolveRegisteredInteractionHost(registry, node),
+      }),
+    [resolve, registry],
+  );
+}
 
 const H2: React.FC<HeadingProps> = ({
   children,
@@ -509,11 +1118,27 @@ const Image: React.FC<{
   />
 );
 
-// SDUI용 Icon 래퍼
-const SDUIIcon: React.FC<{ name?: string; size?: number }> = ({
-  name = "star",
-  size = 24,
-}) => <Icon name={name as IconName} size={size} />;
+function iconWrapperStyle(value: unknown): React.CSSProperties | undefined {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as React.CSSProperties)
+    : undefined;
+}
+
+const SDUIIcon: React.FC<{
+  name?: string;
+  size?: number | string;
+  dot?: unknown;
+  className?: unknown;
+  style?: unknown;
+}> = ({ name = "star", size = 24, dot, className, style }) => (
+  <Icon
+    name={name as IconName}
+    size={size}
+    dot={typeof dot === "string" ? dot : undefined}
+    className={typeof className === "string" ? className : undefined}
+    style={iconWrapperStyle(style)}
+  />
+);
 
 // ── Advanced ────────────────────────────────────────────
 
@@ -557,12 +1182,13 @@ const Header: React.FC<{
 );
 
 /**
- * SDUI용 Uncontrolled 래퍼 컴포넌트들
- * 프리뷰에서 인터랙션이 동작하도록 자체 상태 관리
+ * SDUI form adapters preserve explicit value/checked ownership. Without those
+ * props, local state keeps preview interaction compatible with legacy schemas.
  */
 
-// Uncontrolled Checkbox - 클릭하면 상태 토글
+// Checkbox: explicit checked or locally editable defaultChecked.
 const SDUICheckbox: React.FC<CheckboxProps> = ({
+  checked: controlledChecked,
   defaultChecked = false,
   onChange,
   ...props
@@ -571,17 +1197,18 @@ const SDUICheckbox: React.FC<CheckboxProps> = ({
   return (
     <Checkbox
       {...props}
-      checked={checked}
+      checked={controlledChecked ?? checked}
       onChange={(e) => {
-        setChecked(e.target.checked);
+        if (controlledChecked === undefined) setChecked(e.target.checked);
         onChange?.(e);
       }}
     />
   );
 };
 
-// Uncontrolled Switch - 클릭하면 상태 토글
+// Switch: explicit checked or locally editable defaultChecked.
 const SDUISwitch: React.FC<SwitchProps> = ({
+  checked: controlledChecked,
   defaultChecked = false,
   onChange,
   ...props
@@ -590,17 +1217,18 @@ const SDUISwitch: React.FC<SwitchProps> = ({
   return (
     <Switch
       {...props}
-      checked={checked}
+      checked={controlledChecked ?? checked}
       onChange={(e) => {
-        setChecked(e.target.checked);
+        if (controlledChecked === undefined) setChecked(e.target.checked);
         onChange?.(e);
       }}
     />
   );
 };
 
-// Uncontrolled Input - 자체 상태 관리
+// Input: explicit value or locally editable defaultValue.
 const SDUIInput: React.FC<InputProps> = ({
+  value: controlledValue,
   defaultValue = "",
   onChange,
   ...props
@@ -609,17 +1237,18 @@ const SDUIInput: React.FC<InputProps> = ({
   return (
     <Input
       {...props}
-      value={value}
+      value={controlledValue ?? value}
       onChange={(e) => {
-        setValue(e.target.value);
+        if (controlledValue === undefined) setValue(e.target.value);
         onChange?.(e);
       }}
     />
   );
 };
 
-// Uncontrolled Textarea - 자체 상태 관리 + resize 지원
+// Textarea: explicit value or locally editable defaultValue, plus resize.
 const SDUITextarea: React.FC<TextareaProps> = ({
+  value: controlledValue,
   defaultValue = "",
   onChange,
   resize = "vertical",
@@ -630,9 +1259,9 @@ const SDUITextarea: React.FC<TextareaProps> = ({
     <Textarea
       {...props}
       resize={resize}
-      value={value}
+      value={controlledValue ?? value}
       onChange={(e) => {
-        setValue(e.target.value);
+        if (controlledValue === undefined) setValue(e.target.value);
         onChange?.(e);
       }}
     />
@@ -649,13 +1278,21 @@ interface SimpleAccordionItem {
 }
 
 const SDUIAccordion: React.FC<{
+  dot?: unknown;
   items?: SimpleAccordionItem[];
   type?: "single" | "multiple";
   collapsible?: boolean;
   defaultValue?: string;
-}> = ({ items = [], type = "single", collapsible = true, defaultValue }) => {
+}> = ({
+  dot,
+  items = [],
+  type = "single",
+  collapsible = true,
+  defaultValue,
+}) => {
   return (
     <Accordion
+      dot={typeof dot === "string" ? dot : undefined}
       type={type}
       collapsible={collapsible}
       defaultValue={defaultValue}
@@ -683,14 +1320,19 @@ interface SimpleTabItem {
 }
 
 const SDUITabs: React.FC<{
+  dot?: unknown;
   tabs?: SimpleTabItem[];
   defaultValue?: string;
   variant?: "default" | "pills" | "underline" | "cards";
-}> = ({ tabs = [], defaultValue, variant = "default" }) => {
+}> = ({ dot, tabs = [], defaultValue, variant = "default" }) => {
   const firstValue = tabs[0]?.value || "tab-0";
 
   return (
-    <Tabs defaultValue={defaultValue || firstValue} variant={variant}>
+    <Tabs
+      dot={typeof dot === "string" ? dot : undefined}
+      defaultValue={defaultValue || firstValue}
+      variant={variant}
+    >
       <TabsList>
         {tabs.map((tab, index) => {
           const value = tab.value || `tab-${index}`;
@@ -1154,7 +1796,7 @@ const SDUITooltip: React.FC<{
   variant?: "default" | "light" | "dark";
   delay?: number;
   dot?: string;
-  children?: React.ReactNode;
+  children?: string;
   [key: string]: unknown;
 }> = ({
   children,
@@ -1164,18 +1806,23 @@ const SDUITooltip: React.FC<{
   delay = 300,
   dot: dotProp,
   ...rest
-}) => (
-  <Tooltip
-    content={content}
-    position={position}
-    variant={variant}
-    delay={delay}
-    dot={dotProp}
-    {...(rest as React.HTMLAttributes<HTMLDivElement>)}
-  >
-    {children}
-  </Tooltip>
-);
+}) => {
+  const triggerLabel = typeof children === "string" ? children.trim() : "";
+  if (!triggerLabel) return null;
+
+  return (
+    <Tooltip
+      content={content}
+      position={position}
+      variant={variant}
+      delay={delay}
+      dot={dotProp}
+      {...(rest as React.HTMLAttributes<HTMLDivElement>)}
+    >
+      <button type="button">{triggerLabel}</button>
+    </Tooltip>
+  );
+};
 
 const SDUIPopover: React.FC<{
   triggerLabel?: string;

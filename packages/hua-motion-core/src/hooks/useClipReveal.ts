@@ -1,28 +1,28 @@
-"use client"
+"use client";
 
-import { useState, useEffect, useMemo, type CSSProperties } from 'react'
+import { useState, useEffect, useMemo, type CSSProperties } from "react";
 
 /** 오버슈트 바운스 — 타이틀, 강조 요소 */
-const SPRING_EASING = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
+const SPRING_EASING = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 
 export interface ClipRevealOptions {
   /** 시작 지연 시간 (ms) */
-  delay?: number
+  delay?: number;
   /** 애니메이션 지속 시간 (ms) */
-  duration?: number
+  duration?: number;
   /** CSS 이징 함수 */
-  easing?: string
+  easing?: string;
   /** 애니메이션 활성화 여부 (true가 되면 시작, 한 번만 실행) */
-  active?: boolean
+  active?: boolean;
 }
 
 export interface ClipRevealReturn {
   /** overflow:hidden 컨테이너에 적용할 스타일 */
-  containerStyle: CSSProperties
+  containerStyle: CSSProperties;
   /** 슬라이딩 텍스트에 적용할 스타일 */
-  textStyle: CSSProperties
+  textStyle: CSSProperties;
   /** 등장 완료 여부 */
-  isVisible: boolean
+  isVisible: boolean;
 }
 
 /**
@@ -40,33 +40,42 @@ export interface ClipRevealReturn {
  *   </span>
  * )
  * ```
+ * @internal
  */
-export function useClipReveal(options: ClipRevealOptions = {}): ClipRevealReturn {
+export function useClipReveal(
+  options: ClipRevealOptions = {},
+): ClipRevealReturn {
   const {
     delay = 0,
     duration = 900,
     easing = SPRING_EASING,
     active = true,
-  } = options
+  } = options;
 
-  const [triggered, setTriggered] = useState(false)
+  const [triggered, setTriggered] = useState(false);
 
   useEffect(() => {
     if (active && !triggered) {
-      setTriggered(true)
+      setTriggered(true);
     }
-  }, [active, triggered])
+  }, [active, triggered]);
 
-  const containerStyle = useMemo<CSSProperties>(() => ({
-    overflow: 'hidden',
-    display: 'inline-block',
-  }), [])
+  const containerStyle = useMemo<CSSProperties>(
+    () => ({
+      overflow: "hidden",
+      display: "inline-block",
+    }),
+    [],
+  );
 
-  const textStyle = useMemo<CSSProperties>(() => ({
-    display: 'block',
-    transform: triggered ? 'translateY(0)' : 'translateY(110%)',
-    transition: `transform ${duration}ms ${easing} ${delay}ms`,
-  }), [triggered, duration, easing, delay])
+  const textStyle = useMemo<CSSProperties>(
+    () => ({
+      display: "block",
+      transform: triggered ? "translateY(0)" : "translateY(110%)",
+      transition: `transform ${duration}ms ${easing} ${delay}ms`,
+    }),
+    [triggered, duration, easing, delay],
+  );
 
-  return { containerStyle, textStyle, isVisible: triggered }
+  return { containerStyle, textStyle, isVisible: triggered };
 }

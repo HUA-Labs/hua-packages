@@ -1,3 +1,11 @@
+---
+title: DOT AOT detailed guide
+type: package-guide
+status: current
+updated: 2026-11-30
+mission: M1082
+---
+
 # @hua-labs/dot-aot Detailed Guide
 
 Build-time static extraction for @hua-labs/dot.
@@ -35,7 +43,44 @@ Configured `functionNames` are an allowlist for local aliases, not a global func
 
 The core/Vite path deliberately fails closed for a configured local name when the module also declares or shadows that name. Babel uses its scope binding for each call. Both paths leave namespace imports, member calls, type-only imports, constructors, bare globals, and ambiguous bindings at runtime.
 
-### Static Analysis Limitations
+### Output Boundary
+
+`transformSource` replaces eligible calls with JavaScript style object literals.
+This version also exports `compileWebStyles(roles, projectConfig?)`.
+It returns `classes`, `css`, and `runtimeEntries`. With the Vite plugin, set
+`webStyles` in the plugin options and import `classes` from `virtual:hua-dot/web`
+in the app to load the generated CSS. The installed README includes a Vite example.
+The published 0.2.0 root export supports the inline extraction example.
+
+### Runtime Configuration
+
+This version accepts `projectConfig` in core, Vite and Babel options.
+Pass the same settings to the application. Omitting the option uses Dot defaults.
+Literal strings do not make runtime theme/token/adapter settings static. For example:
+
+```js
+import { dot, createDotConfig } from "@hua-labs/dot";
+createDotConfig({ theme: { spacing: { 4: "37px" } } });
+export const style = dot("p-4"); // must remain a runtime call: padding 37px
+```
+
+Core/Vite and Babel leave the entire module at runtime if it imports the runtime
+`createDotConfig` export, including an alias or a separate import declaration,
+from `@hua-labs/dot`, `/native`, or `/flutter`. A namespace import from any of these
+entries is conservatively opaque and also prevents extraction. An unused runtime
+import still prevents extraction; erased type-only imports do not. Setup code is
+never executed or partially interpreted during transformation.
+
+This is not whole-program analysis. If another module, re-exported helper, dynamic
+import or later callback configures Dot and the build cannot receive the same settings,
+**exclude every affected consumer module**
+from AOT using Vite's `exclude` paths or Babel's configuration/overrides. Alternatively,
+keep the value dynamic (`const tokens = "p-4"; dot(tokens)`), which is not extracted.
+There is no automatic config-file discovery or propagation from a bootstrap module.
+Browser CSS-variable changes remain dynamic when the generated style references
+those variables; changing the resolver's token-to-variable mapping is not the same.
+
+### Other Static Analysis Limitations
 
 Only the following bounded call shape is eligible. Everything else remains at runtime:
 
@@ -263,12 +308,12 @@ Handles nested structures required by `native` and `flutter` targets:
 
 ```ts
 // React Native transform arrays
-styleToObjectLiteral({ transform: [{ translateX: 0 }] }, "native");
+styleToObjectLiteral({ transform: [{ translateX: 0 }] });
 // → '({ transform: [{ translateX: 0 }] })'
 
 // Flutter recipe objects
-styleToObjectLiteral({ decoration: { color: 0xff3b82f6 } }, "flutter");
-// → '({ decoration: { color: 0xff3b82f6 } })'
+styleToObjectLiteral({ decoration: { color: "#2b6cd6" } });
+// → '({decoration: {color: "#2b6cd6"}})'
 ```
 
 ---
@@ -290,7 +335,7 @@ dotAot(options?: DotAotViteOptions)
 | `functionNames` | `string[]`                       | `["dot"]`                        | Function names to scan for   |
 | `target`        | `'web' \| 'native' \| 'flutter'` | `"web"`                          | Default output target        |
 | `include`       | `string[]`                       | `[".ts", ".tsx", ".js", ".jsx"]` | File extensions to transform |
-| `exclude`       | `string[]`                       | `[]`                             | File extensions to skip      |
+| `exclude`       | `string[]`                       | `["node_modules"]`               | Path substrings to skip      |
 
 ---
 
@@ -382,17 +427,17 @@ Files not matching the `include` list are returned from the transform hook immed
 The `target` option controls how the resolved style object is serialized:
 
 ```ts
-// Web — CSS variable references preserved
+// Web — numeric palette shades resolve to configured hex colors
 dot("bg-primary-500");
-// → { backgroundColor: "var(--color-primary-500)" }
+// → { backgroundColor: "#2b6cd6" }
 
 // Native — React Native camelCase, numeric values
 dot("bg-primary-500", { target: "native" });
-// → { backgroundColor: "#3b82f6" }  (resolved hex)
+// → { backgroundColor: "#2b6cd6" }
 
 // Flutter — Recipe objects with Flutter-specific structure
 dot("bg-primary-500", { target: "flutter" });
-// → { decoration: { color: 0xff3b82f6 } }
+// → { decoration: { color: "#2b6cd6" } }
 ```
 
 Set the default target in the plugin options to avoid repeating it at each call site:

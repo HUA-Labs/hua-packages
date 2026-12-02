@@ -44,10 +44,7 @@ export interface NotificationItem {
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  * @property {React.CSSProperties} [style] - 인라인 스타일 / Inline style
  */
-export interface NotificationCardProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface NotificationCardProps extends React.HTMLAttributes<HTMLDivElement> {
   title?: string;
   items: NotificationItem[];
   emptyMessage?: string;
@@ -316,9 +313,23 @@ const NotificationRow: React.FC<NotificationRowProps> = ({ item }) => {
 
   if (item.onClick) {
     return (
-      <div onClick={item.onClick} style={{ cursor: "pointer" }}>
+      <button
+        type="button"
+        onClick={item.onClick}
+        style={{
+          display: "block",
+          width: "100%",
+          padding: 0,
+          border: 0,
+          background: "none",
+          color: "inherit",
+          font: "inherit",
+          textAlign: "inherit",
+          cursor: "pointer",
+        }}
+      >
         {content}
-      </div>
+      </button>
     );
   }
 
@@ -454,6 +465,7 @@ export const NotificationCard = React.forwardRef<
         {hasMore && onViewAll && (
           <div style={VIEW_ALL_ROW}>
             <button
+              type="button"
               onClick={onViewAll}
               style={viewAllButtonStyle}
               onMouseEnter={() => setViewAllHovered(true)}

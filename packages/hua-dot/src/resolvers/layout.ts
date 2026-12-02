@@ -43,6 +43,7 @@ export function resolveLayout(value: string): StyleObject {
     // Font style
     case 'italic': return { fontStyle: 'italic' };
     case 'not-italic': return { fontStyle: 'normal' };
+    case 'tabular-nums': return { fontVariantNumeric: 'tabular-nums' };
     // Text decoration line
     case 'underline': return { textDecorationLine: 'underline' };
     case 'overline': return { textDecorationLine: 'overline' };

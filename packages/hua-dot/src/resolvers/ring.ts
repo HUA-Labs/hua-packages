@@ -1,7 +1,7 @@
-import type { StyleObject, DotConfig } from '../types';
-import { RING_WIDTHS, RING_OFFSETS, RING_DEFAULT_COLOR, buildRingShadow } from '../tokens/rings';
-import { lookupColor } from './color';
-import { parseArbitrary } from './utils';
+import type { StyleObject, DotConfig } from "../types";
+import { RING_WIDTHS, RING_OFFSETS, RING_DEFAULT_COLOR } from "../tokens/rings";
+import { lookupColor } from "./color";
+import { parseArbitrary } from "./utils";
 
 /**
  * Resolve ring tokens.
@@ -15,28 +15,32 @@ import { parseArbitrary } from './utils';
  * resolveRing('ring', '2', config)        → { boxShadow: '0 0 0 2px #3b82f6' }
  * resolveRing('ring', 'blue-500', config) → { boxShadow: '0 0 0 3px #3b82f6' }
  */
-export function resolveRing(_prefix: string, value: string, config: DotConfig): StyleObject {
+export function resolveRing(
+  _prefix: string,
+  value: string,
+  config: DotConfig,
+): StyleObject {
   const { colors, semanticColors } = config.tokens;
   // Resolve default ring color from config or semantic colors
-  const configRingColor = lookupColor('ring', colors, semanticColors);
+  const configRingColor = lookupColor("ring", colors, semanticColors);
   const defaultColor = configRingColor ?? RING_DEFAULT_COLOR;
 
   // Arbitrary value: ring-[5px]
   const arbitrary = parseArbitrary(value);
   if (arbitrary !== undefined) {
-    return { __dot_ringLayer: buildRingShadow(arbitrary, defaultColor) };
+    return { __dot_ringWidth: arbitrary, __dot_ringDefaultColor: defaultColor };
   }
 
   // Width value: ring (bare), ring-0, ring-1, ring-2, ring-4, ring-8
   const width = RING_WIDTHS[value];
   if (width !== undefined) {
-    return { __dot_ringLayer: buildRingShadow(width, defaultColor) };
+    return { __dot_ringWidth: width, __dot_ringDefaultColor: defaultColor };
   }
 
   // Color value: ring-blue-500, ring-white, etc.
   const color = lookupColor(value, colors, semanticColors);
   if (color) {
-    return { __dot_ringLayer: buildRingShadow('3px', color) };
+    return { __dot_ringColor: color, __dot_ringDefaultColor: defaultColor };
   }
 
   return {};
@@ -48,7 +52,11 @@ export function resolveRing(_prefix: string, value: string, config: DotConfig): 
  * @example
  * resolveRingOffset('ring-offset', '2', config) → { outlineOffset: '2px' }
  */
-export function resolveRingOffset(_prefix: string, value: string, _config: DotConfig): StyleObject {
+export function resolveRingOffset(
+  _prefix: string,
+  value: string,
+  _config: DotConfig,
+): StyleObject {
   // Arbitrary value: ring-offset-[3px]
   const arbitrary = parseArbitrary(value);
   if (arbitrary !== undefined) {

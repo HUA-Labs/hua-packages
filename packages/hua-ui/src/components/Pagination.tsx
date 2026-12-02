@@ -2,6 +2,9 @@
 
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { IconWithServerFallback } from "./Icon/Icon";
+import { useNavigationWebStyle } from "./navigation-web-style";
+import { joinWebClassNames } from "../lib/web-classname";
 
 // ---------------------------------------------------------------------------
 // Style constants (no Tailwind strings)
@@ -9,6 +12,8 @@ import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 
 const BASE_WRAPPER: React.CSSProperties = {
   display: "flex",
+  flexWrap: "wrap",
+  maxWidth: "100%",
   alignItems: "center",
   justifyContent: "center",
   ...resolveDot("gap-1"),
@@ -107,13 +112,8 @@ const VARIANT_ACTIVE: Record<
 };
 
 // Hover overlays for inactive buttons
-const VARIANT_HOVER: Record<
-  "default" | "outlined" | "minimal",
-  React.CSSProperties
-> = {
-  default: { backgroundColor: "var(--color-muted)" },
-  outlined: { backgroundColor: "var(--color-muted)" },
-  minimal: { backgroundColor: "var(--color-muted)" },
+const BUTTON_HOVER: React.CSSProperties = {
+  backgroundColor: "var(--color-muted)",
 };
 
 // Focus ring
@@ -121,6 +121,11 @@ const FOCUS_RING: React.CSSProperties = {
   outline: "none",
   boxShadow: "0 0 0 2px var(--color-background), 0 0 0 3px var(--color-ring)",
 };
+const BUTTON_WEB_STATES = [
+  [":hover:not([aria-current=page]):not(:disabled)", BUTTON_HOVER],
+  [":focus", FOCUS_RING],
+  [":disabled", DISABLED_BUTTON],
+] as const;
 
 const ELLIPSIS_STYLE: React.CSSProperties = {
   display: "inline-flex",
@@ -131,12 +136,6 @@ const ELLIPSIS_STYLE: React.CSSProperties = {
   fontWeight: 500,
   color: "var(--color-muted-foreground)",
   userSelect: "none",
-};
-
-const SVG_STYLE: React.CSSProperties = {
-  width: "16px",
-  height: "16px",
-  flexShrink: 0,
 };
 
 const INFO_WRAPPER: React.CSSProperties = {
@@ -181,7 +180,7 @@ const PageButton = React.memo(function PageButton({
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
 
-  const computedStyle = useMemo((): React.CSSProperties => {
+  const base = useMemo((): React.CSSProperties => {
     const variantBase = isActive
       ? VARIANT_ACTIVE[variant]
       : VARIANT_INACTIVE[variant];
@@ -190,28 +189,39 @@ const PageButton = React.memo(function PageButton({
       SIZE_STYLES[size],
       SHAPE_STYLES[shape],
       variantBase,
-      disabled ? DISABLED_BUTTON : undefined,
-      !isActive && isHovered ? VARIANT_HOVER[variant] : undefined,
-      isFocused ? FOCUS_RING : undefined,
     );
-  }, [variant, size, shape, isActive, disabled, isHovered, isFocused]);
+  }, [variant, size, shape, isActive]);
+  const web = useNavigationWebStyle({
+    part: "pagination-button",
+    base,
+    states: BUTTON_WEB_STATES,
+    fallbackState: mergeStyles(
+      disabled ? DISABLED_BUTTON : undefined,
+      !isActive && isHovered ? BUTTON_HOVER : undefined,
+      isFocused ? FOCUS_RING : undefined,
+    ),
+  });
 
   return (
-    <button
-      type="button"
-      style={computedStyle}
-      onClick={onClick}
-      disabled={disabled}
-      onMouseEnter={() => {
-        if (!disabled) setIsHovered(true);
-      }}
-      onMouseLeave={() => setIsHovered(false)}
-      onFocus={() => setIsFocused(true)}
-      onBlur={() => setIsFocused(false)}
-      {...aria}
-    >
-      {children}
-    </button>
+    <>
+      {web.resources}
+      <button
+        type="button"
+        className={web.className}
+        style={web.style}
+        onClick={onClick}
+        disabled={disabled}
+        onMouseEnter={() => {
+          if (!disabled) setIsHovered(true);
+        }}
+        onMouseLeave={() => setIsHovered(false)}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
+        {...aria}
+      >
+        {children}
+      </button>
+    </>
   );
 });
 
@@ -231,13 +241,11 @@ const PageButton = React.memo(function PageButton({
  * @property {"sm" | "md" | "lg"} [size="md"] - Pagination 크기 / Pagination size
  * @property {"default" | "outlined" | "minimal"} [variant="default"] - Pagination 스타일 변형 / Pagination style variant
  * @property {"square" | "circle"} [shape="square"] - 버튼 모양 / Button shape
+ * @property {string} [className] - External CSS classes for the controls wrapper
  * @property {string} [dot] - dot utility string for additional styles
  * @property {React.CSSProperties} [style] - Inline style overrides
  */
-export interface PaginationProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface PaginationProps extends React.HTMLAttributes<HTMLDivElement> {
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
@@ -296,6 +304,7 @@ const Pagination = React.forwardRef<HTMLDivElement, PaginationProps>(
     {
       dot: dotProp,
       style,
+      className,
       currentPage,
       totalPages,
       onPageChange,
@@ -349,140 +358,123 @@ const Pagination = React.forwardRef<HTMLDivElement, PaginationProps>(
 
     const visiblePages = getVisiblePages();
 
-    const wrapperStyle = useMemo(
-      () => mergeStyles(BASE_WRAPPER, resolveDot(dotProp), style),
-      [dotProp, style],
-    );
+    const wrapper = useNavigationWebStyle({
+      part: "pagination",
+      base: BASE_WRAPPER,
+      dot: dotProp,
+      style,
+    });
 
     // Ellipsis height mirrors the button size
-    const ellipsisStyle = useMemo(
+    const ellipsisBase = useMemo(
       () => mergeStyles(ELLIPSIS_STYLE, { height: SIZE_STYLES[size].height }),
       [size],
     );
+    const ellipsis = useNavigationWebStyle({
+      part: "pagination-ellipsis",
+      base: ellipsisBase,
+    });
 
     return (
-      <div ref={ref} style={wrapperStyle} {...props}>
-        {/* 첫 페이지 버튼 */}
-        {showFirstLast && currentPage > 1 && (
-          <PageButton
-            onClick={() => handlePageClick(1)}
-            variant={variant}
-            size={size}
-            shape={shape}
-            aria-label="첫 페이지로 이동"
-          >
-            <svg
-              style={SVG_STYLE}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+      <>
+        {wrapper.resources}
+        {visiblePages.includes("...") && ellipsis.resources}
+        <div
+          ref={ref}
+          className={joinWebClassNames(wrapper.className, className)}
+          style={wrapper.style}
+          {...props}
+        >
+          {/* 첫 페이지 버튼 */}
+          {showFirstLast && currentPage > 1 && (
+            <PageButton
+              onClick={() => handlePageClick(1)}
+              variant={variant}
+              size={size}
+              shape={shape}
+              aria-label="첫 페이지로 이동"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M11 19l-7-7 7-7M19 19l-7-7 7-7"
-              />
-            </svg>
-          </PageButton>
-        )}
+              <IconWithServerFallback name="arrowLeft" size={16} aria-hidden />
+            </PageButton>
+          )}
 
-        {/* 이전 페이지 버튼 */}
-        {showPrevNext && currentPage > 1 && (
-          <PageButton
-            onClick={() => handlePageClick(currentPage - 1)}
-            variant={variant}
-            size={size}
-            shape={shape}
-            aria-label="이전 페이지로 이동"
-          >
-            <svg
-              style={SVG_STYLE}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+          {/* 이전 페이지 버튼 */}
+          {showPrevNext && currentPage > 1 && (
+            <PageButton
+              onClick={() => handlePageClick(currentPage - 1)}
+              variant={variant}
+              size={size}
+              shape={shape}
+              aria-label="이전 페이지로 이동"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 19l-7-7 7-7"
+              <IconWithServerFallback
+                name="chevronLeft"
+                size={16}
+                aria-hidden
               />
-            </svg>
-          </PageButton>
-        )}
+            </PageButton>
+          )}
 
-        {/* 페이지 번호들 */}
-        {visiblePages.map((page, index) => (
-          <React.Fragment key={index}>
-            {page === "..." ? (
-              <span style={ellipsisStyle}>...</span>
-            ) : (
-              <PageButton
-                onClick={() => handlePageClick(page as number)}
-                isActive={page === currentPage}
-                variant={variant}
-                size={size}
-                shape={shape}
-                aria-label={`${page}페이지로 이동`}
-                aria-current={page === currentPage ? "page" : undefined}
-              >
-                {page}
-              </PageButton>
-            )}
-          </React.Fragment>
-        ))}
-
-        {/* 다음 페이지 버튼 */}
-        {showPrevNext && currentPage < totalPages && (
-          <PageButton
-            onClick={() => handlePageClick(currentPage + 1)}
-            variant={variant}
-            size={size}
-            shape={shape}
-            aria-label="다음 페이지로 이동"
-          >
-            <svg
-              style={SVG_STYLE}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+          {/* 페이지 번호들 */}
+          {visiblePages.map((page, index) => (
+            <React.Fragment
+              key={typeof page === "number" ? page : `ellipsis-${index}`}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
-          </PageButton>
-        )}
+              {page === "..." ? (
+                <span
+                  className={ellipsis.className}
+                  style={ellipsis.style}
+                  aria-hidden="true"
+                >
+                  ...
+                </span>
+              ) : (
+                <PageButton
+                  onClick={() => handlePageClick(page as number)}
+                  isActive={page === currentPage}
+                  variant={variant}
+                  size={size}
+                  shape={shape}
+                  aria-label={`${page}페이지로 이동`}
+                  aria-current={page === currentPage ? "page" : undefined}
+                >
+                  {page}
+                </PageButton>
+              )}
+            </React.Fragment>
+          ))}
 
-        {/* 마지막 페이지 버튼 */}
-        {showFirstLast && currentPage < totalPages && (
-          <PageButton
-            onClick={() => handlePageClick(totalPages)}
-            variant={variant}
-            size={size}
-            shape={shape}
-            aria-label="마지막 페이지로 이동"
-          >
-            <svg
-              style={SVG_STYLE}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+          {/* 다음 페이지 버튼 */}
+          {showPrevNext && currentPage < totalPages && (
+            <PageButton
+              onClick={() => handlePageClick(currentPage + 1)}
+              variant={variant}
+              size={size}
+              shape={shape}
+              aria-label="다음 페이지로 이동"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M13 5l7 7-7 7M5 5l7 7-7 7"
+              <IconWithServerFallback
+                name="chevronRight"
+                size={16}
+                aria-hidden
               />
-            </svg>
-          </PageButton>
-        )}
-      </div>
+            </PageButton>
+          )}
+
+          {/* 마지막 페이지 버튼 */}
+          {showFirstLast && currentPage < totalPages && (
+            <PageButton
+              onClick={() => handlePageClick(totalPages)}
+              variant={variant}
+              size={size}
+              shape={shape}
+              aria-label="마지막 페이지로 이동"
+            >
+              <IconWithServerFallback name="arrowRight" size={16} aria-hidden />
+            </PageButton>
+          )}
+        </div>
+      </>
     );
   },
 );
@@ -530,31 +522,41 @@ export const PaginationWithInfo = React.forwardRef<
     const startItem = (props.currentPage - 1) * itemsPerPage + 1;
     const endItem = Math.min(props.currentPage * itemsPerPage, totalItems);
 
-    const wrapperStyle = useMemo(
-      () => mergeStyles(INFO_WRAPPER, resolveDot(dotProp), style),
-      [dotProp, style],
-    );
+    const wrapper = useNavigationWebStyle({
+      part: "pagination-info",
+      base: INFO_WRAPPER,
+      dot: dotProp,
+      style,
+    });
+    const text = useNavigationWebStyle({
+      part: "pagination-info-text",
+      base: INFO_TEXT,
+    });
 
     return (
-      <div style={wrapperStyle}>
-        {showInfo && (
-          <div style={INFO_TEXT}>
-            {totalItems > 0 ? (
-              <>
-                <span style={{ fontWeight: 500 }}>{startItem}</span>
-                {" - "}
-                <span style={{ fontWeight: 500 }}>{endItem}</span>
-                {" of "}
-                <span style={{ fontWeight: 500 }}>{totalItems}</span>
-                {" results"}
-              </>
-            ) : (
-              "No results"
-            )}
-          </div>
-        )}
-        <Pagination ref={ref} {...props} />
-      </div>
+      <>
+        {wrapper.resources}
+        {showInfo && text.resources}
+        <div className={wrapper.className} style={wrapper.style}>
+          {showInfo && (
+            <div className={text.className} style={text.style}>
+              {totalItems > 0 ? (
+                <>
+                  <span style={{ fontWeight: 500 }}>{startItem}</span>
+                  {" - "}
+                  <span style={{ fontWeight: 500 }}>{endItem}</span>
+                  {" of "}
+                  <span style={{ fontWeight: 500 }}>{totalItems}</span>
+                  {" results"}
+                </>
+              ) : (
+                "No results"
+              )}
+            </div>
+          )}
+          <Pagination ref={ref} {...props} />
+        </div>
+      </>
     );
   },
 );

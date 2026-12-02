@@ -5,6 +5,7 @@ import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { createGlassStyle } from "../lib/styles/glass";
 import { FOCUS_RING_CONTROL } from "../lib/styles/focus";
 import { TRANSITIONS } from "../lib/styles/transition";
+import { NativeSelectionStyle } from "../lib/styles/native-selection";
 
 // ---------------------------------------------------------------------------
 // Static style constants
@@ -175,11 +176,11 @@ const DESCRIPTION_STYLE: React.CSSProperties = {
  * @property {string} [label] - 스위치 레이블 텍스트 / Switch label text
  * @property {string} [description] - 스위치 설명 텍스트 / Switch description text
  * @property {string} [dot] - dot 유틸리티 문자열 / dot utility string
- * @extends {Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'className'>}
+ * @extends {Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'>}
  */
 export interface SwitchProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
-  "size" | "className"
+  "size"
 > {
   variant?: VariantKey;
   size?: SizeKey;
@@ -247,6 +248,7 @@ const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
       onFocus,
       onBlur,
       dot: dotProp,
+      className,
       style,
       ...props
     },
@@ -257,18 +259,10 @@ const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
     const labelId = label ? `${switchId}-label` : undefined;
     const descriptionId = description ? `${switchId}-description` : undefined;
 
-    // Controlled vs uncontrolled
-    const isControlled = controlledChecked !== undefined;
-    const [internalChecked, setInternalChecked] = useState(defaultChecked);
-    const checked = isControlled ? controlledChecked : internalChecked;
-
     // Focus state for ring
     const [isFocused, setIsFocused] = useState(false);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      if (!isControlled) {
-        setInternalChecked(e.target.checked);
-      }
       onChange?.(e);
     };
 
@@ -284,41 +278,39 @@ const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
 
     // Computed track style
     const trackStyle = useMemo((): React.CSSProperties => {
-      const variantColor = checked
-        ? VARIANT_CHECKED[variant]
-        : VARIANT_UNCHECKED[variant];
-
-      const stateColor = error
-        ? checked
+      const unchecked = mergeStyles(
+        VARIANT_UNCHECKED[variant],
+        error
+          ? STATE_UNCHECKED_ERROR
+          : success
+            ? STATE_UNCHECKED_SUCCESS
+            : undefined,
+      );
+      const checked = mergeStyles(
+        VARIANT_CHECKED[variant],
+        error
           ? STATE_CHECKED_ERROR
-          : STATE_UNCHECKED_ERROR
-        : success
-          ? checked
+          : success
             ? STATE_CHECKED_SUCCESS
-            : STATE_UNCHECKED_SUCCESS
-          : undefined;
+            : undefined,
+      );
 
       return mergeStyles(
         TRACK_BASE,
         TRACK_SIZES[size],
-        variantColor,
-        stateColor,
+        unchecked,
+        {
+          "--hua-switch-checked-background": checked.backgroundColor,
+          "--hua-switch-checked-border": checked.border ?? "none",
+          backgroundColor: `var(--hua-switch-background, ${unchecked.backgroundColor})`,
+          border: `var(--hua-switch-border, ${unchecked.border ?? "none"})`,
+        } as React.CSSProperties,
         isFocused ? FOCUS_RING_CONTROL : undefined,
         disabled ? DISABLED_TRACK : undefined,
         resolveDot(dotProp),
         style,
       );
-    }, [
-      variant,
-      size,
-      checked,
-      error,
-      success,
-      isFocused,
-      disabled,
-      dotProp,
-      style,
-    ]);
+    }, [variant, size, error, success, isFocused, disabled, dotProp, style]);
 
     // Computed thumb style
     const thumbStyle = useMemo((): React.CSSProperties => {
@@ -327,25 +319,28 @@ const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
         THUMB_SIZES[size],
         THUMB_OFFSET_UNCHECKED[size],
         {
-          transform: checked
-            ? THUMB_TRANSLATE_CHECKED[size]
-            : THUMB_TRANSLATE_UNCHECKED[size],
-        },
+          "--hua-switch-checked-transform": THUMB_TRANSLATE_CHECKED[size],
+          transform: `var(--hua-switch-transform, ${THUMB_TRANSLATE_UNCHECKED[size]})`,
+        } as React.CSSProperties,
       );
-    }, [size, checked]);
+    }, [size]);
 
     return (
       <div style={WRAPPER_STYLE}>
+        <NativeSelectionStyle />
         <div style={{ position: "relative", flexShrink: 0 }}>
           {/* Hidden real checkbox — stays accessible for keyboard/form */}
           <input
             type="checkbox"
             id={switchId}
+            className={className}
             style={SR_ONLY_STYLE}
             ref={ref}
-            checked={checked}
+            checked={controlledChecked}
+            defaultChecked={
+              controlledChecked === undefined ? defaultChecked : undefined
+            }
             disabled={disabled}
-            aria-checked={checked}
             aria-invalid={error}
             aria-labelledby={label ? labelId : undefined}
             aria-describedby={descriptionId}
@@ -354,6 +349,7 @@ const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
             onFocus={handleFocus}
             onBlur={handleBlur}
             {...props}
+            data-hua-switch-input=""
             aria-label={!label ? props["aria-label"] : undefined}
           />
           {/* Visual track — clicking this toggles the hidden input via label linkage */}
@@ -364,8 +360,8 @@ const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
               cursor: disabled ? "not-allowed" : "pointer",
             }}
           >
-            <div style={trackStyle}>
-              <div style={thumbStyle} />
+            <div style={trackStyle} data-hua-switch-track="" aria-hidden="true">
+              <div style={thumbStyle} data-hua-switch-thumb="" />
             </div>
           </label>
         </div>

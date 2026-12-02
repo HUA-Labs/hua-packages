@@ -9,9 +9,9 @@ import { mergeStyles, resolveDot } from "../hooks/useDotMap";
  * @property {string} title - 섹션 제목 / Section title
  * @property {string} [description] - 섹션 설명 / Section description
  * @property {React.ReactNode} [action] - 액션 버튼 또는 요소 / Action button or element
- * @extends {Omit<React.HTMLAttributes<HTMLDivElement>, 'className'>}
+ * @extends {React.HTMLAttributes<HTMLDivElement>}
  */
-export interface SectionHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'className'> {
+export interface SectionHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
   description?: string;
   action?: React.ReactNode;

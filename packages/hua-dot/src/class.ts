@@ -13,6 +13,7 @@
  * const allCSS = dotFlush(); // SSR: collect all generated CSS
  */
 export {
+  compileDotCSS,
   dotClass,
   dotCSS,
   dotFlush,
@@ -21,4 +22,12 @@ export {
   dotReset,
   syncClassConfig,
 } from "./adapters/class";
-export type { DotClassOptions, DotClassResult } from "./adapters/class";
+export type {
+  DotClassOptions,
+  DotClassResult,
+  DotInlineGapRule,
+  DotInlineRule,
+  DotCompileOptions,
+} from "./adapters/class";
+export { compileDotWebStyles, wrapDotWebStyles } from "./web-styles";
+export type { DotWebVariantMode } from "./web-styles";

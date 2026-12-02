@@ -41,22 +41,25 @@ export function useSpringMotion<T extends MotionElement = HTMLDivElement>(
   const [isVisible, setIsVisible] = useState(true)
   const [progress, setProgress] = useState(0)
 
+  const running = useRef(false)
+  const simulation = useRef({ value: from, velocity: 0 })
   const motionRef = useRef<number | null>(null)
   const lastTimeRef = useRef<number>(0)
 
   // 스프링 설정 메모이제이션
   const springConfig = useMemo(() => ({ stiffness, damping, mass }), [stiffness, damping, mass])
 
+  const frameStep = useRef<(time: number) => void>(() => {})
+  const tick = useCallback((time: number) => frameStep.current(time), [])
+
   // 모션 루프
   const animate = useCallback((currentTime: number) => {
-    if (!enabled || !springState.isAnimating) return
-
     const deltaTime = Math.min(currentTime - lastTimeRef.current, 16) / 1000 // 60fps 제한
     lastTimeRef.current = currentTime
 
     const { value, velocity } = calculateSpring(
-      springState.value,
-      springState.velocity,
+      simulation.current.value,
+      simulation.current.velocity,
       to,
       deltaTime,
       springConfig
@@ -71,6 +74,9 @@ export function useSpringMotion<T extends MotionElement = HTMLDivElement>(
     const isAtRest = Math.abs(value - to) < restDelta && Math.abs(velocity) < restSpeed
 
     if (isAtRest) {
+      running.current = false
+      simulation.current = { value: to, velocity: 0 }
+      motionRef.current = null
       setSpringState({
         value: to,
         velocity: 0,
@@ -81,30 +87,34 @@ export function useSpringMotion<T extends MotionElement = HTMLDivElement>(
       return
     }
 
+    simulation.current = { value, velocity }
     setSpringState({
       value,
       velocity,
       isAnimating: true
     })
 
-    motionRef.current = requestAnimationFrame(animate)
-  }, [enabled, springState.isAnimating, to, from, restDelta, restSpeed, onComplete, springConfig])
+    motionRef.current = requestAnimationFrame(tick)
+  }, [to, from, restDelta, restSpeed, onComplete, springConfig, tick])
+  useEffect(() => { frameStep.current = animate }, [animate])
 
   // 모션 시작
   const start = useCallback(() => {
-    if (springState.isAnimating) return
+    if (!enabled || running.current) return
+    running.current = true
 
     setSpringState(prev => ({
       ...prev,
       isAnimating: true
     }))
     lastTimeRef.current = performance.now()
-    motionRef.current = requestAnimationFrame(animate)
-  }, [springState.isAnimating, animate])
+    motionRef.current = requestAnimationFrame(tick)
+  }, [enabled, tick])
 
   // 모션 정지
   const stop = useCallback(() => {
-    if (motionRef.current) {
+    running.current = false
+    if (motionRef.current !== null) {
       cancelAnimationFrame(motionRef.current)
       motionRef.current = null
     }
@@ -117,6 +127,7 @@ export function useSpringMotion<T extends MotionElement = HTMLDivElement>(
   // 모션 리셋
   const reset = useCallback(() => {
     stop()
+    simulation.current = { value: from, velocity: 0 }
     setSpringState({
       value: from,
       velocity: 0,
@@ -126,21 +137,30 @@ export function useSpringMotion<T extends MotionElement = HTMLDivElement>(
     motionRef.current = null
   }, [from, stop])
 
-  // 자동 시작
+  const autoTarget = useRef<{ from: number; to: number } | null>(null)
   useEffect(() => {
-    if (autoStart) {
+    if (!enabled || !autoStart) {
+      autoTarget.current = null
+      if (!enabled) stop()
+    } else if (autoTarget.current?.from !== from || autoTarget.current?.to !== to) {
+      autoTarget.current = { from, to }
       start()
     }
-  }, [autoStart, start])
+  }, [enabled, autoStart, from, to, start, stop])
 
   // 컴포넌트 언마운트 시 정리
   useEffect(() => {
+    if (running.current && motionRef.current === null) {
+      lastTimeRef.current = performance.now()
+      motionRef.current = requestAnimationFrame(tick)
+    }
     return () => {
-      if (motionRef.current) {
+      if (motionRef.current !== null) {
         cancelAnimationFrame(motionRef.current)
+        motionRef.current = null
       }
     }
-  }, [])
+  }, [tick])
 
   // 스타일 계산
   const style = useMemo(() => ({

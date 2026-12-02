@@ -1,7 +1,9 @@
-"use client"
+"use client";
 
-import React, { useState, useMemo } from "react"
-import { mergeStyles, resolveDot } from "../hooks/useDotMap"
+import React, { useState, useMemo } from "react";
+import { mergeStyles } from "../hooks/useDotMap";
+import { composeRefs } from "../lib/Slot";
+import { useInlineWebDotStyle } from "./useToggleWebStyle";
 
 /**
  * EmotionButton 컴포넌트의 props / EmotionButton component props
@@ -11,12 +13,12 @@ import { mergeStyles, resolveDot } from "../hooks/useDotMap"
  * @property {"sm" | "md" | "lg"} [size="md"] - 버튼 크기 / Button size
  * @extends {React.ButtonHTMLAttributes<HTMLButtonElement>}
  */
-export interface EmotionButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
-  emotion: string
-  isSelected?: boolean
-  size?: "sm" | "md" | "lg"
-  dot?: string
-  style?: React.CSSProperties
+export interface EmotionButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  emotion: string;
+  isSelected?: boolean;
+  size?: "sm" | "md" | "lg";
+  dot?: string;
+  style?: React.CSSProperties;
 }
 
 /**
@@ -46,59 +48,116 @@ export interface EmotionButtonProps extends Omit<React.ButtonHTMLAttributes<HTML
  * @returns {JSX.Element} EmotionButton 컴포넌트 / EmotionButton component
  */
 const EmotionButton = React.forwardRef<HTMLButtonElement, EmotionButtonProps>(
-  ({ dot: dotProp, style, emotion, isSelected = false, size = "md", onMouseEnter, onMouseLeave, onFocus, onBlur, ...props }, ref) => {
-    const [isHovered, setIsHovered] = useState(false)
-    const [isFocused, setIsFocused] = useState(false)
+  (
+    {
+      dot: dotProp,
+      className,
+      style,
+      emotion,
+      children,
+      isSelected = false,
+      disabled,
+      size = "md",
+      type = "button",
+      onMouseEnter,
+      onMouseLeave,
+      onFocus,
+      onBlur,
+      ...props
+    },
+    ref,
+  ) => {
+    const [isHovered, setIsHovered] = useState(false);
+    const [isFocused, setIsFocused] = useState(false);
 
     const sizeStyles: Record<string, React.CSSProperties> = {
-      sm: { width: '2rem', height: '2rem', fontSize: '0.875rem' },
-      md: { width: '3rem', height: '3rem', fontSize: '1.125rem' },
-      lg: { width: '4rem', height: '4rem', fontSize: '1.25rem' },
-    }
+      sm: { width: "2rem", height: "2rem", fontSize: "0.875rem" },
+      md: { width: "3rem", height: "3rem", fontSize: "1.125rem" },
+      lg: { width: "4rem", height: "4rem", fontSize: "1.25rem" },
+    };
 
-    const computedStyle = useMemo(() => {
+    const baseStyle = useMemo(() => {
       const base: React.CSSProperties = {
-        borderRadius: '9999px',
-        borderWidth: '2px',
-        borderStyle: 'solid',
-        transition: 'all 200ms ease',
-        outline: 'none',
-        cursor: 'pointer',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }
+        borderRadius: "9999px",
+        borderWidth: "2px",
+        borderStyle: "solid",
+        transition: "all 200ms ease",
+        outline: "none",
+        cursor: "pointer",
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+      };
 
       const selectedStyles: React.CSSProperties = isSelected
-        ? { borderColor: 'rgb(99 102 241)', backgroundColor: 'rgb(238 242 255)' }
-        : { borderColor: 'var(--color-border, rgb(209 213 219))', backgroundColor: 'var(--color-background, rgb(255 255 255))' }
+        ? {
+            borderColor: "rgb(99 102 241)",
+            backgroundColor: "rgb(238 242 255)",
+          }
+        : {
+            borderColor: "var(--color-border, rgb(209 213 219))",
+            backgroundColor: "var(--color-background, rgb(255 255 255))",
+          };
 
       const hoverStyle: React.CSSProperties = isHovered
-        ? { transform: 'scale(1.05)' }
-        : {}
+        ? { transform: "scale(1.05)" }
+        : {};
 
       const focusStyle: React.CSSProperties = isFocused
-        ? { boxShadow: '0 0 0 1px var(--color-ring, rgb(99 102 241))' }
-        : {}
+        ? { boxShadow: "0 0 0 1px var(--color-ring, rgb(99 102 241))" }
+        : {};
 
-      return mergeStyles(base, sizeStyles[size], selectedStyles, hoverStyle, focusStyle, resolveDot(dotProp), style)
-    }, [isSelected, isHovered, isFocused, size, dotProp, style])
+      return mergeStyles(
+        base,
+        sizeStyles[size],
+        selectedStyles,
+        hoverStyle,
+        focusStyle,
+      );
+    }, [isSelected, isHovered, isFocused, size]);
+    const host = useInlineWebDotStyle<HTMLButtonElement>(
+      [baseStyle],
+      dotProp,
+      className,
+      style,
+    );
+    const hostRef = useMemo(
+      () => composeRefs(ref, host.props.ref),
+      [ref, host.props.ref],
+    );
 
     return (
       <button
-        ref={ref}
-        style={computedStyle}
-        onMouseEnter={(e) => { setIsHovered(true); onMouseEnter?.(e) }}
-        onMouseLeave={(e) => { setIsHovered(false); onMouseLeave?.(e) }}
-        onFocus={(e) => { setIsFocused(true); onFocus?.(e) }}
-        onBlur={(e) => { setIsFocused(false); onBlur?.(e) }}
+        {...host.props}
+        ref={hostRef}
+        type={type}
+        aria-pressed={isSelected}
+        disabled={disabled}
+        data-dot-disabled={host.hasDotRules && disabled ? "" : undefined}
+        onMouseEnter={(e) => {
+          setIsHovered(true);
+          onMouseEnter?.(e);
+        }}
+        onMouseLeave={(e) => {
+          setIsHovered(false);
+          onMouseLeave?.(e);
+        }}
+        onFocus={(e) => {
+          setIsFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setIsFocused(false);
+          onBlur?.(e);
+        }}
         {...props}
       >
-        {emotion}
+        {host.resources}
+        {children ?? emotion}
       </button>
-    )
-  }
-)
-EmotionButton.displayName = "EmotionButton"
+    );
+  },
+);
+EmotionButton.displayName = "EmotionButton";
 
-export { EmotionButton }
+export { EmotionButton };

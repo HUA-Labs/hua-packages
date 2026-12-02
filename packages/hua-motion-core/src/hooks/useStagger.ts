@@ -2,6 +2,7 @@ import { useRef, useState, useEffect, useMemo, type CSSProperties, type RefObjec
 import type { ScrollRevealMotionType } from '../types'
 import { useMotionProfile } from '../profiles/MotionProfileContext'
 import { observeElement } from '../utils/sharedIntersectionObserver'
+import { useReducedMotionPreference } from './useReducedMotion'
 
 export interface UseStaggerOptions {
   /** 자식 아이템 개수 */
@@ -74,17 +75,25 @@ export function useStagger(options: UseStaggerOptions): UseStaggerReturn {
   } = options
 
   const containerRef = useRef<HTMLDivElement>(null)
-  const [isVisible, setIsVisible] = useState(false)
+  const reducedMotion = useReducedMotionPreference()
+  const [hasRevealed, setHasRevealed] = useState(false)
+  const isVisible = reducedMotion === true || hasRevealed
 
   useEffect(() => {
+    if (hasRevealed || reducedMotion === undefined) return
+    if (reducedMotion) {
+      // Keep the content readable if motion is enabled again later.
+      setHasRevealed(true)
+      return
+    }
     if (!containerRef.current) return
     return observeElement(
       containerRef.current,
-      (entry) => { if (entry.isIntersecting) setIsVisible(true) },
+      (entry) => { if (entry.isIntersecting) setHasRevealed(true) },
       { threshold },
       true // once — 첫 intersection 후 자동 정리
     )
-  }, [threshold])
+  }, [hasRevealed, reducedMotion, threshold])
 
   const slideDistance = profile.entrance.slide.distance
   const scaleFrom = profile.entrance.scale.from
@@ -92,6 +101,10 @@ export function useStagger(options: UseStaggerOptions): UseStaggerReturn {
 
   const styles = useMemo<CSSProperties[]>(() => {
     return Array.from({ length: count }, (_, i) => {
+      if (reducedMotion) {
+        return { opacity: 1, transform: 'none', transition: 'none' }
+      }
+
       const itemDelay = baseDelay + i * staggerDelay
 
       if (!isVisible) {
@@ -108,7 +121,7 @@ export function useStagger(options: UseStaggerOptions): UseStaggerReturn {
         transition: `opacity ${duration}ms ${easing} ${itemDelay}ms, transform ${duration}ms ${easing} ${itemDelay}ms`,
       }
     })
-  }, [count, isVisible, staggerDelay, baseDelay, duration, motionType, easing, initialTransform])
+  }, [count, isVisible, reducedMotion, staggerDelay, baseDelay, duration, easing, initialTransform])
 
   return {
     containerRef,

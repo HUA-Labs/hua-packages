@@ -43,10 +43,7 @@ export interface RoutingBreakdownSegment {
  * @property {(segment: RoutingBreakdownSegment, percentage: number) => React.ReactNode} [formatter] - 커스텀 포맷터 / Custom formatter
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  */
-export interface RoutingBreakdownCardProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface RoutingBreakdownCardProps extends React.HTMLAttributes<HTMLDivElement> {
   title?: string;
   description?: string;
   segments: RoutingBreakdownSegment[];

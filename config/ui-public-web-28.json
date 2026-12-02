@@ -1,0 +1,271 @@
+{
+  "manifest": {
+    "name": "@hua-labs/ui",
+    "version": "3.0.0",
+    "description": "TypeScript-first React UI components with modular Web and React Native entry points",
+    "main": "./dist/index.mjs",
+    "module": "./dist/index.mjs",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "react-native": {
+          "types": "./dist/native/index.d.ts",
+          "import": "./dist/native.mjs",
+          "default": "./dist/native.mjs"
+        },
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.mjs",
+        "default": "./dist/index.mjs"
+      },
+      "./native": {
+        "types": "./dist/native/index.d.ts",
+        "import": "./dist/native.mjs",
+        "default": "./dist/native.mjs"
+      },
+      "./theme": {
+        "types": "./dist/theme.d.ts",
+        "import": "./dist/theme.mjs",
+        "default": "./dist/theme.mjs"
+      },
+      "./advanced": {
+        "types": "./dist/advanced.d.ts",
+        "import": "./dist/advanced.mjs",
+        "default": "./dist/advanced.mjs"
+      },
+      "./advanced/dashboard": {
+        "types": "./dist/advanced/dashboard.d.ts",
+        "import": "./dist/advanced-dashboard.mjs",
+        "default": "./dist/advanced-dashboard.mjs"
+      },
+      "./advanced/motion": {
+        "types": "./dist/advanced/motion.d.ts",
+        "import": "./dist/advanced-motion.mjs",
+        "default": "./dist/advanced-motion.mjs"
+      },
+      "./advanced/emotion": {
+        "types": "./dist/components/advanced/emotion/index.d.ts",
+        "import": "./dist/advanced-emotion.mjs",
+        "default": "./dist/advanced-emotion.mjs"
+      },
+      "./form": {
+        "types": "./dist/form.d.ts",
+        "import": "./dist/form.mjs",
+        "default": "./dist/form.mjs"
+      },
+      "./navigation": {
+        "types": "./dist/navigation.d.ts",
+        "import": "./dist/navigation.mjs",
+        "default": "./dist/navigation.mjs"
+      },
+      "./feedback": {
+        "types": "./dist/feedback.d.ts",
+        "import": "./dist/feedback.mjs",
+        "default": "./dist/feedback.mjs"
+      },
+      "./overlay": {
+        "types": "./dist/overlay.d.ts",
+        "import": "./dist/overlay.mjs",
+        "default": "./dist/overlay.mjs"
+      },
+      "./data": {
+        "types": "./dist/data.d.ts",
+        "import": "./dist/data.mjs",
+        "default": "./dist/data.mjs"
+      },
+      "./interactive": {
+        "types": "./dist/interactive.d.ts",
+        "import": "./dist/interactive.mjs",
+        "default": "./dist/interactive.mjs"
+      },
+      "./interactive/kanban": {
+        "types": "./dist/interactive/kanban.d.ts",
+        "import": "./dist/interactive-kanban.mjs",
+        "default": "./dist/interactive-kanban.mjs"
+      },
+      "./sdui": {
+        "types": "./dist/sdui/index.d.ts",
+        "import": "./dist/sdui.mjs",
+        "default": "./dist/sdui.mjs"
+      },
+      "./landing": {
+        "types": "./dist/landing/index.d.ts",
+        "import": "./dist/landing.mjs",
+        "default": "./dist/landing.mjs"
+      },
+      "./styles/web.css": "./src/styles/web.css",
+      "./styles/base.css": "./src/styles/base.css",
+      "./styles/toast.css": "./src/styles/toast.css",
+      "./styles/codeblock.css": "./src/styles/codeblock.css",
+      "./styles/recommended-theme.css": "./src/styles/recommended-theme.css",
+      "./styles/utilities.css": "./src/styles/utilities.css",
+      "./styles/landing.css": "./src/styles/landing.css",
+      "./styles/prose.css": "./src/styles/prose.css",
+      "./icons": {
+        "types": "./src/components/icons/index.ts",
+        "import": "./dist/icons.mjs",
+        "default": "./dist/icons.mjs"
+      },
+      "./icons-bold": {
+        "types": "./src/components/icons-bold/index.ts",
+        "import": "./dist/icons-bold.mjs",
+        "default": "./dist/icons-bold.mjs"
+      },
+      "./iconsax": {
+        "types": "./dist/iconsax.d.ts",
+        "import": "./dist/iconsax.mjs",
+        "default": "./dist/iconsax.mjs"
+      },
+      "./iconsax-extended": {
+        "types": "./dist/iconsax-extended.d.ts",
+        "import": "./dist/iconsax-extended.mjs",
+        "default": "./dist/iconsax-extended.mjs"
+      }
+    },
+    "files": [
+      "AI_GUIDE.md",
+      "DETAILED_GUIDE.md",
+      "dist",
+      "src/styles",
+      "src/components/icons",
+      "src/components/icons-bold",
+      "PUBLIC_GUIDE.md"
+    ],
+    "dependencies": {
+      "@floating-ui/react": "^0.27.20",
+      "@hua-labs/dot": "0.4.0",
+      "@phosphor-icons/react": "^2.1.10",
+      "clsx": "^2.1.1",
+      "markdown-it": "14.3.3",
+      "sugar-high": "^0.9.5",
+      "tailwind-merge": "^3.7.0"
+    },
+    "peerDependencies": {
+      "@dnd-kit/core": "^6.3.1",
+      "@dnd-kit/sortable": "^10.0.0",
+      "@dnd-kit/utilities": "^3.2.2",
+      "@hua-labs/motion-core": ">=2.4.1",
+      "lucide-react": "^0.575.0",
+      "react": ">=19.0.0",
+      "react-dom": ">=19.0.0",
+      "react-native": ">=0.78.0"
+    },
+    "peerDependenciesMeta": {
+      "@dnd-kit/core": {
+        "optional": true
+      },
+      "@dnd-kit/sortable": {
+        "optional": true
+      },
+      "@dnd-kit/utilities": {
+        "optional": true
+      },
+      "@hua-labs/motion-core": {
+        "optional": true
+      },
+      "lucide-react": {
+        "optional": true
+      },
+      "react-dom": {
+        "optional": true
+      },
+      "react-native": {
+        "optional": true
+      }
+    },
+    "keywords": [
+      "hua-labs",
+      "react",
+      "react-components",
+      "ui-library",
+      "design-system",
+      "typescript",
+      "accessibility",
+      "react-native",
+      "cross-platform"
+    ],
+    "author": "HUA Labs",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/HUA-Labs/hua-packages.git"
+    },
+    "bugs": {
+      "url": "https://github.com/HUA-Labs/hua-packages/issues"
+    },
+    "homepage": "https://github.com/HUA-Labs/hua-packages#readme",
+    "sideEffects": [
+      "./src/styles/*.css",
+      "./src/styles/prose.css",
+      "./dist/iconsax.mjs",
+      "./dist/iconsax-extended.mjs"
+    ],
+    "engines": {
+      "node": "^24.22.3 || ^26.13.1"
+    },
+    "publishConfig": {
+      "access": "public",
+      "provenance": true
+    },
+    "huaUiProfile": "public-web-28",
+    "scripts": {
+      "build": "pnpm exec tsup && pnpm exec tsc --emitDeclarationOnly",
+      "build:watch": "pnpm exec tsup --watch",
+      "dev": "pnpm exec tsup --watch",
+      "clean": "rm -rf dist",
+      "test": "vitest",
+      "test:ui": "vitest --ui",
+      "test:coverage": "vitest --coverage",
+      "analyze": "node scripts/analyze-bundle.js",
+      "build:analyze": "pnpm build && pnpm analyze",
+      "lint": "eslint .",
+      "lint:strict": "eslint . --max-warnings 0",
+      "type-check": "tsc --noEmit",
+      "generate:icon-types": "tsx scripts/generate-icon-types.ts",
+      "generate:icon-snippets": "tsx scripts/generate-icon-snippets.ts"
+    },
+    "devDependencies": {
+      "@eslint/js": "^10.0.1",
+      "@hua-labs/motion-core": "3.0.0",
+      "@testing-library/jest-dom": "^7.0.1",
+      "@testing-library/react": "^16.3.3",
+      "@testing-library/user-event": "^14.6.7",
+      "@types/markdown-it": "14.2.0",
+      "@types/node": "^25.9.3",
+      "@types/react": "^19.3.0",
+      "@types/react-dom": "^19.3.0",
+      "@vitejs/plugin-react": "^6.1.1",
+      "eslint": "^10.12.0",
+      "eslint-plugin-react-hooks": "^7.1.1",
+      "globals": "^17.12.0",
+      "jsdom": "^29.1.1",
+      "lucide-react": "^1.48.0",
+      "react": "^19.3.0",
+      "react-dom": "^19.3.0",
+      "rollup-plugin-visualizer": "^7.1.1",
+      "tsup": "^9.0.0",
+      "tsx": "^4.23.15",
+      "typescript": "^6.0.3",
+      "typescript-eslint": "^8.71.0",
+      "vitest": "^4.1.9"
+    }
+  },
+  "assets": {
+    "package/src/styles/base.css": "e94c45d568fc9ef08535792125dcc6aa5d09d6a28b45f832038dc96734e7b084",
+    "package/src/styles/button.css": "e450d15bcb6be9365f8c09436b1ed63002cb363e3b134497745f5b3a4156304f",
+    "package/src/styles/codeblock.css": "c1fd43ec7c850e7d88fce9091462be4d8c3ec2cf1fe45b5448b42f1e1dd749c4",
+    "package/src/styles/component-vars.css": "d828ba7747eb37aadf4526dd429013ec76a819fbfe3dc52338f640efafdce4ce",
+    "package/src/styles/landing.css": "3b946de145e53194e4251613a0e39c45a2dd29be37c45132f3a03e966b90e9cd",
+    "package/src/styles/layout.css": "149af2040f7a6251afccc9f1549a09a3b648f8ca616fc08859ccee5a9de9429d",
+    "package/src/styles/primitives.css": "29827a785fdf497e7ed1183bbb4816400cc4873e9df9a4ad0e2d27fd029c95ed",
+    "package/src/styles/prose.css": "929e27fae96893868fc36eca065f09795834854fd24d9f1a26cd3ba405fbce2c",
+    "package/src/styles/recommended-theme.css": "7d73b00a17238f0ec5b5795155b4c4313f8efe38ede2d16df76cb08d66227ce8",
+    "package/src/styles/toast.css": "343244d8f25dda29f4ee5997781a8b767af48d0c3877b99459950666a8164dc4",
+    "package/src/styles/utilities.css": "6ea7def103a9661571e83fc4edc752a7ff6ef46a0802c84f2b062592094317a3",
+    "package/src/styles/web.css": "dd20aaf6e4ef1773ec660fac9c063fa965022d7cd2d834734e08475baf61a72c",
+    "package/README.md": "3b61c693083dd74ab2db325055fa707ba138ae2bcd9030900ed50580fd810ed4",
+    "package/LICENSE": "e62d1a6c3c6ca2c0edbae7c1892accb72aed1312a818aa038720262e74bfc17e",
+    "package/AI_GUIDE.md": "3b61c693083dd74ab2db325055fa707ba138ae2bcd9030900ed50580fd810ed4",
+    "package/DETAILED_GUIDE.md": "5f9d349ba3542df8b7dab8b350e13beb50a31910fd20d42edb4da9274dd2be78",
+    "package/PUBLIC_GUIDE.md": "4989de91db33e39ab588fe578bbe179e96274cbfab6687781244099dd3d6f326"
+  }
+}

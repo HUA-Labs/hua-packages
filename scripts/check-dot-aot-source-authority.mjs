@@ -44,20 +44,20 @@ const GIT_ENV = Object.freeze({
 const GIT_HASH = /^[0-9a-f]{40}$/u;
 const SHA256 = /^[0-9a-f]{64}$/u;
 const REVIEWED_MAP_DIGEST =
-  "0493642d34f4854e48e857e3a5e8c409256774166e4223de3ccc548bf03fa934";
+  "befbfcf8efa4c8a2b0541737932e9ebc712ac85e066dc39a59e1b983196a9feb";
 const REVIEWED_ARTIFACT_ROSTER_DIGEST =
-  "19bbd28b97d18df0e005066ea92af0ba38bd5558fedc4275e396635705060e26";
+  "99aee39017980665f7f7557536ff700ab8723a862ec16453f4426c53ac8af70a";
 const REVIEWED_TAR_STREAM_SHA256 =
-  "68f60a1d59496507de57945d8cedb667dd1b1e656fe254bad610a0b1cd938fe8";
+  "1a0ec9e68972b38d08e7a8a7fe319ef274ef93d3b1239019fdf9185afeeb7b55";
 const REVIEWED_PUBLIC_BASE = Object.freeze({
-  commit: "fedf3ee4acd687be0fb85c16f8cd4e4a25eae4ea",
-  packageTree: "ac3505b26893d82170e772243513df0b6e2ecfe3",
-  tree: "c4f7f34b23c4d40561ef182d3d38de4bf3657093",
+  commit: "65fcb52f73a7e45287e10eb93bed50da2c5d84ee",
+  packageTree: "b5009f90671724d31b4e43e34185e41ca80acfbb",
+  tree: "2396542649fc7f66ad1021701cb9319341d4c5d9",
 });
 const REVIEWED_SOURCE_AUTHORITY = Object.freeze({
-  commit: "72d311fa84c596397f338cd06b9bfc541448af61",
-  packageTree: "f66caa572cdaa1c9d7bb2d1e56154c30b28798e4",
-  tree: "516c1135a218413e7f7725f38379beca721594e9",
+  commit: "b8333a99dbb1ed8f2c0e4838a2a5c32f447418cd",
+  packageTree: "0283712696af148ecc5bce8969130d30ed81cacf",
+  tree: "bdcc376a980be6e584197fabef19ecb4fb042c7a",
 });
 const ALLOWED_DISPOSITIONS = new Set([
   "platform-exact",
@@ -278,7 +278,7 @@ function validateArtifact(artifact, rows) {
   );
   if (artifact.packageName !== "@hua-labs/dot-aot")
     fail("invalid-package-name");
-  if (artifact.packageVersion !== "0.2.0") fail("invalid-package-version");
+  if (artifact.packageVersion !== "0.3.0") fail("invalid-package-version");
   if (!SHA256.test(artifact.sourceManifestSha256)) {
     fail("invalid-source-manifest-sha");
   }

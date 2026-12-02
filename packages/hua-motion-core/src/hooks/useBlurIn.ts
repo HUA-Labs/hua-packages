@@ -1,30 +1,30 @@
-"use client"
+"use client";
 
-import { useState, useEffect, useMemo, type CSSProperties } from 'react'
+import { useState, useEffect, useMemo, type CSSProperties } from "react";
 
 /** 부드러운 감속 — 기본 */
-const SMOOTH_EASING = 'cubic-bezier(0.16, 1, 0.3, 1)'
+const SMOOTH_EASING = "cubic-bezier(0.16, 1, 0.3, 1)";
 
 export interface BlurInOptions {
   /** 시작 지연 시간 (ms) */
-  delay?: number
+  delay?: number;
   /** 애니메이션 지속 시간 (ms) */
-  duration?: number
+  duration?: number;
   /** 초기 블러 강도 (px) */
-  blurAmount?: number
+  blurAmount?: number;
   /** 초기 스케일 (0~1) */
-  scale?: number
+  scale?: number;
   /** CSS 이징 함수 */
-  easing?: string
+  easing?: string;
   /** 애니메이션 활성화 여부 (true가 되면 시작, 한 번만 실행) */
-  active?: boolean
+  active?: boolean;
 }
 
 export interface BlurInReturn {
   /** 요소에 적용할 스타일 */
-  style: CSSProperties
+  style: CSSProperties;
   /** 등장 완료 여부 */
-  isVisible: boolean
+  isVisible: boolean;
 }
 
 /**
@@ -38,6 +38,7 @@ export interface BlurInReturn {
  * const { style } = useBlurIn({ blurAmount: 12, scale: 0.95, active: isInView })
  * return <blockquote style={style}>Deep insight here</blockquote>
  * ```
+ * @internal
  */
 export function useBlurIn(options: BlurInOptions = {}): BlurInReturn {
   const {
@@ -47,26 +48,29 @@ export function useBlurIn(options: BlurInOptions = {}): BlurInReturn {
     scale = 0.95,
     easing = SMOOTH_EASING,
     active = true,
-  } = options
+  } = options;
 
-  const [triggered, setTriggered] = useState(false)
+  const [triggered, setTriggered] = useState(false);
 
   useEffect(() => {
     if (active && !triggered) {
-      setTriggered(true)
+      setTriggered(true);
     }
-  }, [active, triggered])
+  }, [active, triggered]);
 
-  const style = useMemo<CSSProperties>(() => ({
-    opacity: triggered ? 1 : 0,
-    filter: triggered ? 'blur(0px)' : `blur(${blurAmount}px)`,
-    transform: triggered ? 'scale(1)' : `scale(${scale})`,
-    transition: [
-      `opacity ${duration}ms ${easing} ${delay}ms`,
-      `filter ${duration}ms ${easing} ${delay}ms`,
-      `transform ${duration}ms ${easing} ${delay}ms`,
-    ].join(', '),
-  }), [triggered, duration, blurAmount, scale, easing, delay])
+  const style = useMemo<CSSProperties>(
+    () => ({
+      opacity: triggered ? 1 : 0,
+      filter: triggered ? "blur(0px)" : `blur(${blurAmount}px)`,
+      transform: triggered ? "scale(1)" : `scale(${scale})`,
+      transition: [
+        `opacity ${duration}ms ${easing} ${delay}ms`,
+        `filter ${duration}ms ${easing} ${delay}ms`,
+        `transform ${duration}ms ${easing} ${delay}ms`,
+      ].join(", "),
+    }),
+    [triggered, duration, blurAmount, scale, easing, delay],
+  );
 
-  return { style, isVisible: triggered }
+  return { style, isVisible: triggered };
 }

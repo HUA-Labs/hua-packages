@@ -18,19 +18,21 @@ export function useRepeat<T extends MotionElement = HTMLDivElement>(
   const [isAnimating, setIsAnimating] = useState(false)
   const [progress, setProgress] = useState(0)
 
-  // 타이머 ID들을 ref로 관리하여 cleanup 보장
-  const animationTimers = useRef<number[]>([])
+  const pendingTimers = useRef(new Set<number>())
   const isRunning = useRef(false)
 
   const clearAllTimers = useCallback(() => {
-    animationTimers.current.forEach(id => clearTimeout(id))
-    animationTimers.current = []
+    pendingTimers.current.forEach(id => window.clearTimeout(id))
+    pendingTimers.current.clear()
   }, [])
 
-  const addTimer = useCallback((callback: () => void, ms: number): number => {
-    const id = window.setTimeout(callback, ms)
-    animationTimers.current.push(id)
-    return id
+  const addTimer = useCallback((callback: () => void, ms: number) => {
+    const timers = pendingTimers.current
+    const id = window.setTimeout(() => {
+      timers.delete(id)
+      callback()
+    }, ms)
+    timers.add(id)
   }, [])
 
   const animate = useCallback(() => {

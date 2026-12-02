@@ -4,8 +4,19 @@ import React, { useCallback } from "react";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import type { IconName } from "../lib/icons";
-import { dot } from "@hua-labs/dot";
+import { dot, dotMap, getDotConfigVersion, parse } from "@hua-labs/dot";
+import { dotCSS } from "@hua-labs/dot/class";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { mergeCallerBorderStyle } from "../lib/styles/caller-border";
+import { useWebRecipeStyle } from "./web-recipe-style";
+import { hasLayerRollback, useWebDotStyles } from "./DotStyleContext";
+import { joinWebClassNames } from "../lib/web-classname";
+
+// Keep responsive labels available without a host Tailwind scan, including SSR.
+const ROOT_PADDING_SIDES = ["Top", "Right", "Bottom", "Left"] as const;
+const desktopLabel = dotCSS("hidden sm:inline");
+const mobileLabel = dotCSS("sm:hidden");
+const selectLabel = dotCSS("hidden sm:inline ml-1.5 sm:ml-2");
 
 /**
  * ActionButton 인터페이스
@@ -19,7 +30,7 @@ import { mergeStyles, resolveDot } from "../hooks/useDotMap";
  * @property {Object} [badge] - 배지 정보
  * @property {number} badge.count - 배지 숫자
  * @property {'blue' | 'red' | 'gray' | 'green'} [badge.color='gray'] - 배지 색상
- * @property {string} [className] - 추가 CSS 클래스
+ * @property {string} [className] - Legacy Dot for both item hosts in this major
  */
 export interface ActionButton {
   label: string;
@@ -32,7 +43,90 @@ export interface ActionButton {
     count: number;
     color?: "blue" | "red" | "gray" | "green";
   };
+  /** Legacy Dot input for both item hosts in this major. */
   className?: string;
+  /** Dot for the button. An explicit value replaces its legacy Dot input. */
+  dot?: string | undefined;
+  /** Dot for the wrapper div. An explicit value replaces its legacy Dot input. */
+  wrapperDot?: string | undefined;
+  /** App-supplied CSS class for the wrapper div. */
+  wrapperClassName?: string;
+}
+
+function useActionItemDefaults(defaults: string, input?: string) {
+  const configVersion = getDotConfigVersion();
+  return React.useMemo(() => {
+    const inline = { ...resolveDot(defaults) };
+    const recipe: React.CSSProperties = {};
+    if (!input) return { inline, recipe };
+
+    // Keep defaults inline unless a supported Dot bucket writes that property.
+    const breakpoints = new Set([
+      undefined,
+      ...parse(input).flatMap((token) => token.variants),
+    ]);
+    const maps = [...breakpoints].flatMap((breakpoint) => {
+      const styles = dotMap(input, { target: "web", dark: true, breakpoint });
+      return [styles.base, styles.hover, styles.focus, styles["focus-visible"]];
+    });
+    if (
+      maps.some(
+        (style) =>
+          style?.flex != null ||
+          style?.flexGrow != null ||
+          style?.flexShrink != null ||
+          style?.flexBasis != null,
+      )
+    ) {
+      recipe.flex = inline.flex;
+      delete inline.flex;
+    }
+    if (maps.some((style) => style?.minWidth != null)) {
+      recipe.minWidth = inline.minWidth;
+      delete inline.minWidth;
+    }
+    return { inline, recipe };
+  }, [defaults, input, configVersion]);
+}
+
+function ActionItemWrapper({
+  action,
+  children,
+}: {
+  action: ActionButton;
+  children: React.ReactNode;
+}) {
+  const defaults = "flex-1 sm:flex-initial min-w-[100px]";
+  const explicitDot = Object.prototype.hasOwnProperty.call(
+    action,
+    "wrapperDot",
+  );
+  const wrapperDot = explicitDot ? action.wrapperDot : action.className;
+  const explicitInput = explicitDot ? action.wrapperDot : undefined;
+  const base = useActionItemDefaults(defaults, explicitInput);
+  const web = useWebRecipeStyle({
+    part: "action-toolbar-item",
+    base: base.recipe,
+    dot: explicitInput,
+    style: base.inline,
+    className: action.wrapperClassName,
+    variantMode: "style-map",
+  });
+  const useCss = web.enabled && explicitDot && Boolean(wrapperDot?.trim());
+
+  return (
+    <div
+      className={useCss ? web.className : action.wrapperClassName}
+      style={
+        useCss
+          ? web.style
+          : dot([defaults, wrapperDot].filter(Boolean).join(" "))
+      }
+    >
+      {useCss && web.resources}
+      {children}
+    </div>
+  );
 }
 
 /**
@@ -47,12 +141,9 @@ export interface ActionButton {
  * @property {() => void} [onToggleSelectAll] - 전체 선택/해제 함수 / Toggle select all function
  * @property {() => void} [onCancelSelect] - 선택 모드 취소 함수 / Cancel select mode function
  * @property {boolean} [loading=false] - 로딩 상태 / Loading state
- * @extends {Omit<React.HTMLAttributes<HTMLDivElement>, 'className'>}
+ * @extends {React.HTMLAttributes<HTMLDivElement>}
  */
-export interface ActionToolbarProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface ActionToolbarProps extends React.HTMLAttributes<HTMLDivElement> {
   /** 선택 모드 활성화 여부 */
   isSelectMode?: boolean;
   /** 전체 항목 개수 */
@@ -145,11 +236,56 @@ const ActionToolbarComponent = React.forwardRef<
       onCancelSelect,
       loading = false,
       dot: dotProp,
+      className,
       style,
       ...props
     },
     ref,
   ) => {
+    const conditionalTokens = React.useMemo(
+      () =>
+        dotProp
+          ? parse(dotProp).filter((token) => token.variants.length > 0)
+          : [],
+      [dotProp],
+    );
+    const conditionalDot = conditionalTokens
+      .map((token) => token.raw)
+      .join(" ");
+    const inlinePadding = conditionalTokens.some((token) =>
+      /^p[xytrbl]?$/.test(token.prefix),
+    );
+    const web = useWebDotStyles(
+      hasLayerRollback(style) ? undefined : conditionalDot,
+      undefined,
+      style,
+      "style-map",
+      undefined,
+      { inlinePadding },
+    );
+    const baseStyle = mergeStyles(
+      {
+        backgroundColor: "var(--color-background)",
+        boxShadow: "0 1px 2px 0 rgba(0,0,0,0.05)",
+        borderWidth: 1,
+        borderStyle: "solid",
+        borderColor: "var(--color-border)",
+        ...resolveDot("mb-4 rounded-lg p-3"),
+      },
+      resolveDot(dotProp),
+    );
+    // Change the inline value through CSS, while keeping its priority over app rules.
+    if (web.hasDotRules && inlinePadding && baseStyle.padding == null) {
+      for (const side of ROOT_PADDING_SIDES) {
+        const key = `padding${side}` as const;
+        const fallback = baseStyle[key];
+        if (typeof fallback === "string") {
+          baseStyle[key] =
+            `var(--dot-inline-padding-${side.toLowerCase()}, ${fallback})`;
+        }
+      }
+    }
+
     const getBadgeColor = useCallback((color?: string) => {
       switch (color) {
         case "red":
@@ -172,7 +308,12 @@ const ActionToolbarComponent = React.forwardRef<
           size="sm"
           onClick={action.onClick}
           disabled={action.disabled || loading}
-          dot={["flex-1 sm:flex-initial", action.className]
+          dot={[
+            "flex-1 sm:flex-initial",
+            Object.prototype.hasOwnProperty.call(action, "dot")
+              ? action.dot
+              : action.className,
+          ]
             .filter(Boolean)
             .join(" ")}
         >
@@ -182,8 +323,8 @@ const ActionToolbarComponent = React.forwardRef<
               dot="h-4 w-4 sm:h-3.5 sm:w-3.5 mr-1 sm:mr-1.5"
             />
           )}
-          <span className="hidden sm:inline">{action.label}</span>
-          <span className="sm:hidden">
+          <span className={desktopLabel.className}>{action.label}</span>
+          <span className={mobileLabel.className}>
             {action.labelMobile || action.label}
           </span>
           {action.badge && action.badge.count > 0 && (
@@ -206,21 +347,24 @@ const ActionToolbarComponent = React.forwardRef<
       [getBadgeColor, loading],
     );
 
+    const renderAction = (action: ActionButton, key: string) => (
+      <ActionItemWrapper key={key} action={action}>
+        {renderButton(action, key)}
+      </ActionItemWrapper>
+    );
+
     return (
       <div
         ref={ref}
-        style={mergeStyles(
-          {
-            backgroundColor: "var(--color-background)",
-            boxShadow: "0 1px 2px 0 rgba(0,0,0,0.05)",
-            border: "1px solid var(--color-border)",
-            ...resolveDot("mb-4 rounded-lg p-3"),
-          },
-          resolveDot(dotProp),
-          style,
-        )}
+        className={
+          web.className
+            ? joinWebClassNames(web.className, className)
+            : className
+        }
+        style={mergeCallerBorderStyle(baseStyle, style)}
         {...props}
       >
+        {web.resources}
         {isSelectMode ? (
           <div style={dot("flex flex-wrap items-center gap-2")}>
             {/* 전체 선택/해제 버튼 */}
@@ -235,28 +379,19 @@ const ActionToolbarComponent = React.forwardRef<
                   name={selectedCount === totalCount ? "square" : "check"}
                   dot="h-4 w-4 sm:h-3.5 sm:w-3.5 mr-1 sm:mr-1.5"
                 />
-                <span className="hidden sm:inline">
+                <span className={desktopLabel.className}>
                   {selectedCount === totalCount ? "전체 해제" : "전체 선택"}
                 </span>
-                <span className="sm:hidden">
+                <span className={mobileLabel.className}>
                   {selectedCount === totalCount ? "해제" : "전체"}
                 </span>
               </Button>
             )}
 
             {/* 선택 모드 액션 버튼들 */}
-            {selectModeActions.map((action, index) => (
-              <div
-                key={`select-action-${index}`}
-                style={dot(
-                  ["flex-1 sm:flex-initial min-w-[100px]", action.className]
-                    .filter(Boolean)
-                    .join(" "),
-                )}
-              >
-                {renderButton(action, `select-${index}`)}
-              </div>
-            ))}
+            {selectModeActions.map((action, index) =>
+              renderAction(action, `select-action-${index}`),
+            )}
 
             {/* 취소 버튼 */}
             {onCancelSelect && (
@@ -283,25 +418,21 @@ const ActionToolbarComponent = React.forwardRef<
                 title={totalCount === 0 ? "항목이 없습니다" : "여러 항목 선택"}
               >
                 <Icon name="check" dot="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden sm:inline ml-1.5 sm:ml-2">선택</span>
+                <span className={selectLabel.className}>선택</span>
               </Button>
             )}
 
             {/* 일반 모드 액션 버튼들 */}
-            {actions.map((action, index) => (
-              <div
-                key={`action-${index}`}
-                style={dot(
-                  ["flex-1 sm:flex-initial min-w-[100px]", action.className]
-                    .filter(Boolean)
-                    .join(" "),
-                )}
-              >
-                {renderButton(action, `action-${index}`)}
-              </div>
-            ))}
+            {actions.map((action, index) =>
+              renderAction(action, `action-${index}`),
+            )}
           </div>
         )}
+        <style
+          dangerouslySetInnerHTML={{
+            __html: desktopLabel.css + mobileLabel.css + selectLabel.css,
+          }}
+        />
       </div>
     );
   },

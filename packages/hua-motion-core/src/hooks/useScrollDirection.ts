@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 
 type ScrollDirection = "up" | "down" | "idle";
 
@@ -15,10 +15,10 @@ export function useScrollDirection(options: ScrollDirectionConfig = {}) {
     showOnMount ? "idle" : "idle",
   );
   const [mounted, setMounted] = useState(false);
-  const [lastScrollY, setLastScrollY] = useState(0);
-  const [idleTimeout, setIdleTimeout] = useState<ReturnType<
-    typeof setTimeout
-  > | null>(null);
+  const optionsRef = useRef({ threshold, idleDelay });
+  useLayoutEffect(() => {
+    optionsRef.current = { threshold, idleDelay };
+  }, [threshold, idleDelay]);
 
   // 하이드레이션 이슈 해결을 위한 mounted 상태 관리
   useEffect(() => {
@@ -28,47 +28,35 @@ export function useScrollDirection(options: ScrollDirectionConfig = {}) {
   useEffect(() => {
     if (!mounted) return;
 
+    let lastScrollY = window.pageYOffset;
+    let idleTimeout: number | undefined;
+
     const handleScroll = () => {
-      if (typeof window !== "undefined") {
-        const currentScrollY = window.pageYOffset;
-        const scrollDifference = Math.abs(currentScrollY - lastScrollY);
-
-        // 이전 idle 타이머 클리어
-        if (idleTimeout !== null) {
-          clearTimeout(idleTimeout);
-        }
-
-        // 임계값보다 큰 스크롤 변화가 있을 때만 방향 감지
-        if (scrollDifference > threshold) {
-          const newDirection: ScrollDirection =
-            currentScrollY > lastScrollY ? "down" : "up";
-          setDirection(newDirection);
-          setLastScrollY(currentScrollY);
-
-          // idle 상태로 전환하는 타이머 설정
-          const timeout = setTimeout(() => {
-            setDirection("idle");
-          }, idleDelay);
-          setIdleTimeout(timeout);
-        }
+      const { threshold, idleDelay } = optionsRef.current;
+      const currentScrollY = window.pageYOffset;
+      if (Math.abs(currentScrollY - lastScrollY) > threshold) {
+        setDirection(currentScrollY > lastScrollY ? "down" : "up");
+        lastScrollY = currentScrollY;
+      } else if (idleTimeout === undefined) {
+        return;
       }
-    };
 
-    // 초기 상태 설정
-    if (typeof window !== "undefined") {
-      setLastScrollY(window.pageYOffset);
-    }
+      // 작은 이동도 스크롤 중이라면 마지막 정지 시점을 늦춘다.
+      window.clearTimeout(idleTimeout);
+      idleTimeout = window.setTimeout(() => {
+        idleTimeout = undefined;
+        setDirection("idle");
+      }, idleDelay);
+    };
 
     // 이벤트 리스너 등록
     window.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
-      if (idleTimeout !== null) {
-        clearTimeout(idleTimeout);
-      }
+      window.clearTimeout(idleTimeout);
     };
-  }, [threshold, idleDelay, mounted, lastScrollY, idleTimeout]);
+  }, [mounted]);
 
   return {
     direction,

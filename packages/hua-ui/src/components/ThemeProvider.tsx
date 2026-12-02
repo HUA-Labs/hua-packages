@@ -1,8 +1,12 @@
-"use client"
+"use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react"
+import React, { createContext, useContext, useEffect, useState } from "react";
 
-type Theme = "light" | "dark" | "system"
+type Theme = "light" | "dark" | "system";
+
+function isTheme(value: unknown): value is Theme {
+  return value === "light" || value === "dark" || value === "system";
+}
 
 /**
  * ThemeProvider 컴포넌트의 props / ThemeProvider component props
@@ -14,11 +18,11 @@ type Theme = "light" | "dark" | "system"
  * @property {boolean} [enableTransition=true] - 테마 전환 애니메이션 활성화 / Enable theme transition animation
  */
 export interface ThemeProviderProps {
-  children: React.ReactNode
-  defaultTheme?: Theme
-  storageKey?: string
-  enableSystem?: boolean
-  enableTransition?: boolean
+  children: React.ReactNode;
+  defaultTheme?: Theme;
+  storageKey?: string;
+  enableSystem?: boolean;
+  enableTransition?: boolean;
 }
 
 /**
@@ -30,10 +34,10 @@ export interface ThemeProviderProps {
  * @property {() => void} toggleTheme - 테마 토글 함수 / Theme toggle function
  */
 export interface ThemeProviderState {
-  theme: Theme
-  setTheme: (theme: Theme) => void
-  resolvedTheme: "light" | "dark"
-  toggleTheme: () => void
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
+  resolvedTheme: "light" | "dark";
+  toggleTheme: () => void;
 }
 
 const initialState: ThemeProviderState = {
@@ -41,28 +45,28 @@ const initialState: ThemeProviderState = {
   setTheme: () => null,
   resolvedTheme: "light",
   toggleTheme: () => null,
-}
+};
 
-const ThemeProviderContext = createContext<ThemeProviderState>(initialState)
+const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 
 /**
  * ThemeProvider 컴포넌트 / ThemeProvider component
- * 
+ *
  * 테마 관리를 위한 Context Provider 컴포넌트입니다.
  * localStorage에 테마를 저장하고, 시스템 테마를 감지할 수 있습니다.
  * useTheme 훅을 통해 테마 상태에 접근할 수 있습니다.
- * 
+ *
  * Context Provider component for theme management.
  * Saves theme to localStorage and can detect system theme.
  * Access theme state through useTheme hook.
- * 
+ *
  * @component
  * @example
  * // 기본 사용 / Basic usage
  * <ThemeProvider>
  *   <App />
  * </ThemeProvider>
- * 
+ *
  * @example
  * // 커스텀 설정 / Custom settings
  * <ThemeProvider
@@ -73,115 +77,106 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState)
  * >
  *   <App />
  * </ThemeProvider>
- * 
+ *
  * @param {ThemeProviderProps} props - ThemeProvider 컴포넌트의 props / ThemeProvider component props
  * @returns {JSX.Element} ThemeProvider 컴포넌트 / ThemeProvider component
  */
 export function ThemeProvider({
   children,
-  defaultTheme = "light",  // system에서 light로 변경
+  defaultTheme = "light",
   storageKey = "hua-ui-theme",
   enableSystem = true,
   enableTransition = true,
   ...props
 }: ThemeProviderProps): React.ReactElement {
-  const [theme, setTheme] = useState<Theme>(defaultTheme)
-  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("light")
+  const [theme, setTheme] = useState<Theme>(defaultTheme);
+  const [systemTheme, setSystemTheme] = useState<"light" | "dark">("light");
+  const resolvedTheme =
+    theme === "system" ? (enableSystem ? systemTheme : "light") : theme;
 
   useEffect(() => {
-    // localStorage에서 테마 가져오기 (클라이언트에서만)
-    if (typeof window !== 'undefined') {
-      const savedTheme = localStorage.getItem(storageKey) as Theme
-      if (savedTheme) {
-        setTheme(savedTheme)
-      }
+    try {
+      const savedTheme = window.localStorage.getItem(storageKey);
+      if (isTheme(savedTheme)) setTheme(savedTheme);
+    } catch {
+      // Storage is optional; denied persistence must not remove the UI.
     }
-  }, [storageKey])
+  }, [storageKey]);
 
   useEffect(() => {
-    const root = window.document.documentElement
+    const root = window.document.documentElement;
 
-    root.classList.remove("light", "dark")
-
-    if (theme === "system" && enableSystem) {
-      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
-        .matches
-        ? "dark"
-        : "light"
-
-      root.classList.add(systemTheme)
-      setResolvedTheme(systemTheme)
-    } else {
-      root.classList.add(theme)
-      setResolvedTheme(theme as "light" | "dark")
-    }
-
-    if (enableTransition) {
-      root.classList.add("transition-colors", "duration-300")
-    }
-  }, [theme, enableSystem, enableTransition])
+    const mediaQuery =
+      theme === "system" &&
+      enableSystem &&
+      typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-color-scheme: dark)")
+        : undefined;
+    const apply = () => {
+      const next: "light" | "dark" =
+        theme === "dark" || (theme === "system" && mediaQuery?.matches)
+          ? "dark"
+          : "light";
+      root.classList.remove("light", "dark");
+      root.classList.add(next);
+      if (theme === "system") setSystemTheme(next);
+    };
+    apply();
+    mediaQuery?.addEventListener("change", apply);
+    return () => mediaQuery?.removeEventListener("change", apply);
+  }, [theme, enableSystem]);
 
   useEffect(() => {
-    if (theme === "system" && enableSystem) {
-      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)")
+    if (!enableTransition) return;
+    const classes = document.documentElement.classList;
+    const owned = ["transition-colors", "duration-300"].filter(
+      (name) => !classes.contains(name),
+    );
+    classes.add(...owned);
+    return () => classes.remove(...owned);
+  }, [enableTransition]);
 
-      const handleChange = () => {
-        const systemTheme = mediaQuery.matches ? "dark" : "light"
-        setResolvedTheme(systemTheme)
-        document.documentElement.classList.remove("light", "dark")
-        document.documentElement.classList.add(systemTheme)
-      }
-
-      mediaQuery.addEventListener("change", handleChange)
-      return () => mediaQuery.removeEventListener("change", handleChange)
+  const selectTheme = (next: Theme) => {
+    if (!isTheme(next)) return;
+    setTheme(next);
+    try {
+      window.localStorage.setItem(storageKey, next);
+    } catch {
+      // Keep the explicit in-memory selection when persistence is unavailable.
     }
-  }, [theme, enableSystem])
+  };
 
   const value = {
     theme,
-    setTheme: (theme: Theme) => {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(storageKey, theme)
-      }
-      setTheme(theme)
-    },
+    setTheme: selectTheme,
     resolvedTheme,
-    toggleTheme: () => {
-      const newTheme = resolvedTheme === "light" ? "dark" : "light"
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(storageKey, newTheme)
-      }
-      setTheme(newTheme)
-    },
-  }
+    toggleTheme: () =>
+      selectTheme(resolvedTheme === "light" ? "dark" : "light"),
+  };
 
   return (
     <ThemeProviderContext.Provider {...props} value={value}>
       {children}
     </ThemeProviderContext.Provider>
-  )
+  );
 }
 
 /**
  * useTheme 훅 / useTheme hook
- * 
+ *
  * ThemeProvider의 테마 상태에 접근하는 훅입니다.
- * ThemeProvider 내부에서만 사용할 수 있습니다.
- * 
+ * Provider 밖에서는 호환성을 위해 기본 상태와 no-op 제어를 반환합니다.
+ *
  * Hook to access ThemeProvider's theme state.
- * Can only be used inside ThemeProvider.
- * 
+ * Outside a provider, returns the compatibility fallback with no-op controls.
+ *
  * @example
  * const { theme, setTheme, resolvedTheme, toggleTheme } = useTheme()
- * 
+ *
  * @returns {ThemeProviderState} 테마 상태와 함수들 / Theme state and functions
- * @throws {Error} ThemeProvider 외부에서 사용 시 에러 발생 / Error when used outside ThemeProvider
  */
 export const useTheme = () => {
-  const context = useContext(ThemeProviderContext)
+  const context = useContext(ThemeProviderContext);
 
-  if (context === undefined)
-    throw new Error("useTheme must be used within a ThemeProvider")
-
-  return context
-} 
+  return context;
+};

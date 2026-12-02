@@ -43,10 +43,7 @@ export interface ActivityItem {
  * @property {string} [dot] - dot 스타일 유틸리티 문자열 / Dot style utility string
  * @property {React.CSSProperties} [style] - 인라인 스타일 / Inline style
  */
-export interface ActivityFeedProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface ActivityFeedProps extends React.HTMLAttributes<HTMLDivElement> {
   title?: string;
   items: ActivityItem[];
   emptyMessage?: string;
@@ -436,6 +433,7 @@ export const ActivityFeed = React.forwardRef<HTMLDivElement, ActivityFeedProps>(
             <h2 style={HEADER_TITLE_STYLE}>{title}</h2>
             {onViewAll && (
               <button
+                type="button"
                 onClick={onViewAll}
                 aria-label={`${viewAllLabel} - ${title || "활동 내역"}`}
                 style={viewAllStyle}
@@ -463,6 +461,7 @@ export const ActivityFeed = React.forwardRef<HTMLDivElement, ActivityFeedProps>(
             {hasMore && (
               <div style={MORE_WRAP_STYLE}>
                 <button
+                  type="button"
                   onClick={onViewAll}
                   aria-label={`더 많은 활동 보기 - ${items.length - (maxItems || 0)}개 더`}
                   style={moreBtnStyle}

@@ -17,6 +17,7 @@ import {
   realpathSync,
   renameSync,
   rmSync,
+  unlinkSync,
   writeFileSync,
   writeSync,
 } from "node:fs";
@@ -341,6 +342,12 @@ export function parseStrictJsonBytes(bytes, options = {}) {
   return new StrictJsonParser(text, label).parse();
 }
 
+export function parseSingleNpmViewResult(output, options) {
+  const result = parseStrictJsonBytes(Buffer.from(output), options);
+  if (!Array.isArray(result)) return result;
+  return result.length === 1 ? result[0] : undefined;
+}
+
 function canonicalValue(value) {
   if (Array.isArray(value)) return value.map(canonicalValue);
   if (isRecord(value)) {
@@ -652,7 +659,12 @@ function readWorkspaceManifestValues(root, manifests, label) {
   );
 }
 
-function workspaceManifestSpecifiers(manifest, workspaceNames, label) {
+function workspaceManifestSpecifiers(
+  manifest,
+  workspaceNames,
+  localBuildPeers,
+  label,
+) {
   const specifiers = new Map();
   for (const field of MANIFEST_DEPENDENCY_FIELDS) {
     const dependencies = manifest[field];
@@ -660,6 +672,7 @@ function workspaceManifestSpecifiers(manifest, workspaceNames, label) {
     assert(isRecord(dependencies), `${label}-shape`);
     for (const name of Object.keys(dependencies).sort(compareUtf8)) {
       if (!workspaceNames.has(name)) continue;
+      if (field === "peerDependencies" && localBuildPeers.has(name)) continue;
       const specifier = stringValue(
         dependencies[name],
         /^.{1,512}$/u,
@@ -706,14 +719,29 @@ function validateVersionLockClosure({
       sourceManifest !== undefined && finalManifest !== undefined,
       "version-lock-manifest-missing",
     );
+    // pnpm links the explicit build dependency. The unchanged optional peer
+    // still describes the consumer's runtime range.
+    const localBuildPeers = new Set(
+      Object.keys(sourceManifest.peerDependencies ?? {}).filter(
+        (name) =>
+          sourceManifest.peerDependenciesMeta?.[name]?.optional === true &&
+          finalManifest.peerDependenciesMeta?.[name]?.optional === true &&
+          sourceManifest.devDependencies?.[name] === "workspace:*" &&
+          finalManifest.devDependencies?.[name] === "workspace:*" &&
+          sourceManifest.peerDependencies[name] ===
+            finalManifest.peerDependencies?.[name],
+      ),
+    );
     const sourceSpecifiers = workspaceManifestSpecifiers(
       sourceManifest,
       workspaceNames,
+      localBuildPeers,
       "version-lock-source-manifest",
     );
     const finalSpecifiers = workspaceManifestSpecifiers(
       finalManifest,
       workspaceNames,
+      localBuildPeers,
       "version-lock-final-manifest",
     );
     const names = [
@@ -801,7 +829,12 @@ function normalizeManifest(value, label) {
       ? null
       : validatePublishConfig(value.publishConfig, `${label}-publish-config`);
   const dependencyRecords = [];
-  for (const field of ["dependencies", "optionalDependencies"]) {
+  const localBuildDependencies = [];
+  for (const field of [
+    "dependencies",
+    "optionalDependencies",
+    "devDependencies",
+  ]) {
     const dependencies = value[field];
     if (dependencies === undefined) continue;
     assert(isRecord(dependencies), `${label}-${field}-shape`);
@@ -816,10 +849,12 @@ function normalizeManifest(value, label) {
         /^.{1,512}$/u,
         `${label}-${field}-spec`,
       );
-      dependencyRecords.push({
-        name: dependencyName,
-        workspaceSpecifier: dependencySpec.startsWith("workspace:"),
-      });
+      const workspaceSpecifier = dependencySpec.startsWith("workspace:");
+      if (field === "devDependencies") {
+        if (workspaceSpecifier) localBuildDependencies.push(dependencyName);
+      } else {
+        dependencyRecords.push({ name: dependencyName, workspaceSpecifier });
+      }
     }
   }
   return {
@@ -828,6 +863,7 @@ function normalizeManifest(value, label) {
     private: isPrivate,
     publishConfig,
     dependencyRecords,
+    localBuildDependencies,
   };
 }
 
@@ -856,6 +892,7 @@ export function discoverWorkspaceManifests(root) {
       private: manifest.private,
       publishConfig: manifest.publishConfig,
       dependencyRecords: manifest.dependencyRecords,
+      localBuildDependencies: manifest.localBuildDependencies,
       sha256: sha256(bytes),
     });
   }
@@ -876,7 +913,14 @@ export function discoverWorkspaceManifests(root) {
           .map((dependency) => dependency.name),
       ),
     ].sort(compareUtf8);
+    record.workspaceBuildDependencies = [
+      ...new Set([
+        ...record.workspaceDependencies,
+        ...record.localBuildDependencies,
+      ]),
+    ].sort(compareUtf8);
     delete record.dependencyRecords;
+    delete record.localBuildDependencies;
   }
   return records;
 }
@@ -2331,7 +2375,20 @@ function readPlanFromGit(execFile, root, revision, policyState) {
     maxBytes: PLAN_MAX_BYTES,
     label: "transition-plan",
   });
-  const plan = validateReleasePlan(value, policyState);
+  // A historical empty plan carries no releases. Its snapshot hashes can be
+  // stale even though the current plan, package identities and policy match.
+  // Use the recorded hashes only to validate this historical empty plan.
+  const parentPolicyState =
+    value?.status === "empty"
+      ? {
+          ...policyState,
+          manifests: policyState.manifests.map((manifest, index) => ({
+            ...manifest,
+            sha256: value.workspaceManifests?.[index]?.sha256,
+          })),
+        }
+      : policyState;
+  const plan = validateReleasePlan(value, parentPolicyState);
   externalPolicyAssert(Buffer.from(canonicalJson(plan)).equals(bytes));
   return plan;
 }
@@ -2368,6 +2425,7 @@ function detectReviewedTransition(execFile, root, releaseState, currentHead) {
   ]);
   if (changedPaths !== PLAN_RELATIVE_PATH) return null;
   const parentPlan = readPlanFromGit(execFile, root, parentHead, releaseState);
+  if (parentPlan.status === "empty") return null;
   externalPolicyAssert(parentPlan.status === "publishing");
   assertExactClaimTransition(execFile, root, currentHead, parentHead);
   return {
@@ -2555,6 +2613,45 @@ function versionLockEnvironment(
   };
 }
 
+function prepareUiPackIgnore(packageDirectory) {
+  const { value: manifest } = readStrictJsonFile(
+    join(packageDirectory, "package.json"),
+    MANIFEST_MAX_BYTES,
+    "pack-ui-manifest",
+  );
+  if (manifest.huaUiProfile !== "public-web-28") return null;
+
+  const { value: profile } = readStrictJsonFile(
+    join(packageDirectory, "public-core-profile.json"),
+    MANIFEST_MAX_BYTES,
+    "pack-ui-profile",
+  );
+  assert(Array.isArray(profile.entries), "pack-ui-profile-entries");
+  const requiredSduiDeclarations = new Set([
+    "./dist/sdui/manifest.d.ts",
+    "./dist/sdui/validation.d.ts",
+  ]);
+  const rules = ["**/__tests__/"];
+  for (const entry of profile.entries) {
+    if (entry.disposition !== "deferred" || entry.kind !== "javascript")
+      continue;
+    const target = stringValue(
+      entry.manifestTarget?.types,
+      /^\.\/dist\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.d\.ts$/iu,
+      "pack-ui-deferred-declaration",
+    );
+    if (requiredSduiDeclarations.has(target)) continue;
+    const declaration = target.slice("./dist/".length);
+    rules.push(`/${declaration}`, `/${declaration}.map`);
+  }
+  const dist = join(packageDirectory, "dist");
+  assert(lstatSync(dist).isDirectory(), "pack-ui-dist-directory");
+  const ignorePath = join(dist, ".npmignore");
+  const bytes = Buffer.from(rules.join("\n") + "\n");
+  writeNewFileAtomically(ignorePath, bytes);
+  return { ignorePath, bytes };
+}
+
 export function runPack(options = {}) {
   const root = options.root ?? DEFAULT_ROOT;
   const execFile = options.execFile ?? execFileSync;
@@ -2578,7 +2675,7 @@ export function runPack(options = {}) {
     if (visited.has(name)) return;
     assert(!visiting.has(name), "pack-workspace-dependency-cycle");
     visiting.add(name);
-    for (const dependencyName of manifest.workspaceDependencies) {
+    for (const dependencyName of manifest.workspaceBuildDependencies) {
       visitBuild(dependencyName);
     }
     visiting.delete(name);
@@ -2600,12 +2697,30 @@ export function runPack(options = {}) {
   for (const release of releaseState.plan.releases) {
     const packageDirectory = safeRelativePath(root, release.path);
     const beforeEntries = new Set(readdirSync(artifactDirectory));
-    execFile("pnpm", ["pack", "--pack-destination", artifactDirectory], {
-      cwd: packageDirectory,
-      encoding: "utf8",
-      env: lifecycleFreeEnvironment(process.env),
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    const uiFilter =
+      release.name === "@hua-labs/ui"
+        ? prepareUiPackIgnore(packageDirectory)
+        : null;
+    try {
+      execFile("pnpm", ["pack", "--pack-destination", artifactDirectory], {
+        cwd: packageDirectory,
+        encoding: "utf8",
+        env: lifecycleFreeEnvironment(process.env),
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+    } finally {
+      if (uiFilter) {
+        assert(
+          readRegularFile(
+            uiFilter.ignorePath,
+            MANIFEST_MAX_BYTES,
+            "pack-ui-ignore",
+          ).equals(uiFilter.bytes),
+          "pack-ui-ignore-drift",
+        );
+        unlinkSync(uiFilter.ignorePath);
+      }
+    }
     assertPackReleaseStateUnchanged(root, releaseState);
     const addedEntries = readdirSync(artifactDirectory).filter(
       (entry) => !beforeEntries.has(entry),
@@ -3023,7 +3138,7 @@ function registryViewObservation({ artifact, execFile, root }) {
   if (typeof output !== "string") return { status: "pending" };
   let value;
   try {
-    value = parseStrictJsonBytes(Buffer.from(output), {
+    value = parseSingleNpmViewResult(output, {
       maxBytes: REGISTRY_OUTPUT_MAX_BYTES,
       label: "publish-registry",
     });

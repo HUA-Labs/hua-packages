@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useMemo, useCallback, useId } from "react";
-import { dotVariants, dot as dotFn } from "@hua-labs/dot";
+import React, { useState, useMemo, useId, useEffect } from "react";
+import { dotVariants } from "@hua-labs/dot";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { composeRefs } from "../lib/Slot";
 import type { CSSProperties } from "react";
 import { createGlassStyle } from "../lib/styles/glass";
 import {
@@ -15,17 +16,44 @@ import {
 } from "../lib/styles/focus";
 import { FORM_HOVER } from "../lib/styles/hover";
 import { TRANSITIONS } from "../lib/styles/transition";
+import { SelectPickerStyles } from "../lib/select-picker-styles";
+import { Icon } from "./Icon";
+import { useSelectCheckmark } from "../lib/use-select-checkmark";
 
-const s = (input: string) => dotFn(input) as CSSProperties;
+import { hasLayerRollback, useWebDotStyles } from "./DotStyleContext";
+import { webRecipeStyle } from "./web-recipe-style";
+import { joinWebClassNames } from "../lib/web-classname";
+
+const WRAPPER_STYLE = { position: "relative" } satisfies CSSProperties;
+const LEFT_ICON_STYLE = {
+  position: "absolute",
+  left: "12px",
+  top: "50%",
+  transform: "translateY(-50%)",
+  color: "var(--color-muted-foreground)",
+  pointerEvents: "none",
+  zIndex: 10,
+} satisfies CSSProperties;
+const INDICATOR_STYLE = {
+  position: "absolute",
+  display: "flex",
+  top: "50%",
+  pointerEvents: "none",
+  transition: TRANSITIONS.transform,
+} satisfies CSSProperties;
+
+const wrapperRecipe = webRecipeStyle("select-wrapper", WRAPPER_STYLE);
+const leftIconRecipe = webRecipeStyle("select-left-icon", LEFT_ICON_STYLE);
+const indicatorRecipe = webRecipeStyle("select-indicator", INDICATOR_STYLE);
 
 export const selectVariantStyles = dotVariants({
   base: "flex w-full rounded-md border",
   variants: {
     variant: {
       default:
-        "border-[var(--color-input)] bg-[var(--color-background)] text-[var(--color-foreground)]",
+        "border-input bg-[var(--color-background)] text-[var(--color-foreground)]",
       outline:
-        "border-2 border-[var(--color-input)] bg-transparent text-[var(--color-foreground)]",
+        "border border-input bg-transparent text-[var(--color-foreground)]",
       filled:
         "border-transparent bg-[var(--color-secondary)]/50 text-[var(--color-foreground)]",
       ghost: "border-transparent bg-transparent text-[var(--color-foreground)]",
@@ -81,13 +109,15 @@ const VARIANT_FOCUS: Record<string, CSSProperties> = {
  */
 export interface SelectProps extends Omit<
   React.SelectHTMLAttributes<HTMLSelectElement>,
-  "className" | "size"
+  "size"
 > {
   variant?: "default" | "outline" | "filled" | "ghost" | "glass";
   size?: "sm" | "md" | "lg";
   error?: boolean;
   success?: boolean;
   leftIcon?: React.ReactNode;
+  /** Decorative trailing Icon size in pixels; defaults to 16 independently of IconProvider.size. */
+  indicatorSize?: number;
   placeholder?: string;
   dot?: string;
   style?: CSSProperties;
@@ -148,59 +178,115 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   (
     {
       dot: dotProp,
+      className,
       style: styleProp,
       variant = "default",
       size = "md",
       error = false,
       success = false,
       leftIcon,
+      indicatorSize = 16,
       placeholder,
       children,
       "aria-label": ariaLabel,
       "aria-invalid": ariaInvalid,
       id: idProp,
+      onFocus,
+      onBlur,
+      onMouseEnter,
+      onMouseLeave,
       ...props
     },
     ref,
   ) => {
+    const { iconRef: checkIconRef, mask: checkIconMask } = useSelectCheckmark();
     const autoId = useId();
     const id = idProp || autoId;
+    const pickerAnchor = `--hua-select-${Array.from(autoId, (char) => char.codePointAt(0)!.toString(16)).join("-")}`;
 
     const selectRef = React.useRef<HTMLSelectElement>(null);
-    const combinedRef = useCallback(
-      (node: HTMLSelectElement | null) => {
-        selectRef.current = node;
-        if (typeof ref === "function") {
-          ref(node);
-        } else if (ref) {
-          (ref as React.MutableRefObject<HTMLSelectElement | null>).current =
-            node;
-        }
-      },
-      [ref],
-    );
+    const combinedRef = useMemo(() => composeRefs(selectRef, ref), [ref]);
+
+    useEffect(() => {
+      const node = selectRef.current;
+      if (!node || props.multiple) return;
+      let active = true;
+      let resetTimer: ReturnType<typeof setTimeout> | undefined;
+      const resetDisplay = (event: Event) => {
+        if (event.target !== node.form) return;
+        clearTimeout(resetTimer);
+        // A native-event microtask can run before the reset default action.
+        // The next task observes final selectedness, including cancellation.
+        resetTimer = setTimeout(() => {
+          if (!active || event.defaultPrevented || !node.isConnected) return;
+          // Chromium resets selectedness without refreshing selectedcontent.
+          // Reattach only the browser-owned display; never write value/selection.
+          const content = node.querySelector("selectedcontent");
+          const button = content?.parentElement;
+          if (content && button) {
+            content.remove();
+            button.append(content);
+          }
+        }, 0);
+      };
+      node.ownerDocument.addEventListener("reset", resetDisplay, true);
+      return () => {
+        active = false;
+        clearTimeout(resetTimer);
+        node.ownerDocument.removeEventListener("reset", resetDisplay, true);
+      };
+    }, [props.multiple]);
 
     const [isHovered, setIsHovered] = useState(false);
     const [isFocused, setIsFocused] = useState(false);
 
     const isDisabled = props.disabled ?? false;
     const isInvalid =
-      error || (ariaInvalid !== undefined ? Boolean(ariaInvalid) : false);
+      error === true ||
+      ariaInvalid === true ||
+      ariaInvalid === "true" ||
+      ariaInvalid === "grammar" ||
+      ariaInvalid === "spelling";
+    const emittedAriaInvalid = error ? true : ariaInvalid;
 
     const chevronRight = size === "sm" ? 8 : size === "lg" ? 14 : 12;
-    const paddingRight = size === "sm" ? 32 : size === "lg" ? 44 : 40;
+    const paddingRight =
+      (size === "sm" ? 32 : size === "lg" ? 44 : 40) +
+      Math.max(0, indicatorSize - 16);
 
-    const computedStyle = useMemo(() => {
+    // Keep the legacy inline cascade for raw classes while allowing CSS rules
+    // to supply responsive properties without an inline declaration.
+    const rollback = hasLayerRollback(styleProp);
+    const keepInline = Boolean(className) || rollback;
+    const web = useWebDotStyles(
+      rollback ? undefined : dotProp,
+      undefined,
+      styleProp,
+      keepInline ? "style-environment" : "style",
+    );
+    const useClasses = web.enabled && !keepInline;
+    const hasLeftIcon = Boolean(leftIcon);
+    const recipeStyle = useMemo(() => {
       const base = mergeStyles(
-        { transition: TRANSITIONS.normal, appearance: "none" as const },
+        {
+          transition:
+            "background-color 200ms, border-color 200ms, color 200ms, box-shadow 200ms",
+          appearance:
+            "var(--hua-select-appearance, none)" as CSSProperties["appearance"],
+        } as CSSProperties,
         selectVariantStyles({ variant, size }) as CSSProperties,
+        {
+          borderRadius: "var(--hua-select-open-radius, var(--radius-md, 6px))",
+        },
         VARIANT_EXTRAS[variant],
-        leftIcon ? { paddingLeft: "40px" } : undefined,
-        { paddingRight: `${paddingRight}px` },
+        hasLeftIcon ? { paddingLeft: "40px" } : undefined,
+        useClasses
+          ? { paddingRight: "var(--hua-select-trigger-padding-right)" }
+          : undefined,
       );
 
       if (isDisabled) {
-        return mergeStyles(base, FORM_DISABLED, resolveDot(dotProp), styleProp);
+        return mergeStyles(base, FORM_DISABLED);
       }
 
       let stateStyles: CSSProperties = {};
@@ -219,6 +305,16 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         }
       }
 
+      // A native top-layer picker is outside the trigger's box. Share the
+      // state color, but split its open focus edge across both surfaces.
+      if (isFocused && stateStyles.boxShadow) {
+        stateStyles = {
+          ...stateStyles,
+          "--hua-select-focus-color": stateStyles.borderColor,
+          boxShadow: `var(--hua-select-open-shadow, ${stateStyles.boxShadow})`,
+        } as CSSProperties;
+      }
+
       // Error/success border (non-focus)
       if (!isFocused) {
         if (isInvalid) {
@@ -228,7 +324,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         }
       }
 
-      return mergeStyles(base, stateStyles, resolveDot(dotProp), styleProp);
+      return mergeStyles(base, stateStyles);
     }, [
       variant,
       size,
@@ -237,39 +333,61 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       isDisabled,
       isInvalid,
       success,
-      leftIcon,
-      paddingRight,
-      dotProp,
-      styleProp,
+      hasLeftIcon,
+      useClasses,
+      web.configVersion,
     ]);
-
-    const chevronStyle = useMemo(
-      (): CSSProperties => ({
-        position: "absolute",
-        right: `${chevronRight}px`,
-        top: "50%",
-        transform: isFocused
-          ? "translateY(-50%) rotate(180deg)"
-          : "translateY(-50%)",
-        pointerEvents: "none",
-        transition: TRANSITIONS.transform,
-      }),
-      [isFocused, chevronRight],
+    const shared = useMemo(
+      () => (useClasses ? webRecipeStyle("select", recipeStyle) : null),
+      [recipeStyle, useClasses],
     );
 
+    const pickerStyle = {
+      "--hua-select-anchor": pickerAnchor,
+      "--hua-select-check-mask": checkIconMask,
+    } as CSSProperties;
+    const computedStyle = shared
+      ? mergeStyles(
+          pickerStyle,
+          {
+            "--hua-select-trigger-padding-right": `${paddingRight}px`,
+          } as CSSProperties,
+          styleProp,
+        )
+      : mergeStyles(
+          pickerStyle,
+          recipeStyle,
+          { paddingRight: `${paddingRight}px` },
+          resolveDot(dotProp),
+          styleProp,
+        );
+    const chevronPosition: CSSProperties = {
+      right: `${chevronRight}px`,
+      transform: `translateY(-50%) rotate(var(--hua-select-chevron-rotation, ${isFocused ? "180deg" : "0deg"}))`,
+    };
+
     return (
-      <div style={{ position: "relative" }}>
+      <div
+        className={shared ? wrapperRecipe.id : undefined}
+        style={shared ? undefined : WRAPPER_STYLE}
+      >
+        <SelectPickerStyles web={Boolean(shared)} />
+        {shared?.resource}
+        {web.resources}
+        {shared && (
+          <>
+            {wrapperRecipe.resource}
+            {hasLeftIcon && leftIconRecipe.resource}
+            {indicatorRecipe.resource}
+          </>
+        )}
+        <span hidden aria-hidden="true" data-hua-select-check-source="">
+          <Icon ref={checkIconRef} name="check" size={16} aria-hidden />
+        </span>
         {leftIcon && (
           <div
-            style={{
-              position: "absolute",
-              left: "12px",
-              top: "50%",
-              transform: "translateY(-50%)",
-              color: "var(--color-muted-foreground)",
-              pointerEvents: "none",
-              zIndex: 10,
-            }}
+            className={shared ? leftIconRecipe.id : undefined}
+            style={shared ? undefined : LEFT_ICON_STYLE}
           >
             {leftIcon}
           </div>
@@ -277,23 +395,44 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         <select
           ref={combinedRef}
           id={id}
+          className={joinWebClassNames(shared?.id, web.className, className)}
           style={computedStyle}
-          aria-label={ariaLabel || (placeholder ? undefined : "선택")}
-          aria-invalid={
-            ariaInvalid !== undefined ? ariaInvalid : error || undefined
-          }
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
+          aria-label={ariaLabel}
+          aria-invalid={emittedAriaInvalid}
+          onMouseEnter={(e) => {
+            setIsHovered(true);
+            onMouseEnter?.(e);
+          }}
+          onMouseLeave={(e) => {
+            setIsHovered(false);
+            onMouseLeave?.(e);
+          }}
           onFocus={(e) => {
             setIsFocused(true);
-            props.onFocus?.(e);
+            onFocus?.(e);
           }}
           onBlur={(e) => {
             setIsFocused(false);
-            props.onBlur?.(e);
+            onBlur?.(e);
           }}
           {...props}
+          data-hua-select=""
+          data-hua-select-web={shared ? "" : undefined}
+          data-hua-select-check-icon={checkIconMask ? "" : undefined}
         >
+          {!props.multiple && (
+            <button
+              type="button"
+              data-hua-select-value=""
+              inert
+              // Constant markup only. The browser clones option content here;
+              // React must not hydrate/reconcile that browser-owned subtree.
+              suppressHydrationWarning
+              dangerouslySetInnerHTML={{
+                __html: "<selectedcontent></selectedcontent>",
+              }}
+            />
+          )}
           {placeholder && (
             <option value="" disabled>
               {placeholder}
@@ -301,24 +440,22 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           )}
           {children}
         </select>
-        <div style={chevronStyle}>
-          <svg
-            style={{
-              width: "16px",
-              height: "16px",
-              color: "var(--color-muted-foreground)",
-            }}
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M19 9l-7 7-7-7"
-            />
-          </svg>
+        <div
+          data-hua-select-indicator=""
+          className={shared ? indicatorRecipe.id : undefined}
+          style={
+            shared
+              ? chevronPosition
+              : mergeStyles(INDICATOR_STYLE, chevronPosition)
+          }
+          aria-hidden="true"
+        >
+          <Icon
+            name="chevronDown"
+            size={indicatorSize}
+            variant="muted"
+            aria-hidden
+          />
         </div>
       </div>
     );

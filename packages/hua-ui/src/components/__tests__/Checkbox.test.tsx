@@ -4,6 +4,25 @@ import userEvent from '@testing-library/user-event';
 import { Checkbox } from '../Checkbox';
 
 describe('Checkbox', () => {
+  it('keeps the Web class on the input and Dot and style on the row', () => {
+    const { container } = render(
+      <Checkbox
+        label="Consent"
+        className="owner-checkbox-input"
+        dot="p-[37px]"
+        style={{ paddingLeft: 53 }}
+      />,
+    );
+    const input = screen.getByRole('checkbox', { name: 'Consent' });
+    expect(input).toHaveClass('owner-checkbox-input');
+    expect(container.querySelectorAll('.owner-checkbox-input')).toHaveLength(1);
+    expect(container.firstElementChild).toHaveStyle({
+      paddingLeft: '53px',
+      paddingTop: '37px',
+    });
+    expect(screen.getByText('Consent')).not.toHaveClass('owner-checkbox-input');
+  });
+
   it('should render checkbox input', () => {
     render(<Checkbox label="Accept terms" />);
 
@@ -70,5 +89,26 @@ describe('Checkbox', () => {
 
     const description = screen.getByText('This is a description');
     expect(description).toBeInTheDocument();
+  });
+
+  it('combines internal and external descriptions and preserves validation semantics', () => {
+    const field = (error: boolean) => (
+      <>
+        <Checkbox
+          label="Option"
+          description="Local hint."
+          aria-describedby="external-hint"
+          aria-invalid={error ? false : "grammar"}
+          error={error}
+        />
+        <p id="external-hint">External hint.</p>
+      </>
+    );
+    const { rerender } = render(field(false));
+    const checkbox = screen.getByRole('checkbox');
+    expect(checkbox).toHaveAccessibleDescription('Local hint. External hint.');
+    expect(checkbox).toHaveAttribute('aria-invalid', 'grammar');
+    rerender(field(true));
+    expect(checkbox).toHaveAttribute('aria-invalid', 'true');
   });
 });

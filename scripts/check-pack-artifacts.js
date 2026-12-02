@@ -4,11 +4,13 @@ const { execFileSync, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const tarballs = process.argv.slice(2);
+const args = process.argv.slice(2);
+const explicitUi28 = args[0] === "--ui-public-web-28";
+const tarballs = explicitUi28 ? args.slice(1) : args;
 
 if (tarballs.length === 0) {
   console.error(
-    "Usage: node scripts/check-pack-artifacts.js <package.tgz> [...package.tgz]",
+    "Usage: node scripts/check-pack-artifacts.js [--ui-public-web-28] <package.tgz> [...package.tgz]",
   );
   process.exit(2);
 }
@@ -227,9 +229,9 @@ function loadUiPublicProfile(profilePath, workspaceManifest) {
     workspaceManifest.name !== profile.package ||
     workspaceManifest.engines?.node !== profile.installedEngineRange ||
     workspaceManifest.dependencies?.["@hua-labs/dot"] !== "workspace:*" ||
-    workspaceManifest.dependencies?.["@floating-ui/react"] !== "^0.27.19" ||
+    workspaceManifest.dependencies?.["@floating-ui/react"] !== "^0.27.20" ||
     workspaceManifest.dependencies?.["sugar-high"] !== "^1.0.0" ||
-    workspaceManifest.dependencies?.["tailwind-merge"] !== "^3.6.0" ||
+    workspaceManifest.dependencies?.["tailwind-merge"] !== "^3.7.0" ||
     workspaceManifest.peerDependencies?.["@hua-labs/motion-core"] !==
       ">=2.4.0" ||
     workspaceManifest.peerDependenciesMeta?.["@hua-labs/motion-core"]
@@ -363,6 +365,10 @@ function loadUiPublicProfile(profilePath, workspaceManifest) {
 }
 
 function verifyUiPublicProfileTarball(pkg, fileSet) {
+  const uiPublicProfile = loadUiPublicProfile(
+    uiProfilePath,
+    uiWorkspaceManifest,
+  );
   if (
     pkg.version !== uiWorkspaceManifest.version ||
     pkg.description !== uiWorkspaceManifest.description ||
@@ -390,11 +396,38 @@ function verifyUiPublicProfileTarball(pkg, fileSet) {
     return ["package dependency or side-effect authority drift"];
   }
 
+  return checkUiPayload(
+    fileSet,
+    uiPublicProfile.retainedTargets,
+    uiPublicProfile.deferredTargets,
+  );
+}
+
+function checkUiPayload(
+  fileSet,
+  retainedTargets,
+  deferredTargets,
+  requiredDeclarations = new Set(),
+) {
   const issues = [];
-  for (const target of uiPublicProfile.retainedTargets) {
+  for (const target of retainedTargets) {
     if (!fileSet.has(target)) issues.push(`missing retained target: ${target}`);
   }
-  for (const target of uiPublicProfile.deferredTargets) {
+  for (const declaration of requiredDeclarations) {
+    for (const file of [declaration, declaration + ".map"]) {
+      if (!fileSet.has(file))
+        issues.push(`missing /sdui type dependency: ${file}`);
+    }
+  }
+  for (const target of deferredTargets) {
+    if (requiredDeclarations.has(target)) continue;
+    if (
+      requiredDeclarations.size &&
+      target.endsWith(".d.ts") &&
+      fileSet.has(target + ".map")
+    ) {
+      issues.push(`deferred declaration map present: ${target}.map`);
+    }
     if (fileSet.has(target)) issues.push(`deferred target present: ${target}`);
   }
   for (const required of ["package/DETAILED_GUIDE.md"]) {
@@ -413,15 +446,99 @@ function verifyUiPublicProfileTarball(pkg, fileSet) {
   return issues.sort();
 }
 
+// The public workspace still supplies the retained and deferred source roster.
+function verifyUi28Tarball(pkg, files, tarball) {
+  const { manifest, assets } = readBoundedJson(
+    path.join(__dirname, "../config/ui-public-web-28.json"),
+    "UI 28-entry projected manifest and assets",
+  );
+  const profile = readBoundedJson(uiProfilePath, "UI public-core profile");
+  const expectedExports = Object.fromEntries(
+    profile.entries
+      .filter(({ disposition }) => disposition === "retained")
+      .map(({ subpath, manifestTarget }) => [subpath, manifestTarget]),
+  );
+  expectedExports["./styles/web.css"] = "./src/styles/web.css";
+  if (
+    Object.keys(expectedExports).length !== 28 ||
+    canonicalJson(manifest.exports) !== canonicalJson(expectedExports) ||
+    canonicalJson(uiWorkspaceManifest.exports) !==
+      canonicalJson(expectedExports)
+  ) {
+    throw new Error(
+      "UI candidate differs from the 27 public entries plus web.css",
+    );
+  }
+  const issues = [];
+  for (const key of new Set([...Object.keys(pkg), ...Object.keys(manifest)])) {
+    // Node evaluates export conditions in insertion order.
+    const equal =
+      key === "exports"
+        ? JSON.stringify(pkg[key]) === JSON.stringify(manifest[key])
+        : canonicalJson(pkg[key]) === canonicalJson(manifest[key]);
+    if (!equal) issues.push(`projected manifest mismatch: ${key}`);
+  }
+  const fileSet = new Set(files);
+  const requiredDeclarations = new Set([
+    "package/dist/sdui/manifest.d.ts",
+    "package/dist/sdui/validation.d.ts",
+  ]);
+  const deferredTargets = new Set();
+  for (const entry of profile.entries) {
+    if (entry.disposition === "deferred") {
+      collectTargetStrings(entry.manifestTarget, deferredTargets);
+    }
+  }
+  issues.push(
+    ...checkUiPayload(
+      fileSet,
+      collectTargetStrings(manifest.exports),
+      deferredTargets,
+      requiredDeclarations,
+    ),
+  );
+  for (const [file, expected] of Object.entries(assets)) {
+    if (!fileSet.has(file)) {
+      issues.push(`missing projected asset: ${file}`);
+      continue;
+    }
+    const bytes = execFileSync("tar", ["-xOf", tarball, file]);
+    if (
+      require("node:crypto")
+        .createHash("sha256")
+        .update(bytes)
+        .digest("hex") !== expected
+    ) {
+      issues.push(`projected asset content mismatch: ${file}`);
+    }
+  }
+  const directories = [
+    "dist",
+    "src/components/icons",
+    "src/components/icons-bold",
+  ];
+  for (const file of files) {
+    if (
+      file.endsWith("/") ||
+      file === "package/package.json" ||
+      Object.hasOwn(assets, file)
+    )
+      continue;
+    if (!directories.some((dir) => file.startsWith(`package/${dir}/`))) {
+      issues.push(`unexpected packed file: ${file}`);
+    }
+  }
+  return issues;
+}
+
 const uiPackageRoot = path.join(__dirname, "..", "packages", "hua-ui");
 const uiWorkspaceManifest = readBoundedJson(
   path.join(uiPackageRoot, "package.json"),
   "UI workspace manifest",
 );
-const uiPublicProfile = loadUiPublicProfile(
-  path.join(uiPackageRoot, "public-core-profile.json"),
-  uiWorkspaceManifest,
-);
+const uiProfilePath = path.join(uiPackageRoot, "public-core-profile.json");
+const checkUi28 =
+  explicitUi28 || uiWorkspaceManifest.huaUiProfile === "public-web-28";
 const dotWorkspaceManifest = readBoundedJson(
   path.join(__dirname, "..", "packages", "hua-dot", "package.json"),
   "Dot workspace manifest",
@@ -622,10 +739,12 @@ for (const tarball of tarballs) {
   const files = listTarball(tarball);
   const fileSet = new Set(files);
   const pkg = getPackageJson(tarball);
-  const uiProfileIssues =
-    pkg.name === "@hua-labs/ui"
-      ? verifyUiPublicProfileTarball(pkg, fileSet)
-      : [];
+  let uiProfileIssues = [];
+  if (pkg.name === "@hua-labs/ui") {
+    uiProfileIssues = checkUi28
+      ? verifyUi28Tarball(pkg, files, tarball)
+      : verifyUiPublicProfileTarball(pkg, fileSet);
+  }
   if (pkg.name === "@hua-labs/dot") {
     const artifactAuthority = spawnSync(
       process.execPath,
@@ -719,6 +838,15 @@ for (const tarball of tarballs) {
     workspaceSpecs,
     payloadIssues,
   });
+}
+
+if (
+  explicitUi28 &&
+  results.filter((r) => r.name === "@hua-labs/ui").length !== 1
+) {
+  throw new Error(
+    "UI 28-entry candidate check requires exactly one UI archive",
+  );
 }
 
 for (const result of results) {

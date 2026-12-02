@@ -3,7 +3,8 @@
 // ========================================
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
+import { createElement } from 'react'
+import { render, renderHook, act } from '@testing-library/react'
 import { useHoverMotion } from '../../hooks/useHoverMotion'
 import { useClickToggle } from '../../hooks/useClickToggle'
 import { useFocusToggle } from '../../hooks/useFocusToggle'
@@ -265,6 +266,34 @@ describe('useFocusToggle', () => {
   it('with toggleOnFocusOut=true, focusHandlers has onFocusOut', () => {
     const { result } = renderHook(() => useFocusToggle({ toggleOnFocusOut: true }))
     expect(result.current.focusHandlers.onFocusOut).toBeDefined()
+  })
+
+  it('spreads the in/out options onto an input using React focus events', () => {
+    function FocusInput() {
+      const { isActive, focusHandlers } = useFocusToggle({
+        toggleOnFocus: false, toggleOnBlur: false,
+        toggleOnFocusIn: true, toggleOnFocusOut: true,
+      })
+      return createElement('input', { ...focusHandlers, 'data-active': isActive })
+    }
+    const view = render(createElement(FocusInput))
+    const input = view.getByRole('textbox')
+    act(() => input.focus())
+    expect(input.getAttribute('data-active')).toBe('true')
+    act(() => input.blur())
+    expect(input.getAttribute('data-active')).toBe('false')
+  })
+
+  it.each(['in', 'out'])('keeps the %s alias accessible without spreading it to React DOM', (side) => {
+    const enter = side === 'in'
+    const { result } = renderHook(() => useFocusToggle({
+      toggleOnFocus: false, toggleOnBlur: false,
+      toggleOnFocusIn: enter, toggleOnFocusOut: !enter,
+    }))
+    const handlers = result.current.focusHandlers
+    expect(Object.keys(handlers)).toEqual([enter ? 'onFocus' : 'onBlur'])
+    expect(handlers.onFocusIn).toBe(handlers.onFocus)
+    expect(handlers.onFocusOut).toBe(handlers.onBlur)
   })
 
   it('autoReset option works', () => {

@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import React from "react"
-import { mergeStyles, resolveDot } from "../hooks/useDotMap"
+import React from "react";
+import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 
 /**
  * ScrollArea 컴포넌트의 props / ScrollArea component props
@@ -10,15 +10,16 @@ import { mergeStyles, resolveDot } from "../hooks/useDotMap"
  * @property {"vertical" | "horizontal" | "both"} [orientation="vertical"] - 스크롤 방향 / Scroll direction
  * @property {number} [scrollHideDelay=600] - 스크롤바 숨김 지연 시간 (ms) / Scrollbar hide delay (ms)
  * @property {"auto" | "always" | "scroll" | "hover"} [type="hover"] - 스크롤바 표시 타입 / Scrollbar display type
- * @extends {Omit<React.HTMLAttributes<HTMLDivElement>, 'className'>}
+ * @property {string} [className] - External CSS classes on the scroll container
+ * @extends {React.HTMLAttributes<HTMLDivElement>}
  */
-interface ScrollAreaProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'className'> {
-  children: React.ReactNode
-  orientation?: "vertical" | "horizontal" | "both"
-  scrollHideDelay?: number
-  type?: "auto" | "always" | "scroll" | "hover"
+interface ScrollAreaProps extends React.HTMLAttributes<HTMLDivElement> {
+  children: React.ReactNode;
+  orientation?: "vertical" | "horizontal" | "both";
+  scrollHideDelay?: number;
+  type?: "auto" | "always" | "scroll" | "hover";
   /** dot 유틸리티 스트링 (인라인 스타일로 변환) / dot utility string (converted to inline style) */
-  dot?: string
+  dot?: string;
 }
 
 /**
@@ -48,87 +49,112 @@ interface ScrollAreaProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'cl
  * @returns {JSX.Element} ScrollArea 컴포넌트 / ScrollArea component
  */
 const ScrollArea = React.forwardRef<HTMLDivElement, ScrollAreaProps>(
-  ({
-    children,
-    dot: dotProp,
-    style: styleProp,
-    orientation = "vertical",
-    scrollHideDelay = 600,
-    type = "hover",
-    ...props
-  }, ref) => {
-    const [showScrollbar, setShowScrollbar] = React.useState(false)
-    const timeoutRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-
-    const handleMouseEnter = () => {
-      if (type === "hover" || type === "always") {
-        setShowScrollbar(true)
+  (
+    {
+      children,
+      dot: dotProp,
+      style: styleProp,
+      orientation = "vertical",
+      scrollHideDelay = 600,
+      type = "hover",
+      onMouseEnter,
+      onMouseLeave,
+      onScroll,
+      ...props
+    },
+    ref,
+  ) => {
+    const [showScrollbar, setShowScrollbar] = React.useState(
+      type === "always" || type === "auto",
+    );
+    const pointerInside = React.useRef(false);
+    const timeoutRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(
+      undefined,
+    );
+    const cancelHide = React.useCallback(() => {
+      if (timeoutRef.current !== undefined) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = undefined;
       }
-    }
-
-    const handleMouseLeave = () => {
-      if (type === "hover") {
-        if (timeoutRef.current) {
-          clearTimeout(timeoutRef.current)
-        }
-        timeoutRef.current = setTimeout(() => {
-          setShowScrollbar(false)
-        }, scrollHideDelay)
-      }
-    }
+    }, []);
+    const hideLater = React.useCallback(() => {
+      cancelHide();
+      timeoutRef.current = setTimeout(() => {
+        timeoutRef.current = undefined;
+        setShowScrollbar(false);
+      }, scrollHideDelay);
+    }, [cancelHide, scrollHideDelay]);
 
     React.useEffect(() => {
-      if (type === "always") {
-        setShowScrollbar(true)
-      }
-    }, [type])
+      cancelHide();
+      setShowScrollbar(
+        type === "always" ||
+          type === "auto" ||
+          (type === "hover" && pointerInside.current),
+      );
+      return cancelHide;
+    }, [type, scrollHideDelay, cancelHide]);
 
-    React.useEffect(() => {
-      return () => {
-        if (timeoutRef.current) {
-          clearTimeout(timeoutRef.current)
-        }
-      }
-    }, [])
-
-    const orientationClasses = {
-      vertical: "overflow-y-auto overflow-x-hidden",
-      horizontal: "overflow-x-auto overflow-y-hidden",
-      both: "overflow-auto",
-    }
-
-    const scrollbarClass = showScrollbar ? "scrollbar-visible" : "scrollbar-hidden"
+    const orientationStyle: React.CSSProperties =
+      orientation === "vertical"
+        ? { overflowY: "auto", overflowX: "hidden" }
+        : orientation === "horizontal"
+          ? { overflowX: "auto", overflowY: "hidden" }
+          : { overflow: "auto" };
 
     return (
       <div
         ref={ref}
         style={mergeStyles(
-          resolveDot("relative overflow-auto scrollbar-thin"),
-          resolveDot(orientationClasses[orientation]),
-          resolveDot(scrollbarClass),
+          {
+            position: "relative",
+            ...orientationStyle,
+            scrollbarWidth: showScrollbar ? "thin" : "none",
+          },
           resolveDot(dotProp),
-          styleProp
+          styleProp,
         )}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
+        onMouseEnter={(event) => {
+          pointerInside.current = true;
+          if (type === "hover") {
+            cancelHide();
+            setShowScrollbar(true);
+          }
+          onMouseEnter?.(event);
+        }}
+        onMouseLeave={(event) => {
+          pointerInside.current = false;
+          if (type === "hover") hideLater();
+          onMouseLeave?.(event);
+        }}
+        onScroll={(event) => {
+          if (type === "scroll") {
+            setShowScrollbar(true);
+            hideLater();
+          }
+          onScroll?.(event);
+        }}
         {...props}
       >
         {children}
       </div>
-    )
-  }
-)
+    );
+  },
+);
 
-ScrollArea.displayName = "ScrollArea"
+ScrollArea.displayName = "ScrollArea";
 
 /**
  * ScrollBar 컴포넌트의 props / ScrollBar component props
  * @typedef {Object} ScrollBarProps
  * @property {"vertical" | "horizontal"} [orientation="vertical"] - 스크롤바 방향 / Scrollbar direction
  */
-interface ScrollBarProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'className'> {
-  orientation?: "vertical" | "horizontal"
-  dot?: string
+interface ScrollBarProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "className"
+> {
+  orientation?: "vertical" | "horizontal";
+  dot?: string;
 }
 
 /**
@@ -146,23 +172,25 @@ const ScrollBar = React.forwardRef<HTMLDivElement, ScrollBarProps>(
     const orientationClasses = {
       vertical: "h-full w-2.5 border-l border-l-transparent p-[1px]",
       horizontal: "h-2.5 flex-col border-t border-t-transparent p-[1px]",
-    }
+    };
 
     return (
       <div
         ref={ref}
         style={mergeStyles(
-          resolveDot("flex touch-none select-none transition-colors duration-150 ease-out"),
+          resolveDot(
+            "flex touch-none select-none transition-colors duration-150 ease-out",
+          ),
           resolveDot(orientationClasses[orientation]),
           resolveDot(dotProp),
-          style
+          style,
         )}
         {...props}
       />
-    )
-  }
-)
+    );
+  },
+);
 
-ScrollBar.displayName = "ScrollBar"
+ScrollBar.displayName = "ScrollBar";
 
-export { ScrollArea, ScrollBar }
+export { ScrollArea, ScrollBar };

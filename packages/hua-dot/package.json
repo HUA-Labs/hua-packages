@@ -1,6 +1,6 @@
 {
   "name": "@hua-labs/dot",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Cross-platform style engine — utility strings to Web CSSProperties / RN StyleSheet / Swift / Compose",
   "bin": {
     "dot-codegen": "./dist/codegen/cli.mjs"
@@ -33,6 +33,11 @@
       "import": "./dist/class.mjs",
       "default": "./dist/class.mjs"
     },
+    "./authoring": {
+      "types": "./dist/authoring.d.mts",
+      "import": "./dist/authoring.mjs",
+      "default": "./dist/authoring.mjs"
+    },
     "./codegen": {
       "types": "./dist/codegen/index.d.mts",
       "import": "./dist/codegen/index.mjs",
@@ -57,7 +62,7 @@
   "devDependencies": {
     "tsup": "^9.0.0",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.18"
+    "vitest": "^4.1.11"
   },
   "keywords": [
     "style-engine",
@@ -79,7 +84,7 @@
   },
   "sideEffects": false,
   "engines": {
-    "node": ">=24.0.0"
+    "node": "^24.22.3 || ^26.13.1"
   },
   "publishConfig": {
     "access": "public",

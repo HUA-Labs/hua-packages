@@ -3,6 +3,13 @@
 import React from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { joinWebClassNames } from "../lib/web-classname";
+import {
+  LoadingMotionStyles,
+  LOADING_SPIN,
+  LOADING_DOTS,
+  LOADING_BARS,
+  LOADING_RIPPLE,
+} from "../lib/loading-motion";
 
 /**
  * LoadingSpinner 컴포넌트의 props / LoadingSpinner component props
@@ -115,31 +122,28 @@ export function LoadingSpinner({
         // 순차 점멸 애니메이션 (... 형태)
         return (
           <>
-            <style>{`
-              @keyframes dotPulse {
-                0%, 80%, 100% { opacity: 0.3; }
-                40% { opacity: 1; }
-              }
-            `}</style>
             <div style={resolveDot("flex space-x-1 items-center")}>
               <div
+                data-hua-loading-motion=""
                 style={{
                   ...resolveDot("w-2 h-2 bg-current rounded-full"),
-                  animation: "dotPulse 1.4s ease-in-out infinite",
+                  animation: LOADING_DOTS,
                   animationDelay: "0ms",
                 }}
               />
               <div
+                data-hua-loading-motion=""
                 style={{
                   ...resolveDot("w-2 h-2 bg-current rounded-full"),
-                  animation: "dotPulse 1.4s ease-in-out infinite",
+                  animation: LOADING_DOTS,
                   animationDelay: "200ms",
                 }}
               />
               <div
+                data-hua-loading-motion=""
                 style={{
                   ...resolveDot("w-2 h-2 bg-current rounded-full"),
-                  animation: "dotPulse 1.4s ease-in-out infinite",
+                  animation: LOADING_DOTS,
                   animationDelay: "400ms",
                 }}
               />
@@ -149,55 +153,54 @@ export function LoadingSpinner({
       case "bars":
         return (
           <>
-            <style>{`
-              @keyframes barWave {
-                0%, 40%, 100% { transform: scaleY(0.4); }
-                20% { transform: scaleY(1); }
-              }
-            `}</style>
             <div style={resolveDot("flex space-x-0.5 h-full items-center")}>
               <div
+                data-hua-loading-motion=""
                 style={{
                   ...resolveDot(
                     "w-1 h-full bg-current rounded-sm origin-bottom",
                   ),
-                  animation: "barWave 1.2s ease-in-out infinite",
+                  animation: LOADING_BARS,
                   animationDelay: "0ms",
                 }}
               />
               <div
+                data-hua-loading-motion=""
                 style={{
                   ...resolveDot(
                     "w-1 h-full bg-current rounded-sm origin-bottom",
                   ),
-                  animation: "barWave 1.2s ease-in-out infinite",
+                  animation: LOADING_BARS,
                   animationDelay: "100ms",
                 }}
               />
               <div
+                data-hua-loading-motion=""
                 style={{
                   ...resolveDot(
                     "w-1 h-full bg-current rounded-sm origin-bottom",
                   ),
-                  animation: "barWave 1.2s ease-in-out infinite",
+                  animation: LOADING_BARS,
                   animationDelay: "200ms",
                 }}
               />
               <div
+                data-hua-loading-motion=""
                 style={{
                   ...resolveDot(
                     "w-1 h-full bg-current rounded-sm origin-bottom",
                   ),
-                  animation: "barWave 1.2s ease-in-out infinite",
+                  animation: LOADING_BARS,
                   animationDelay: "300ms",
                 }}
               />
               <div
+                data-hua-loading-motion=""
                 style={{
                   ...resolveDot(
                     "w-1 h-full bg-current rounded-sm origin-bottom",
                   ),
-                  animation: "barWave 1.2s ease-in-out infinite",
+                  animation: LOADING_BARS,
                   animationDelay: "400ms",
                 }}
               />
@@ -207,8 +210,10 @@ export function LoadingSpinner({
       case "ring":
         return (
           <div
+            data-hua-loading-motion=""
             style={mergeStyles(
-              resolveDot("w-full h-full animate-spin rounded-full"),
+              resolveDot("w-full h-full rounded-full"),
+              { animation: LOADING_SPIN },
               resolveDot(borderSizeClass),
               resolveDot(spinnerColors[color] || spinnerColors.default),
             )}
@@ -218,10 +223,10 @@ export function LoadingSpinner({
         return (
           <div style={resolveDot("relative w-full h-full")}>
             <div
+              data-hua-loading-motion=""
               style={mergeStyles(
-                resolveDot(
-                  "absolute inset-0 rounded-full border-2 animate-ping",
-                ),
+                { animation: LOADING_RIPPLE },
+                resolveDot("absolute inset-0 rounded-full border-2"),
                 resolveDot(spinnerColors[color] || spinnerColors.default),
               )}
             />
@@ -236,8 +241,10 @@ export function LoadingSpinner({
       default:
         return (
           <div
+            data-hua-loading-motion=""
             style={mergeStyles(
-              resolveDot("w-full h-full animate-spin rounded-full"),
+              resolveDot("w-full h-full rounded-full"),
+              { animation: LOADING_SPIN },
               resolveDot(borderSizeClass),
               resolveDot(spinnerColors[color] || spinnerColors.default),
             )}
@@ -263,6 +270,7 @@ export function LoadingSpinner({
           resolveDot("text-muted-foreground"),
         )}
       >
+        <LoadingMotionStyles />
         {renderSpinner()}
       </div>
       {text && (

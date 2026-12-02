@@ -24,12 +24,9 @@ export interface BreadcrumbItemData {
  * @property {string} [homeLabel] - 홈 라벨 (기본: "Home") / Home label (default: "Home")
  * @property {React.ReactNode} [separator] - 항목 사이 구분자 (기본: chevronRight 아이콘) / Separator between items (default: chevronRight icon)
  * @property {'default' | 'subtle' | 'transparent' | 'glass'} [variant='default'] - Breadcrumb 스타일 변형 / Breadcrumb style variant
- * @extends {Omit<React.HTMLAttributes<HTMLDivElement>, 'className'>}
+ * @extends {React.HTMLAttributes<HTMLDivElement>}
  */
-export interface BreadcrumbProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface BreadcrumbProps extends React.HTMLAttributes<HTMLDivElement> {
   children?: React.ReactNode;
   items?: BreadcrumbItemData[];
   maxItems?: number;
@@ -53,6 +50,7 @@ export interface BreadcrumbProps extends Omit<
  */
 export interface BreadcrumbItemProps {
   href?: string;
+  className?: string;
   isCurrent?: boolean;
   children: React.ReactNode;
   dot?: string;

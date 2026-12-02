@@ -36,6 +36,29 @@ export interface Toast {
   };
 }
 
+/** Consumer-owned visual overrides for one rendered Toast slot. */
+export interface ToastVisualSlotProps {
+  dot?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+/**
+ * Visual slots rendered by ToastProvider.
+ *
+ * Event handlers, children, refs, and structural motion remain provider-owned.
+ */
+export interface ToastSlotProps {
+  container?: ToastVisualSlotProps;
+  item?: ToastVisualSlotProps;
+  icon?: ToastVisualSlotProps;
+  content?: ToastVisualSlotProps;
+  title?: ToastVisualSlotProps;
+  message?: ToastVisualSlotProps;
+  action?: ToastVisualSlotProps;
+  close?: ToastVisualSlotProps;
+}
+
 // Toast Context 타입
 interface ToastContextType {
   toasts: Toast[];
@@ -118,7 +141,7 @@ export function useToastSafe(): ToastContextType {
  * @property {number} [maxToasts=5] - 최대 Toast 개수 / Maximum number of toasts
  * @property {"top-right" | "top-left" | "bottom-right" | "bottom-left" | "top-center" | "bottom-center"} [position="top-right"] - Toast 표시 위치 / Toast display position
  */
-interface ToastProviderProps {
+export interface ToastProviderProps {
   children: React.ReactNode;
   maxToasts?: number;
   position?:
@@ -128,6 +151,10 @@ interface ToastProviderProps {
     | "bottom-left"
     | "top-center"
     | "bottom-center";
+  /** Remove provider-owned visual recipes while preserving structure and behavior. */
+  unstyled?: boolean;
+  /** Bounded visual overrides for the provider's rendered slots. */
+  slotProps?: ToastSlotProps;
 }
 
 /**
@@ -168,6 +195,8 @@ export function ToastProvider({
   children,
   maxToasts = 5,
   position = "top-right",
+  unstyled = false,
+  slotProps,
 }: ToastProviderProps) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
@@ -182,7 +211,7 @@ export function ToastProvider({
 
       setToasts((prev) => {
         const updatedToasts = [...prev, newToast];
-        return updatedToasts.slice(-maxToasts); // 최대 개수 제한
+        return maxToasts === 0 ? [] : updatedToasts.slice(-maxToasts);
       });
 
       // 자동 제거
@@ -208,6 +237,8 @@ export function ToastProvider({
         toasts={toasts}
         removeToast={removeToast}
         position={position}
+        unstyled={unstyled}
+        slotProps={slotProps}
       />
     </ToastContext.Provider>
   );
@@ -218,6 +249,8 @@ interface ToastContainerProps {
   toasts: Toast[];
   removeToast: (id: string) => void;
   position: string;
+  unstyled: boolean;
+  slotProps?: ToastSlotProps;
 }
 
 /** Inline CSSProperties for each position key */
@@ -234,36 +267,55 @@ const POSITION_STYLES: Record<string, React.CSSProperties> = {
   },
 };
 
-const CONTAINER_BASE: React.CSSProperties = {
+const CONTAINER_STRUCTURE: React.CSSProperties = {
   position: "fixed",
   zIndex: 50,
   display: "flex",
   flexDirection: "column",
-  ...resolveDot("gap-3"),
   maxWidth: "24rem",
 };
+
+const CONTAINER_VISUAL: React.CSSProperties = resolveDot("gap-3");
 
 // Toast Container
 function ToastContainer({
   toasts,
   removeToast,
   position,
+  unstyled,
+  slotProps,
 }: ToastContainerProps) {
+  const containerSlot = slotProps?.container;
   const containerStyle = useMemo(
     (): React.CSSProperties =>
       mergeStyles(
-        CONTAINER_BASE,
+        unstyled ? undefined : CONTAINER_VISUAL,
+        resolveDot(containerSlot?.dot),
+        containerSlot?.style,
+        CONTAINER_STRUCTURE,
         POSITION_STYLES[position] ?? POSITION_STYLES["top-right"],
       ),
-    [position],
+    [containerSlot, position, unstyled],
   );
 
   if (toasts.length === 0) return null;
 
   return (
-    <div data-toast-container data-position={position} style={containerStyle}>
+    <div
+      data-toast-container
+      data-slot="container"
+      data-position={position}
+      className={containerSlot?.className}
+      style={containerStyle}
+    >
       {toasts.map((toast) => (
-        <ToastItem key={toast.id} toast={toast} onRemove={removeToast} />
+        <ToastItem
+          key={toast.id}
+          toast={toast}
+          onRemove={removeToast}
+          unstyled={unstyled}
+          slotProps={slotProps}
+        />
       ))}
     </div>
   );
@@ -273,16 +325,22 @@ function ToastContainer({
 interface ToastItemProps {
   toast: Toast;
   onRemove: (id: string) => void;
+  unstyled: boolean;
+  slotProps?: ToastSlotProps;
 }
 
-/** Static base style for a toast item */
-const ITEM_BASE: React.CSSProperties = {
+/** Provider-owned layout and motion boundary for a toast item. */
+const ITEM_STRUCTURE: React.CSSProperties = {
   display: "flex",
   alignItems: "flex-start",
+  transition: TRANSITIONS.smooth,
+};
+
+/** Removable visual recipe for a styled toast item. */
+const ITEM_VISUAL: React.CSSProperties = {
   ...resolveDot("p-4 rounded-xl"),
   border: "1px solid",
   ...createGlassStyle("light"),
-  transition: TRANSITIONS.smooth,
 };
 
 /** Type-specific styles: background, border color, text color */
@@ -322,106 +380,171 @@ const ICON_COLOR: Record<Toast["type"], string> = {
 };
 
 // Toast Item
-function ToastItem({ toast, onRemove }: ToastItemProps) {
-  const [isVisible, setIsVisible] = useState(false);
+function ToastItem({ toast, onRemove, unstyled, slotProps }: ToastItemProps) {
+  const [visibility, setVisibility] = useState<"entering" | "open" | "closing">(
+    "entering",
+  );
   const [isCloseHovered, setIsCloseHovered] = useState(false);
 
   React.useEffect(() => {
-    setIsVisible(true);
+    setVisibility("open");
   }, []);
 
   const handleRemove = () => {
-    setIsVisible(false);
+    setVisibility("closing");
     setTimeout(() => onRemove(toast.id), 300);
   };
+
+  const isOpen = visibility === "open";
+  const itemSlot = slotProps?.item;
 
   const itemStyle = useMemo(
     (): React.CSSProperties =>
       mergeStyles(
-        ITEM_BASE,
-        TYPE_STYLES[toast.type],
-        isVisible
+        unstyled ? undefined : ITEM_VISUAL,
+        unstyled ? undefined : TYPE_STYLES[toast.type],
+        resolveDot(itemSlot?.dot),
+        itemSlot?.style,
+        ITEM_STRUCTURE,
+        isOpen
           ? { transform: "translateX(0)", opacity: 1, scale: "1" }
           : { transform: "translateX(100%)", opacity: 0, scale: "0.95" },
-        isVisible
+        isOpen
           ? { animation: "slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1)" }
           : undefined,
       ),
-    [toast.type, isVisible],
+    [isOpen, itemSlot, toast.type, unstyled],
   );
 
   const iconColor = ICON_COLOR[toast.type];
+  const iconSlot = slotProps?.icon;
 
-  const iconStyle: React.CSSProperties = {
-    flexShrink: 0,
-    ...resolveDot("mr-3"),
-    color: iconColor,
-  };
+  const iconStyle = mergeStyles(
+    unstyled ? undefined : { color: iconColor },
+    resolveDot(iconSlot?.dot),
+    iconSlot?.style,
+    { flexShrink: 0, ...resolveDot("mr-3") },
+  );
 
-  const contentStyle: React.CSSProperties = {
-    flex: 1,
-    minWidth: 0,
-  };
+  const contentSlot = slotProps?.content;
+  const contentStyle = mergeStyles(
+    resolveDot(contentSlot?.dot),
+    contentSlot?.style,
+    { flex: 1, minWidth: 0 },
+  );
 
-  const titleStyle: React.CSSProperties = {
-    fontSize: "0.875rem",
-    fontWeight: 600,
-    ...resolveDot("mb-1"),
-  };
+  const titleSlot = slotProps?.title;
+  const titleStyle = mergeStyles(
+    unstyled
+      ? undefined
+      : {
+          fontSize: "0.875rem",
+          fontWeight: 600,
+          ...resolveDot("mb-1"),
+        },
+    resolveDot(titleSlot?.dot),
+    titleSlot?.style,
+  );
 
-  const messageStyle: React.CSSProperties = {
-    fontSize: "0.875rem",
-    lineHeight: 1.625,
-  };
+  const messageSlot = slotProps?.message;
+  const messageStyle = mergeStyles(
+    unstyled ? undefined : { fontSize: "0.875rem", lineHeight: 1.625 },
+    resolveDot(messageSlot?.dot),
+    messageSlot?.style,
+  );
 
-  const actionStyle: React.CSSProperties = {
-    ...resolveDot("mt-3"),
-    fontSize: "0.875rem",
-    fontWeight: 500,
-    textDecoration: "underline",
-    background: "none",
-    border: "none",
-    padding: 0,
-    cursor: "pointer",
-    color: "inherit",
-  };
+  const actionSlot = slotProps?.action;
+  const actionStyle = mergeStyles(
+    unstyled
+      ? undefined
+      : {
+          ...resolveDot("mt-3"),
+          fontSize: "0.875rem",
+          fontWeight: 500,
+          textDecoration: "underline",
+          background: "none",
+          border: "none",
+          padding: 0,
+          cursor: "pointer",
+          color: "inherit",
+        },
+    resolveDot(actionSlot?.dot),
+    actionSlot?.style,
+  );
 
   const closeWrapperStyle: React.CSSProperties = {
     flexShrink: 0,
     ...resolveDot("ml-4"),
   };
 
-  const closeButtonStyle: React.CSSProperties = {
-    display: "inline-flex",
-    ...resolveDot("rounded-md p-1.5"),
-    transition: "background-color 200ms ease-in-out",
-    background: isCloseHovered ? "rgba(0, 0, 0, 0.05)" : "transparent",
-    border: "none",
-    cursor: "pointer",
-    color: iconColor,
-    outline: "none",
-  };
+  const closeSlot = slotProps?.close;
+  const closeButtonStyle = mergeStyles(
+    unstyled
+      ? undefined
+      : {
+          ...resolveDot("rounded-md p-1.5"),
+          transition: "background-color 200ms ease-in-out",
+          background: isCloseHovered ? "rgba(0, 0, 0, 0.05)" : "transparent",
+          border: "none",
+          cursor: "pointer",
+          color: iconColor,
+          outline: "none",
+        },
+    resolveDot(closeSlot?.dot),
+    closeSlot?.style,
+    { display: "inline-flex" },
+  );
 
   const isUrgent = toast.type === "warning" || toast.type === "error";
 
   return (
     <div
+      data-slot="item"
+      data-type={toast.type}
+      data-state={visibility}
+      className={itemSlot?.className}
       style={itemStyle}
       role={isUrgent ? "alert" : "status"}
       aria-live={isUrgent ? "assertive" : "polite"}
       aria-atomic="true"
     >
       {/* 아이콘 */}
-      <div style={iconStyle}>{getToastIcon(toast.type)}</div>
+      <div data-slot="icon" className={iconSlot?.className} style={iconStyle}>
+        {getToastIcon(toast.type)}
+      </div>
 
       {/* 내용 */}
-      <div style={contentStyle}>
-        {toast.title && <h4 style={titleStyle}>{toast.title}</h4>}
-        <p style={messageStyle}>{toast.message}</p>
+      <div
+        data-slot="content"
+        className={contentSlot?.className}
+        style={contentStyle}
+      >
+        {toast.title && (
+          <h4
+            data-slot="title"
+            className={titleSlot?.className}
+            style={titleStyle}
+          >
+            {toast.title}
+          </h4>
+        )}
+        <p
+          data-slot="message"
+          className={messageSlot?.className}
+          style={messageStyle}
+        >
+          {toast.message}
+        </p>
 
         {/* 액션 버튼 */}
         {toast.action && (
-          <button onClick={toast.action.onClick} style={actionStyle}>
+          <button
+            type="button"
+            data-slot="action"
+            className={actionSlot?.className}
+            onClick={toast.action.onClick}
+            style={actionStyle}
+          >
             {toast.action.label}
           </button>
         )}
@@ -430,6 +553,9 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
       {/* 닫기 버튼 */}
       <div style={closeWrapperStyle}>
         <button
+          type="button"
+          data-slot="close"
+          className={closeSlot?.className}
           onClick={handleRemove}
           onMouseEnter={() => setIsCloseHovered(true)}
           onMouseLeave={() => setIsCloseHovered(false)}

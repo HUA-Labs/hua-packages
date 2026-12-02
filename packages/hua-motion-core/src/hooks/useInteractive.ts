@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback } from "react";
+import { useRef, useState, useCallback, MutableRefObject } from "react";
 
 export interface InteractiveConfig {
   hoverScale?: number;
@@ -12,6 +12,7 @@ export interface InteractiveState {
   isClicked: boolean;
 }
 
+/** @internal */
 export function useInteractive(config: InteractiveConfig = {}) {
   const {
     hoverScale = 1.05,
@@ -19,7 +20,9 @@ export function useInteractive(config: InteractiveConfig = {}) {
     duration: _duration = 200,
   } = config;
 
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement | null>(
+    null,
+  ) as MutableRefObject<HTMLDivElement | null>;
   const [scale, setScale] = useState(1);
   const [isHovered, setIsHovered] = useState(false);
   const [isClicked, setIsClicked] = useState(false);
@@ -46,7 +49,7 @@ export function useInteractive(config: InteractiveConfig = {}) {
 
   const setRef = (element: HTMLDivElement | null) => {
     if (ref.current !== element) {
-      (ref as any).current = element;
+      ref.current = element;
     }
   };
 

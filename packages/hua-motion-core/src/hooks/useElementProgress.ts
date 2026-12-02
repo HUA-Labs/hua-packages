@@ -1,22 +1,22 @@
-import { useState, useEffect, useRef } from 'react'
-import { subscribeScroll } from '../utils/sharedScroll'
+import { useState, useEffect, useRef } from "react";
+import { subscribeScroll } from "../utils/sharedScroll";
 
 export interface ElementProgressOptions {
   /** 요소가 뷰포트 아래에서 시작되는 위치 (0 = 하단, 1 = 상단) @default 0 */
-  start?: number
+  start?: number;
   /** 요소가 뷰포트 위에서 끝나는 위치 @default 1 */
-  end?: number
+  end?: number;
   /** 클램프 여부 @default true */
-  clamp?: boolean
+  clamp?: boolean;
 }
 
 export interface ElementProgressReturn<T extends HTMLElement = HTMLElement> {
   /** 대상 요소 ref */
-  ref: React.RefObject<T | null>
+  ref: React.RefObject<T | null>;
   /** 요소의 스크롤 진행률 (0-1) */
-  progress: number
+  progress: number;
   /** 요소가 뷰포트 안에 있는지 */
-  isInView: boolean
+  isInView: boolean;
 }
 
 /**
@@ -37,63 +37,65 @@ export interface ElementProgressReturn<T extends HTMLElement = HTMLElement> {
  *   </div>
  * )
  * ```
+ * @internal
  */
 export function useElementProgress<T extends HTMLElement = HTMLElement>(
-  options: ElementProgressOptions = {}
+  options: ElementProgressOptions = {},
 ): ElementProgressReturn<T> {
-  const { start = 0, end = 1, clamp = true } = options
+  const { start = 0, end = 1, clamp = true } = options;
 
-  const ref = useRef<T>(null)
-  const [progress, setProgress] = useState(0)
-  const [isInView, setIsInView] = useState(false)
+  const ref = useRef<T>(null);
+  const [progress, setProgress] = useState(0);
+  const [isInView, setIsInView] = useState(false);
 
   // Refs to avoid stale closure comparisons and skip redundant setState calls
-  const progressRef = useRef(0)
-  const isInViewRef = useRef(false)
+  const progressRef = useRef(0);
+  const isInViewRef = useRef(false);
 
   useEffect(() => {
-    const el = ref.current
-    if (!el || typeof window === 'undefined') return
+    const el = ref.current;
+    if (!el || typeof window === "undefined") return;
 
     const calculate = () => {
-      const rect = el.getBoundingClientRect()
-      const vh = window.innerHeight
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight;
 
       // Element's center relative to viewport
-      const elementTop = rect.top
-      const elementBottom = rect.bottom
+      const elementTop = rect.top;
+      const elementBottom = rect.bottom;
 
       // start=0 means tracking begins when element bottom enters viewport bottom
       // end=1 means tracking ends when element top exits viewport top
-      const trackStart = vh * (1 - start)
-      const trackEnd = vh * end * -1 + vh
+      const trackStart = vh * (1 - start);
+      const trackEnd = vh * end * -1 + vh;
 
       // Calculate raw progress
-      const range = trackStart - trackEnd
-      const raw = range > 0 ? (trackStart - elementTop) / range : 0
+      const range = trackStart - trackEnd;
+      const raw = range > 0 ? (trackStart - elementTop) / range : 0;
 
-      const clamped = clamp ? Math.max(0, Math.min(1, raw)) : raw
+      const clamped = clamp ? Math.max(0, Math.min(1, raw)) : raw;
 
-      // Only update progress state when change exceeds threshold (avoids excessive renders)
-      if (Math.abs(clamped - progressRef.current) > 0.005) {
-        progressRef.current = clamped
-        setProgress(clamped)
+      // Publish exact clamped endpoints even when the last movement was small.
+      const threshold = clamp && (clamped === 0 || clamped === 1) ? 0 : 0.005;
+      if (Math.abs(clamped - progressRef.current) > threshold) {
+        progressRef.current = clamped;
+        setProgress(clamped);
       }
 
       // Only update isInView state when it actually changes
-      const nowInView = elementBottom > 0 && elementTop < vh
+      const nowInView = elementBottom > 0 && elementTop < vh;
       if (nowInView !== isInViewRef.current) {
-        isInViewRef.current = nowInView
-        setIsInView(nowInView)
+        isInViewRef.current = nowInView;
+        setIsInView(nowInView);
       }
-    }
+    };
 
     // Run once immediately for initial state
-    calculate()
+    calculate();
 
     // Subscribe to shared scroll/resize listener (rAF-batched)
-    return subscribeScroll(calculate)
-  }, [start, end, clamp])
+    return subscribeScroll(calculate);
+  }, [start, end, clamp]);
 
-  return { ref, progress, isInView }
+  return { ref, progress, isInView };
 }

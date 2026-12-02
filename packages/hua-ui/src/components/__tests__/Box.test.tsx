@@ -4,6 +4,7 @@ import { createRef } from "react";
 import { Box } from "../Box";
 
 vi.mock("@hua-labs/dot", () => ({
+  getDotConfigVersion: () => 0,
   dot: (input: string) => {
     const styles: Record<string, Record<string, string>> = {
       "p-4": { padding: "1rem" },

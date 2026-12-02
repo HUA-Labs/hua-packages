@@ -4,6 +4,92 @@ import React from "react";
 import { Action } from "../Action";
 
 describe("Action", () => {
+  it.each(["native", "anchor", "asChild"] as const)(
+    "preserves explicit %s geometry during ripple and particle feedback",
+    (mode) => {
+      vi.useFakeTimers();
+      const style = { position: "fixed", overflow: "visible" } as const;
+      const common = { rippleEffect: true, particleEffect: true };
+      try {
+        render(
+          mode === "native" ? (
+            <Action {...common} style={style}>
+              Feedback
+            </Action>
+          ) : mode === "anchor" ? (
+            <Action {...common} href="#feedback" style={style}>
+              Feedback
+            </Action>
+          ) : (
+            <Action {...common} asChild>
+              <a href="#feedback" style={style}>
+                Feedback
+              </a>
+            </Action>
+          ),
+        );
+        const target = screen.getByRole(mode === "native" ? "button" : "link");
+        fireEvent.click(target, { clientX: 1, clientY: 1 });
+        expect(target.style.position).toBe("fixed");
+        expect(target.style.overflow).toBe("visible");
+        expect(target.querySelectorAll("span")).toHaveLength(6);
+        vi.runAllTimers();
+        expect(target.querySelectorAll("span")).toHaveLength(0);
+        expect(target.style.position).toBe("fixed");
+        expect(target.style.overflow).toBe("visible");
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it("keeps caller dot after the feedback geometry defaults", () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <Action unstyled rippleEffect dot="absolute overflow-visible">
+          Dot feedback
+        </Action>,
+      );
+      const target = screen.getByRole("button");
+      fireEvent.click(target);
+      expect(target.style.position).toBe("absolute");
+      expect(target.style.overflow).toBe("visible");
+      vi.runAllTimers();
+      expect(target.style.position).toBe("absolute");
+      expect(target.style.overflow).toBe("visible");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each(["rippleEffect", "particleEffect"] as const)(
+    "withdraws unstyled %s fallback geometry when the effect is disabled",
+    (effect) => {
+      vi.useFakeTimers();
+      try {
+        const { rerender } = render(
+          <Action unstyled {...{ [effect]: true }}>
+            Explicit feedback
+          </Action>,
+        );
+        const target = screen.getByRole("button");
+        expect(target.style.position).toBe("relative");
+        expect(target.style.overflow).toBe(
+          effect === "rippleEffect" ? "hidden" : "",
+        );
+        fireEvent.click(target);
+        vi.runAllTimers();
+        rerender(<Action unstyled>Explicit feedback</Action>);
+        expect(screen.getByRole("button")).toBe(target);
+        expect(target.style.position).toBe("");
+        expect(target.style.overflow).toBe("");
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it("should render children", () => {
     render(<Action>Click me</Action>);
     expect(screen.getByText("Click me")).toBeInTheDocument();

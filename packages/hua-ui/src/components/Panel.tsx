@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { dotVariants } from "@hua-labs/dot";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { useReducedMotion } from "../hooks/useReducedMotion";
 import { Card, CardProps } from "./Card";
 import type { CSSProperties } from "react";
 import { createGlassStyle } from "../lib/styles/glass";
@@ -204,11 +205,14 @@ const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
       hoverRotate = 0,
       hoverGlow = false,
       children,
+      onMouseEnter,
+      onMouseLeave,
       ...cardProps
     },
     ref,
   ): React.ReactElement => {
     const [isHovered, setIsHovered] = useState(false);
+    const reducedMotion = useReducedMotion();
 
     // 패턴 배경 생성
     const patternBackground = useMemo(() => {
@@ -247,7 +251,12 @@ const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
       }
 
       if (glowIntensity > 0) {
-        styles.boxShadow = `${styles.boxShadow || ""}, 0 0 ${glowIntensity * 10}px ${glowColor}`;
+        styles.boxShadow = [
+          styles.boxShadow,
+          `0 0 ${glowIntensity * 10}px ${glowColor}`,
+        ]
+          .filter(Boolean)
+          .join(", ");
       }
 
       switch (background) {
@@ -287,18 +296,31 @@ const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
       if (!interactive || !isHovered) return {};
       const s: CSSProperties = {};
       const transforms: string[] = [];
-      if (hoverScale !== 1) transforms.push(`scale(${hoverScale})`);
-      if (hoverRotate !== 0) transforms.push(`rotate(${hoverRotate}deg)`);
+      if (!reducedMotion) {
+        if (hoverScale !== 1) transforms.push(`scale(${hoverScale})`);
+        if (hoverRotate !== 0) transforms.push(`rotate(${hoverRotate}deg)`);
+      }
       if (transforms.length) s.transform = transforms.join(" ");
       if (hoverGlow) s.boxShadow = "0 25px 50px -12px rgba(6, 182, 212, 0.3)";
       return s;
-    }, [interactive, isHovered, hoverScale, hoverRotate, hoverGlow]);
+    }, [
+      interactive,
+      isHovered,
+      hoverScale,
+      hoverRotate,
+      hoverGlow,
+      reducedMotion,
+    ]);
 
     // 최종 스타일 합산
     const computedStyle = useMemo(
       () =>
         mergeStyles(
-          { transition: TRANSITIONS.slow },
+          {
+            transition: reducedMotion
+              ? "box-shadow 200ms ease-out"
+              : TRANSITIONS.slow,
+          },
           panelVariantStyles({
             padding: customPadding ? "custom" : padding,
             rounded: customRounded ? "custom" : rounded,
@@ -321,6 +343,7 @@ const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
         hoverStyle,
         backgroundStyles,
         dot,
+        reducedMotion,
       ],
     );
 
@@ -359,8 +382,14 @@ const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
         <Card
           ref={ref}
           style={computedStyle}
-          onMouseEnter={interactive ? () => setIsHovered(true) : undefined}
-          onMouseLeave={interactive ? () => setIsHovered(false) : undefined}
+          onMouseEnter={(event) => {
+            if (interactive) setIsHovered(true);
+            onMouseEnter?.(event);
+          }}
+          onMouseLeave={(event) => {
+            if (interactive) setIsHovered(false);
+            onMouseLeave?.(event);
+          }}
           {...cardProps}
         >
           {children}

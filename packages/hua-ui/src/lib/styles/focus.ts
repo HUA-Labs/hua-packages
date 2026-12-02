@@ -2,18 +2,18 @@
  * Shared focus ring utilities for HUA-UI components
  *
  * Focus ring types by component category:
- * - button: Offset double-ring (Button, Toggle)
+ * - button: Single 1px ring (Button, Toggle)
  * - form: Thin color-mix ring + borderColor (Input, Select, Textarea)
  * - control: Simple ring (Checkbox, Switch, Badge)
  */
 
 import type { CSSProperties } from "react";
 
-// ── Button-style focus (offset double-ring) ────────────────────────────────
+// ── Button-style focus (single 1px ring) ────────────────────────────────
 
 export const FOCUS_RING_OFFSET: CSSProperties = {
   outline: "none",
-  boxShadow: "0 0 0 2px var(--color-background), 0 0 0 3px var(--color-ring)",
+  boxShadow: "0 0 0 1px var(--color-ring)",
 };
 
 export const FOCUS_RING_THIN: CSSProperties = {
@@ -23,8 +23,7 @@ export const FOCUS_RING_THIN: CSSProperties = {
 
 export const FOCUS_RING_DESTRUCTIVE: CSSProperties = {
   outline: "none",
-  boxShadow:
-    "0 0 0 2px var(--color-background), 0 0 0 3px var(--color-destructive)",
+  boxShadow: "0 0 0 1px var(--color-destructive)",
 };
 
 /**
@@ -39,17 +38,16 @@ export function getButtonFocusRing(variant: string): CSSProperties {
 
 // ── Control-style focus ────────────────────────────────────────────────────
 
-/** Checkbox: 1px ring + 3px color-mix halo */
+/** Checkbox: one compact focus ring */
 export const FOCUS_RING_CONTROL_SOFT: CSSProperties = {
   outline: "none",
-  boxShadow:
-    "0 0 0 1px var(--color-ring), 0 0 0 3px color-mix(in srgb, var(--color-ring) 30%, transparent)",
+  boxShadow: "0 0 0 1px var(--color-ring)",
 };
 
-/** Switch, Badge: 1px + 3px solid ring */
+/** Switch, Badge: one compact focus ring */
 export const FOCUS_RING_CONTROL: CSSProperties = {
   outline: "none",
-  boxShadow: "0 0 0 1px var(--color-ring), 0 0 0 3px var(--color-ring)",
+  boxShadow: "0 0 0 1px var(--color-ring)",
 };
 
 // ── Form-style focus (Input, Select, Textarea) ────────────────────────────
@@ -94,7 +92,7 @@ export const RADIO_FOCUS_SHADOW: Record<string, string> = {
   default: "0 0 0 1px var(--color-ring)",
   outline: "0 0 0 1px var(--color-ring)",
   filled: "0 0 0 1px var(--color-ring)",
-  glass: "0 0 0 1px rgba(var(--color-ring), 0.5)",
+  glass: "0 0 0 1px color-mix(in srgb, var(--color-ring) 50%, transparent)",
   error: "0 0 0 1px var(--color-destructive)",
   success: "0 0 0 1px var(--color-success)",
 };

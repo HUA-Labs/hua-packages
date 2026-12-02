@@ -1,3 +1,4 @@
+import type { DeepReadonly } from "./immutable";
 import { dotExplain } from "./index";
 import type { FlutterRecipe } from "./adapters/flutter-types";
 import type { CapabilityLevel, DotCapabilityReport, DotOptions } from "./types";
@@ -27,7 +28,9 @@ export interface FlutterRecipeWireEnvelope {
   metadata: FlutterRecipeWireMetadata;
 }
 
-function copyReport(report: DotCapabilityReport): FlutterRecipeWireMetadata {
+function copyReport(
+  report: DeepReadonly<DotCapabilityReport>,
+): FlutterRecipeWireMetadata {
   return {
     dropped: [...(report._dropped ?? [])],
     approximated: [...(report._approximated ?? [])],

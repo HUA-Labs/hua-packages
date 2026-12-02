@@ -1,5 +1,16 @@
 # @hua-labs/dot-aot
 
+## 0.3.0
+
+### Minor Changes
+
+- 6c7fbd8: Update Dot's project-aware CSS and authoring tools, ship the AOT guide and expose the installed MCP discovery contract.
+
+### Patch Changes
+
+- Updated dependencies [6c7fbd8]
+  - @hua-labs/dot@0.4.0
+
 ## 0.2.0
 
 ### Minor Changes

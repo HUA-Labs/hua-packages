@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { mergeStyles, resolveDot } from "../../../hooks/useDotMap";
+import { resolveDot } from "../../../hooks/useDotMap";
 import { useBlogEditor } from "./BlogEditorContext";
+import { useBlogEditorHostStyle } from "./useBlogEditorHostStyle";
 import { parseMarkdown } from "./utils/markdown";
 import { Prose } from "../../Prose";
 
@@ -10,7 +11,13 @@ import { Prose } from "../../Prose";
  * BlogEditorPreview Props
  */
 export interface BlogEditorPreviewProps {
-  /** 커스텀 마크다운 렌더러 / Custom markdown renderer */
+  /** CSS classes on the outer div */
+  className?: string;
+  /**
+   * Receives the original Markdown; the application owns its returned React tree.
+   * Strings are React text, not HTML. Any custom innerHTML/URL policy is caller-owned.
+   * Without this callback, parseMarkdown escapes raw HTML and validates link URLs.
+   */
   renderMarkdown?: (content: string) => React.ReactNode;
   /** dot 유틸리티 스타일 */
   dot?: string;
@@ -25,7 +32,7 @@ export interface BlogEditorPreviewProps {
 const BlogEditorPreview = React.forwardRef<
   HTMLDivElement,
   BlogEditorPreviewProps
->(({ renderMarkdown, dot, style }, ref) => {
+>(({ renderMarkdown, className, dot, style }, ref) => {
   const { formData, activeLanguage, languages, labels } = useBlogEditor();
 
   const primaryLanguage =
@@ -48,11 +55,16 @@ const BlogEditorPreview = React.forwardRef<
     return <div dangerouslySetInnerHTML={{ __html: parseMarkdown(content) }} />;
   }, [content, renderMarkdown]);
 
+  const { resources, ...host } = useBlogEditorHostStyle(
+    resolveDot("p-6"),
+    dot,
+    className,
+    style,
+  );
+
   return (
-    <div
-      ref={ref}
-      style={mergeStyles(resolveDot("p-6"), resolveDot(dot), style)}
-    >
+    <div ref={ref} {...host}>
+      {resources}
       <h3 style={resolveDot("text-xl font-bold text-foreground mb-4")}>
         {title}
       </h3>

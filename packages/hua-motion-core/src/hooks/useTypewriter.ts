@@ -24,6 +24,12 @@ export interface TypewriterReturn {
   restart: () => void
 }
 
+interface TypewriterRun {
+  text: string
+  // Null while this run is waiting for its initial delay.
+  index: number | null
+}
+
 /**
  * useTypewriter - 타이핑 효과 훅
  *
@@ -36,45 +42,43 @@ export interface TypewriterReturn {
 export function useTypewriter(options: TypewriterOptions): TypewriterReturn {
   const { text, speed = 50, delay = 0, enabled = true, onComplete } = options
 
-  const [index, setIndex] = useState(0)
-  const [started, setStarted] = useState(false)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [run, setRun] = useState<TypewriterRun>({ text, index: null })
+  const completedRunRef = useRef<TypewriterRun | null>(null)
 
   const restart = useCallback(() => {
-    setIndex(0)
-    setStarted(false)
+    setRun((current) => ({ text: current.text, index: null }))
   }, [])
 
-  // Delay before starting
   useEffect(() => {
-    if (!enabled) return
-
-    const id = setTimeout(() => setStarted(true), delay)
-    return () => clearTimeout(id)
-  }, [enabled, delay])
-
-  // Typing animation
-  useEffect(() => {
-    if (!started || !enabled) return
-    if (index >= text.length) {
-      onComplete?.()
-      return
-    }
-
-    timerRef.current = setTimeout(() => {
-      setIndex(prev => prev + 1)
-    }, speed)
-
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current)
-    }
-  }, [started, enabled, index, text.length, speed, onComplete])
-
-  // Reset when text changes
-  useEffect(() => {
-    setIndex(0)
-    setStarted(false)
+    setRun((current) =>
+      current.text === text ? current : { text, index: null },
+    )
   }, [text])
+
+  const currentText = run.text === text
+  const index = currentText ? (run.index ?? 0) : 0
+  const started = currentText && run.index !== null
+  const complete = started && index >= text.length
+  const wait = started ? speed : delay
+
+  useEffect(() => {
+    if (!currentText || !enabled || complete) return
+
+    const id = setTimeout(() => {
+      const nextIndex = run.index === null ? 0 : run.index + 1
+      setRun((current) =>
+        current === run ? { ...run, index: nextIndex } : current,
+      )
+    }, wait)
+    return () => clearTimeout(id)
+  }, [currentText, enabled, complete, run, wait])
+
+  useEffect(() => {
+    if (!enabled || !complete || completedRunRef.current === run) return
+
+    completedRunRef.current = run
+    onComplete?.()
+  }, [enabled, complete, run, onComplete])
 
   return {
     displayText: text.slice(0, index),

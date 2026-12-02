@@ -26,6 +26,18 @@ describe("dot LSP settings", () => {
     });
   });
 
+  it("reads project configuration data and ignores malformed fields", () => {
+    const projectConfig = { theme: { spacing: { "4": "40px" } } };
+    expect(
+      readDotLspSettings({ dot: { target: "web", projectConfig } }),
+    ).toEqual({ target: "web", projectConfig });
+    expect(
+      readDotLspSettings({
+        dot: { projectConfig: { theme: { spacing: 40 } } },
+      }),
+    ).toEqual({});
+  });
+
   it("keeps invalid settings as no-target diagnostics", () => {
     expect(readDotLspSettings({ dot: { target: "ios" } })).toEqual({});
     expect(readDotLspSettings(null)).toEqual({});

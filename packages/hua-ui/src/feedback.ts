@@ -18,7 +18,12 @@
 
 // Toast (requires Provider + CSS)
 export { ToastProvider, useToast, useToastSafe } from "./components/Toast";
-export type { Toast } from "./components/Toast";
+export type {
+  Toast,
+  ToastProviderProps,
+  ToastSlotProps,
+  ToastVisualSlotProps,
+} from "./components/Toast";
 
 // Alert
 export {

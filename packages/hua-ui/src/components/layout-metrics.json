@@ -1,0 +1,49 @@
+{
+  "schema": "hua-ui-layout-metrics.v1",
+  "designSystemId": "hua",
+  "stack": {
+    "unit": "rem",
+    "variants": {
+      "none": { "itemSpacing": 0 },
+      "sm": { "itemSpacing": 1 },
+      "md": { "itemSpacing": 1.5 },
+      "lg": { "itemSpacing": 2 },
+      "xl": { "itemSpacing": 3 }
+    }
+  },
+  "container": {
+    "unit": "dot-step",
+    "variants": {
+      "none": {
+        "paddingTop": 0,
+        "paddingRight": 0,
+        "paddingBottom": 0,
+        "paddingLeft": 0
+      },
+      "sm": {
+        "paddingTop": 8,
+        "paddingRight": 4,
+        "paddingBottom": 8,
+        "paddingLeft": 4
+      },
+      "md": {
+        "paddingTop": 12,
+        "paddingRight": 6,
+        "paddingBottom": 12,
+        "paddingLeft": 6
+      },
+      "lg": {
+        "paddingTop": 16,
+        "paddingRight": 8,
+        "paddingBottom": 16,
+        "paddingLeft": 8
+      },
+      "xl": {
+        "paddingTop": 20,
+        "paddingRight": 12,
+        "paddingBottom": 20,
+        "paddingLeft": 12
+      }
+    }
+  }
+}

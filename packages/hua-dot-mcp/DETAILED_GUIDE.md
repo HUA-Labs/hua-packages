@@ -16,6 +16,7 @@ MCP server for the [@hua-labs/dot](https://www.npmjs.com/package/@hua-labs/dot) 
    - [dot_complete](#dot_complete)
    - [dot_capabilities](#dot_capabilities)
    - [dot_validate](#dot_validate)
+   - [Additional tools and coverage resource](#additional-tools-and-coverage-resource)
 5. [Client Configuration](#client-configuration)
 6. [Advanced Usage](#advanced-usage)
 7. [Troubleshooting](#troubleshooting)
@@ -36,16 +37,19 @@ The server communicates exclusively over **stdio transport**. It reads newline-d
 - The host process (Claude Desktop, VS Code, etc.) spawns the server as a child process.
 - Lifecycle is tied to the host: the server exits when the host closes the pipe.
 
-### 6 Tools Overview
+### 9 Tools Overview
 
-| Tool               | Purpose                                                                     |
-| ------------------ | --------------------------------------------------------------------------- |
-| `dot_resolve`      | Resolve utility strings into style objects for a target platform            |
-| `dot_explain`      | Capability report showing what works, what is dropped, what is approximated |
-| `dot_flutter_wire` | Produce the canonical versioned Flutter recipe wire JSON                    |
-| `dot_complete`     | Completion suggestions for partial utility tokens                           |
-| `dot_capabilities` | Read-only query over the package-owned AX capability catalog                |
-| `dot_validate`     | Validate tokens — check that each resolves to at least one CSS property     |
+| Tool                | Purpose                                                                     |
+| ------------------- | --------------------------------------------------------------------------- |
+| `dot_resolve`       | Resolve utility strings into style objects for a target platform            |
+| `dot_explain`       | Capability report showing what works, what is dropped, what is approximated |
+| `dot_flutter_wire`  | Produce the canonical versioned Flutter recipe wire JSON                    |
+| `dot_complete`      | Completion suggestions for partial utility tokens                           |
+| `dot_capabilities`  | Read-only query over the package-owned AX capability catalog                |
+| `dot_validate`      | Validate tokens — check that each resolves to at least one CSS property     |
+| `dot_discover`      | Read adapter/package coverage, limits and host exclusions                   |
+| `dot_css`           | Generate className and CSS from the public class entry                      |
+| `dot_aot_transform` | Transform bounded in-memory source without evaluating it                    |
 
 ### Request / Response Flow
 
@@ -78,27 +82,25 @@ error envelope instead of assuming every response reached package code.
 
 ## Installation & Setup
 
-### Global Install
+Choose the published adapter version for the project and set `DOT_MCP_VERSION`
+to that exact version. From the project directory run:
 
-```bash
-npm install -g @hua-labs/dot-mcp
+```sh
+npm install --save-exact "@hua-labs/dot-mcp@${DOT_MCP_VERSION:?Set DOT_MCP_VERSION to the selected published version}"
 ```
 
-After installation, the binary `dot-mcp` is available on your PATH.
+For a local release candidate, install the three matching archives instead. Set
+each variable to its absolute tarball path:
 
-### npx (No Install)
-
-```bash
-npx @hua-labs/dot-mcp
+```sh
+npm install --save-exact "$DOT_CORE_TGZ" "$DOT_AOT_TGZ" "$DOT_MCP_TGZ"
 ```
 
-Use this in MCP client config when you prefer not to install globally or want to always use the latest version.
-
-### Binary Name
-
-The installed binary is `dot-mcp` (set by the `bin` field in `package.json`). When referencing the command in MCP client configuration, use `dot-mcp` for a global install or use `npx` with `args: ["@hua-labs/dot-mcp"]` for the npx variant.
-
-**Requirements:** Node.js >= 24.0.0
+Both installations provide `./node_modules/.bin/dot-mcp`. Point your MCP client at
+that executable and inspect `tools/list`. Published 0.2.0 declares Node.js
+>=20.16.0 and lists six tools. The nine-tool build requires Node.js
+`^24.22.3 || ^26.13.1`. When `dot_discover` is listed, call it with `{}`
+or read the `hua-dot://capabilities` resource for the installed build.
 
 ---
 
@@ -106,20 +108,47 @@ The installed binary is `dot-mcp` (set by the `bin` field in `package.json`). Wh
 
 ### MCP Tool Model
 
-Each tool is a named operation with a JSON Schema-defined parameter set. The MCP client (AI assistant) selects a tool, passes arguments, and receives a response. Tools are stateless — each call is independent with no session state preserved between calls.
+Each tool is a named operation with a JSON Schema-defined parameter set. There
+is no caller-owned conversation/session mutation. Process-local engine caches
+are reused, so this is not a claim that the process has no state. CSS collection
+is scoped to each call. The six legacy payload shapes and the additional three
+enveloped payloads must be distinguished below.
 
 ### How the dot Engine is Exposed
 
 `@hua-labs/dot-mcp` is a thin protocol adapter over `@hua-labs/dot`. It:
 
 1. Receives a tool call with parameters (e.g., `input`, `target`, `dark`, `breakpoint`).
-2. Calls the appropriate dot engine function (`dot()`, `dotExplain()`, or validation logic), delegates Flutter wire bytes to `@hua-labs/dot/flutter`, or reads the package-local completion catalog.
+2. Calls the appropriate dot engine function (`dot()`, `dotExplain()`, or validation logic), delegates Flutter wire bytes to `@hua-labs/dot/flutter`, or reads the shared Dot authoring catalog.
 3. Serializes the result to a JSON string and returns it inside the MCP `content` array.
 
-No configuration of the dot engine is required. Resolution and capability tools
-use the engine's source authorities directly. `dot_complete` is different: it
-uses a package-local bounded completion catalog for suggestions, not the
-resolver or token SSOT.
+The platform candidate uses the default Dot settings when the request omits project data.
+Its `dot_complete`, `dot_resolve`, `dot_explain`, `dot_validate`, `dot_css`, and
+`dot_aot_transform` accept the same data-only `projectConfig` object as the
+LSP and AOT build. For BIT exports, pass the selected mode's Dot configuration
+object. Configuration is scoped to the request.
+
+Use advertised `dot_discover` to find candidate tools and read their diagnostic
+limits. For a specific input, use `dot_validate` to check token recognition and
+`dot_explain` to read styles and target exclusions. Both diagnostic tools return
+JSON in `content[0].text`. Discovery uses the `hua.package-mcp.v1` envelope. See
+the [web and Native example](#candidate-example-web-and-native-numerals).
+
+### Engine contract for agents
+
+Choose the data/map/class/target/codegen route with the
+[Dot AI Guide](https://github.com/HUA-Labs/hua-packages/blob/main/packages/hua-dot/AI_GUIDE.md).
+Its [Detailed Guide](https://github.com/HUA-Labs/hua-packages/blob/main/packages/hua-dot/DETAILED_GUIDE.md)
+owns composition, priority, state/cascade, configuration/cache and unit/radius
+limits. MCP projects that contract; it does not own a second token or capability
+schema. `dot_discover` and `hua-dot://capabilities` expose this owner link.
+
+`dot_resolve` selects one context and returns data, not state-event handling or
+media rules. Use the package `dotMap()` for state buckets and `dot_css` for CSS
+selectors/media. Custom token configuration belongs to package setup; these
+tools do not expose a configuration setter. CSS collection scopes do not make
+engine configuration request-local. Native/Flutter output and generated source
+remain data/text until consumed by a target renderer/compiler.
 
 ### Target Platforms
 
@@ -179,13 +208,15 @@ Input:
   "padding": "16px",
   "display": "flex",
   "alignItems": "center",
-  "backgroundColor": "#3b82f6"
+  "backgroundColor": "#0079b1"
 }
 ```
 
 **Error Response:**
 
-When the tool call fails (e.g., invalid parameter types), the response has `isError: true`:
+An owner-handler exception can return the following shape. Invalid parameter
+types may instead be refused by the SDK before this handler; the Error prefix
+is not a universal transport/validation guarantee:
 
 ```json
 {
@@ -226,7 +257,14 @@ Resolve a dot utility string and get a capability report showing what works, wha
 }
 ```
 
-When no dropped/approximated properties exist, `summary` is `"All properties supported on this target"`. The `report` may still include target capability notes such as recipe-only properties. If properties are dropped or approximated, `summary` reports both counts.
+The installed candidate returns `No target exclusions reported for resolved properties`
+when no properties were dropped or approximated. Otherwise `summary` reports both
+counts. The report can also include notes about recipe-only properties.
+
+The summary covers properties resolved in the selected context. Use
+`dot_validate` to check input recognition. Web returns an empty target report.
+Check CSSOM assignment, stylesheet loading, cascade and native rendering in the
+consuming host. Treat a returned `!important` suffix as declaration data.
 
 **Example — native target with unsupported properties:**
 
@@ -246,12 +284,14 @@ Input:
   "styles": { "padding": 16 },
   "report": {
     "_dropped": ["filter", "gridTemplateColumns"],
+    "_approximated": ["display"],
     "_capabilities": {
       "filter": "unsupported",
+      "display": "approximate",
       "gridTemplateColumns": "unsupported"
     }
   },
-  "summary": "2 properties dropped, 0 approximated"
+  "summary": "2 properties dropped, 1 approximated"
 }
 ```
 
@@ -309,17 +349,19 @@ Failures return `isError: true` with a bounded error message.
 
 Get completion suggestions for a partial dot utility token.
 
-The suggestions come from a package-local bounded completion catalog. That
-catalog is intentionally not the resolver or token SSOT, so completion output
-must not be used as proof that every resolvable token is listed or that every
-listed example is supported on every target.
+Published 0.2.0 supports basic completion with `partial` and `limit`.
+The platform candidate uses the bounded `@hua-labs/dot/authoring` catalog
+shared with the LSP. When the candidate receives `projectConfig`, suggestions
+include `detail` from that request's catalog. Use `dot_resolve` or
+`dot_explain` to check utility behavior on a particular target.
 
 **Parameters:**
 
-| Name      | Type     | Required | Description                                                          |
-| --------- | -------- | -------- | -------------------------------------------------------------------- |
-| `partial` | `string` | Yes      | Partial token to complete, e.g. `"p-"`, `"bg-"`, `"flex"`, `"text-"` |
-| `limit`   | `number` | No       | Maximum suggestions to return (default: `20`)                        |
+| Name            | Type     | Required | Description                                                                |
+| --------------- | -------- | -------- | -------------------------------------------------------------------------- |
+| `partial`       | `string` | Yes      | Partial token to complete, e.g. `"p-"`, `"bg-"`, `"flex"`, `"text-"`       |
+| `limit`         | `number` | No       | Maximum suggestions to return (default: `20`)                              |
+| `projectConfig` | `object` | No       | Candidate only. Data-only Dot configuration shared with the build and LSP. |
 
 **Matching Logic:**
 
@@ -339,7 +381,7 @@ When `partial` is empty, one representative token from each category is returned
 {
   partial: string,
   count: number,
-  suggestions: Array<{ token: string, category: string }>
+  suggestions: Array<{ token: string, category: string, detail?: string }>
 }
 ```
 
@@ -356,8 +398,11 @@ Input:
 ```json
 {
   "partial": "p-4",
-  "count": 1,
-  "suggestions": [{ "token": "p-4", "category": "spacing" }]
+  "count": 2,
+  "suggestions": [
+    { "token": "p-4", "category": "spacing" },
+    { "token": "gap-4", "category": "spacing" }
+  ]
 }
 ```
 
@@ -368,6 +413,23 @@ Input:
 Query the package-owned AX capability catalog without resolving styles or
 executing target adapters. Use this before `dot_resolve` when an AI assistant
 needs to understand target support by utility family.
+
+The levels are family-level guidance from `getDotAxCatalog`, not a per-input
+grammar or renderer test. A `native` row can still have omitted unsupported
+values or target representation limits; use the engine's value-specific
+contracts and concrete resolve/explain output. Do not copy the catalog into a
+second MCP support matrix.
+
+For example, query `dot_capabilities` with `{ "family": "textOverflow" }` to
+find Web support and notes for the non-Web text hosts. Native
+`dot_explain` reports `textOverflow` and `whiteSpace` dropped from the
+style result. HUA UI Native `Text` consumes the composed `truncate` through
+Dot's Text-specific entry, which supplies one line with tail ellipsis.
+`dot_flutter_wire` with `{ "input": "truncate" }` returns
+`recipe.textStyle.maxLines: 1` and `recipe.textStyle.overflow: "ellipsis"`;
+apply these as Flutter Text widget props. For `line-clamp-2`, inspect
+`styles.numberOfLines` on Native and `styles.textStyle` on Flutter for
+the two-line recipe.
 
 **Parameters:**
 
@@ -442,7 +504,9 @@ Default compact input:
 }
 ```
 
-Composition metadata is opt-in and remains separate from property details:
+Composition metadata is opt-in and remains separate from property details.
+The marker names below describe the current internal output; they are not an
+override API. The response is projected from Dot's catalog, not a second schema:
 
 ```json
 { "family": "ring", "includeComposition": true }
@@ -455,7 +519,11 @@ Composition metadata is opt-in and remains separate from property details:
       "id": "ring",
       "composition": {
         "kind": "finalized-style",
-        "markers": ["__dot_ringLayer"],
+        "markers": [
+          "__dot_ringWidth",
+          "__dot_ringColor",
+          "__dot_ringDefaultColor"
+        ],
         "outputProperties": ["boxShadow"]
       }
     }
@@ -467,7 +535,14 @@ Composition metadata is opt-in and remains separate from property details:
 
 ### dot_validate
 
-Validate a dot utility string. Checks whether each token resolves to at least one property. When `target` is provided, the response also includes the same target capability caveats as `dot_explain`.
+Validate token recognition in a Dot utility string. With non-empty input, an
+explicit `target` also requests target-specific style diagnostics. Empty or
+whitespace-only input returns `{"valid":true,"errors":[],"resolved_count":0}`
+and omits `report` and `summary`, even with a target.
+
+`valid:true` means these recognition checks found no errors. It does not prove
+CSSOM/cascade semantics, complete value grammar, target compilation or pixels.
+The zero-exclusion summary has the same meaning described for `dot_explain`.
 
 **Parameters:**
 
@@ -482,8 +557,15 @@ Validate a dot utility string. Checks whether each token resolves to at least on
 
 - Each token is stripped of variant prefixes (e.g. `dark:`, `hover:`) and `!` (important flag) before resolution.
 - A token is flagged as unrecognized if `dot(token)` returns an empty object, except for `sr-only` and `not-sr-only` (which produce no inline properties but are valid).
-- The `resolved_count` reflects how many properties the full input string resolves to for the requested target.
-- If `target` is present, `report` and `summary` mirror `dot_explain` so target-specific drops, approximations, and capability notes are visible without marking recognized tokens invalid.
+- `resolved_count` counts top-level keys in the full input's target output.
+  For example, Flutter recipe metadata can contribute to the count.
+- With non-empty input and an explicit `target`, `report` carries the same
+  target diagnostics as `dot_explain`. A recognized utility can be dropped on
+  that target with `valid: true`.
+- For non-empty input with an explicit `target`, errors take summary priority.
+  The summary is `Input validation failed. See errors and the target report.`
+  The target report is still returned. With no errors, the summary follows
+  `dot_explain`'s counts. Omitting `target` omits both `report` and `summary`.
 
 **Response Shape:**
 
@@ -491,7 +573,7 @@ Validate a dot utility string. Checks whether each token resolves to at least on
 {
   valid: boolean,
   errors: string[],      // empty array when valid
-  resolved_count: number, // number of properties in the resolved output
+  resolved_count: number, // number of top-level keys in the resolved output
   report?: DotCapabilityReport,
   summary?: string
 }
@@ -514,6 +596,28 @@ Input:
   "resolved_count": 3
 }
 ```
+
+#### Candidate example: web and Native numerals
+
+Use a candidate containing `tabular-nums`. Call each tool with the input shown
+and parse `content[0].text` as JSON.
+
+| Tool           | Input                                                         | Relevant result                                                                                                   |
+| -------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `dot_explain`  | `{"input":"tabular-nums","target":"web"}`                     | `styles.fontVariantNumeric` is `"tabular-nums"` and `report` is empty.                                            |
+| `dot_validate` | `{"input":"tabular-nums","target":"native"}`                  | `valid: true`, `resolved_count: 0`, and `report._dropped` lists `"fontVariantNumeric"`.                           |
+| `dot_validate` | `{"input":"p-2 tabular-nums tabular-numz","target":"native"}` | `valid: false`. `errors` names the typo `tabular-numz`, and `report._dropped` still lists `"fontVariantNumeric"`. |
+
+Native `dot_explain` returns empty `styles` and the same style-only drop report.
+HUA UI Native Text and `dotText` can apply `fontVariant: ["tabular-nums"]`
+on a Text host. Query `dot_capabilities` with `family: "numericTypography"`
+for this distinction.
+
+For `target: "flutter"`, `dot_explain` returns
+`styles.textStyle.fontFeatures: ["tnum"]`. The property is recipe-only and
+is absent from the drop list. A Flutter Text consumer maps the feature to
+`FontFeature.tabularFigures()`. Check the selected archive when using a
+pinned public install.
 
 **Example — native target caveat:**
 
@@ -554,46 +658,93 @@ Input:
 {
   "valid": false,
   "errors": ["Unrecognized or unsupported utility: \"fake-utility\""],
-  "resolved_count": 0
+  "resolved_count": 1
 }
 ```
 
 ---
 
+### Additional tools and coverage resource
+
+These three tools use a strict `hua.package-mcp.v1` result envelope, not the
+legacy payload shapes above. `dot_discover({})` returns adapter versions, package
+coverage, tools, limits and exclusions. The adapter version matches MCP
+`initialize`. The Dot, AOT and LSP versions identify the package manifests
+used to build the adapter. Run the selected `dot-lsp --stdio` and check its LSP
+`initialize` response to identify the server your editor actually uses.
+
+`dot_css` accepts input≤8192characters,
+optional naming(hash/atomic) and darkMode(class/media). For example:
+
+```json
+{ "input": "p-4", "naming": "hash" }
+```
+
+The actual result's parsed text and structuredContent match:
+
+```json
+{
+  "schemaVersion": "hua.package-mcp.v1",
+  "ok": true,
+  "data": { "className": "dot-377dxy", "css": ".dot-377dxy { padding: 16px }" }
+}
+```
+
+Class-name hashes are generated identifiers, not human API names. CSS is returned
+without mounting a browser. Underlying class/target limits still apply.
+
+`dot_aot_transform` accepts source≤32768characters and≤65536UTF8bytes,
+optional target(web/native/flutter), and optional functionNames(1–16 identifier
+strings, each≤80characters). It delegates to the **direct** dot-aot dependency:
+
+```json
+{
+  "source": "import { dot } from '@hua-labs/dot'; export const style = dot('p-4');"
+}
+```
+
+Success data has code/extractions/changed. Dynamic, unsupported or malformed
+source can be returned unchanged with changed:false; this is not source execution
+or syntax acceptance. No project loading, provider/native/editor execution or
+file writes are offered. AOT follows its selected dependency's parsing/config
+boundaries; this tool does not add whole-program analysis.
+
+New-tool success is `{schemaVersion:"hua.package-mcp.v1",ok:true,data:{...}}`;
+handled failure is `{schemaVersion:"hua.package-mcp.v1",ok:false,error:{code,message}}`
+with isError:true. Identical normalized JSON appears in structuredContent and
+one text block. Codes: INVALID_INPUT, UNSUPPORTED_CAPABILITY, OPERATION_FAILED,
+RESULT_TOO_LARGE. SDK validation/unknown-tool/transport errors can have the SDK's
+own envelope before handler code. Raw exceptions are not exposed by new handlers.
+
+Only these new handlers enforce inputJSON256KiB/depth16/10000nodes, strings65536,
+arrays100 and objects256keys per level; output512KiB. Domain schemas are smaller
+and strict about unknown/prototype-sensitive fields. Transport parsing and six
+legacy handlers are separate boundaries, not covered by a universal limit claim.
+
+`resources/list` advertises `hua-dot://capabilities`; `resources/read` returns
+application/json text containing the versioned success envelope with DOT_COVERAGE.
+It is a read-only package description, not a live LSP/VS Code session. The Dot
+core stays independent of MCP; this optional server package has its own required
+SDK/Zod/Dot/AOT dependencies. There is no stable packaged JS factory/type API.
+
+---
+
 ## Client Configuration
 
-### Claude Desktop
-
-Add to `claude_desktop_config.json` (uses the globally installed binary):
-
-```json
-{
-  "mcpServers": {
-    "dot-mcp": {
-      "command": "dot-mcp"
-    }
-  }
-}
-```
-
-### npx Variant
-
-Use this when you have not installed the package globally:
+Use the absolute path to the installed project binary as the stdio command.
+For example, replace the project path in `claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
     "dot-mcp": {
-      "command": "npx",
-      "args": ["@hua-labs/dot-mcp"]
+      "command": "/absolute/path/to/project/node_modules/.bin/dot-mcp"
     }
   }
 }
 ```
 
-### Other MCP Clients
-
-Any MCP client that supports stdio transport can run `dot-mcp`. Configure the client to spawn `dot-mcp` (or `npx @hua-labs/dot-mcp`) as a child process with stdio piped. No additional arguments, environment variables, or ports are required.
+Other stdio clients can spawn the same executable with no arguments.
 
 ---
 
@@ -601,7 +752,9 @@ Any MCP client that supports stdio transport can run `dot-mcp`. Configure the cl
 
 ### Chaining Tools
 
-The six tools are designed to be used together in workflows. Parse `content[0].text` as JSON after each call to access the result before passing it to the next tool.
+The nine tools can be chained, but first handle protocol errors and isError.
+Parse successful legacy text according to its tool, or unwrap the new envelope's
+data. Neither an envelope nor a successful capability query proves device support.
 
 ### Cross-Platform Workflow: capabilities → validate → resolve → explain
 
@@ -662,9 +815,9 @@ Discover available tokens in a category to replace dropped properties.
 
 ### Server Not Connecting
 
-- Verify `dot-mcp` is on your PATH: run `dot-mcp` in a terminal. If the command is not found, either install globally (`npm install -g @hua-labs/dot-mcp`) or switch to the `npx` config variant.
+- Run the configured absolute path in a terminal and check that it starts the installed server.
 - Check the MCP client logs. stdio transport errors (broken pipe, spawn failure) appear there, not in the terminal.
-- Ensure Node.js >= 24.0.0 is installed: `node --version`.
+- Check `node --version` against the selected package floor above.
 
 ### Empty Responses or `{}`
 

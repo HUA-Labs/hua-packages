@@ -22,6 +22,10 @@ interface OrchestraState {
   completedSteps: Set<string>;
 }
 
+/**
+ * @deprecated Use useOrchestration instead.
+ * @internal
+ */
 export function useMotionOrchestra(options: MotionOrchestraOptions = {}) {
   const {
     mode = "sequential",

@@ -4,7 +4,12 @@ import React, { useState, useMemo } from "react";
 import { dotVariants } from "@hua-labs/dot";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { createGlassStyle } from "../lib/styles/glass";
+import { mergeCallerBorderStyle } from "../lib/styles/caller-border";
 import { TRANSITIONS } from "../lib/styles/transition";
+import { joinWebClassNames } from "../lib/web-classname";
+import { hasLayerRollback, useWebDotStyles } from "./DotStyleContext";
+import { useWebStyleRef } from "../hooks/useWebStyleRef";
+import { composeRefs } from "../lib/Slot";
 
 const ROUNDED_MAP: Record<string, string> = {
   none: "rounded-none",
@@ -44,6 +49,9 @@ export const alertVariantStyles = dotVariants({
   },
 });
 
+const ALERT_GLASS = createGlassStyle("light");
+const BORDER_SIDES = ["Top", "Right", "Bottom", "Left"] as const;
+
 /** Base container styles as plain CSSProperties (rounded/shadow applied dynamically) */
 const BASE_CONTAINER: React.CSSProperties = {
   position: "relative",
@@ -57,7 +65,10 @@ const BASE_CONTAINER: React.CSSProperties = {
  * Text color uses the base token (not -foreground) because -foreground
  * is #fff designed for solid fills, not subtle 10%-tinted surfaces.
  */
-const VARIANT_CONTAINER: Record<string, React.CSSProperties> = {
+const VARIANT_CONTAINER: Record<
+  string,
+  React.CSSProperties & { borderColor: string }
+> = {
   default: {
     backgroundColor:
       "color-mix(in srgb, var(--color-foreground) 10%, transparent)",
@@ -89,6 +100,70 @@ const VARIANT_CONTAINER: Record<string, React.CSSProperties> = {
     color: "var(--color-info)",
   },
 };
+
+// Match React's class attribute conversion before joining generated CSS.
+function alertCallerClassName(value: unknown): string | undefined {
+  if (
+    value == null ||
+    typeof value === "boolean" ||
+    typeof value === "function" ||
+    typeof value === "symbol"
+  ) {
+    return undefined;
+  }
+  return String(value);
+}
+
+function bindAlertInlineDot(
+  inline: React.CSSProperties,
+  className: string,
+  variantBorderColor: string | undefined,
+  explicit: React.CSSProperties | undefined,
+): void {
+  const variable = (name: string, fallback: string | number) =>
+    `var(--hua-inline-${className}-${name}, ${fallback})`;
+
+  if (inline.border === ALERT_GLASS.border && variantBorderColor) {
+    delete inline.border;
+    // The glass shorthand supplies the existing 1px solid border. Keep
+    // arbitrary caller color shorthands inline when they may cover many sides.
+    const baseColor = inline.borderColor ?? variantBorderColor;
+    const scalarColor =
+      baseColor === variantBorderColor || /^[#\w-]+$/.test(baseColor);
+    const preset = [
+      ["Width", "1px"],
+      ["Style", "solid"],
+      ["Color", scalarColor ? baseColor : undefined],
+    ] as const;
+    for (const [part, value] of preset) {
+      const whole = `border${part}` as const;
+      if (value === undefined) continue;
+      delete inline[whole];
+      for (const side of BORDER_SIDES) {
+        const property = `border${side}${part}` as const;
+        if (explicit?.[whole] !== undefined) {
+          delete inline[property];
+        } else {
+          Object.assign(inline, {
+            [property]: variable(
+              `border-${part.toLowerCase()}`,
+              inline[property] ?? value,
+            ),
+          });
+        }
+      }
+    }
+  }
+
+  for (const [property, value] of Object.entries(inline)) {
+    if (typeof value !== "string" || property.startsWith("--")) continue;
+    const name = property.replace(
+      /[A-Z]/g,
+      (letter) => `-${letter.toLowerCase()}`,
+    );
+    Object.assign(inline, { [property]: variable(name, value) });
+  }
+}
 
 /** Per-variant icon color styles */
 const VARIANT_ICON: Record<string, React.CSSProperties> = {
@@ -196,10 +271,7 @@ const DefaultIcon: React.FC<{ variant: string }> = ({ variant }) => {
  * @property {string} [dot] - dot 유틸리티 스트링 (추가 스타일)
  * @property {React.CSSProperties} [style] - 인라인 스타일
  */
-export interface AlertProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: "default" | "success" | "warning" | "error" | "info";
   rounded?: "none" | "sm" | "md" | "lg" | "xl" | "full";
   shadow?: "none" | "sm" | "md" | "lg" | "xl" | "2xl";
@@ -211,6 +283,37 @@ export interface AlertProps extends Omit<
   onClose?: () => void;
   dot?: string;
   style?: React.CSSProperties;
+}
+
+/** @internal Pure root-style owner shared by rendering and SDUI diagnostics. */
+export function resolveAlertContainerStyle(
+  {
+    variant = "default",
+    rounded = "lg",
+    shadow = "none",
+    dot: dotProp,
+    style,
+  }: Pick<AlertProps, "variant" | "rounded" | "shadow" | "dot" | "style">,
+  inlineClassName?: string,
+): React.CSSProperties {
+  const variantStyle = VARIANT_CONTAINER[variant];
+  const inline = mergeStyles(
+    BASE_CONTAINER,
+    resolveDot(ROUNDED_MAP[rounded]),
+    shadow !== "none" ? resolveDot(SHADOW_MAP[shadow]) : undefined,
+    ALERT_GLASS,
+    variantStyle,
+    resolveDot(dotProp),
+  );
+  if (inlineClassName) {
+    bindAlertInlineDot(
+      inline,
+      inlineClassName,
+      variantStyle?.borderColor,
+      style,
+    );
+  }
+  return mergeCallerBorderStyle(inline, style);
 }
 
 // ---------------------------------------------------------------------------
@@ -258,6 +361,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
   (
     {
       dot: dotProp,
+      className,
       style,
       variant = "default",
       rounded = "lg",
@@ -275,19 +379,26 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
   ) => {
     const [closeHovered, setCloseHovered] = useState(false);
 
+    const web = useWebDotStyles(
+      hasLayerRollback(style) ? undefined : dotProp,
+      undefined,
+      style,
+      "style-map-inline",
+    );
+    const inlineClassName = web.hasDotRules ? web.className : undefined;
+
     const containerStyle = useMemo(
       () =>
-        mergeStyles(
-          BASE_CONTAINER,
-          resolveDot(ROUNDED_MAP[rounded]),
-          shadow !== "none" ? resolveDot(SHADOW_MAP[shadow]) : undefined,
-          createGlassStyle("light"),
-          VARIANT_CONTAINER[variant],
-          resolveDot(dotProp),
-          style,
+        resolveAlertContainerStyle(
+          { variant, rounded, shadow, dot: dotProp, style },
+          inlineClassName,
         ),
-      [variant, rounded, shadow, dotProp, style],
+      [variant, rounded, shadow, dotProp, style, inlineClassName],
     );
+    const styleRef = useWebStyleRef<HTMLDivElement>(
+      inlineClassName ? containerStyle : undefined,
+    );
+    const hostRef = useMemo(() => composeRefs(ref, styleRef), [ref, styleRef]);
 
     const iconWrapStyle = useMemo(
       () =>
@@ -320,80 +431,100 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
     const resolvedIcon = icon ?? defaultIcon;
 
     return (
-      <div ref={ref} style={containerStyle} {...props}>
+      <>
+        {inlineClassName && web.resources}
         <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            ...resolveDot("gap-3"),
-          }}
+          ref={hostRef}
+          className={
+            inlineClassName
+              ? joinWebClassNames(
+                  inlineClassName,
+                  alertCallerClassName(className),
+                )
+              : className
+          }
+          style={containerStyle}
+          {...props}
         >
-          {/* 아이콘 */}
-          {resolvedIcon && <div style={iconWrapStyle}>{resolvedIcon}</div>}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "flex-start",
+              ...resolveDot("gap-3"),
+            }}
+          >
+            {/* 아이콘 */}
+            {resolvedIcon && <div style={iconWrapStyle}>{resolvedIcon}</div>}
 
-          {/* 내용 */}
-          <div style={{ flex: 1, minWidth: 0 }}>
-            {title && (
-              <h4
+            {/* 내용 */}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {title && (
+                <h4
+                  style={{
+                    margin: 0,
+                    ...resolveDot("mb-1"),
+                    fontSize: "0.875rem",
+                    fontWeight: 600,
+                    lineHeight: "1.25rem",
+                  }}
+                >
+                  {title}
+                </h4>
+              )}
+              {description && (
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: "0.875rem",
+                    lineHeight: "1.625",
+                  }}
+                >
+                  {description}
+                </p>
+              )}
+              {children && <div style={resolveDot("mt-2")}>{children}</div>}
+            </div>
+
+            {/* 액션 */}
+            {(action || closable) && (
+              <div
                 style={{
-                  margin: 0,
-                  ...resolveDot("mb-1"),
-                  fontSize: "0.875rem",
-                  fontWeight: 600,
-                  lineHeight: "1.25rem",
+                  flexShrink: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  ...resolveDot("gap-2"),
                 }}
               >
-                {title}
-              </h4>
-            )}
-            {description && (
-              <p
-                style={{ margin: 0, fontSize: "0.875rem", lineHeight: "1.625" }}
-              >
-                {description}
-              </p>
-            )}
-            {children && <div style={resolveDot("mt-2")}>{children}</div>}
-          </div>
-
-          {/* 액션 */}
-          {(action || closable) && (
-            <div
-              style={{
-                flexShrink: 0,
-                display: "flex",
-                alignItems: "center",
-                ...resolveDot("gap-2"),
-              }}
-            >
-              {action}
-              {closable && (
-                <button
-                  onClick={onClose}
-                  style={closeButtonStyle}
-                  onMouseEnter={() => setCloseHovered(true)}
-                  onMouseLeave={() => setCloseHovered(false)}
-                  aria-label="닫기"
-                >
-                  <svg
-                    style={{ width: "1rem", height: "1rem" }}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
+                {action}
+                {closable && (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    style={closeButtonStyle}
+                    onMouseEnter={() => setCloseHovered(true)}
+                    onMouseLeave={() => setCloseHovered(false)}
+                    aria-label="닫기"
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                </button>
-              )}
-            </div>
-          )}
+                    <svg
+                      style={{ width: "1rem", height: "1rem" }}
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M6 18L18 6M6 6l12 12"
+                      />
+                    </svg>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      </>
     );
   },
 );

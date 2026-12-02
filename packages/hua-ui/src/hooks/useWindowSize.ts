@@ -40,16 +40,19 @@ export interface UseWindowSizeOptions {
  *   </div>
  * );
  */
-export function useWindowSize(options: UseWindowSizeOptions = {}): UseWindowSizeReturn {
+export function useWindowSize(
+  options: UseWindowSizeOptions = {},
+): UseWindowSizeReturn {
   const {
     throttle = 100,
     mobileBreakpoint = 768,
     tabletBreakpoint = 1024,
   } = options;
 
+  // Match the server snapshot until the mount effect reads the viewport.
   const [size, setSize] = useState<UseWindowSizeReturn>({
-    width: typeof window !== "undefined" ? window.innerWidth : 0,
-    height: typeof window !== "undefined" ? window.innerHeight : 0,
+    width: 0,
+    height: 0,
     isMobile: false,
     isTablet: false,
     isDesktop: true,
@@ -74,18 +77,18 @@ export function useWindowSize(options: UseWindowSizeOptions = {}): UseWindowSize
     // Initial update
     updateSize();
 
-    let timeoutId: NodeJS.Timeout;
+    let timeoutId: number | undefined;
 
     const handleResize = () => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(updateSize, throttle);
+      window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(updateSize, throttle);
     };
 
     window.addEventListener("resize", handleResize, { passive: true });
 
     return () => {
       window.removeEventListener("resize", handleResize);
-      clearTimeout(timeoutId);
+      window.clearTimeout(timeoutId);
     };
   }, [updateSize, throttle]);
 

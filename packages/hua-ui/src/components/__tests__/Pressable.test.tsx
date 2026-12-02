@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Pressable } from "../Pressable";
 
 vi.mock("@hua-labs/dot", () => ({
+  getDotConfigVersion: () => 0,
   dot: (input: string) => {
     const styles: Record<string, Record<string, string>> = {
       "px-3": { paddingLeft: "0.75rem", paddingRight: "0.75rem" },

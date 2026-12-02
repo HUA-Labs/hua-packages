@@ -51,7 +51,8 @@ export interface LinkProps {
   unstyled?: boolean;
   dot?: string;
   style?: React.CSSProperties;
-  onClick?: () => void;
+  /** Native anchor click event; preventDefault cancels navigation. */
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
 }
 
 /**

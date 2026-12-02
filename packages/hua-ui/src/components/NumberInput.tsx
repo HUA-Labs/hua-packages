@@ -68,6 +68,7 @@ const BUTTON_BASE: React.CSSProperties = mergeStyles(resolveDot("rounded-md"), {
   justifyContent: "center",
   border: "1px solid var(--color-input)",
   backgroundColor: "var(--color-background)",
+  color: "var(--color-foreground)",
   cursor: "pointer",
   transition: "all 150ms ease",
   flexShrink: 0,
@@ -139,7 +140,7 @@ const INPUT_DISABLED: React.CSSProperties = {
  */
 export interface NumberInputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
-  "onChange" | "value" | "defaultValue" | "size" | "type" | "className"
+  "onChange" | "value" | "defaultValue" | "size" | "type"
 > {
   value?: number;
   defaultValue?: number;
@@ -251,10 +252,15 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       step = 1,
       onChange,
       disabled = false,
+      readOnly = false,
+      onFocus,
+      onBlur,
+      onKeyDown,
       size = "md",
       showButtons = true,
       buttonLayout = "horizontal",
       dot: dotProp,
+      className,
       style,
       id: idProp,
       ...props
@@ -287,16 +293,17 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     );
 
     const increment = () => {
-      if (disabled) return;
+      if (disabled || readOnly) return;
       updateValue(currentValue + step);
     };
 
     const decrement = () => {
-      if (disabled) return;
+      if (disabled || readOnly) return;
       updateValue(currentValue - step);
     };
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (disabled || readOnly) return;
       const inputValue = e.target.value;
       if (inputValue === "" || inputValue === "-") return;
       const newValue = parseFloat(inputValue);
@@ -311,12 +318,16 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
       setIsInputFocused(false);
-      if (min !== undefined && currentValue < min) updateValue(min);
-      if (max !== undefined && currentValue > max) updateValue(max);
-      props.onBlur?.(e);
+      if (!disabled && !readOnly) {
+        if (min !== undefined && currentValue < min) updateValue(min);
+        if (max !== undefined && currentValue > max) updateValue(max);
+      }
+      onBlur?.(e);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      onKeyDown?.(e);
+      if (e.defaultPrevented || disabled || readOnly) return;
       if (e.key === "ArrowUp") {
         e.preventDefault();
         increment();
@@ -364,32 +375,34 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
 
       return (
         <div style={wrapperStyle}>
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "0.125rem",
-            }}
-          >
-            <StepButton
-              onClick={increment}
-              disabled={disabled || !canIncrement}
-              ariaLabel="Increase"
-              sizeStyle={halfButtonStyle}
-              extraStyle={topButtonExtra}
+          {showButtons && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.125rem",
+              }}
             >
-              <ChevronUp style={{ width: "0.75rem", height: "0.75rem" }} />
-            </StepButton>
-            <StepButton
-              onClick={decrement}
-              disabled={disabled || !canDecrement}
-              ariaLabel="Decrease"
-              sizeStyle={halfButtonStyle}
-              extraStyle={bottomButtonExtra}
-            >
-              <ChevronDown style={{ width: "0.75rem", height: "0.75rem" }} />
-            </StepButton>
-          </div>
+              <StepButton
+                onClick={increment}
+                disabled={disabled || readOnly || !canIncrement}
+                ariaLabel="Increase"
+                sizeStyle={halfButtonStyle}
+                extraStyle={topButtonExtra}
+              >
+                <ChevronUp style={{ width: "0.75rem", height: "0.75rem" }} />
+              </StepButton>
+              <StepButton
+                onClick={decrement}
+                disabled={disabled || readOnly || !canDecrement}
+                ariaLabel="Decrease"
+                sizeStyle={halfButtonStyle}
+                extraStyle={bottomButtonExtra}
+              >
+                <ChevronDown style={{ width: "0.75rem", height: "0.75rem" }} />
+              </StepButton>
+            </div>
+          )}
           <input
             ref={ref}
             id={id}
@@ -400,8 +413,13 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             onBlur={handleBlur}
-            onFocus={() => setIsInputFocused(true)}
+            onFocus={(event) => {
+              setIsInputFocused(true);
+              onFocus?.(event);
+            }}
             disabled={disabled}
+            readOnly={readOnly}
+            className={className}
             style={inputStyle}
             {...props}
           />
@@ -414,7 +432,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         {showButtons && (
           <StepButton
             onClick={decrement}
-            disabled={disabled || !canDecrement}
+            disabled={disabled || readOnly || !canDecrement}
             ariaLabel="Decrease"
             sizeStyle={sizes.button}
           >
@@ -431,15 +449,20 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}
-          onFocus={() => setIsInputFocused(true)}
+          onFocus={(event) => {
+            setIsInputFocused(true);
+            onFocus?.(event);
+          }}
           disabled={disabled}
+          readOnly={readOnly}
+          className={className}
           style={inputStyle}
           {...props}
         />
         {showButtons && (
           <StepButton
             onClick={increment}
-            disabled={disabled || !canIncrement}
+            disabled={disabled || readOnly || !canIncrement}
             ariaLabel="Increase"
             sizeStyle={sizes.button}
           >

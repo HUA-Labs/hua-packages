@@ -16,6 +16,7 @@ export interface LanguageConfig {
   currentLanguage?: string; // 외부에서 언어 정보를 받음
 }
 
+/** @internal */
 export function useLanguageAwareMotion(options: LanguageConfig) {
   const {
     motionType,

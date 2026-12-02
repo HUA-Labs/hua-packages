@@ -1,8 +1,19 @@
-"use client"
+"use client";
 
-import React from "react"
-import { Icon } from "./Icon"
-import { mergeStyles, resolveDot } from "../hooks/useDotMap"
+import React from "react";
+import { Icon } from "./Icon";
+import { resolveDot } from "../hooks/useDotMap";
+import { useWebRecipeStyle } from "./web-recipe-style";
+
+function useAccordionWebStyle(
+  part: string,
+  tokens: string,
+  options?: { dot?: string; style?: React.CSSProperties; className?: string },
+) {
+  return useWebRecipeStyle({ part, base: resolveDot(tokens), ...options });
+}
+
+const AccordionIdContext = React.createContext("");
 
 /**
  * Accordion 컴포넌트의 props / Accordion component props
@@ -17,16 +28,19 @@ import { mergeStyles, resolveDot } from "../hooks/useDotMap"
  * @property {boolean} [collapsible=false] - 단일 모드에서 열린 아이템을 닫을 수 있는지 여부 / Whether open item can be closed in single mode
  */
 interface AccordionProps {
-  children: React.ReactNode
+  className?: string;
+  id?: string;
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+  children: React.ReactNode;
   /** dot 유틸리티 스트링 (인라인 스타일로 변환) / dot utility string (converted to inline style) */
-  dot?: string
+  dot?: string;
   /** 인라인 스타일 / Inline style */
-  style?: React.CSSProperties
-  type?: "single" | "multiple"
-  defaultValue?: string | string[]
-  value?: string | string[]
-  onValueChange?: (value: string | string[]) => void
-  collapsible?: boolean
+  style?: React.CSSProperties;
+  type?: "single" | "multiple";
+  defaultValue?: string | string[];
+  value?: string | string[];
+  onValueChange?: (value: string | string[]) => void;
+  collapsible?: boolean;
 }
 
 /**
@@ -76,118 +90,132 @@ interface AccordionProps {
  * @returns {JSX.Element} Accordion 컴포넌트 / Accordion component
  */
 const Accordion = React.forwardRef<HTMLDivElement, AccordionProps>(
-  ({
-    children,
-    dot: dotProp,
-    style,
-    type = "single",
-    defaultValue,
-    value,
-    onValueChange,
-    collapsible = false,
-    ...props
-  }, ref) => {
-    const [openItems, setOpenItems] = React.useState<string[]>(
-      value ? (Array.isArray(value) ? value : [value]) :
-      defaultValue ? (Array.isArray(defaultValue) ? defaultValue : [defaultValue]) : []
-    )
-
-    React.useEffect(() => {
-      if (value !== undefined) {
-        setOpenItems(Array.isArray(value) ? value : [value])
-      }
-    }, [value])
+  (
+    {
+      children,
+      dot,
+      style,
+      className,
+      type = "single",
+      defaultValue,
+      value,
+      onValueChange,
+      onKeyDown,
+      collapsible = false,
+      ...props
+    },
+    ref,
+  ) => {
+    const scopeId = React.useId();
+    const web = useAccordionWebStyle("accordion", "space-y-2", {
+      dot,
+      style,
+      className,
+    });
+    const [uncontrolledItems, setOpenItems] = React.useState<string[]>(() =>
+      defaultValue === undefined
+        ? []
+        : Array.isArray(defaultValue)
+          ? defaultValue
+          : [defaultValue],
+    );
+    const openItems =
+      value === undefined
+        ? uncontrolledItems
+        : Array.isArray(value)
+          ? value
+          : [value];
 
     const handleItemToggle = (itemValue: string) => {
-      let newOpenItems: string[]
+      let newOpenItems: string[];
 
       if (type === "single") {
         if (openItems.includes(itemValue)) {
-          newOpenItems = collapsible ? [] : openItems
+          newOpenItems = collapsible ? [] : openItems;
         } else {
-          newOpenItems = [itemValue]
+          newOpenItems = [itemValue];
         }
       } else {
         if (openItems.includes(itemValue)) {
-          newOpenItems = openItems.filter(item => item !== itemValue)
+          newOpenItems = openItems.filter((item) => item !== itemValue);
         } else {
-          newOpenItems = [...openItems, itemValue]
+          newOpenItems = [...openItems, itemValue];
         }
       }
 
-      setOpenItems(newOpenItems)
-      onValueChange?.(type === "single" ? newOpenItems[0] || "" : newOpenItems)
-    }
-
-    // 모든 아이템의 value를 수집
-    const itemValues = React.useMemo(() => {
-      const values: string[] = []
-      React.Children.forEach(children, (child) => {
-        if (React.isValidElement(child)) {
-          const childProps = child.props as { value?: string }
-          if (childProps.value) {
-            values.push(childProps.value)
-          }
-        }
-      })
-      return values
-    }, [children])
+      if (value === undefined) setOpenItems(newOpenItems);
+      onValueChange?.(
+        type === "single" ? (newOpenItems[0] ?? "") : newOpenItems,
+      );
+    };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-      const target = e.target as HTMLElement
-      if (!target.hasAttribute('data-accordion-trigger')) return
+      onKeyDown?.(e);
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const target = e.target as HTMLElement;
+      if (
+        !target.hasAttribute("data-accordion-trigger") ||
+        target.closest("[data-accordion-root]") !== e.currentTarget
+      )
+        return;
+      const triggers = Array.from(
+        e.currentTarget.querySelectorAll<HTMLButtonElement>(
+          "button[data-accordion-trigger]",
+        ),
+      ).filter(
+        (trigger) =>
+          !trigger.matches(":disabled") &&
+          trigger.closest("[data-accordion-root]") === e.currentTarget,
+      );
+      const currentIndex = triggers.indexOf(target as HTMLButtonElement);
+      if (currentIndex === -1) return;
 
-      const currentValue = target.getAttribute('data-accordion-value')
-      if (!currentValue) return
-
-      const currentIndex = itemValues.indexOf(currentValue)
-      if (currentIndex === -1) return
-
-      let newIndex = currentIndex
+      let newIndex: number;
 
       if (e.key === "ArrowDown") {
-        e.preventDefault()
-        newIndex = currentIndex < itemValues.length - 1 ? currentIndex + 1 : 0
+        e.preventDefault();
+        newIndex = currentIndex < triggers.length - 1 ? currentIndex + 1 : 0;
       } else if (e.key === "ArrowUp") {
-        e.preventDefault()
-        newIndex = currentIndex > 0 ? currentIndex - 1 : itemValues.length - 1
+        e.preventDefault();
+        newIndex = currentIndex > 0 ? currentIndex - 1 : triggers.length - 1;
       } else if (e.key === "Home") {
-        e.preventDefault()
-        newIndex = 0
+        e.preventDefault();
+        newIndex = 0;
       } else if (e.key === "End") {
-        e.preventDefault()
-        newIndex = itemValues.length - 1
+        e.preventDefault();
+        newIndex = triggers.length - 1;
+      } else {
+        return;
       }
-
-      if (newIndex !== currentIndex && itemValues[newIndex]) {
-        const triggerElement = target.closest('[data-accordion-item]')?.querySelector(
-          `[data-accordion-value="${itemValues[newIndex]}"]`
-        ) as HTMLElement
-        triggerElement?.focus()
-      }
-    }
+      triggers[newIndex]?.focus();
+    };
 
     return (
-      <div
-        ref={ref}
-        style={mergeStyles(resolveDot('space-y-2'), resolveDot(dotProp), style)}
-        onKeyDown={handleKeyDown}
-        {...props}
-      >
-        {React.Children.map(children, (child) => {
-          if (React.isValidElement(child)) {
-            return React.cloneElement(child, {
-              openItems,
-              onToggle: handleItemToggle
-            } as Partial<AccordionItemProps>)
-          }
-          return child
-        })}
-      </div>
-    )
-  }
-)
-Accordion.displayName = "Accordion"
+      <AccordionIdContext.Provider value={scopeId}>
+        {web.resources}
+        <div
+          ref={ref}
+          className={web.className}
+          style={web.style}
+          onKeyDown={handleKeyDown}
+          {...props}
+          data-accordion-root
+        >
+          {React.Children.map(children, (child) => {
+            if (React.isValidElement(child)) {
+              return React.cloneElement(child, {
+                openItems,
+                onToggle: handleItemToggle,
+              } as Partial<AccordionItemProps>);
+            }
+            return child;
+          })}
+        </div>
+      </AccordionIdContext.Provider>
+    );
+  },
+);
+Accordion.displayName = "Accordion";
 
 /**
  * AccordionItem 컴포넌트의 props / AccordionItem component props
@@ -200,13 +228,16 @@ Accordion.displayName = "Accordion"
  * @property {(value: string) => void} [onToggle] - 토글 콜백 (Accordion에서 자동 전달) / Toggle callback (auto-passed from Accordion)
  */
 interface AccordionItemProps {
-  value: string
-  children: React.ReactNode
+  className?: string;
+  /** Dot utilities for this part. Explicit style takes precedence. */
+  dot?: string;
+  value: string;
+  children: React.ReactNode;
   /** 인라인 스타일 / Inline style */
-  style?: React.CSSProperties
-  disabled?: boolean
-  openItems?: string[]
-  onToggle?: (value: string) => void
+  style?: React.CSSProperties;
+  disabled?: boolean;
+  openItems?: string[];
+  onToggle?: (value: string) => void;
 }
 
 /**
@@ -220,107 +251,155 @@ interface AccordionItemProps {
  * @returns {JSX.Element} AccordionItem 컴포넌트 / AccordionItem component
  */
 const AccordionItem = React.forwardRef<HTMLDivElement, AccordionItemProps>(
-  ({
-    value,
-    children,
-    style,
-    disabled = false,
-    openItems = [],
-    onToggle,
-    ...props
-  }, ref) => {
-    const isOpen = openItems.includes(value)
+  (
+    {
+      value,
+      children,
+      dot,
+      style,
+      className,
+      disabled = false,
+      openItems = [],
+      onToggle,
+      ...props
+    },
+    ref,
+  ) => {
+    const isOpen = openItems.includes(value);
+    const web = useAccordionWebStyle(
+      "accordion-item",
+      `border border-border/50 rounded-lg overflow-hidden${disabled ? " opacity-50 pointer-events-none" : ""}`,
+      { dot, style, className },
+    );
 
     return (
-      <div
-        ref={ref}
-        data-accordion-item
-        style={mergeStyles(
-          resolveDot('border border-border/50 rounded-lg overflow-hidden'),
-          disabled ? resolveDot('opacity-50 pointer-events-none') : undefined,
-          style
-        )}
-        {...props}
-      >
-        {React.Children.map(children, (child) => {
-          if (React.isValidElement(child)) {
-            return React.cloneElement(child, {
-              value,
-              isOpen,
-              disabled,
-              onToggle: () => onToggle?.(value),
-              'data-accordion-value': value
-            } as Partial<AccordionTriggerProps | AccordionContentProps>)
-          }
-          return child
-        })}
-      </div>
-    )
-  }
-)
-AccordionItem.displayName = "AccordionItem"
+      <>
+        {web.resources}
+        <div
+          ref={ref}
+          data-accordion-item
+          className={web.className}
+          style={web.style}
+          {...props}
+        >
+          {React.Children.map(children, (child) => {
+            if (React.isValidElement(child)) {
+              return React.cloneElement(child, {
+                value,
+                isOpen,
+                disabled,
+                onToggle: () => {
+                  if (!disabled) onToggle?.(value);
+                },
+                "data-accordion-value": value,
+              } as Partial<AccordionTriggerProps | AccordionContentProps>);
+            }
+            return child;
+          })}
+        </div>
+      </>
+    );
+  },
+);
+AccordionItem.displayName = "AccordionItem";
 
-interface AccordionTriggerProps {
-  children: React.ReactNode
+interface AccordionTriggerProps extends React.AriaAttributes {
+  className?: string;
+  /** Dot utilities for this part. Explicit style takes precedence. */
+  dot?: string;
+  id?: string;
+  type?: "button" | "submit" | "reset";
+  onClick?: React.MouseEventHandler<HTMLButtonElement>;
+  children: React.ReactNode;
   /** 인라인 스타일 / Inline style */
-  style?: React.CSSProperties
-  icon?: React.ReactNode
-  iconPosition?: "left" | "right"
-  value?: string // Optional: AccordionItem에서 자동으로 전달됨 / Optional: Auto-passed from AccordionItem
-  isOpen?: boolean
-  disabled?: boolean
-  onToggle?: () => void
+  style?: React.CSSProperties;
+  icon?: React.ReactNode;
+  iconPosition?: "left" | "right";
+  value?: string; // Optional: AccordionItem에서 자동으로 전달됨 / Optional: Auto-passed from AccordionItem
+  isOpen?: boolean;
+  disabled?: boolean;
+  onToggle?: () => void;
 }
 
-const AccordionTrigger = React.forwardRef<HTMLButtonElement, AccordionTriggerProps>(
-  ({
-    children,
-    style,
-    icon,
-    iconPosition = "right",
-    value,
-    isOpen = false,
-    disabled = false,
-    onToggle,
-    ...props
-  }, ref) => {
+const AccordionTrigger = React.forwardRef<
+  HTMLButtonElement,
+  AccordionTriggerProps
+>(
+  (
+    {
+      children,
+      dot,
+      style,
+      className,
+      icon,
+      iconPosition = "right",
+      value,
+      isOpen = false,
+      disabled = false,
+      onToggle,
+      onClick,
+      type = "button",
+      ...props
+    },
+    ref,
+  ) => {
+    const web = useAccordionWebStyle(
+      "accordion-trigger",
+      "flex w-full items-center justify-between px-6 py-4 text-left font-medium transition-all hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/50 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+      { dot, style, className },
+    );
+    const body = useAccordionWebStyle(
+      "accordion-trigger-inner",
+      "flex items-center gap-3 flex-1",
+    );
+    const label = useAccordionWebStyle("accordion-trigger-label", "flex-1");
     const defaultIcon = (
       <Icon
         name="chevronDown"
         size={20}
-        dot={`transition-transform duration-300 ease-out text-muted-foreground${isOpen ? ' rotate-180' : ''}`}
+        dot={`transition-transform duration-300 ease-out text-muted-foreground${isOpen ? " rotate-180" : ""}`}
       />
-    )
+    );
 
-    const contentId = `accordion-content-${value}`
-    const triggerId = `accordion-trigger-${value}`
+    const scopeId = React.useContext(AccordionIdContext);
+    const contentId = `accordion-${scopeId}-content-${encodeURIComponent(value ?? "unknown")}`;
+    const triggerId = `accordion-${scopeId}-trigger-${encodeURIComponent(value ?? "unknown")}`;
 
     return (
-      <button
-        ref={ref}
-        id={triggerId}
-        data-accordion-trigger
-        data-accordion-value={value}
-        aria-expanded={isOpen}
-        aria-controls={contentId}
-        onClick={onToggle}
-        disabled={disabled}
-        style={mergeStyles(
-          resolveDot('flex w-full items-center justify-between px-6 py-4 text-left font-medium transition-all hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/50 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'),
-          style
-        )}
-        {...props}
-      >
-        <div style={resolveDot('flex items-center gap-3 flex-1')}>
-          {iconPosition === "left" && (icon || defaultIcon)}
-          <span style={resolveDot('flex-1')}>{children}</span>
-        </div>
-        {iconPosition === "right" && (icon || defaultIcon)}
-      </button>
-    )
-  }
-)
-AccordionTrigger.displayName = "AccordionTrigger"
+      <>
+        {web.resources}
+        {body.resources}
+        {label.resources}
+        <button
+          ref={ref}
+          type={type}
+          id={triggerId}
+          data-accordion-trigger
+          data-accordion-value={value}
+          aria-expanded={isOpen}
+          aria-controls={contentId}
+          onClick={(event) => {
+            onClick?.(event);
+            if (!event.defaultPrevented && !disabled) onToggle?.();
+          }}
+          disabled={disabled}
+          className={web.className}
+          style={web.style}
+          {...props}
+        >
+          <div className={body.className} style={body.style}>
+            {iconPosition === "left" && (icon || defaultIcon)}
+            <span className={label.className} style={label.style}>
+              {children}
+            </span>
+          </div>
+          {iconPosition === "right" && (icon || defaultIcon)}
+        </button>
+      </>
+    );
+  },
+);
+AccordionTrigger.displayName = "AccordionTrigger";
 
 /**
  * AccordionTrigger 컴포넌트 / AccordionTrigger component
@@ -343,12 +422,15 @@ AccordionTrigger.displayName = "AccordionTrigger"
  * @property {string} ['data-accordion-value'] - 아이템 값 (내부 사용)
  */
 interface AccordionContentProps {
-  children: React.ReactNode
+  className?: string;
+  /** Dot utilities for the inner content, where style is also applied. */
+  dot?: string;
+  children: React.ReactNode;
   /** 인라인 스타일 / Inline style */
-  style?: React.CSSProperties
-  isOpen?: boolean
-  value?: string
-  'data-accordion-value'?: string
+  style?: React.CSSProperties;
+  isOpen?: boolean;
+  value?: string;
+  "data-accordion-value"?: string;
 }
 
 /**
@@ -361,45 +443,90 @@ interface AccordionContentProps {
  * @param {React.Ref<HTMLDivElement>} ref - div 요소 ref / div element ref
  * @returns {JSX.Element} AccordionContent 컴포넌트 / AccordionContent component
  */
-const AccordionContent = React.forwardRef<HTMLDivElement, AccordionContentProps>(
-  ({ children, style, isOpen = false, value, 'data-accordion-value': dataValue, ...props }, ref) => {
-    const [height, setHeight] = React.useState(0)
-    const contentRef = React.useRef<HTMLDivElement>(null)
-    const itemValue = value || dataValue || 'unknown'
+const AccordionContent = React.forwardRef<
+  HTMLDivElement,
+  AccordionContentProps
+>(
+  (
+    {
+      children,
+      dot,
+      style,
+      className,
+      isOpen = false,
+      value,
+      "data-accordion-value": dataValue,
+      ...props
+    },
+    ref,
+  ) => {
+    const [height, setHeight] = React.useState(0);
+    const contentRef = React.useRef<HTMLDivElement>(null);
+    const web = useAccordionWebStyle(
+      "accordion-content",
+      "overflow-hidden transition-all duration-300 ease-out",
+      {
+        className,
+        style: { height: `${height}px` },
+      },
+    );
+    const body = useAccordionWebStyle(
+      "accordion-content-inner",
+      "px-6 pt-2 pb-4",
+      { dot, style },
+    );
+    const itemValue = value ?? dataValue ?? "unknown";
+    const scopeId = React.useContext(AccordionIdContext);
 
     React.useEffect(() => {
-      if (contentRef.current) {
-        if (isOpen) {
-          setHeight(contentRef.current.scrollHeight)
-        } else {
-          setHeight(0)
-        }
+      const content = contentRef.current;
+      if (!isOpen || !content) {
+        setHeight(0);
+        return;
       }
-    }, [isOpen, children])
+      let active = true;
+      const measure = () => {
+        if (active) setHeight(content.scrollHeight);
+      };
+      measure();
+      // Text wrapping, nested expansion and late media can change layout without
+      // replacing React children. Observe only this content, never the height we set.
+      const observer =
+        typeof ResizeObserver === "undefined"
+          ? undefined
+          : new ResizeObserver(measure);
+      observer?.observe(content);
+      return () => {
+        active = false;
+        observer?.disconnect();
+      };
+    }, [isOpen, children]);
 
-    const triggerId = `accordion-trigger-${itemValue}`
-    const contentId = `accordion-content-${itemValue}`
+    const triggerId = `accordion-${scopeId}-trigger-${encodeURIComponent(itemValue)}`;
+    const contentId = `accordion-${scopeId}-content-${encodeURIComponent(itemValue)}`;
 
     return (
-      <div
-        ref={ref}
-        id={contentId}
-        role="region"
-        aria-labelledby={triggerId}
-        hidden={!isOpen}
-        style={mergeStyles(resolveDot('overflow-hidden transition-all duration-300 ease-out'), { height: `${height}px` })}
-        {...props}
-      >
+      <>
+        {web.resources}
+        {body.resources}
         <div
-          ref={contentRef}
-          style={mergeStyles(resolveDot('px-6 pt-2 pb-4'), style)}
+          ref={ref}
+          id={contentId}
+          role="region"
+          aria-labelledby={triggerId}
+          hidden={!isOpen}
+          className={web.className}
+          style={web.style}
+          {...props}
         >
-          {children}
+          <div ref={contentRef} className={body.className} style={body.style}>
+            {children}
+          </div>
         </div>
-      </div>
-    )
-  }
-)
-AccordionContent.displayName = "AccordionContent"
+      </>
+    );
+  },
+);
+AccordionContent.displayName = "AccordionContent";
 
-export { Accordion, AccordionItem, AccordionTrigger, AccordionContent }
+export { Accordion, AccordionItem, AccordionTrigger, AccordionContent };

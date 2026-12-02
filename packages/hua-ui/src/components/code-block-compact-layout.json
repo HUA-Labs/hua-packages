@@ -1,0 +1,10 @@
+{
+  "schema": "hua-bit-dot-layout-source.v1",
+  "roles": {
+    "surface": "gap-2 rounded-lg bg-card",
+    "header": "gap-2 pt-1 pr-1 pb-0 pl-4",
+    "codeBody": "pt-0 pr-4 pb-4 pl-4",
+    "label": "text-xs leading-4 text-muted-foreground",
+    "copyAction": "w-11 min-w-0 h-11 min-h-0 rounded-lg"
+  }
+}

@@ -472,14 +472,19 @@ describe("adaptNative — flex shorthand", () => {
     expect(adaptNative({ flex: "1" })).toEqual({ flex: 1 });
   });
 
-  it('converts flex: "1 1 0%" to 1', () => {
-    expect(adaptNative({ flex: "1 1 0%" })).toEqual({ flex: 1 });
+  it('preserves flex: "1 1 0%" members', () => {
+    expect(adaptNative({ flex: "1 1 0%" })).toEqual({
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: "0%",
+    });
   });
 
   it('converts flex: "none" to grow 0 shrink 0', () => {
     expect(adaptNative({ flex: "none" })).toEqual({
       flexGrow: 0,
       flexShrink: 0,
+      flexBasis: "auto",
     });
   });
 });

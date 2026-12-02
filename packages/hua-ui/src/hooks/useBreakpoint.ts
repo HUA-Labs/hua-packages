@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
+import { useState, useEffect } from "react";
 
 /** Breakpoint thresholds (Tailwind defaults) */
 const BREAKPOINTS = {
@@ -8,10 +8,10 @@ const BREAKPOINTS = {
   md: 768,
   lg: 1024,
   xl: 1280,
-  '2xl': 1536,
-} as const
+  "2xl": 1536,
+} as const;
 
-type Breakpoint = keyof typeof BREAKPOINTS
+type Breakpoint = keyof typeof BREAKPOINTS;
 
 /**
  * useBreakpoint — 현재 뷰포트에 맞는 breakpoint 반환
@@ -21,29 +21,32 @@ type Breakpoint = keyof typeof BREAKPOINTS
  *
  * @example
  * const bp = useBreakpoint()
- * const styles = dot('p-4 sm:p-6 lg:p-8', { breakpoint: bp })
+ * // Non-responsive tokens in dot(), responsive in className:
+ * const styles = dot('p-4', { breakpoint: bp })
+ * // className="sm:p-6 lg:p-8"
  */
-export function useBreakpoint(): Breakpoint | undefined {
+export function useBreakpoint(enabled = true): Breakpoint | undefined {
   const [bp, setBp] = useState<Breakpoint | undefined>(
-    typeof window !== 'undefined' ? getBreakpoint() : 'lg' // SSR default
-  )
+    "lg", // Match SSR during hydration; the mount effect reads the viewport.
+  );
 
   useEffect(() => {
-    const check = () => setBp(getBreakpoint())
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
+    if (!enabled) return;
+    const check = () => setBp(getBreakpoint());
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, [enabled]);
 
-  return bp
+  return bp;
 }
 
 function getBreakpoint(): Breakpoint | undefined {
-  const w = window.innerWidth
-  if (w >= BREAKPOINTS['2xl']) return '2xl'
-  if (w >= BREAKPOINTS.xl) return 'xl'
-  if (w >= BREAKPOINTS.lg) return 'lg'
-  if (w >= BREAKPOINTS.md) return 'md'
-  if (w >= BREAKPOINTS.sm) return 'sm'
-  return undefined
+  const w = window.innerWidth;
+  if (w >= BREAKPOINTS["2xl"]) return "2xl";
+  if (w >= BREAKPOINTS.xl) return "xl";
+  if (w >= BREAKPOINTS.lg) return "lg";
+  if (w >= BREAKPOINTS.md) return "md";
+  if (w >= BREAKPOINTS.sm) return "sm";
+  return undefined;
 }

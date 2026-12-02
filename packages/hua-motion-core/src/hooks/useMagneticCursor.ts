@@ -1,24 +1,24 @@
-import { useRef, useCallback, useMemo, type CSSProperties } from 'react'
+import { useRef, useCallback, useMemo, type CSSProperties } from "react";
 
 export interface MagneticCursorOptions {
   /** 자석 끌림 강도 (0-1) @default 0.3 */
-  strength?: number
+  strength?: number;
   /** 자석 작동 반경 (px) @default 100 */
-  radius?: number
+  radius?: number;
   /** 활성화 여부 @default true */
-  enabled?: boolean
+  enabled?: boolean;
 }
 
 export interface MagneticCursorReturn<T extends HTMLElement = HTMLElement> {
   /** 자석 대상 요소에 연결할 ref */
-  ref: React.RefObject<T | null>
+  ref: React.RefObject<T | null>;
   /** 마우스 이벤트 핸들러 */
   handlers: {
-    onMouseMove: (e: React.MouseEvent) => void
-    onMouseLeave: () => void
-  }
+    onMouseMove: (e: React.MouseEvent) => void;
+    onMouseLeave: () => void;
+  };
   /** 요소에 적용할 transform 스타일 */
-  style: CSSProperties
+  style: CSSProperties;
 }
 
 /**
@@ -32,47 +32,54 @@ export interface MagneticCursorReturn<T extends HTMLElement = HTMLElement> {
  * const magnetic = useMagneticCursor<HTMLButtonElement>({ strength: 0.4 })
  * return <button ref={magnetic.ref} style={magnetic.style} {...magnetic.handlers}>Click</button>
  * ```
+ * @internal
  */
 export function useMagneticCursor<T extends HTMLElement = HTMLElement>(
-  options: MagneticCursorOptions = {}
+  options: MagneticCursorOptions = {},
 ): MagneticCursorReturn<T> {
-  const { strength = 0.3, radius = 100, enabled = true } = options
+  const { strength = 0.3, radius = 100, enabled = true } = options;
 
-  const ref = useRef<T>(null)
-  const transformRef = useRef({ x: 0, y: 0 })
+  const ref = useRef<T>(null);
+  const transformRef = useRef({ x: 0, y: 0 });
   const styleRef = useRef<CSSProperties>({
-    transition: 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)',
-    transform: 'translate(0px, 0px)',
-  })
+    transition: "transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)",
+    transform: "translate(0px, 0px)",
+  });
 
-  const onMouseMove = useCallback((e: React.MouseEvent) => {
-    if (!enabled || !ref.current) return
+  const onMouseMove = useCallback(
+    (e: React.MouseEvent) => {
+      if (!enabled || !ref.current) return;
 
-    const rect = ref.current.getBoundingClientRect()
-    const centerX = rect.left + rect.width / 2
-    const centerY = rect.top + rect.height / 2
+      const rect = ref.current.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
 
-    const dx = e.clientX - centerX
-    const dy = e.clientY - centerY
-    const dist = Math.sqrt(dx * dx + dy * dy)
+      const dx = e.clientX - centerX;
+      const dy = e.clientY - centerY;
+      const dist = Math.sqrt(dx * dx + dy * dy);
 
-    if (dist < radius) {
-      const pull = (1 - dist / radius) * strength
-      transformRef.current = { x: dx * pull, y: dy * pull }
-    } else {
-      transformRef.current = { x: 0, y: 0 }
-    }
+      if (dist < radius) {
+        const pull = (1 - dist / radius) * strength;
+        transformRef.current = { x: dx * pull, y: dy * pull };
+      } else {
+        transformRef.current = { x: 0, y: 0 };
+      }
 
-    ref.current.style.transform = `translate(${transformRef.current.x}px, ${transformRef.current.y}px)`
-  }, [enabled, strength, radius])
+      ref.current.style.transform = `translate(${transformRef.current.x}px, ${transformRef.current.y}px)`;
+    },
+    [enabled, strength, radius],
+  );
 
   const onMouseLeave = useCallback(() => {
-    if (!ref.current) return
-    transformRef.current = { x: 0, y: 0 }
-    ref.current.style.transform = 'translate(0px, 0px)'
-  }, [])
+    if (!ref.current) return;
+    transformRef.current = { x: 0, y: 0 };
+    ref.current.style.transform = "translate(0px, 0px)";
+  }, []);
 
-  const handlers = useMemo(() => ({ onMouseMove, onMouseLeave }), [onMouseMove, onMouseLeave])
+  const handlers = useMemo(
+    () => ({ onMouseMove, onMouseLeave }),
+    [onMouseMove, onMouseLeave],
+  );
 
-  return { ref, handlers, style: styleRef.current }
+  return { ref, handlers, style: styleRef.current };
 }

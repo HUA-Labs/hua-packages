@@ -113,6 +113,103 @@ describe('useFadeIn', () => {
     expect(onComplete).toHaveBeenCalled()
   })
 
+  it.each(['complete', 'stop', 'reset', 'unmount'] as const)(
+    'keeps one delayed start through %s',
+    (action) => {
+      vi.useFakeTimers()
+      try {
+        const onStart = vi.fn()
+        const onComplete = vi.fn()
+        const { result, unmount } = renderHook(() => useFadeIn({
+          autoStart: false, delay: 100, onStart, onComplete,
+        }))
+
+        act(() => {
+          result.current.start()
+          result.current.start()
+          if (action === 'stop') result.current.stop()
+          if (action === 'reset') result.current.reset()
+          if (action === 'unmount') unmount()
+        })
+
+        expect(onStart).toHaveBeenCalledTimes(1)
+        expect(onComplete).not.toHaveBeenCalled()
+        act(() => { vi.advanceTimersByTime(100) })
+        expect(onComplete).toHaveBeenCalledTimes(action === 'complete' ? 1 : 0)
+        if (action !== 'unmount') {
+          expect(result.current.isAnimating).toBe(false)
+          expect(result.current.progress).toBe(action === 'complete' ? 1 : 0)
+        }
+      } finally {
+        vi.useRealTimers()
+      }
+    },
+  )
+
+  it('lets onStart stop a delayed run before it completes', () => {
+    vi.useFakeTimers()
+    try {
+      const onComplete = vi.fn()
+      const onStart = vi.fn()
+      const { result } = renderHook(() => useFadeIn({
+        autoStart: false, delay: 100, onStart, onComplete,
+      }))
+      onStart.mockImplementation(() => result.current.stop())
+      act(() => { result.current.start() })
+      act(() => { vi.advanceTimersByTime(100) })
+      expect(onComplete).not.toHaveBeenCalled()
+      expect(result.current.isAnimating).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('blocks an onStop restart during unmount after the delayed start commits', () => {
+    vi.useFakeTimers()
+    try {
+      const onComplete = vi.fn()
+      const onStart = vi.fn()
+      const onStop = vi.fn()
+      const { result, unmount } = renderHook(() => useFadeIn({
+        autoStart: false, delay: 100, onStart, onStop, onComplete,
+      }))
+      onStop.mockImplementation(() => result.current.start())
+      act(() => { result.current.start() })
+      expect(result.current.isAnimating).toBe(true)
+
+      unmount()
+      act(() => { vi.advanceTimersByTime(100) })
+      expect(onStop).toHaveBeenCalledTimes(1)
+      expect(onStart).toHaveBeenCalledTimes(1)
+      expect(onComplete).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps the pending delay when onStop changes and uses the latest callback on unmount', () => {
+    vi.useFakeTimers()
+    try {
+      const firstStop = vi.fn()
+      const latestStop = vi.fn()
+      const onComplete = vi.fn()
+      const { result, rerender, unmount } = renderHook(
+        ({ onStop }) => useFadeIn({ autoStart: false, delay: 100, onStop, onComplete }),
+        { initialProps: { onStop: firstStop } },
+      )
+      act(() => { result.current.start() })
+      rerender({ onStop: latestStop })
+      expect(result.current.isAnimating).toBe(true)
+      act(() => { vi.advanceTimersByTime(100) })
+      expect(onComplete).toHaveBeenCalledTimes(1)
+      unmount()
+      expect(firstStop).not.toHaveBeenCalled()
+      expect(latestStop).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('progress is 0 initially, 1 after start', () => {
     const { result } = renderHook(() => useFadeIn({ autoStart: false }))
     // autoStart=false: stays at 0 until manual start
@@ -135,6 +232,41 @@ describe('useFadeIn', () => {
 // ========================================
 
 describe('useSlideUp', () => {
+  it.each(['complete', 'stop', 'reset', 'unmount', 'restart'] as const)(
+    'owns one delayed start through %s',
+    (action) => {
+      vi.useFakeTimers()
+      try {
+        const onStart = vi.fn()
+        const onComplete = vi.fn()
+        const { result, unmount } = renderHook(() => useSlideUp({
+          autoStart: false, delay: 80, duration: 600, onStart, onComplete,
+        }))
+        act(() => {
+          result.current.start()
+          result.current.start()
+          if (action === 'stop' || action === 'restart') result.current.stop()
+          if (action === 'reset') result.current.reset()
+          if (action === 'unmount') unmount()
+          if (action === 'restart') result.current.start()
+        })
+        expect(onStart).toHaveBeenCalledTimes(action === 'restart' ? 2 : 1)
+        expect(onComplete).not.toHaveBeenCalled()
+
+        act(() => { vi.advanceTimersByTime(80) })
+        const completed = action === 'complete' || action === 'restart'
+        expect(onComplete).toHaveBeenCalledTimes(completed ? 1 : 0)
+        if (action !== 'unmount') {
+          expect(result.current.isAnimating).toBe(false)
+          expect(result.current.progress).toBe(completed ? 1 : 0)
+          expect(result.current.style.opacity).toBe(completed ? 1 : 0)
+        }
+      } finally {
+        vi.useRealTimers()
+      }
+    },
+  )
+
   it('initial style has correct translateY with default distance', () => {
     const { result } = renderHook(() => useSlideUp({ autoStart: false }))
     // autoStart=false: stays at initial offset position
@@ -260,6 +392,40 @@ describe('useSlideRight', () => {
 // ========================================
 
 describe('useScaleIn', () => {
+  it.each(['complete', 'stop', 'reset', 'restart'] as const)(
+    'owns one delayed start through %s',
+    (action) => {
+      vi.useFakeTimers()
+      try {
+        const onStart = vi.fn()
+        const onComplete = vi.fn()
+        const { result } = renderHook(() => useScaleIn({
+          autoStart: false, delay: 100, initialScale: 0.4, targetScale: 0.9,
+          onStart, onComplete,
+        }))
+        act(() => {
+          result.current.start()
+          result.current.start()
+          if (action === 'stop' || action === 'restart') result.current.stop()
+          if (action === 'reset') result.current.reset()
+          if (action === 'restart') result.current.start()
+        })
+        expect(onStart).toHaveBeenCalledTimes(action === 'restart' ? 2 : 1)
+        expect(onComplete).not.toHaveBeenCalled()
+
+        act(() => { vi.advanceTimersByTime(100) })
+        const completed = action === 'complete' || action === 'restart'
+        expect(onComplete).toHaveBeenCalledTimes(completed ? 1 : 0)
+        expect(result.current.isAnimating).toBe(false)
+        expect(result.current.progress).toBe(completed ? 1 : 0)
+        expect(result.current.style.transform).toBe(completed ? 'scale(0.9)' : 'scale(0.4)')
+        expect(result.current.style.opacity).toBe(completed ? 1 : 0)
+      } finally {
+        vi.useRealTimers()
+      }
+    },
+  )
+
   it('returns correct initial state when autoStart is true', () => {
     const { result } = renderHook(() => useScaleIn({ autoStart: true }))
     // autoStart=true: starts at initial values (scale=0, opacity=0)
@@ -350,6 +516,36 @@ describe('useScaleIn', () => {
 // ========================================
 
 describe('useBounceIn', () => {
+  it.each([0, 220])('cancels the owned timer at %ims and can restart', (elapsed) => {
+    vi.useFakeTimers()
+    try {
+      const onStart = vi.fn()
+      const onComplete = vi.fn()
+      const { result } = renderHook(() => useBounceIn({
+        autoStart: false, duration: 800, delay: 200, intensity: 0.3, onStart, onComplete,
+      }))
+      act(() => {
+        result.current.start()
+        result.current.start()
+      })
+      expect(onStart).toHaveBeenCalledTimes(1)
+      act(() => { vi.advanceTimersByTime(elapsed) })
+      expect(result.current.progress).toBe(elapsed ? 0.5 : 0)
+      act(() => { result.current.stop() })
+      act(() => { vi.advanceTimersByTime(1000) })
+      expect(onComplete).not.toHaveBeenCalled()
+
+      act(() => { result.current.start() })
+      act(() => { vi.advanceTimersByTime(200) })
+      expect(result.current.style.transform).toBe('scale(1.3)')
+      act(() => { vi.advanceTimersByTime(240) })
+      expect(result.current.style.transform).toBe('scale(1)')
+      expect(onComplete).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('initial state: scale=0, opacity=0 when autoStart is true', () => {
     const { result } = renderHook(() => useBounceIn({ autoStart: true }))
     // autoStart=true: starts at initial values

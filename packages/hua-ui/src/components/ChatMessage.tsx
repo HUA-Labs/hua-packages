@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { dot as dotFn } from "@hua-labs/dot";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { LOADING_BOUNCE, LoadingMotionStyles } from "../lib/loading-motion";
 import { Avatar, AvatarImage, AvatarFallback } from "./Avatar";
 import { Badge } from "./Badge";
 import { Card, CardContent } from "./Card";
@@ -38,10 +39,7 @@ const s = (input: string) => dotFn(input) as React.CSSProperties;
  * @property {string} [theme.aiBubbleBg] - AI 버블 배경색 / AI bubble background color
  * @property {string} [theme.aiBubbleText] - AI 버블 텍스트 색상 / AI bubble text color
  */
-export interface ChatMessageProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface ChatMessageProps extends React.HTMLAttributes<HTMLDivElement> {
   message: {
     id: string;
     content: string;
@@ -113,13 +111,20 @@ const TypingDots = ({ size = 8 }: { size?: number }) => {
     height: size,
     backgroundColor: "currentColor",
     borderRadius: "50%",
-    animation: "bounce 1s infinite",
+    animation: LOADING_BOUNCE,
   };
   return (
     <div style={s("flex gap-1")}>
-      <div style={dotStyle} />
-      <div style={{ ...dotStyle, animationDelay: "100ms" }} />
-      <div style={{ ...dotStyle, animationDelay: "200ms" }} />
+      <LoadingMotionStyles />
+      <div data-hua-loading-motion="" style={dotStyle} />
+      <div
+        data-hua-loading-motion=""
+        style={{ ...dotStyle, animationDelay: "100ms" }}
+      />
+      <div
+        data-hua-loading-motion=""
+        style={{ ...dotStyle, animationDelay: "200ms" }}
+      />
     </div>
   );
 };

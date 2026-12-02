@@ -26,10 +26,7 @@ import type { Color } from "../../lib/types/common";
  * @property {boolean} [showChart] - 차트 표시 여부 / Show chart
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  */
-export interface MetricCardProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface MetricCardProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
   value: string | number;
   description?: string;

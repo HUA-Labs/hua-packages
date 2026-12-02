@@ -47,10 +47,7 @@ export interface SettlementTimelineItem {
  * @property {React.ReactNode} [emptyState] - 빈 상태 컴포넌트 / Empty state component
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  */
-export interface SettlementTimelineProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface SettlementTimelineProps extends React.HTMLAttributes<HTMLDivElement> {
   items: SettlementTimelineItem[];
   highlightedId?: string;
   locale?: string;
@@ -115,10 +112,13 @@ const formatDate = (value?: string | Date, locale = "ko-KR") => {
   if (!value) return undefined;
   const parsed = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(parsed.getTime())) return undefined;
-  return parsed.toLocaleString(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  return {
+    label: parsed.toLocaleString(locale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }),
+    iso: parsed.toISOString(),
+  };
 };
 
 /**
@@ -244,7 +244,7 @@ export const SettlementTimeline: React.FC<SettlementTimelineProps> = ({
             const isHighlighted = highlightedId === item.id;
             const showConnector = index !== items.length - 1;
 
-            const itemLabel = `${item.title}, 상태: ${statusConfig.label}${amount ? `, 금액: ${amount}` : ""}${date ? `, 날짜: ${date}` : ""}`;
+            const itemLabel = `${item.title}, 상태: ${statusConfig.label}${amount ? `, 금액: ${amount}` : ""}${date ? `, 날짜: ${date.label}` : ""}`;
 
             return (
               <li
@@ -387,17 +387,7 @@ export const SettlementTimeline: React.FC<SettlementTimelineProps> = ({
                           style={{ color: "#94a3b8" }}
                           aria-hidden={true}
                         />
-                        <time
-                          dateTime={
-                            item.date instanceof Date
-                              ? item.date.toISOString()
-                              : typeof item.date === "string"
-                                ? item.date
-                                : undefined
-                          }
-                        >
-                          {date}
-                        </time>
+                        <time dateTime={date.iso}>{date.label}</time>
                       </div>
                     )}
                   </div>

@@ -47,9 +47,23 @@ export interface SDUIEachBinding {
  */
 export interface SDUIConstraints {
   /** Semantic role */
-  role?: 'button' | 'link' | 'heading' | 'img' | 'list' | 'listitem'
-       | 'region' | 'navigation' | 'main' | 'alert' | 'status' | 'dialog'
-       | 'tab' | 'tabpanel' | 'tablist' | 'none';
+  role?:
+    | "button"
+    | "link"
+    | "heading"
+    | "img"
+    | "list"
+    | "listitem"
+    | "region"
+    | "navigation"
+    | "main"
+    | "alert"
+    | "status"
+    | "dialog"
+    | "tab"
+    | "tabpanel"
+    | "tablist"
+    | "none";
   /** Accessible label */
   label?: string;
   /** Heading level (1-6) */
@@ -114,11 +128,237 @@ export interface SDUIPageSchema {
   root: SDUINode;
 }
 
+// ============================================
+// Schema V1 — Published Canonical Contract
+// ============================================
+
+import type { DotToken } from "@hua-labs/dot";
+
+/**
+ * V1 Page Envelope — published artifact top-level shape.
+ */
+export interface SDUIPageSchemaV1 {
+  /** Required, semver string (e.g. "1.0.0") */
+  schemaVersion: string;
+  /** Page ID */
+  id: string;
+  /** Page title */
+  title?: string;
+  /** Metadata */
+  meta?: {
+    description?: string;
+    keywords?: string[];
+    targets?: Array<"web" | "native" | "flutter">;
+  };
+  /** Initial data context */
+  data?: Record<string, unknown>;
+  /** Root node */
+  root: SDUINodeV1;
+}
+
+/**
+ * Runtime renderer node input.
+ *
+ * The React renderer accepts legacy runtime nodes and canonical V1 nodes. V1
+ * fields are normalized into the existing dot/action runtime surface before
+ * component rendering.
+ */
+export type SDUIRuntimeNode = SDUINode | SDUINodeV1;
+
+/**
+ * Runtime renderer page input.
+ */
+export type SDUIRuntimePageSchema = SDUIPageSchema | SDUIPageSchemaV1;
+
+/**
+ * V1 Node Shape — canonical published node.
+ */
+export interface SDUINodeV1 {
+  /** Unique identifier */
+  id: string;
+  /** Component type (e.g. "Button", "Box") */
+  type: string;
+  /** Component props */
+  props?: Record<string, unknown>;
+  /** Children: node array or text */
+  children?: SDUINodeV1[] | string;
+  /** Style slot: tokens (canonical) + source (human-readable) */
+  style?: SDUIStyleIntent;
+  /** Motion intent slot: declarative, package-catalog-backed metadata */
+  motion?: SDUIMotionIntent | SDUIMotionIntent[];
+  /** Conditional rendering (group-based) */
+  when?: SDUIConditionGroup;
+  /** Event → action[] map */
+  events?: SDUIEventMap;
+  /** Array iteration binding */
+  each?: SDUIEachBinding;
+  /** Accessibility constraints */
+  constraints?: SDUIConstraints;
+}
+
+/**
+ * V1 Style Slot — dual representation: tokens (canonical) + source (debug).
+ */
+export interface SDUIStyleIntent {
+  /** Parsed dot tokens (canonical persisted form) */
+  tokens?: DotToken[];
+  /** Original dot source string (authoring/debug) */
+  source?: string;
+}
+
+/**
+ * V1 Motion Trigger — declarative trigger labels, not hook names.
+ */
+export type SDUIMotionTrigger =
+  | "mount"
+  | "visible"
+  | "hover"
+  | "press"
+  | "focus"
+  | "load";
+
+/**
+ * V1 Motion Intent ID — mirrors the current package-owned motion-core catalog.
+ */
+export type SDUIMotionIntentId =
+  | "fade"
+  | "slide"
+  | "scale"
+  | "bounce"
+  | "spring"
+  | "pulse"
+  | "stagger"
+  | "orchestration";
+
+/**
+ * V1 Motion Profile Name — built-in motion-core profile labels.
+ */
+export type SDUIMotionProfileName = "neutral" | "hua";
+
+/**
+ * V1 Reduced Motion Strategy — built-in motion-core fallback labels.
+ */
+export type SDUIMotionReducedMotionStrategy = "skip" | "fade-only" | "minimal";
+
+/**
+ * V1 Motion Runtime Target — executable renderer targets only.
+ */
+export type SDUIMotionRuntimeTarget = "web" | "native";
+
+/**
+ * V1 Motion Intent — additive schema 1.1.0 slot.
+ *
+ * Runtime adapters must resolve `intent` through the package-owned
+ * `@hua-labs/motion-core` projection catalog before executing anything.
+ */
+export interface SDUIMotionIntent {
+  /** Package-owned motion intent id */
+  intent: SDUIMotionIntentId;
+  /** Declarative trigger label */
+  trigger?: SDUIMotionTrigger;
+  /** Built-in motion profile name */
+  profile?: SDUIMotionProfileName;
+  /** Reduced-motion fallback strategy */
+  reducedMotion?: SDUIMotionReducedMotionStrategy;
+  /** Optional selected runtime target for validation/handoff */
+  target?: SDUIMotionRuntimeTarget;
+  /** Declaratively disable this motion intent */
+  disabled?: boolean;
+}
+
+/**
+ * V1 Condition Operator
+ */
+export type SDUIConditionOperator =
+  | "eq"
+  | "neq"
+  | "gt"
+  | "gte"
+  | "lt"
+  | "lte"
+  | "contains"
+  | "notContains"
+  | "startsWith"
+  | "endsWith"
+  | "exists"
+  | "notExists"
+  | "empty"
+  | "notEmpty";
+
+/**
+ * V1 Condition Rule
+ */
+export interface SDUIConditionRule {
+  /** Data path (e.g. "user.isLoggedIn") */
+  field: string;
+  /** Comparison operator */
+  operator: SDUIConditionOperator;
+  /** Comparison value */
+  value?: unknown;
+}
+
+/**
+ * V1 Condition Group — AND/OR grouping of rules.
+ */
+export interface SDUIConditionGroup {
+  /** Condition rules */
+  rules: SDUIConditionRule[];
+  /** Logical operator between rules (default: "and") */
+  operator?: "and" | "or";
+}
+
+/**
+ * V1 Event Map — event type → action array.
+ */
+export interface SDUIEventMap {
+  click?: SDUIActionV1[];
+  submit?: SDUIActionV1[];
+  change?: SDUIActionV1[];
+  focus?: SDUIActionV1[];
+  blur?: SDUIActionV1[];
+  hover?: SDUIActionV1[];
+  load?: SDUIActionV1[];
+}
+
+/**
+ * V1 Action Shape — declarative action intent.
+ */
+export interface SDUIActionV1 {
+  /** Action ID */
+  id: string;
+  /** Action type */
+  type:
+    | "navigate"
+    | "api"
+    | "setState"
+    | "toast"
+    | "modal"
+    | "analytics"
+    | "custom";
+  /** Action-specific configuration */
+  config: Record<string, unknown>;
+  /** Disable this action */
+  disabled?: boolean;
+  /** Conditional execution */
+  condition?: SDUIConditionGroup;
+  /** Actions to run on success */
+  onSuccess?: SDUIActionV1[];
+  /** Actions to run on error */
+  onError?: SDUIActionV1[];
+}
+
+// ============================================
+// Legacy Types (runtime v0 — kept for compat)
+// ============================================
+
 /**
  * 컴포넌트 레지스트리 타입
  * Record<string, unknown>으로 처리하고 렌더링 시 타입 가드 사용
  */
-export type SDUIComponentRegistry = Record<string, React.ComponentType<Record<string, unknown>>>;
+export type SDUIComponentRegistry = Record<
+  string,
+  React.ComponentType<Record<string, unknown>>
+>;
 
 /**
  * 렌더러 컨텍스트
@@ -139,7 +379,7 @@ export interface SDUIContext {
  */
 export interface SDUIRendererProps {
   /** 렌더링할 스키마 */
-  schema: SDUINode | SDUIPageSchema;
+  schema: SDUIRuntimeNode | SDUIRuntimePageSchema;
   /** 컴포넌트 레지스트리 (기본 제공 + 커스텀) */
   components?: SDUIComponentRegistry;
   /** 초기 데이터 */

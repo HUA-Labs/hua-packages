@@ -6,9 +6,12 @@ import {
 import {
   dot,
   dotExplain,
+  createDot,
+  parse,
   getDotAxCatalog,
   type DotAxCatalogEntry,
   type DotTarget,
+  type DotUserConfig,
 } from "@hua-labs/dot";
 import { findDotRegions } from "./dot-regions.js";
 import type { CompletionEntry } from "./completions.js";
@@ -124,22 +127,37 @@ export function buildDotDiagnostics(
   text: string,
   positionAt: (offset: number) => { line: number; character: number },
   completions: CompletionEntry[],
-  options: { target?: DotTarget } = {},
+  options: {
+    target?: DotTarget;
+    projectConfig?: DotUserConfig;
+    hasCompletionForPrefix?: (prefix: string) => boolean;
+  } = {},
 ): Diagnostic[] {
   const regions = findDotRegions(text);
   const diagnostics: Diagnostic[] = [];
   const validLabels = new Set(completions.map((entry) => entry.label));
+  const engine = options.projectConfig
+    ? createDot(options.projectConfig)
+    : { dot, dotExplain };
+  const target = options.target ?? options.projectConfig?.runtime;
 
   for (const region of regions) {
     const tokens = region.content.trim().split(/\s+/).filter(Boolean);
-    const gradientRegionCaveat = options.target
-      ? getGradientRegionCaveat(region.content, options.target)
+    const gradientRegionCaveat = target
+      ? getGradientRegionCaveat(region.content, target, engine.dotExplain)
       : null;
     let gradientRegionCaveatEmitted = false;
     let searchFrom = 0;
     for (const token of tokens) {
       // Check for CSS-only prefixes in dot() (responsive, state, pseudo)
-      const cssPrefix = getCssOnlyPrefix(token);
+      const variantNames = parse(token)[0]?.variants ?? [];
+      const cssPrefix =
+        region.kind === "call"
+          ? (getCssOnlyPrefix(token) ??
+            variantNames.find((variant) =>
+              options.projectConfig?.breakpoints?.includes(variant),
+            ))
+          : undefined;
       if (cssPrefix) {
         const tokenOffset = region.content.indexOf(token, searchFrom);
         if (tokenOffset !== -1) {
@@ -150,7 +168,7 @@ export function buildDotDiagnostics(
           diagnostics.push({
             severity: DiagnosticSeverity.Warning,
             range: Range.create(start, end),
-            message: `"${token}" in dot() has no effect — ${cssPrefix}: variants require dotClass() or classDot prop.`,
+            message: `"${token}" needs a render context in dot(): CSS variants require dotClass() or a CSS-enabled UI dot prop.`,
             source: "dot-lsp",
           });
         }
@@ -160,23 +178,26 @@ export function buildDotDiagnostics(
       }
 
       // Strip variant prefixes and !important prefix for base token validation
-      let baseToken = token;
-      if (baseToken.includes(":")) {
-        baseToken = baseToken.split(":").pop()!;
-      }
-      if (baseToken.startsWith("!")) {
-        baseToken = baseToken.slice(1);
-      }
+      const baseToken = token
+        .replace(/^!/, "")
+        .slice(
+          variantNames.reduce((size, variant) => size + variant.length + 1, 0),
+        )
+        .replace(/^!/, "");
 
       if (!validLabels.has(baseToken)) {
         // Try to resolve the base token via dot()
         let resolved: Record<string, unknown> = {};
         try {
-          resolved = dot(baseToken) as Record<string, unknown>;
+          resolved = engine.dot(baseToken) as Record<string, unknown>;
         } catch {
           // ignore
         }
         if (Object.keys(resolved).length === 0) {
+          const incomplete =
+            baseToken.length > 0 &&
+            completions.some((entry) => entry.label.startsWith(baseToken)) &&
+            options.hasCompletionForPrefix?.(token);
           const tokenOffset = region.content.indexOf(token, searchFrom);
           if (tokenOffset === -1) continue;
           const start = positionAt(region.contentStart + tokenOffset);
@@ -184,9 +205,11 @@ export function buildDotDiagnostics(
             region.contentStart + tokenOffset + token.length,
           );
           diagnostics.push({
-            severity: DiagnosticSeverity.Warning,
+            severity: incomplete
+              ? DiagnosticSeverity.Hint
+              : DiagnosticSeverity.Warning,
             range: Range.create(start, end),
-            message: `Unknown dot utility: "${token}"`,
+            message: `${incomplete ? "Incomplete" : "Unknown"} dot utility: "${token}"`,
             source: "dot-lsp",
           });
           const idx = region.content.indexOf(token, searchFrom);
@@ -195,7 +218,7 @@ export function buildDotDiagnostics(
         }
       }
 
-      if (options.target) {
+      if (target) {
         const tokenOffset = region.content.indexOf(token, searchFrom);
         if (tokenOffset !== -1) {
           const caveat =
@@ -203,7 +226,7 @@ export function buildDotDiagnostics(
               ? gradientRegionCaveatEmitted
                 ? null
                 : gradientRegionCaveat
-              : getTargetCaveat(baseToken, options.target);
+              : getTargetCaveat(baseToken, target, engine.dotExplain);
           if (caveat) {
             const start = positionAt(region.contentStart + tokenOffset);
             const end = positionAt(
@@ -243,11 +266,12 @@ function isGradientToken(token: string): boolean {
 function getGradientRegionCaveat(
   input: string,
   target: DotTarget,
+  explain: typeof dotExplain,
 ): string | null {
   const tokens = input.trim().split(/\s+/).filter(Boolean);
   if (!tokens.some(isGradientToken)) return null;
 
-  const result = dotExplain(input, { target });
+  const result = explain(input, { target });
   const report = result.report;
   const dropped = report._dropped ?? [];
   const approximated = report._approximated ?? [];
@@ -280,8 +304,12 @@ function getGradientRegionCaveat(
   )}.`;
 }
 
-function getTargetCaveat(token: string, target: DotTarget): string | null {
-  const result = dotExplain(token, { target });
+function getTargetCaveat(
+  token: string,
+  target: DotTarget,
+  explain: typeof dotExplain,
+): string | null {
+  const result = explain(token, { target });
   const report = result.report;
   const dropped = report._dropped ?? [];
   const approximated = report._approximated ?? [];

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { composeRefs } from "../../lib/Slot";
+import { useInlineWebDotStyle } from "../useInlineWebDotStyle";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
 
 export type TransitionType =
@@ -27,6 +29,8 @@ export type TransitionEasing =
 
 export interface AdvancedPageTransitionProps {
   children: React.ReactNode;
+  /** Web class on the animated content div. */
+  className?: string;
   dot?: string;
   style?: React.CSSProperties;
   type?: TransitionType;
@@ -41,6 +45,68 @@ export interface AdvancedPageTransitionProps {
   progressStyle?: React.CSSProperties;
 }
 
+const transitionKeys = [
+  "transition",
+  "transitionProperty",
+  "transitionDuration",
+  "transitionTimingFunction",
+  "transitionDelay",
+  "transitionBehavior",
+] as const;
+
+function useContentTransition(
+  merged: React.CSSProperties,
+  caller: React.CSSProperties | undefined,
+  forwardedRef: React.ForwardedRef<HTMLDivElement>,
+) {
+  const node = useRef<HTMLDivElement>(null);
+  const ref = React.useMemo(
+    () => composeRefs(forwardedRef, node),
+    [forwardedRef],
+  );
+  const remaining = { ...merged };
+  for (const key of transitionKeys) delete remaining[key];
+
+  // A shorthand resets every earlier longhand. Keep the caller's declaration
+  // order here, before React's per-key diff can lose that relationship.
+  let declarations: Record<string, string | number> = {};
+  const reset = caller?.all;
+  const source = caller && (reset || caller.transition) ? caller : merged;
+  for (const key of Object.keys(source) as (keyof React.CSSProperties)[]) {
+    // The host keeps all in its original style. Only transition declarations
+    // following that reset should be written after it.
+    if (key === "all" && reset) {
+      declarations = {};
+      continue;
+    }
+    if (!transitionKeys.some((property) => property === key)) continue;
+    const value = source[key];
+    if (value == null || value === "") continue;
+    if (key === "transition") declarations = {};
+    declarations[key] = value;
+  }
+
+  // SSR and hydration use the same initial inline group. After mounting,
+  // replace that group together so removing a longhand restores its shorthand.
+  const [initial] = useState(declarations);
+  const applied = useRef({ declarations: initial, reset });
+  React.useLayoutEffect(() => {
+    if (
+      !node.current ||
+      (applied.current.reset === reset &&
+        transitionKeys.every(
+          (key) => applied.current.declarations[key] === declarations[key],
+        ))
+    )
+      return;
+    node.current.style.removeProperty("transition");
+    Object.assign(node.current.style, declarations);
+    applied.current = { declarations, reset };
+  });
+
+  return { ref, style: { ...remaining, ...initial } };
+}
+
 export const AdvancedPageTransition = React.forwardRef<
   HTMLDivElement,
   AdvancedPageTransitionProps
@@ -48,6 +114,7 @@ export const AdvancedPageTransition = React.forwardRef<
   (
     {
       children,
+      className,
       dot: dotProp,
       style,
       type = "fade",
@@ -63,7 +130,6 @@ export const AdvancedPageTransition = React.forwardRef<
     },
     ref,
   ) => {
-    const dotStyle = dotProp ? resolveDot(dotProp) : undefined;
     const [isVisible, setIsVisible] = useState(false);
     const [progress, setProgress] = useState(0);
     const [_isTransitioning, setIsTransitioning] = useState(false);
@@ -227,9 +293,31 @@ export const AdvancedPageTransition = React.forwardRef<
     };
 
     const transitionStyles = getTransitionStyles();
+    const { resources, ...host } = useInlineWebDotStyle(
+      {
+        ...transitionStyles,
+        transitionProperty: "all",
+        transitionDelay: "0s",
+        transitionDuration: `${duration}ms`,
+        transitionTimingFunction:
+          easing === "smooth"
+            ? "cubic-bezier(0.4, 0, 0.2, 1)"
+            : easing === "bounce"
+              ? "cubic-bezier(0.68, -0.55, 0.265, 1.55)"
+              : easing === "elastic"
+                ? "cubic-bezier(0.175, 0.885, 0.32, 1.275)"
+                : easing,
+      },
+      dotProp,
+      className,
+      style,
+    );
+
+    const content = useContentTransition(host.style, style, ref);
 
     return (
       <div style={{ position: "relative" }}>
+        {resources}
         {showProgress && (
           <div
             style={mergeStyles(
@@ -279,26 +367,7 @@ export const AdvancedPageTransition = React.forwardRef<
           </div>
         )}
 
-        <div
-          ref={ref}
-          style={mergeStyles(
-            {
-              ...transitionStyles,
-              transition: "all 500ms ease-out",
-              transitionDuration: `${duration}ms`,
-              transitionTimingFunction:
-                easing === "smooth"
-                  ? "cubic-bezier(0.4, 0, 0.2, 1)"
-                  : easing === "bounce"
-                    ? "cubic-bezier(0.68, -0.55, 0.265, 1.55)"
-                    : easing === "elastic"
-                      ? "cubic-bezier(0.175, 0.885, 0.32, 1.275)"
-                      : easing,
-            },
-            dotStyle,
-            style,
-          )}
-        >
+        <div className={host.className} {...content}>
           {children}
         </div>
       </div>

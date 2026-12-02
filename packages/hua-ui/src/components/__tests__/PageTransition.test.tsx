@@ -9,7 +9,7 @@ import {
 } from "../PageTransition";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { createRef } from "react";
+import { createRef, useState } from "react";
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -20,6 +20,105 @@ afterEach(() => {
 });
 
 describe("PageTransition", () => {
+  it("keeps its deadline across callback replacement and notifies the latest callback", () => {
+    const start = vi.fn();
+    const oldEnd = vi.fn();
+    const latestEnd = vi.fn();
+    const { rerender } = render(
+      <PageTransition
+        duration={200}
+        onTransitionStart={start}
+        onTransitionEnd={oldEnd}
+      >
+        First
+      </PageTransition>,
+    );
+    act(() => vi.advanceTimersByTime(150));
+    rerender(
+      <PageTransition
+        duration={200}
+        onTransitionStart={() => start()}
+        onTransitionEnd={latestEnd}
+      >
+        Latest
+      </PageTransition>,
+    );
+    act(() => vi.advanceTimersByTime(50));
+    expect(screen.getByText("Latest")).toBeInTheDocument();
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(oldEnd).not.toHaveBeenCalled();
+    expect(latestEnd).toHaveBeenCalledTimes(1);
+    rerender(
+      <PageTransition
+        duration={200}
+        onTransitionStart={() => start()}
+        onTransitionEnd={() => latestEnd()}
+      >
+        After
+      </PageTransition>,
+    );
+    act(() => vi.advanceTimersByTime(400));
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(latestEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows inline callbacks to update their parent without rearming the transition", () => {
+    function Parent() {
+      const [starts, setStarts] = useState(0);
+      const [ends, setEnds] = useState(0);
+      return (
+        <>
+          <output>
+            {starts}:{ends}
+          </output>
+          <PageTransition
+            duration={100}
+            onTransitionStart={() => setStarts((n) => n + 1)}
+            onTransitionEnd={() => setEnds((n) => n + 1)}
+          >
+            Done
+          </PageTransition>
+        </>
+      );
+    }
+    render(<Parent />);
+    expect(screen.getByText("1:0")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(100));
+    expect(screen.getByText("1:1")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(500));
+    expect(screen.getByText("1:1")).toBeInTheDocument();
+  });
+
+  it("replaces the timer only for an explicit duration change and cancels on unmount", () => {
+    const start = vi.fn();
+    const end = vi.fn();
+    const { rerender, unmount } = render(
+      <PageTransition
+        duration={200}
+        onTransitionStart={start}
+        onTransitionEnd={end}
+      >
+        Content
+      </PageTransition>,
+    );
+    act(() => vi.advanceTimersByTime(100));
+    rerender(
+      <PageTransition
+        duration={400}
+        onTransitionStart={start}
+        onTransitionEnd={end}
+      >
+        Content
+      </PageTransition>,
+    );
+    expect(start).toHaveBeenCalledTimes(2);
+    act(() => vi.advanceTimersByTime(200));
+    expect(end).not.toHaveBeenCalled();
+    unmount();
+    act(() => vi.advanceTimersByTime(500));
+    expect(end).not.toHaveBeenCalled();
+  });
+
   it("should show loading state initially", () => {
     render(<PageTransition>Content</PageTransition>);
 
@@ -125,7 +224,7 @@ describe("PageTransition", () => {
     expect(wrapper.style.transitionDuration).toBe("500ms");
   });
 
-  it("keeps one opaque class across loading and content shell ownership", () => {
+  it("applies the caller class, Dot, style and ref to both unstyled shells", () => {
     const rawClassName = "legacy-transition  css-module_hash";
     const ref = createRef<HTMLDivElement>();
     const onTransitionStart = vi.fn();
@@ -134,6 +233,8 @@ describe("PageTransition", () => {
       <PageTransition
         ref={ref}
         className={rawClassName}
+        dot="p-2"
+        style={{ paddingLeft: 20 }}
         unstyled
         duration={120}
         loadingText="Loading phase"
@@ -150,7 +251,9 @@ describe("PageTransition", () => {
     expect(loadingRoot.style.minHeight).toBe("");
     expect(loadingRoot.style.backgroundImage).toBe("");
     expect(screen.getByText("Loading phase")).toBeInTheDocument();
-    expect(ref.current).toBeNull();
+    expect(loadingRoot.style.paddingTop).toBe("8px");
+    expect(loadingRoot.style.paddingLeft).toBe("20px");
+    expect(ref.current).toBe(loadingRoot);
     expect(onTransitionStart).toHaveBeenCalledTimes(1);
 
     act(() => {
@@ -161,6 +264,8 @@ describe("PageTransition", () => {
     expect(contentRoot).toBe(loadingRoot);
     expect(contentRoot.getAttribute("class")).toBe(rawClassName);
     expect(contentRoot.style.width).toBe("");
+    expect(contentRoot.style.paddingTop).toBe("8px");
+    expect(contentRoot.style.paddingLeft).toBe("20px");
     expect(contentRoot.style.transitionProperty).toBe("opacity");
     expect(contentRoot.style.transitionDuration).toBe("120ms");
     expect(ref.current).toBe(contentRoot);

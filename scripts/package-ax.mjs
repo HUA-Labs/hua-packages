@@ -12,6 +12,14 @@ import { join, resolve, sep } from "node:path";
 export const HUA_PACKAGE_AX_SCHEMA_VERSION = "hua-package-ax.v1";
 
 const PACKAGE_AX_SOURCES = {
+  "hua-motion-core": {
+    catalogKind: "motion-intent",
+    modulePath:
+      "packages/hua-motion-core/src/manifest/motionIntentProjection.ts",
+    exportName: "getMotionIntentProjectionCatalog",
+    sourcePath:
+      "packages/hua-motion-core/src/manifest/motionIntentProjection.ts",
+  },
   "hua-dot": {
     catalogKind: "style-capability",
     modulePath: "packages/hua-dot/src/ax.ts",
@@ -156,20 +164,26 @@ function effectiveNpmTarballRoster(packageDir) {
     } catch {
       throw new Error("effective npm tarball roster is malformed");
     }
+    let packed;
+    if (Array.isArray(parsed)) {
+      if (parsed.length === 1) [packed] = parsed;
+    } else if (parsed && typeof parsed === "object") {
+      const records = Object.entries(parsed);
+      if (records.length === 1) {
+        const [[name, record]] = records;
+        if (record?.name === name) packed = record;
+      }
+    }
     if (
-      !Array.isArray(parsed) ||
-      parsed.length !== 1 ||
-      !parsed[0] ||
-      typeof parsed[0] !== "object" ||
-      !Array.isArray(parsed[0].files) ||
-      parsed[0].files.length === 0 ||
-      parsed[0].files.length > MAX_PACKLIST_ENTRIES
+      !Array.isArray(packed?.files) ||
+      packed.files.length === 0 ||
+      packed.files.length > MAX_PACKLIST_ENTRIES
     ) {
       throw new Error("effective npm tarball roster is malformed");
     }
 
     const roster = new Set();
-    for (const entry of parsed[0].files) {
+    for (const entry of packed.files) {
       const path = entry?.path;
       if (
         typeof path !== "string" ||

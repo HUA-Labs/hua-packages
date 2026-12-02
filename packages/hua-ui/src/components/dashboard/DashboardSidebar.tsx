@@ -1,10 +1,12 @@
 "use client";
 
 import React from "react";
+import { createPortal } from "react-dom";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
 import { Icon } from "../Icon";
 import type { IconName } from "../../lib/icons";
 import { Tooltip } from "../Tooltip";
+import { useAccessibleOverlay } from "../../lib/accessible-overlay";
 
 export interface SidebarNavItem {
   id: string;
@@ -24,10 +26,7 @@ export interface SidebarSection {
   defaultCollapsed?: boolean;
 }
 
-export interface DashboardSidebarProps extends Omit<
-  React.HTMLAttributes<HTMLElement>,
-  "className"
-> {
+export interface DashboardSidebarProps extends React.HTMLAttributes<HTMLElement> {
   logo?: React.ReactNode;
   productSwitcher?: React.ReactNode;
   sections: SidebarSection[];
@@ -51,6 +50,9 @@ export interface DashboardSidebarProps extends Omit<
   isMobileOpen?: boolean;
   onMobileOpenChange?: (open: boolean) => void;
   hideMobileToggle?: boolean;
+  /** Accessible labels for the mobile icon-only controls. */
+  mobileOpenLabel?: string;
+  mobileCloseLabel?: string;
   /** Pinned item IDs — shown when sidebar is collapsed */
   pinnedItems?: string[];
   /** Default pinned items (used when pinnedItems is not controlled) */
@@ -89,6 +91,8 @@ export const DashboardSidebar = React.forwardRef<
       isMobileOpen: externalMobileOpen,
       onMobileOpenChange,
       hideMobileToggle = false,
+      mobileOpenLabel = "Open sidebar",
+      mobileCloseLabel = "Close sidebar",
       pinnedItems: externalPinned,
       defaultPinnedItems,
       onPinnedChange,
@@ -109,6 +113,14 @@ export const DashboardSidebar = React.forwardRef<
     const [hoveredItemId, setHoveredItemId] = React.useState<string | null>(
       null,
     );
+    const [focusedItemId, setFocusedItemId] = React.useState<string | null>(
+      null,
+    );
+    const mobileRootRef = React.useRef<HTMLDivElement>(null);
+    const mobilePanelRef = React.useRef<HTMLDivElement>(null);
+    const mobileTriggerRef = React.useRef<HTMLButtonElement>(null);
+    const mobileCloseRef = React.useRef<HTMLButtonElement>(null);
+    const mobilePanelId = `sidebar-mobile-${React.useId()}`;
     const [collapsedSections, setCollapsedSections] = React.useState<
       Set<string>
     >(() => {
@@ -158,6 +170,18 @@ export const DashboardSidebar = React.forwardRef<
       if (typeof externalMobileOpen !== "boolean") setInternalMobileOpen(open);
     };
 
+    useAccessibleOverlay({
+      active: isMobile && isMobileOpen,
+      modal: true,
+      closeOnEscape: true,
+      onClose: () => setIsMobileOpen(false),
+      panelId: mobilePanelId,
+      rootRef: mobileRootRef,
+      panelRef: mobilePanelRef,
+      initialFocusRef: mobileCloseRef,
+      triggerRef: mobileTriggerRef,
+    });
+
     React.useEffect(() => {
       const checkMobile = () =>
         setIsMobile(window.innerWidth <= mobileBreakpoint);
@@ -177,7 +201,7 @@ export const DashboardSidebar = React.forwardRef<
     // ── Shared item renderer ──
     const renderItem = (item: SidebarNavItem) => {
       const pinned = isItemPinned(item.id);
-      const isHovered = hoveredItemId === item.id;
+      const isHovered = hoveredItemId === item.id || focusedItemId === item.id;
       const activeStyle: React.CSSProperties = activeDot
         ? resolveDot(activeDot)
         : {
@@ -264,6 +288,11 @@ export const DashboardSidebar = React.forwardRef<
           style={{ position: "relative" }}
           onMouseEnter={() => setHoveredItemId(item.id)}
           onMouseLeave={() => setHoveredItemId(null)}
+          onFocusCapture={() => setFocusedItemId(item.id)}
+          onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              setFocusedItemId(null);
+          }}
         >
           {node}
           {/* Pin button — always visible when pinned, on hover when not */}
@@ -275,7 +304,7 @@ export const DashboardSidebar = React.forwardRef<
                 e.stopPropagation();
                 togglePin(item.id);
               }}
-              aria-label={pinned ? "Unpin" : "Pin"}
+              aria-label={`${pinned ? "Unpin" : "Pin"} ${item.label}`}
               style={{
                 position: "absolute",
                 right: "0.5rem",
@@ -307,6 +336,7 @@ export const DashboardSidebar = React.forwardRef<
           href={item.href}
           style={baseStyle}
           aria-current={item.active ? "page" : undefined}
+          aria-label={collapsed ? item.label : undefined}
           onClick={handleItemClick}
         >
           {content}
@@ -320,6 +350,7 @@ export const DashboardSidebar = React.forwardRef<
           }}
           style={baseStyle}
           aria-pressed={item.active}
+          aria-label={collapsed ? item.label : undefined}
         >
           {content}
         </button>
@@ -535,6 +566,12 @@ export const DashboardSidebar = React.forwardRef<
           <>
             {!hideMobileToggle && (
               <button
+                ref={mobileTriggerRef}
+                type="button"
+                aria-label={mobileOpenLabel}
+                aria-controls={mobilePanelId}
+                aria-expanded={isMobileOpen}
+                aria-haspopup="dialog"
                 style={{
                   position: "fixed",
                   top: "0.75rem",
@@ -556,56 +593,70 @@ export const DashboardSidebar = React.forwardRef<
                 <Icon name="menu" dot="h-5 w-5" />
               </button>
             )}
-            {isMobileOpen && (
-              <div
-                style={{
-                  position: "fixed",
-                  inset: 0,
-                  zIndex: 40,
-                  display: "flex",
-                }}
-              >
+            {isMobileOpen &&
+              typeof document !== "undefined" &&
+              createPortal(
                 <div
+                  ref={mobileRootRef}
                   style={{
-                    position: "absolute",
+                    position: "fixed",
                     inset: 0,
-                    backgroundColor: overlayBackground,
-                  }}
-                  onClick={() => setIsMobileOpen(false)}
-                />
-                <div
-                  style={{
-                    position: "relative",
-                    zIndex: 50,
-                    height: "100%",
-                    backgroundColor: "var(--color-background, #ffffff)",
+                    zIndex: 40,
+                    display: "flex",
                   }}
                 >
-                  {sidebarContent}
-                  <button
+                  <div
                     style={{
                       position: "absolute",
-                      top: "1rem",
-                      right: "1rem",
-                      display: "inline-flex",
-                      height: "2.5rem",
-                      width: "2.5rem",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderRadius: "0.75rem",
-                      color: "var(--color-muted-foreground, #64748b)",
-                      transition: "background-color 150ms",
-                      cursor: "pointer",
-                      border: "none",
-                      background: "transparent",
+                      inset: 0,
+                      backgroundColor: overlayBackground,
                     }}
                     onClick={() => setIsMobileOpen(false)}
+                  />
+                  <div
+                    ref={mobilePanelRef}
+                    id={mobilePanelId}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={props["aria-label"] ?? "Dashboard navigation"}
+                    aria-labelledby={props["aria-labelledby"]}
+                    tabIndex={-1}
+                    style={{
+                      position: "relative",
+                      zIndex: 50,
+                      height: "100%",
+                      backgroundColor: "var(--color-background, #ffffff)",
+                    }}
                   >
-                    <Icon name="close" dot="h-5 w-5" />
-                  </button>
-                </div>
-              </div>
-            )}
+                    {sidebarContent}
+                    <button
+                      ref={mobileCloseRef}
+                      type="button"
+                      aria-label={mobileCloseLabel}
+                      style={{
+                        position: "absolute",
+                        top: "1rem",
+                        right: "1rem",
+                        display: "inline-flex",
+                        height: "2.5rem",
+                        width: "2.5rem",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        borderRadius: "0.75rem",
+                        color: "var(--color-muted-foreground, #64748b)",
+                        transition: "background-color 150ms",
+                        cursor: "pointer",
+                        border: "none",
+                        background: "transparent",
+                      }}
+                      onClick={() => setIsMobileOpen(false)}
+                    >
+                      <Icon name="close" dot="h-5 w-5" />
+                    </button>
+                  </div>
+                </div>,
+                document.body,
+              )}
           </>
         ) : (
           sidebarContent

@@ -1,14 +1,25 @@
 "use client";
 
 import React from "react";
-import { Icon } from "./Icon";
+import { createPortal } from "react-dom";
+import { dot } from "@hua-labs/dot";
+import { useBreakpoint } from "../hooks/useBreakpoint";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { composeRefs } from "../lib/Slot";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { useAccessibleOverlay } from "../lib/accessible-overlay";
+import { Box } from "./Box";
+import { OVERLAY_BACKDROP_DOT } from "../lib/styles/overlay-backdrop";
+import {
+  OverlayCloseButton,
+  OverlayHeaderCloseContext,
+} from "./OverlayCloseButton";
 
 /**
  * Drawer 컴포넌트의 props / Drawer component props
  * @typedef {Object} DrawerProps
- * @property {boolean} open - Drawer 열림/닫힘 상태 / Drawer open/close state
- * @property {(open: boolean) => void} onOpenChange - 상태 변경 콜백 / State change callback
+ * @property {boolean} isOpen - Drawer 열림/닫힘 상태 / Drawer open/close state
+ * @property {() => void} onClose - Drawer 닫기 콜백 / Drawer close callback
  * @property {React.ReactNode} children - Drawer 내용 / Drawer content
  * @property {React.CSSProperties} [style] - 인라인 스타일 / Inline style
  * @property {"left" | "right" | "top" | "bottom"} [side="right"] - Drawer 표시 위치 / Drawer display position
@@ -18,7 +29,7 @@ import { mergeStyles, resolveDot } from "../hooks/useDotMap";
  * @property {boolean} [closeOnBackdropClick=true] - 배경 클릭 시 닫기 여부 / Close on backdrop click
  * @property {boolean} [closeOnEscape=true] - ESC 키로 닫기 여부 / Close on ESC key
  */
-interface DrawerProps extends Omit<
+export interface DrawerProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
   "children" | "style"
 > {
@@ -44,8 +55,16 @@ interface DrawerProps extends Omit<
   closeOnBackdropClick?: boolean;
   /** ESC 키로 닫기 여부 / Close on ESC key */
   closeOnEscape?: boolean;
-  /** 닫기 버튼 표시 여부 / Show close button */
+  /** Explicitly show a surface close button or hide the built-in close controls. */
   closable?: boolean;
+  /** Accessible name for the surface close button. */
+  closeButtonLabel?: string;
+  /** Whether the drawer contains focus and isolates background content. */
+  modal?: boolean;
+  /** Trigger that owns aria-controls/aria-expanded and receives returned focus. */
+  triggerRef?: React.RefObject<HTMLElement | null>;
+  /** Preferred initial focus target inside the drawer. */
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
 /**
@@ -64,7 +83,7 @@ interface DrawerProps extends Omit<
  * // 기본 사용 / Basic usage
  * const [open, setOpen] = useState(false)
  *
- * <Drawer open={open} onOpenChange={setOpen}>
+ * <Drawer isOpen={open} onClose={() => setOpen(false)} aria-label="Navigation">
  *   <DrawerHeader>제목</DrawerHeader>
  *   <DrawerContent>내용</DrawerContent>
  *   <DrawerFooter>
@@ -74,7 +93,13 @@ interface DrawerProps extends Omit<
  *
  * @example
  * // 왼쪽에서 열기 / Open from left
- * <Drawer open={open} onOpenChange={setOpen} side="left" size="lg">
+ * <Drawer
+ *   isOpen={open}
+ *   onClose={() => setOpen(false)}
+ *   aria-label="Sidebar"
+ *   side="left"
+ *   size="lg"
+ * >
  *   <DrawerContent>사이드바 내용</DrawerContent>
  * </Drawer>
  *
@@ -83,8 +108,8 @@ interface DrawerProps extends Omit<
  * @returns {JSX.Element} Drawer 컴포넌트 / Drawer component
  *
  * Consumers must provide aria-label or aria-labelledby for the dialog name.
- * This component does not claim aria-modal because it does not yet isolate the
- * background or contain and restore focus.
+ * Modal drawers contain focus and isolate the background. Pass modal={false}
+ * for a truthful non-modal drawer without those behaviors.
  */
 const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
   (
@@ -100,55 +125,74 @@ const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       backdropDot,
       closeOnBackdropClick = true,
       closeOnEscape = true,
-      closable: _closable = true,
+      closable,
+      closeButtonLabel = "Close drawer",
+      modal = true,
+      triggerRef,
+      initialFocusRef,
+      id,
       ...props
     },
     ref,
   ) => {
     const _isOpen = isOpen ?? false;
+    const breakpoint = useBreakpoint(_isOpen && !!dotProp);
     const handleClose = React.useCallback(() => {
       onClose?.();
     }, [onClose]);
 
     const [isVisible, setIsVisible] = React.useState(false);
     const [isAnimating, setIsAnimating] = React.useState(false);
+    const [mounted, setMounted] = React.useState(false);
+    const overlayRef = React.useRef<HTMLDivElement>(null);
+    const drawerRef = React.useRef<HTMLDivElement>(null);
+    const combinedRef = React.useMemo(() => composeRefs(ref, drawerRef), [ref]);
+    const generatedPanelId = React.useId();
+    const panelId = id ?? `drawer-panel-${generatedPanelId}`;
+    const prefersReducedMotion = useReducedMotion();
+
+    React.useEffect(() => {
+      setMounted(true);
+    }, []);
 
     React.useEffect(() => {
       if (_isOpen) {
         setIsVisible(true);
         setIsAnimating(true);
         // 애니메이션 시작을 위한 지연
-        const timer = setTimeout(() => setIsAnimating(false), 50);
+        const timer = setTimeout(
+          () => setIsAnimating(false),
+          prefersReducedMotion ? 0 : 50,
+        );
         return () => clearTimeout(timer);
       } else {
         setIsAnimating(true);
-        const timer = setTimeout(() => {
-          setIsVisible(false);
-          setIsAnimating(false);
-        }, 300); // 애니메이션 완료 후 숨김
+        const timer = setTimeout(
+          () => {
+            setIsVisible(false);
+            setIsAnimating(false);
+          },
+          prefersReducedMotion ? 0 : 300,
+        ); // 애니메이션 완료 후 숨김
         return () => clearTimeout(timer);
       }
-    }, [_isOpen]);
+    }, [_isOpen, prefersReducedMotion]);
 
-    React.useEffect(() => {
-      if (!closeOnEscape) return;
-
-      const handleEscapeKey = (e: KeyboardEvent) => {
-        if (e.key === "Escape" && _isOpen) {
-          handleClose();
-        }
-      };
-
-      if (_isOpen) {
-        document.addEventListener("keydown", handleEscapeKey);
-        document.body.style.overflow = "hidden";
-      }
-
-      return () => {
-        document.removeEventListener("keydown", handleEscapeKey);
-        document.body.style.overflow = "";
-      };
-    }, [_isOpen, closeOnEscape, handleClose]);
+    const { isTopOverlayEvent } = useAccessibleOverlay({
+      active: mounted && _isOpen && isVisible,
+      modal,
+      closeOnEscape,
+      onClickAway:
+        !modal && showBackdrop && closeOnBackdropClick
+          ? handleClose
+          : undefined,
+      onClose: handleClose,
+      panelId,
+      rootRef: overlayRef,
+      panelRef: drawerRef,
+      initialFocusRef,
+      triggerRef,
+    });
 
     if (!isVisible) return null;
 
@@ -193,45 +237,74 @@ const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
     // Backdrop opacity animation
     const backdropOpacity = isAnimating ? (_isOpen ? 1 : 0) : undefined;
 
-    return (
-      <div style={resolveDot("fixed inset-0 z-50")}>
+    const drawerContent = (
+      <Box
+        ref={overlayRef}
+        dot="fixed inset-0 z-50"
+        style={modal ? undefined : { pointerEvents: "none" }}
+        aria-hidden={_isOpen ? undefined : "true"}
+        inert={!_isOpen}
+      >
         {/* Backdrop */}
         {showBackdrop && (
-          <div
+          <Box
+            dot={`absolute ${OVERLAY_BACKDROP_DOT}`}
             style={mergeStyles(
-              resolveDot(
-                "absolute inset-0 bg-black/85 backdrop-blur-md transition-opacity duration-300",
-              ),
               resolveDot(backdropDot),
               backdropOpacity !== undefined
                 ? { opacity: backdropOpacity }
                 : undefined,
+              modal ? undefined : { pointerEvents: "none" },
             )}
-            onClick={closeOnBackdropClick ? handleClose : undefined}
+            onClick={
+              closeOnBackdropClick
+                ? (event) => {
+                    if (isTopOverlayEvent(event.nativeEvent)) handleClose();
+                  }
+                : undefined
+            }
           />
         )}
 
         {/* Drawer Content */}
-        <div
-          ref={ref}
+        <Box
+          ref={combinedRef}
+          id={panelId}
+          dot="absolute bg-background/95 backdrop-blur-xl border border-border/50 shadow-2xl transition-transform duration-300 ease-out"
           style={mergeStyles(
-            resolveDot(
-              "absolute bg-background/95 backdrop-blur-xl border border-border/50 shadow-2xl transition-transform duration-300 ease-out",
-            ),
             sizeStyles[size],
             sideStyles[side],
             transformStyles[side],
-            resolveDot(dotProp),
+            dotProp ? dot(dotProp, { breakpoint }) : undefined,
             style,
+            prefersReducedMotion ? { transitionDuration: "0ms" } : undefined,
+            modal ? undefined : { pointerEvents: "auto" },
           )}
           {...props}
           role="dialog"
-          aria-modal={undefined}
+          aria-modal={modal && _isOpen ? "true" : undefined}
+          tabIndex={-1}
         >
-          {children}
-        </div>
-      </div>
+          {closable && onClose && (
+            <OverlayCloseButton
+              label={closeButtonLabel}
+              onClose={handleClose}
+              floating
+            />
+          )}
+          <OverlayHeaderCloseContext.Provider
+            value={closable === undefined ? onClose : null}
+          >
+            {children}
+          </OverlayHeaderCloseContext.Provider>
+        </Box>
+      </Box>
     );
+
+    if (mounted && typeof document !== "undefined") {
+      return createPortal(drawerContent, document.body);
+    }
+    return null;
   },
 );
 Drawer.displayName = "Drawer";
@@ -246,6 +319,8 @@ Drawer.displayName = "Drawer";
  */
 interface DrawerHeaderProps {
   children: React.ReactNode;
+  className?: string;
+  dot?: string;
   /** 인라인 스타일 / Inline style */
   style?: React.CSSProperties;
   showCloseButton?: boolean;
@@ -268,6 +343,7 @@ const DrawerHeader = React.forwardRef<HTMLDivElement, DrawerHeaderProps>(
   (
     {
       children,
+      dot: dotProp,
       style,
       showCloseButton = true,
       onClose,
@@ -276,6 +352,8 @@ const DrawerHeader = React.forwardRef<HTMLDivElement, DrawerHeaderProps>(
     },
     ref,
   ) => {
+    const drawerClose = React.useContext(OverlayHeaderCloseContext);
+    const close = drawerClose === null ? undefined : (onClose ?? drawerClose);
     return (
       <div
         ref={ref}
@@ -283,22 +361,14 @@ const DrawerHeader = React.forwardRef<HTMLDivElement, DrawerHeaderProps>(
           resolveDot(
             "flex items-center justify-between p-6 border-b border-border/50",
           ),
+          resolveDot(dotProp),
           style,
         )}
         {...props}
       >
         <div style={resolveDot("flex-1")}>{children}</div>
-        {showCloseButton && (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={closeButtonLabel}
-            style={resolveDot(
-              "p-2 rounded-lg hover:bg-muted transition-colors",
-            )}
-          >
-            <Icon name="close" size={20} />
-          </button>
+        {showCloseButton && close && (
+          <OverlayCloseButton label={closeButtonLabel} onClose={close} />
         )}
       </div>
     );
@@ -314,6 +384,8 @@ DrawerHeader.displayName = "DrawerHeader";
  */
 interface DrawerContentProps {
   children: React.ReactNode;
+  className?: string;
+  dot?: string;
   /** 인라인 스타일 / Inline style */
   style?: React.CSSProperties;
 }
@@ -329,11 +401,15 @@ interface DrawerContentProps {
  * @returns {JSX.Element} DrawerContent 컴포넌트 / DrawerContent component
  */
 const DrawerContent = React.forwardRef<HTMLDivElement, DrawerContentProps>(
-  ({ children, style, ...props }, ref) => {
+  ({ children, dot: dotProp, style, ...props }, ref) => {
     return (
       <div
         ref={ref}
-        style={mergeStyles(resolveDot("flex-1 p-6 overflow-y-auto"), style)}
+        style={mergeStyles(
+          resolveDot("flex-1 p-6 overflow-y-auto"),
+          resolveDot(dotProp),
+          style,
+        )}
         {...props}
       >
         {children}
@@ -351,6 +427,8 @@ DrawerContent.displayName = "DrawerContent";
  */
 interface DrawerFooterProps {
   children: React.ReactNode;
+  className?: string;
+  dot?: string;
   /** 인라인 스타일 / Inline style */
   style?: React.CSSProperties;
 }
@@ -366,7 +444,7 @@ interface DrawerFooterProps {
  * @returns {JSX.Element} DrawerFooter 컴포넌트 / DrawerFooter component
  */
 const DrawerFooter = React.forwardRef<HTMLDivElement, DrawerFooterProps>(
-  ({ children, style, ...props }, ref) => {
+  ({ children, dot: dotProp, style, ...props }, ref) => {
     return (
       <div
         ref={ref}
@@ -374,6 +452,7 @@ const DrawerFooter = React.forwardRef<HTMLDivElement, DrawerFooterProps>(
           resolveDot(
             "flex items-center justify-end gap-3 p-6 border-t border-border/50",
           ),
+          resolveDot(dotProp),
           style,
         )}
         {...props}

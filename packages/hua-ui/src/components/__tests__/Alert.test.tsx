@@ -10,6 +10,50 @@ import {
 } from "../Alert";
 
 describe("Alert", () => {
+  it("keeps caller border authoritative through variant changes and restores the current variant after withdrawal", () => {
+    const ref = { current: null as HTMLDivElement | null };
+    const { rerender } = render(
+      <Alert
+        ref={ref}
+        variant="success"
+        style={{ border: "4px dashed purple" }}
+      />,
+    );
+    const alert = ref.current!;
+    expect(alert.style.borderTopColor).toBe("purple");
+    rerender(
+      <Alert
+        ref={ref}
+        variant="info"
+        style={{ border: "4px dashed purple" }}
+      />,
+    );
+    expect(ref.current).toBe(alert);
+    expect(alert.style.borderTopWidth).toBe("4px");
+    expect(alert.style.borderTopStyle).toBe("dashed");
+    expect(alert.style.borderTopColor).toBe("purple");
+    rerender(<Alert ref={ref} variant="info" />);
+    expect(ref.current).toBe(alert);
+    expect(alert.style.borderTopWidth).toBe("1px");
+    expect(alert.style.borderTopStyle).toBe("solid");
+    expect(alert.style.borderColor).toBe(
+      "color-mix(in srgb, var(--color-info) 30%, transparent)",
+    );
+    expect(alert.style.borderRadius).toBe("8px");
+  });
+
+  it("closes once without submitting an ancestor form", async () => {
+    const onSubmit = vi.fn((event) => event.preventDefault());
+    const onClose = vi.fn();
+    render(
+      <form onSubmit={onSubmit}>
+        <Alert title="Notice" closable onClose={onClose} />
+      </form>,
+    );
+    await userEvent.setup().click(screen.getByRole("button", { name: "닫기" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
   it("should render with default variant", () => {
     const { container } = render(<Alert title="Alert" />);
 
@@ -101,6 +145,7 @@ describe("Alert", () => {
     const { container } = render(<Alert title="Alert" />);
 
     const alert = container.querySelector("div");
+    // rounded-lg is converted to 8px by the dot engine
     expect(alert?.style.borderRadius).toBe("8px");
   });
 

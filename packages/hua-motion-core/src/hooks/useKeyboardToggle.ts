@@ -31,6 +31,37 @@ interface KeyboardToggleReturn {
   ref: React.RefObject<HTMLElement | null>;
 }
 
+// Track physical keys, but detect completion and release of the logical chord.
+function updateKeyCombo(
+  event: React.KeyboardEvent | KeyboardEvent,
+  combo: string[],
+  pressed: Map<string, string>,
+): boolean {
+  const isComplete = () => {
+    const held = new Set(pressed.values());
+    return combo.every((key) => held.has(key));
+  };
+  const wasComplete = isComplete();
+  if (event.type === "keypress")
+    return wasComplete && combo.includes(event.key);
+
+  // A modifier change can change event.key between press and release.
+  const physicalKey =
+    event.code && event.code !== "Unidentified"
+      ? event.code
+      : JSON.stringify([event.keyCode || event.key, event.location]);
+  if (event.type === "keydown") {
+    const heldKey = pressed.get(physicalKey);
+    if (heldKey !== undefined) {
+      return event.repeat && wasComplete && combo.includes(heldKey);
+    }
+    pressed.set(physicalKey, event.key);
+  } else {
+    pressed.delete(physicalKey);
+  }
+  return wasComplete !== isComplete();
+}
+
 export function useKeyboardToggle(
   options: KeyboardToggleConfig = {},
 ): KeyboardToggleReturn {
@@ -54,7 +85,11 @@ export function useKeyboardToggle(
   const [mounted, setMounted] = useState(false);
   const resetTimeoutRef = useRef<number | null>(null);
   const elementRef = useRef<HTMLElement>(null);
-  const pressedKeysRef = useRef<Set<string>>(new Set());
+  const pressedKeysRef = useRef(new Map<string, string>());
+
+  // A React handler may see the same event before it bubbles to document.
+  const locallyHandled = useRef(new WeakSet<Event>());
+  const tracksCombo = Boolean(keyCombo?.length);
 
   // 하이드레이션 이슈 해결을 위한 mounted 상태 관리
   useEffect(() => {
@@ -127,150 +162,86 @@ export function useKeyboardToggle(
     }
   }, [initialState]);
 
-  // 키 매칭 함수
-  const isKeyMatch = useCallback(
-    (event: React.KeyboardEvent) => {
-      // 키코드 매칭
-      if (keyCode !== undefined && event.keyCode === keyCode) {
-        return true;
-      }
-
-      // 키 이름 매칭
-      if (keys.length > 0 && keys.includes(event.key)) {
-        return true;
-      }
-
-      // 키 조합 매칭
-      if (keyCombo && keyCombo.length > 0) {
-        const pressedKeys = Array.from(pressedKeysRef.current);
-        const comboMatch = keyCombo.every((key) => pressedKeys.includes(key));
-        return comboMatch;
-      }
-
-      return false;
-    },
-    [keys, keyCode, keyCombo],
-  );
-
   // 포커스 체크 함수
   const isFocused = useCallback(() => {
     if (!requireFocus) return true;
     return document.activeElement === elementRef.current;
   }, [requireFocus]);
 
-  // 키다운 핸들러
-  const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent) => {
-      if (!toggleOnKeyDown || !isFocused()) return;
-
-      // 눌린 키 추적
-      pressedKeysRef.current.add(event.key);
-
-      if (isKeyMatch(event)) {
-        if (preventDefault) event.preventDefault();
-        if (stopPropagation) event.stopPropagation();
-
-        toggle();
+  const handleKeyEvent = useCallback(
+    (event: React.KeyboardEvent | KeyboardEvent) => {
+      if ("nativeEvent" in event) {
+        locallyHandled.current.add(event.nativeEvent);
+      } else if (locallyHandled.current.delete(event)) {
+        return;
       }
+
+      if (!isFocused()) return;
+      const down = event.type === "keydown";
+      const up = event.type === "keyup";
+      const chordMatched =
+        keyCombo?.length &&
+        updateKeyCombo(event, keyCombo, pressedKeysRef.current);
+      const enabled = down
+        ? toggleOnKeyDown
+        : up
+          ? toggleOnKeyUp
+          : toggleOnKeyPress;
+      const matches =
+        enabled &&
+        (chordMatched ||
+          keys.includes(event.key) ||
+          (keyCode !== undefined && event.keyCode === keyCode));
+      if (!matches) return;
+
+      if (preventDefault) event.preventDefault();
+      if (stopPropagation) event.stopPropagation();
+      toggle();
     },
     [
+      isFocused,
+      keyCombo,
+      keys,
+      keyCode,
       toggleOnKeyDown,
-      isFocused,
-      isKeyMatch,
-      preventDefault,
-      stopPropagation,
-      toggle,
-    ],
-  );
-
-  // 키업 핸들러
-  const handleKeyUp = useCallback(
-    (event: React.KeyboardEvent) => {
-      if (!toggleOnKeyUp || !isFocused()) return;
-
-      // 눌린 키 제거
-      pressedKeysRef.current.delete(event.key);
-
-      if (isKeyMatch(event)) {
-        if (preventDefault) event.preventDefault();
-        if (stopPropagation) event.stopPropagation();
-
-        toggle();
-      }
-    },
-    [
       toggleOnKeyUp,
-      isFocused,
-      isKeyMatch,
-      preventDefault,
-      stopPropagation,
-      toggle,
-    ],
-  );
-
-  // 키프레스 핸들러
-  const handleKeyPress = useCallback(
-    (event: React.KeyboardEvent) => {
-      if (!toggleOnKeyPress || !isFocused()) return;
-
-      if (isKeyMatch(event)) {
-        if (preventDefault) event.preventDefault();
-        if (stopPropagation) event.stopPropagation();
-
-        toggle();
-      }
-    },
-    [
       toggleOnKeyPress,
-      isFocused,
-      isKeyMatch,
       preventDefault,
       stopPropagation,
       toggle,
     ],
   );
 
-  // 전역 키보드 이벤트 리스너 (requireFocus가 false일 때)
   useEffect(() => {
     if (requireFocus || !mounted) return;
-
-    const handleGlobalKeyDown = (event: KeyboardEvent) => {
-      pressedKeysRef.current.add(event.key);
-
-      if (isKeyMatch(event as any)) {
-        if (preventDefault) event.preventDefault();
-        if (stopPropagation) event.stopPropagation();
-
-        toggle();
-      }
-    };
-
-    const handleGlobalKeyUp = (event: KeyboardEvent) => {
-      pressedKeysRef.current.delete(event.key);
-
-      if (isKeyMatch(event as any)) {
-        if (preventDefault) event.preventDefault();
-        if (stopPropagation) event.stopPropagation();
-
-        toggle();
-      }
-    };
-
-    document.addEventListener("keydown", handleGlobalKeyDown);
-    document.addEventListener("keyup", handleGlobalKeyUp);
-
+    document.addEventListener("keydown", handleKeyEvent);
+    document.addEventListener("keyup", handleKeyEvent);
+    if (toggleOnKeyPress) document.addEventListener("keypress", handleKeyEvent);
     return () => {
-      document.removeEventListener("keydown", handleGlobalKeyDown);
-      document.removeEventListener("keyup", handleGlobalKeyUp);
+      if (toggleOnKeyPress)
+        document.removeEventListener("keypress", handleKeyEvent);
+      document.removeEventListener("keydown", handleKeyEvent);
+      document.removeEventListener("keyup", handleKeyEvent);
     };
-  }, [
-    requireFocus,
-    mounted,
-    isKeyMatch,
-    preventDefault,
-    stopPropagation,
-    toggle,
-  ]);
+  }, [requireFocus, mounted, handleKeyEvent, toggleOnKeyPress]);
+
+  // Releases may go to another element or window when focus moves mid-chord.
+  useEffect(() => {
+    const pressed = pressedKeysRef.current;
+    const clear = () => pressed.clear();
+    const onFocusOut = (event: FocusEvent) => {
+      if (event.target === elementRef.current) clear();
+    };
+    if (!tracksCombo) return;
+    window.addEventListener("blur", clear);
+    if (requireFocus) document.addEventListener("focusout", onFocusOut, true);
+    return () => {
+      clear();
+      window.removeEventListener("blur", clear);
+      if (requireFocus)
+        document.removeEventListener("focusout", onFocusOut, true);
+    };
+  }, [tracksCombo, requireFocus]);
 
   // 클린업
   useEffect(() => {
@@ -283,9 +254,9 @@ export function useKeyboardToggle(
 
   // 키보드 핸들러 객체 생성
   const keyboardHandlers = {
-    ...(toggleOnKeyDown && { onKeyDown: handleKeyDown }),
-    ...(toggleOnKeyUp && { onKeyUp: handleKeyUp }),
-    ...(toggleOnKeyPress && { onKeyPress: handleKeyPress }),
+    ...((toggleOnKeyDown || tracksCombo) && { onKeyDown: handleKeyEvent }),
+    ...((toggleOnKeyUp || tracksCombo) && { onKeyUp: handleKeyEvent }),
+    ...(toggleOnKeyPress && { onKeyPress: handleKeyEvent }),
   };
 
   return {

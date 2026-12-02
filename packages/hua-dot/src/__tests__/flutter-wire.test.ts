@@ -8,6 +8,23 @@ import {
 import type { FlutterRecipeWireEnvelope } from "../flutter-wire";
 
 describe("Flutter recipe wire contract", () => {
+  it("serializes truncate as text layout while preserving explicit clamps", () => {
+    const wire = (input: string) =>
+      JSON.parse(serializeFlutterRecipeWire(createFlutterRecipeWire(input)));
+
+    expect(wire("!truncate").recipe.textStyle).toEqual({
+      maxLines: 1,
+      overflow: "ellipsis",
+    });
+    expect(wire("truncate line-clamp-2").recipe.textStyle).toEqual({
+      maxLines: 2,
+      overflow: "ellipsis",
+    });
+    expect(wire("truncate whitespace-normal").recipe.textStyle).toBeUndefined();
+    expect(wire("truncate overflow-visible").recipe.textStyle).toBeUndefined();
+    expect(wire("whitespace-nowrap").recipe.textStyle).toBeUndefined();
+  });
+
   it("retains recipe drops and capability metadata in a versioned envelope", () => {
     const envelope = createFlutterRecipeWire("p-4 cursor-pointer");
 

@@ -21,6 +21,8 @@ export interface ColorPickerProps {
   value: string;
   /** 색상 변경 콜백 */
   onChange: (color: string) => void;
+  /** CSS class for the outer div */
+  className?: string;
   /** dot 유틸리티 스타일 */
   dot?: string;
   /** 추가 인라인 스타일 */
@@ -324,12 +326,13 @@ function SaturationLightnessPicker({
   disabled?: boolean;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const isDragging = useRef(false);
+  const activePointer = useRef<number | null>(null);
 
   const handleChange = useCallback(
     (clientX: number, clientY: number) => {
       if (!boxRef.current || disabled) return;
       const rect = boxRef.current.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
       const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
       const y = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
       const newS = Math.round(x * 100);
@@ -339,26 +342,28 @@ function SaturationLightnessPicker({
     [onChange, disabled],
   );
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (disabled) return;
-    isDragging.current = true;
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled || e.button !== 0 || e.isPrimary === false) return;
+    e.preventDefault();
+    activePointer.current = e.pointerId;
+    e.currentTarget.setPointerCapture(e.pointerId);
     handleChange(e.clientX, e.clientY);
   };
 
+  const finishPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (activePointer.current !== e.pointerId) return;
+    activePointer.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId))
+      e.currentTarget.releasePointerCapture(e.pointerId);
+  };
+
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (isDragging.current) handleChange(e.clientX, e.clientY);
-    };
-    const handleMouseUp = () => {
-      isDragging.current = false;
-    };
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
-    };
-  }, [handleChange]);
+    if (!disabled) return;
+    const pointerId = activePointer.current;
+    activePointer.current = null;
+    if (pointerId !== null && boxRef.current?.hasPointerCapture(pointerId))
+      boxRef.current.releasePointerCapture(pointerId);
+  }, [disabled]);
 
   const cursorX = saturation;
   const cursorY = 100 - lightness;
@@ -366,6 +371,8 @@ function SaturationLightnessPicker({
   return (
     <div
       ref={boxRef}
+      data-slot="color-plane"
+      aria-hidden="true"
       style={mergeStyles(resolveDot("rounded-md"), {
         position: "relative",
         width: "100%",
@@ -373,12 +380,22 @@ function SaturationLightnessPicker({
         overflow: "hidden",
         cursor: disabled ? "not-allowed" : "crosshair",
         opacity: disabled ? 0.5 : 1,
+        touchAction: "none",
         background: `
-          linear-gradient(to top, #000, transparent),
-          linear-gradient(to right, #fff, hsl(${hue}, 100%, 50%))
+          linear-gradient(to bottom, #fff 0%, rgba(255,255,255,0) 50%, rgba(0,0,0,0) 50%, #000 100%),
+          linear-gradient(to right, hsl(${hue}, 0%, 50%), hsl(${hue}, 100%, 50%))
         `,
       })}
-      onMouseDown={handleMouseDown}
+      onPointerDown={handlePointerDown}
+      onPointerMove={(e) => {
+        if (activePointer.current === e.pointerId)
+          handleChange(e.clientX, e.clientY);
+      }}
+      onPointerUp={finishPointer}
+      onPointerCancel={finishPointer}
+      onLostPointerCapture={(e) => {
+        if (activePointer.current === e.pointerId) activePointer.current = null;
+      }}
     >
       <div
         style={{
@@ -426,6 +443,8 @@ function HueSlider({
       />
       <input
         type="range"
+        aria-label="Hue"
+        aria-valuetext={`${hue} degrees`}
         min="0"
         max="360"
         value={hue}
@@ -496,7 +515,10 @@ function TailwindTab({
                   transition: "transform 150ms",
                 }}
                 onClick={() => onColorSelect(color)}
-                title={`${colorName}-${(idx + 1) * 100}`}
+                aria-pressed={
+                  currentColor.toLowerCase() === color.toLowerCase()
+                }
+                title={`${colorName}-${idx === 0 ? 50 : idx * 100}`}
               />
             ))}
           </div>
@@ -533,6 +555,7 @@ function TailwindTab({
                   : color,
             }}
             onClick={() => onColorSelect(color)}
+            aria-pressed={currentColor.toLowerCase() === color.toLowerCase()}
             title={color}
           />
         ))}
@@ -559,6 +582,7 @@ function CustomTab({
   h,
   s,
   l,
+  currentColor,
   hexInput,
   onHslChange,
   onHexInputChange,
@@ -567,12 +591,12 @@ function CustomTab({
   h: number;
   s: number;
   l: number;
+  currentColor: string;
   hexInput: string;
   onHslChange: (h: number, s: number, l: number) => void;
   onHexInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   disabled?: boolean;
 }) {
-  const currentColor = hslToHex(h, s, l);
   const isInvalid = !isValidColor(hexInput);
 
   return (
@@ -590,6 +614,44 @@ function CustomTab({
         onChange={(newS, newL) => onHslChange(h, newS, newL)}
         disabled={disabled}
       />
+
+      {/* Native one-axis equivalents make the full plane keyboard-accessible. */}
+      {(
+        [
+          ["Saturation", s, (value: number) => onHslChange(h, value, l)],
+          ["Lightness", l, (value: number) => onHslChange(h, s, value)],
+        ] as const
+      ).map(([label, value, onValueChange]) => (
+        <label
+          key={label}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.25rem",
+            fontSize: "0.75rem",
+          }}
+        >
+          <span>
+            {label}: {value}%
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={value}
+            aria-label={label}
+            aria-valuetext={`${value}%`}
+            disabled={disabled}
+            onChange={(e) => onValueChange(Number(e.target.value))}
+            style={{
+              width: "100%",
+              margin: 0,
+              accentColor: `hsl(${h}, 100%, 50%)`,
+            }}
+          />
+        </label>
+      ))}
 
       {/* Hue 슬라이더 */}
       <HueSlider
@@ -617,6 +679,8 @@ function CustomTab({
         />
         <input
           type="text"
+          aria-label="HEX color"
+          aria-invalid={isInvalid}
           value={hexInput}
           onChange={onHexInputChange}
           disabled={disabled}
@@ -659,39 +723,37 @@ function CustomTab({
  * 탭 기반 컬러 피커로 Tailwind CSS 프리셋과 커스텀 HSL 피커를 제공합니다.
  */
 export const ColorPicker = React.forwardRef<HTMLDivElement, ColorPickerProps>(
-  ({ value, onChange, dot: dotProp, style, disabled = false }, ref) => {
+  ({ value, onChange, className, dot: dotProp, style, disabled = false }, ref) => {
     const dotStyle = dotProp ? resolveDot(dotProp) : undefined;
     const [activeTab, setActiveTab] = useState<TabType>("tailwind");
 
-    // HSL 상태
-    const [hue, saturation, lightness] = hexToHsl(value || "#3b82f6");
-    const [h, setH] = useState(hue);
-    const [s, setS] = useState(saturation);
-    const [l, setL] = useState(lightness);
-    const [hexInput, setHexInput] = useState(value || "#3b82f6");
-
-    // 외부 value 변경 시 동기화
-    useEffect(() => {
-      if (isValidColor(value)) {
-        const [newH, newS, newL] = hexToHsl(value);
-        setH(newH);
-        setS(newS);
-        setL(newL);
-        setHexInput(value);
-      }
-    }, [value]);
+    const currentColor = isValidColor(value) ? value : "#3b82f6";
+    // A proposal supplies HSL precision only once its exact color is selected.
+    // This also preserves hue edits while an achromatic color stays unchanged.
+    const [hslSelection, setHslSelection] = useState<{
+      color: string;
+      hsl: [number, number, number];
+    } | null>(null);
+    const [h, s, l] =
+      hslSelection?.color.toLowerCase() === currentColor.toLowerCase()
+        ? hslSelection.hsl
+        : hexToHsl(currentColor);
+    const [draft, setDraft] = useState<{ source: string; text: string } | null>(
+      null,
+    );
+    if (draft && draft.source !== value) setDraft(null);
+    const hexInput = draft?.source === value ? draft.text : currentColor;
 
     // HSL 변경 핸들러
     const handleHslChange = useCallback(
       (newH: number, newS: number, newL: number) => {
-        setH(newH);
-        setS(newS);
-        setL(newL);
+        if (disabled) return;
         const hex = hslToHex(newH, newS, newL);
-        setHexInput(hex);
+        setDraft(null);
+        setHslSelection({ color: hex, hsl: [newH, newS, newL] });
         onChange(hex);
       },
-      [onChange],
+      [onChange, disabled],
     );
 
     // HEX 입력 핸들러
@@ -699,37 +761,27 @@ export const ColorPicker = React.forwardRef<HTMLDivElement, ColorPickerProps>(
       if (disabled) return;
       let hex = e.target.value;
       if (!hex.startsWith("#")) hex = "#" + hex;
-      setHexInput(hex);
       if (isValidColor(hex)) {
-        const [newH, newS, newL] = hexToHsl(hex);
-        setH(newH);
-        setS(newS);
-        setL(newL);
+        setDraft(null);
+        setHslSelection(null);
         onChange(hex);
+      } else {
+        setDraft({ source: value, text: hex });
       }
     };
 
     // 프리셋 색상 선택
     const handleColorSelect = (color: string) => {
       if (disabled) return;
-      if (color === "transparent") {
-        setHexInput("transparent");
-        onChange("transparent");
-        return;
-      }
-      const [newH, newS, newL] = hexToHsl(color);
-      setH(newH);
-      setS(newS);
-      setL(newL);
-      setHexInput(color);
+      setDraft(null);
+      setHslSelection(null);
       onChange(color);
     };
-
-    const currentColor = hslToHex(h, s, l);
 
     return (
       <div
         ref={ref}
+        className={className}
         style={mergeStyles(
           resolveDot("gap-2"),
           { display: "flex", flexDirection: "column" },
@@ -748,6 +800,7 @@ export const ColorPicker = React.forwardRef<HTMLDivElement, ColorPickerProps>(
         >
           <button
             type="button"
+            aria-pressed={activeTab === "tailwind"}
             disabled={disabled}
             onClick={() => setActiveTab("tailwind")}
             style={mergeStyles(resolveDot("py-1 px-2"), {
@@ -777,6 +830,7 @@ export const ColorPicker = React.forwardRef<HTMLDivElement, ColorPickerProps>(
           </button>
           <button
             type="button"
+            aria-pressed={activeTab === "custom"}
             disabled={disabled}
             onClick={() => setActiveTab("custom")}
             style={mergeStyles(resolveDot("py-1 px-2"), {
@@ -823,7 +877,7 @@ export const ColorPicker = React.forwardRef<HTMLDivElement, ColorPickerProps>(
               boxShadow: "inset 0 2px 4px 0 rgba(0,0,0,0.06)",
               flexShrink: 0,
               background:
-                hexInput === "transparent"
+                currentColor === "transparent"
                   ? "repeating-conic-gradient(#ccc 0% 25%, transparent 0% 50%) 50% / 8px 8px"
                   : currentColor,
             }}
@@ -838,14 +892,14 @@ export const ColorPicker = React.forwardRef<HTMLDivElement, ColorPickerProps>(
               whiteSpace: "nowrap",
             }}
           >
-            {hexInput === "transparent" ? "transparent" : currentColor}
+            {currentColor}
           </span>
         </div>
 
         {/* 탭 콘텐츠 */}
         {activeTab === "tailwind" ? (
           <TailwindTab
-            currentColor={hexInput}
+            currentColor={currentColor}
             onColorSelect={handleColorSelect}
             disabled={disabled}
           />
@@ -854,6 +908,7 @@ export const ColorPicker = React.forwardRef<HTMLDivElement, ColorPickerProps>(
             h={h}
             s={s}
             l={l}
+            currentColor={currentColor}
             hexInput={hexInput}
             onHslChange={handleHslChange}
             onHexInputChange={handleHexInputChange}

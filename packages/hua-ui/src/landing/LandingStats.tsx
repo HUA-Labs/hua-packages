@@ -32,15 +32,20 @@ try {
 // ── Count-up hook ───────────────────────────────
 
 function parseStatValue(value: string): {
-  numeric: number;
+  numeric: number | null;
+  numericText: string;
   prefix: string;
   suffix: string;
 } {
   const match = value.match(/^([^0-9]*)([0-9]+(?:\.[0-9]+)?)(.*)$/);
-  if (!match) return { numeric: 0, prefix: "", suffix: value };
+  const numeric = match ? Number(match[2]) : NaN;
+  if (!match || !Number.isFinite(numeric)) {
+    return { numeric: null, numericText: "", prefix: "", suffix: value };
+  }
   return {
     prefix: match[1],
-    numeric: parseFloat(match[2]),
+    numeric,
+    numericText: match[2],
     suffix: match[3],
   };
 }
@@ -96,16 +101,27 @@ function StatItemDisplay({
 }) {
   const {
     numeric,
+    numericText,
     prefix: parsedPrefix,
     suffix: parsedSuffix,
   } = parseStatValue(item.value);
-  const counted = useCountUp(numeric, countUp && isVisible);
+  const counted = useCountUp(
+    numeric ?? 0,
+    countUp && isVisible && numeric !== null,
+  );
 
   const displayPrefix = item.prefix ?? parsedPrefix;
   const displaySuffix = item.suffix ?? parsedSuffix;
-  const displayValue = countUp
-    ? `${displayPrefix}${Number.isInteger(numeric) ? Math.round(counted) : counted.toFixed(1)}${displaySuffix}`
-    : item.value;
+  const displayedNumber =
+    counted === numeric
+      ? numericText
+      : Number.isInteger(numeric)
+        ? Math.round(counted)
+        : counted.toFixed(1);
+  const displayValue =
+    countUp && numeric !== null
+      ? `${displayPrefix}${displayedNumber}${displaySuffix}`
+      : item.value;
 
   return (
     <div style={{ ...dot("text-center"), ...style }}>
@@ -160,23 +176,17 @@ export function LandingStats({
       : items.length <= 3
         ? "grid-cols-1 sm:grid-cols-3"
         : "grid-cols-2 sm:grid-cols-4";
-  const gridCls = dotCSS(`grid gap-8 lg:gap-12 ${gridCols}`);
-  const sectionClassName =
-    [sectionProps?.className, className].filter(Boolean).join(" ") ||
-    undefined;
+  const grid = dotCSS(`grid gap-8 ${gridCols} lg:gap-12`);
 
   return (
     <Section
       header={header}
       spacing="lg"
       {...sectionProps}
-      className={sectionClassName}
+      dot={className}
       {...rest}
     >
-      <div
-        ref={stagger?.containerRef}
-        className={gridCls.className}
-      >
+      <div ref={stagger?.containerRef} className={grid.className}>
         {items.map((item, i) => (
           <StatItemDisplay
             key={i}
@@ -188,7 +198,7 @@ export function LandingStats({
           />
         ))}
       </div>
-      <style dangerouslySetInnerHTML={{ __html: gridCls.css }} />
+      <style dangerouslySetInnerHTML={{ __html: grid.css }} />
     </Section>
   );
 }

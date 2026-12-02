@@ -27,7 +27,7 @@ interface StaggerOptions {
 }
 
 let useStagger: ((opts: StaggerOptions) => StaggerResult) | undefined;
-let TiltCard: React.ComponentType<any> | undefined;
+let TiltCard: React.ComponentType<Record<string, unknown>> | undefined;
 try {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const mc = require("@hua-labs/motion-core");
@@ -53,7 +53,8 @@ function ProjectCard({
 
   return (
     <CardComponent
-      dot="bg-card/50 backdrop-blur-sm border border-border/30 rounded-xl overflow-hidden group hover:shadow-lg transition-shadow"
+      dot="bg-card/50 backdrop-blur-sm border border-border/30 rounded-xl overflow-hidden group transition-shadow"
+      classDot="hover:shadow-lg"
       style={style}
     >
       {item.image && (
@@ -130,6 +131,7 @@ export function LandingProjects({
   motion: motionOverride,
   staggerDelay: staggerProp,
   className,
+  sectionProps,
   ...rest
 }: LandingProjectsProps) {
   const theme = useLandingTheme();
@@ -163,14 +165,20 @@ export function LandingProjects({
 
   const header =
     title || subtitle ? { title: title ?? "", subtitle } : undefined;
-  const gridCls = dotCSS(`grid gap-6 ${gridColsMap[columns]}`);
+  const grid = dotCSS(`grid gap-6 ${gridColsMap[columns]}`);
 
   return (
-    <Section header={header} className={className} {...rest}>
+    <Section
+      header={header}
+      dot={className}
+      className={sectionProps?.className}
+      {...rest}
+    >
       {/* Tag Filter */}
       {filter && allTags.length > 0 && (
         <div style={dot("flex flex-wrap gap-2 mb-8 justify-center")}>
           <button
+            type="button"
             onClick={() => setSelectedTag(null)}
             style={dot(
               `px-4 py-2 rounded-full text-sm font-medium transition-colors ${!selectedTag ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground hover:bg-secondary/80"}`,
@@ -180,6 +188,7 @@ export function LandingProjects({
           </button>
           {allTags.map((tag) => (
             <button
+              type="button"
               key={tag}
               onClick={() => setSelectedTag(tag)}
               style={dot(
@@ -193,15 +202,12 @@ export function LandingProjects({
       )}
 
       {/* Projects Grid */}
-      <div
-        ref={stagger?.containerRef}
-        className={gridCls.className}
-      >
+      <div ref={stagger?.containerRef} className={grid.className}>
         {filteredItems.map((item, i) => (
           <ProjectCard key={i} item={item} style={stagger?.styles[i]} />
         ))}
       </div>
-      <style dangerouslySetInnerHTML={{ __html: gridCls.css }} />
+      <style dangerouslySetInnerHTML={{ __html: grid.css }} />
     </Section>
   );
 }

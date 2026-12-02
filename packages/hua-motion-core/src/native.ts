@@ -12,33 +12,48 @@ export {
   type MotionFrame,
   type MotionOptions,
   type Motion as MotionInstance,
-} from './core/MotionEngine'
+} from "./core/MotionEngine";
 
 export {
   TransitionEffects,
   transitionEffects,
   type TransitionType,
   type TransitionOptions,
-} from './core/TransitionEffects'
+} from "./core/TransitionEffects";
 
 // ========================================
 // Platform-Agnostic: Easing & Spring Physics
 // ========================================
 export {
-  linear, easeIn, easeOut, easeInOut,
-  easeInQuad, easeOutQuad, easeInOutQuad,
-  type EasingFunction, type EasingType,
-  getEasing, applyEasing, safeApplyEasing, isValidEasing,
-  getAvailableEasings, isEasingFunction, easingPresets, getPresetEasing,
-} from './utils/easing'
+  linear,
+  easeIn,
+  easeOut,
+  easeInOut,
+  easeInQuad,
+  easeOutQuad,
+  easeInOutQuad,
+  type EasingFunction,
+  type EasingType,
+  getEasing,
+  applyEasing,
+  safeApplyEasing,
+  isValidEasing,
+  getAvailableEasings,
+  isEasingFunction,
+  easingPresets,
+  getPresetEasing,
+} from "./utils/easing";
 
-export { calculateSpring } from './utils/springPhysics'
-export type { SpringConfig as SpringPhysicsConfig, SpringResult } from './utils/springPhysics'
+export { calculateSpring } from "./utils/springPhysics";
+export type {
+  SpringConfig as SpringPhysicsConfig,
+  SpringResult,
+} from "./utils/springPhysics";
 
 // ========================================
 // Platform-Agnostic: Presets & Profiles
 // ========================================
-export * from './presets'
+export * from "./presets";
 
 export {
   neutral,
@@ -47,7 +62,7 @@ export {
   mergeProfileOverrides,
   MotionProfileProvider,
   useMotionProfile,
-} from './profiles'
+} from "./profiles";
 
 export type {
   MotionProfile,
@@ -60,12 +75,12 @@ export type {
   BuiltInProfileName,
   MotionProfileProviderProps,
   DeepPartial,
-} from './profiles'
+} from "./profiles";
 
 // ========================================
 // Platform-Agnostic: State Manager
 // ========================================
-export { MotionStateManager } from './managers/MotionStateManager'
+export { MotionStateManager } from "./managers/MotionStateManager";
 
 // ========================================
 // Platform-Agnostic: Types
@@ -84,7 +99,7 @@ export type {
   MotionTrigger,
   MotionCallback,
   MotionProgressCallback,
-} from './types'
+} from "./types";
 
 // ========================================
 // Native Hooks (React Native Animated API)
@@ -100,7 +115,9 @@ export {
   useSpringMotion,
   usePulse,
   useStagger,
-} from './hooks-native'
+  useReducedMotion,
+  useReducedMotionState,
+} from "./hooks-native";
 
 export type {
   NativeMotionReturn,
@@ -115,4 +132,30 @@ export type {
   NativeStaggerOptions,
   NativeStaggerItem,
   NativeStaggerReturn,
-} from './hooks-native'
+  NativeReducedMotionState,
+} from "./hooks-native";
+
+export {
+  getMotionIntentManifest,
+  getNativeMotionParityTable,
+  getMotionIntentProjectionCatalog,
+  MOTION_INTENT_PROJECTION_SCHEMA_VERSION,
+  MOTION_INTENT_PROJECTION_SOURCE_PACKAGE,
+  motionIntentManifest,
+  nativeMotionParityTable,
+  motionIntentProjectionCatalog,
+} from "./manifest";
+
+export type {
+  MotionIntentCategory,
+  MotionIntentId,
+  MotionIntentManifestEntry,
+  MotionIntentProjectionCatalog,
+  MotionIntentProjectionEntry,
+  MotionIntentProjectionSupport,
+  MotionIntentProjectionSupportMap,
+  MotionSupportLevel,
+  MotionTarget,
+  MotionTargetSupport,
+  NativeMotionParityRow,
+} from "./manifest";

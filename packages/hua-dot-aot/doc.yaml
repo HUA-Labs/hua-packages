@@ -1,7 +1,13 @@
 overview: "Build-time static extraction for @hua-labs/dot. Replaces authorized static dot() calls with pre-computed style objects while leaving ambiguous or dynamic calls at runtime. Provides a parser-backed Vite transform and a Babel plugin for explicit Babel pipelines such as Metro. AOT output follows the @hua-labs/dot resolver and AX catalog; this package does not define independent capability truth."
 
+detailedGuide:
+  path: "./DETAILED_GUIDE.md"
+  distribution: packed
+  description: "Configuration limits, actual transform paths, public API and integration examples"
+
 features:
-  - "Zero-runtime CSS — static dot() calls replaced with inline object literals at build time"
+  - "Static style values — authorized dot() calls replaced with inline JS object literals"
+  - "Static web styles — compile named roles into the same classes and CSS layers as HUA UI SSR"
   - "Vite plugin — enforce: 'pre' transform hook with parser-backed call and import binding authority"
   - "Babel plugin — scope-aware CallExpression visitor for Metro and other explicit Babel pipelines"
   - "Exact import authority — transforms only named dot imports from @hua-labs/dot; foreign, local, namespace, type-only, and shadowed bindings stay runtime"
@@ -10,46 +16,17 @@ features:
   - "Cross-platform output — correct serialization for web, native, and flutter targets"
   - "AX boundary — delegates capability truth to @hua-labs/dot/getDotAxCatalog() and preserves target output parity without creating an AOT-specific catalog"
   - "Graceful fallback — malformed or unresolvable calls silently left as runtime"
+  - "Runtime configuration boundary — modules importing createDotConfig or a Dot namespace stay runtime rather than freezing default tokens"
   - "styleToObjectLiteral — handles nested structures (RN transform arrays, Flutter recipe objects)"
 
+codeBlockLang: js
 quickStart: |
-  // Vite
-  import dotAot from "@hua-labs/dot-aot/vite";
-  export default defineConfig({ plugins: [dotAot()] });
+  import { transformSource } from "@hua-labs/dot-aot";
 
-  // Babel / Metro (or another explicit Babel pipeline)
-  module.exports = {
-    plugins: [["@hua-labs/dot-aot/babel", { target: "native" }]],
-  };
-
-  // Application source (the exact import owns extraction authority):
-  import { dot } from "@hua-labs/dot";
-  const style = dot("p-4 flex items-center bg-primary-500");
-
-  // Equivalent generated value:
-  const generatedStyle = {
-    padding: "16px",
-    display: "flex",
-    alignItems: "center",
-    backgroundColor: "var(--color-primary-500)",
-  };
-
-readme:
-  features:
-    - "Build-time extraction for static dot() calls"
-    - "Vite and Babel plugin entrypoints"
-    - "Target-aware output parity with @hua-labs/dot"
-    - "Dynamic or unsafe calls remain at runtime"
-  quickStart: |
-    import dotAot from '@hua-labs/dot-aot/vite';
-
-    export default defineConfig({
-      plugins: [dotAot()],
-    });
-  codeBlockLang: "ts"
-  hideApi: true
-  hideSections: true
-  detailedGuide: "./DETAILED_GUIDE.md"
+  const source = 'import { dot } from "@hua-labs/dot"; export const style = dot("p-4");';
+  const result = transformSource(source);
+  console.log(result.extractions); // 1
+  console.log(result.code); // The generated style has 16px padding.
 
 related:
   - "dot"
@@ -61,6 +38,9 @@ apiNotes:
     description: "Parse a source module and return authorized, statically extractable named dot-import calls sorted last-to-first. Options include functionNames and the web/native/flutter default target. Parse failures and ambiguous bindings fail closed."
   transformSource:
     description: "Apply parser-authorized extractions in one pass. Returns { code, extractions } or null if no changes. The source must contain an exact named dot import from @hua-labs/dot."
+  compileWebStyles:
+    description: "Compile named roles with optional projectConfig and return classes, css, and runtimeEntries."
+    kind: function
   styleToObjectLiteral:
     description: "Serialize a resolved style object to a JS object literal string (with wrapping parentheses). Handles nested arrays and objects for RN/Flutter targets."
   ExtractedCall:
@@ -83,6 +63,82 @@ apiNotes:
     kind: function
 
 sections:
+  - title: "Runtime Configuration Boundary"
+    content: |
+      Published AOT 0.2.0 extracts static calls using the default Dot settings.
+      For calls that depend on custom spacing, tokens or other runtime configuration,
+      exclude their modules from the transform or keep the input dynamic, such as
+      `dot(tokens)`. For example, static `p-4` extracts to 16px on 0.2.0
+      even if the application maps spacing 4 to 40px.
+
+      In builds that accept projectConfig, supply the same `projectConfig` data to the build
+      and to the application's
+      `createDotConfig()` or `createDot()`. The default configuration applies when
+      `projectConfig` is omitted. The resolver keeps each build's settings local.
+
+      In that build, a module with a runtime named `createDotConfig` import (including aliases)
+      or a namespace import from `@hua-labs/dot`, `@hua-labs/dot/native`, or
+      `@hua-labs/dot/flutter` is left at runtime by core, Vite and Babel. Type-only
+      imports are not configuration. This conservative rule also skips an unused
+      configuration import; it never evaluates whether or when a setter runs.
+
+      Cross-module setup, re-exported setters, dynamic imports and later config
+      changes cannot be discovered from this module-local analysis. If a custom
+      runtime configuration cannot be supplied to the build, exclude affected modules
+      from the Vite/Babel transform or keep those calls dynamic, for example
+      `dot(tokens)`.
+      CSS-variable values may change in the browser without rerunning extraction;
+      changing the token-to-variable mapping through createDotConfig is different.
+
+  - title: "Web CSS in Vite"
+    content: |
+      This version supports `webStyles` and the root export `compileWebStyles`.
+      The published 0.2.0 root exports `transformSource`, `extractStaticCalls`, and
+      `styleToObjectLiteral`. Use the example below with the matching AOT and Dot versions.
+
+      Pass `webStyles` for the roles you want to build ahead of time. Import `classes`
+      from `virtual:hua-dot/web` in the application module. Vite includes the
+      stylesheet with that module.
+
+      ```ts
+      import { defineConfig } from "vite";
+      import dotAot from "@hua-labs/dot-aot/vite";
+
+      const projectConfig = {
+        theme: { spacing: { "4": "40px" } },
+        breakpoints: ["tablet"],
+        breakpointWidths: { tablet: "840px" },
+      };
+
+      export default defineConfig({
+        plugins: [
+          dotAot({
+            projectConfig,
+            webStyles: { panel: { dot: "p-4 tablet:p-8 dark:bg-card" } },
+          }),
+        ],
+      });
+      ```
+
+      In the application entry module:
+
+      ```js
+      import { classes } from "virtual:hua-dot/web";
+
+      const panel = document.createElement("section");
+      panel.className = classes.panel;
+      document.body.append(panel);
+      ```
+
+      With the configuration above, the panel has 40px padding below 840px and
+      32px from 840px. For a static role that
+      reuses a HUA component, `variantMode: "style"` matches the flat style path and
+      `"style-map"` matches Pressable state styles. The default mode matches selector
+      rules used by Box. Use explicit runtime `dot` for dynamic roles and for names in
+      `runtimeEntries`, including roles with important declarations. Toolchains can
+      call `compileWebStyles(webStyles, projectConfig)` directly to obtain classes,
+      CSS, and the runtime entry names.
+
   - title: "AX Boundary"
     content: |
       `@hua-labs/dot-aot` is a build-time projection over `@hua-labs/dot`.

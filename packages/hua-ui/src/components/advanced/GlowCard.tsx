@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useRef, useState, useCallback, useMemo } from "react";
-import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
+import { resolveDot } from "../../hooks/useDotMap";
+import { useInlineWebDotStyle } from "../useInlineWebDotStyle";
+import { composeRefs } from "../../lib/Slot";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useMotionConfig } from "../../context/MotionConfigContext";
 
@@ -14,10 +16,7 @@ import { useMotionConfig } from "../../context/MotionConfigContext";
  * @property {string} [borderColor] - 보더 색상 (기본: glowColor) / Border color (default: glowColor)
  * @property {string} [dot] - dot utility string for additional styles
  */
-export interface GlowCardProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface GlowCardProps extends React.HTMLAttributes<HTMLDivElement> {
   glowColor?: string;
   glowSize?: number;
   glowOpacity?: number;
@@ -40,6 +39,7 @@ const BASE_STYLE: React.CSSProperties = {
 
 /** Hovered state overrides */
 const HOVERED_STYLE: React.CSSProperties = {
+  ...BASE_STYLE,
   borderColor: "transparent",
 };
 
@@ -70,6 +70,7 @@ const GlowCard = React.forwardRef<HTMLDivElement, GlowCardProps>(
     {
       children,
       dot: dotProp,
+      className,
       glowColor = "rgba(120, 119, 198, 0.3)",
       glowSize = 400,
       glowOpacity = 0.6,
@@ -100,15 +101,17 @@ const GlowCard = React.forwardRef<HTMLDivElement, GlowCardProps>(
       [motionDisabled],
     );
 
-    const cardStyle = useMemo(
-      () =>
-        mergeStyles(
-          BASE_STYLE,
-          isHovered ? HOVERED_STYLE : undefined,
-          resolveDot(dotProp),
-          style,
-        ),
-      [isHovered, dotProp, style],
+    const host = useInlineWebDotStyle(
+      isHovered ? HOVERED_STYLE : BASE_STYLE,
+      dotProp,
+      className,
+      style,
+      undefined,
+      { gapOwner: true, borderOwner: true },
+    );
+    const combinedRef = useMemo(
+      () => composeRefs(ref, cardRef, host.ref),
+      [ref, host.ref],
     );
 
     const glowStyle: React.CSSProperties = {
@@ -145,8 +148,9 @@ const GlowCard = React.forwardRef<HTMLDivElement, GlowCardProps>(
 
     return (
       <div
-        ref={mergeRefs(ref, cardRef)}
-        style={cardStyle}
+        ref={combinedRef}
+        className={host.className}
+        style={host.style}
         onMouseMove={handleMouseMove}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
@@ -162,26 +166,12 @@ const GlowCard = React.forwardRef<HTMLDivElement, GlowCardProps>(
 
         {/* Content */}
         <div style={CONTENT_STYLE}>{children}</div>
+        {host.resources}
       </div>
     );
   },
 );
 
 GlowCard.displayName = "GlowCard";
-
-// Utility to merge refs
-function mergeRefs<T>(
-  ...refs: (React.Ref<T> | undefined)[]
-): React.RefCallback<T> {
-  return (value) => {
-    refs.forEach((ref) => {
-      if (typeof ref === "function") {
-        ref(value);
-      } else if (ref && typeof ref === "object") {
-        (ref as React.MutableRefObject<T | null>).current = value;
-      }
-    });
-  };
-}
 
 export { GlowCard };

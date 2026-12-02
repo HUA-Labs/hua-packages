@@ -834,9 +834,7 @@ test("workflow keeps versioning token-free and gates exact publish/provenance af
     "Refresh verified empty release snapshot",
   );
   const versionIndex = workflow.indexOf("Create or update version PR");
-  const credentialIndex = workflow.indexOf(
-    "NPM_TOKEN: ${{ secrets.NPM_TOKEN }}",
-  );
+  const credentialIndex = workflow.indexOf("id-token: write");
   const provenanceIndex = workflow.indexOf(
     "Check exact published-set npm provenance",
   );
@@ -856,7 +854,7 @@ test("workflow keeps versioning token-free and gates exact publish/provenance af
   ]);
 });
 
-test("workflow withholds OIDC and npm credentials until an immutable artifact claim", () => {
+test("workflow uses tokenless OIDC after an immutable artifact claim", () => {
   const workflow = readFileSync(
     join(CURRENT_ROOT, ".github/workflows/release.yml"),
     "utf8",
@@ -892,11 +890,20 @@ test("workflow withholds OIDC and npm credentials until an immutable artifact cl
     "${{ needs.prepare.outputs.claim_head }}",
   );
   assert.equal(publishCheckout.with["fetch-depth"], 2);
+  const publishStep = workflowAuthority.jobs.publish.steps.find(
+    (step) => step.name === "Publish immutable verified tarballs",
+  );
   assert.equal(
-    workflowAuthority.jobs.publish.steps.find(
-      (step) => step.name === "Publish immutable verified tarballs",
-    ).env.HUA_RELEASE_CLAIM_HEAD,
+    publishStep.env.HUA_RELEASE_CLAIM_HEAD,
     "${{ needs.prepare.outputs.claim_head }}",
+  );
+  assert.match(publishStep.run, /\$\{ACTIONS_ID_TOKEN_REQUEST_URL:\?/);
+  assert.match(publishStep.run, /\$\{ACTIONS_ID_TOKEN_REQUEST_TOKEN:\?/);
+  assert.match(publishStep.run, /unset NPM_TOKEN NODE_AUTH_TOKEN/);
+  assert.match(publishStep.run, /NPM_CONFIG_GLOBALCONFIG=\/dev\/null/);
+  assert.doesNotMatch(
+    workflow,
+    /secrets\.(?:NPM_TOKEN|NODE_AUTH_TOKEN)\b|:_authToken=/,
   );
   assert.equal(
     workflowAuthority.jobs.prepare.steps.some(
@@ -999,7 +1006,7 @@ test("workflow pairs archived artifacts with strict downloads and the accepted N
   for (const step of uploads) {
     assert.equal(
       step.uses,
-      "actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f",
+      "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
     );
     assert.equal(step.with.archive, true);
     assert.equal(step.with["if-no-files-found"], "error");
@@ -1007,7 +1014,7 @@ test("workflow pairs archived artifacts with strict downloads and the accepted N
   for (const step of downloads) {
     assert.equal(
       step.uses,
-      "actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3",
+      "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
     );
     assert.equal(step.with["skip-decompress"], false);
     assert.equal(step.with["digest-mismatch"], "error");
@@ -1828,6 +1835,31 @@ test("credential-free preflight admits only bounded empty manifest drift before 
   }
 });
 
+test("a committed empty snapshot repair does not require release closure authority", (t) => {
+  const fixture = makeFixture();
+  initializeGitFixture(t, fixture, "seed empty release snapshot");
+  mutateJson(join(fixture.root, "packages/hua/package.json"), (manifest) => {
+    manifest.devDependencies = { tsup: "^9.0.0" };
+  });
+  git(fixture.root, ["add", "packages/hua/package.json"]);
+  git(fixture.root, ["commit", "-m", "update held package build tooling"]);
+
+  const options = { root: fixture.root, execFile: execFileSync };
+  assertCode(() => runPreflight(options), "refresh-ineligible-workspace");
+  const repaired = createEmptyReleasePlan(loadPolicy(fixture.root));
+  const planPath = "config/release-plan.json";
+  writeFileSync(join(fixture.root, planPath), canonicalJson(repaired));
+  git(fixture.root, ["add", planPath]);
+  git(fixture.root, ["commit", "-m", "repair empty release snapshot"]);
+
+  const preflight = runPreflight(options);
+  assert.equal(preflight.authorityRequired, false);
+  assert.equal(preflight.refreshRequired, false);
+  assert.equal(preflight.plan.claim, null);
+  assert.deepEqual(preflight.plan.releases, []);
+  assertCode(() => runPublish(options), "plan-empty");
+});
+
 test("empty-plan refresh admits exact public no-publish manifest drift without creating release authority", () => {
   const fixture = makeFixture();
   try {
@@ -2043,9 +2075,7 @@ test("workflow durably claims and closes a published plan without a second publi
     "utf8",
   );
   const claimIndex = workflow.indexOf("Claim exact artifact-bound release");
-  const credentialIndex = workflow.indexOf(
-    "NPM_TOKEN: ${{ secrets.NPM_TOKEN }}",
-  );
+  const credentialIndex = workflow.indexOf("id-token: write");
   const provenanceIndex = workflow.indexOf(
     "Check exact published-set npm provenance",
   );
@@ -3383,13 +3413,15 @@ test("default registry and disposable installed-consumer gates bind immutable by
         error.stderr = "secret-registry-body";
         throw error;
       }
-      return JSON.stringify({
-        name: "@hua-labs/ui",
-        version: "2.3.1",
-        "dist.integrity": integrity,
-        "dist.attestations.provenance.predicateType":
-          "https://slsa.dev/provenance/v1",
-      });
+      return JSON.stringify([
+        {
+          name: "@hua-labs/ui",
+          version: "2.3.1",
+          "dist.integrity": integrity,
+          "dist.attestations.provenance.predicateType":
+            "https://slsa.dev/provenance/v1",
+        },
+      ]);
     }
     if (args[0] === "publish") {
       events.push("publish");
@@ -4396,9 +4428,9 @@ test("provenance queries only the exact published set and queries zero on mismat
     delayMs: 0,
     execFile(file, args, options) {
       calls.push({ file, args, cwd: options.cwd });
-      return JSON.stringify({
-        provenance: { predicateType: "https://slsa.dev/provenance/v1" },
-      });
+      return JSON.stringify([
+        { provenance: { predicateType: "https://slsa.dev/provenance/v1" } },
+      ]);
     },
   });
   assert.deepEqual(result.publishedPackages, [
@@ -4667,6 +4699,48 @@ test("version mode captures source bytes then writes a deterministic UI-only dur
     readFileSync(join(first.root, "config/release-plan.json"), "utf8"),
     readFileSync(join(second.root, "config/release-plan.json"), "utf8"),
   );
+});
+
+test("version mode permits a local build link with an unchanged optional peer", (t) => {
+  for (const changePeer of [false, true]) {
+    const fixture = makeFixture();
+    t.after(() => fixture.cleanup());
+    const name = "@hua-labs/motion-core";
+    const path = "packages/hua-ui";
+    const manifestPath = join(fixture.root, path, "package.json");
+    mutateJson(manifestPath, (manifest) => {
+      manifest.devDependencies = { [name]: "workspace:*" };
+      manifest.peerDependenciesMeta = { [name]: { optional: true } };
+    });
+    const lockPath = join(fixture.root, "pnpm-lock.yaml");
+    const lock = parseDocument(readFileSync(lockPath, "utf8")).toJS();
+    delete lock.importers[path].dependencies[name];
+    lock.importers[path].devDependencies = {
+      [name]: { specifier: "workspace:*", version: "link:../hua-motion-core" },
+    };
+    writeFileSync(lockPath, stringify(lock));
+    runRefresh({ root: fixture.root });
+    writeFileSync(
+      join(fixture.root, ".changeset/ui-safe-release.md"),
+      '---\n"@hua-labs/ui": patch\n---\n\nSafe release fixture.\n',
+    );
+
+    const version = () =>
+      runVersionFixture(fixture, versionStatus(), {
+        afterVersion() {
+          if (changePeer) {
+            mutateJson(manifestPath, (manifest) => {
+              manifest.peerDependencies[name] = ">=3.0.0";
+            });
+          }
+        },
+      });
+    if (changePeer) {
+      assertCode(version, "version-lock-source-manifest-duplicate");
+    } else {
+      assert.equal(version().result.releases.length, 1);
+    }
+  }
 });
 
 test("version mode closes only selected workspace importer relations before planning", (t) => {

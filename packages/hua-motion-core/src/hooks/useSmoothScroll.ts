@@ -1,5 +1,34 @@
 import { useEffect, useRef, useCallback, useState } from 'react'
 
+const scrollBehaviorOverrides = new WeakMap<CSSStyleDeclaration, {
+  activeCount: number
+  value: string
+  priority: string
+}>()
+
+function suppressNativeSmoothScroll(style: CSSStyleDeclaration) {
+  let override = scrollBehaviorOverrides.get(style)
+  if (!override) {
+    override = {
+      activeCount: 0,
+      value: style.getPropertyValue('scroll-behavior'),
+      priority: style.getPropertyPriority('scroll-behavior'),
+    }
+    scrollBehaviorOverrides.set(style, override)
+    style.setProperty('scroll-behavior', 'auto')
+  }
+  const activeOverride = override
+  activeOverride.activeCount++
+
+  return () => {
+    activeOverride.activeCount--
+    if (activeOverride.activeCount === 0) {
+      scrollBehaviorOverrides.delete(style)
+      style.setProperty('scroll-behavior', activeOverride.value, activeOverride.priority)
+    }
+  }
+}
+
 export interface SmoothScrollOptions {
   /** 활성화 여부 @default true */
   enabled?: boolean
@@ -56,7 +85,6 @@ export function useSmoothScroll(options: SmoothScrollOptions = {}): SmoothScroll
   const targetRef = useRef(0)
   const currentRef = useRef(0)
   const rafRef = useRef<number | null>(null)
-  const isRunningRef = useRef(false)
   const touchStartRef = useRef(0)
 
   const getMaxScroll = useCallback(() => {
@@ -72,12 +100,13 @@ export function useSmoothScroll(options: SmoothScrollOptions = {}): SmoothScroll
 
   // Animation loop
   const animate = useCallback(() => {
+    const frame = rafRef.current
     const dx = targetRef.current - currentRef.current
 
     if (Math.abs(dx) < 0.5) {
       currentRef.current = targetRef.current
       setScroll(currentRef.current)
-      isRunningRef.current = false
+      rafRef.current = null
       return
     }
 
@@ -87,6 +116,9 @@ export function useSmoothScroll(options: SmoothScrollOptions = {}): SmoothScroll
     const max = getMaxScroll()
     setProgress(max > 0 ? currentRef.current / max : 0)
     onScroll?.(currentRef.current)
+
+    // The callback can stop the animation or synchronously unmount the hook.
+    if (rafRef.current !== frame) return
 
     // Apply to native scroll position
     if (direction === 'vertical') {
@@ -99,16 +131,23 @@ export function useSmoothScroll(options: SmoothScrollOptions = {}): SmoothScroll
   }, [lerp, direction, getMaxScroll, onScroll])
 
   const startAnimation = useCallback(() => {
-    if (isRunningRef.current) return
-    isRunningRef.current = true
+    if (rafRef.current !== null) return
     rafRef.current = requestAnimationFrame(animate)
   }, [animate])
 
-  useEffect(() => {
-    if (!enabled || typeof window === 'undefined') return
+  const stop = useCallback(() => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+    }
+    targetRef.current = currentRef.current
+  }, [])
 
-    // Prevent native smooth scrolling
-    document.documentElement.style.scrollBehavior = 'auto'
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (!enabled) return stop
+
+    const restoreScrollBehavior = suppressNativeSmoothScroll(document.documentElement.style)
 
     // Sync initial position
     currentRef.current = direction === 'vertical' ? window.scrollY : window.scrollX
@@ -145,10 +184,10 @@ export function useSmoothScroll(options: SmoothScrollOptions = {}): SmoothScroll
       window.removeEventListener('wheel', handleWheel)
       window.removeEventListener('touchstart', handleTouchStart)
       window.removeEventListener('touchmove', handleTouchMove)
-      if (rafRef.current) cancelAnimationFrame(rafRef.current)
-      document.documentElement.style.scrollBehavior = ''
+      stop()
+      restoreScrollBehavior()
     }
-  }, [enabled, direction, wheelMultiplier, touchMultiplier, clamp, startAnimation])
+  }, [enabled, direction, wheelMultiplier, touchMultiplier, clamp, startAnimation, stop])
 
   const scrollTo = useCallback((target: number | HTMLElement, opts?: { offset?: number }) => {
     const offset = opts?.offset ?? 0
@@ -163,15 +202,6 @@ export function useSmoothScroll(options: SmoothScrollOptions = {}): SmoothScroll
     }
     startAnimation()
   }, [clamp, direction, startAnimation])
-
-  const stop = useCallback(() => {
-    if (rafRef.current) {
-      cancelAnimationFrame(rafRef.current)
-      rafRef.current = null
-    }
-    isRunningRef.current = false
-    targetRef.current = currentRef.current
-  }, [])
 
   return {
     scroll,

@@ -1,13 +1,65 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useRef, useState } from "react";
+import { Modal } from "../Modal";
 import {
   BottomSheet,
   BottomSheetHeader,
   BottomSheetContent,
 } from "../BottomSheet";
 
+function touchAt(clientY: number, identifier = 1) {
+  const changedTouches = [{ clientY, identifier }];
+  return { touches: changedTouches, changedTouches };
+}
+
 describe("BottomSheet", () => {
+  it("owns one modal sheet close button and returns focus to its opener", async () => {
+    function Example() {
+      const trigger = useRef<HTMLButtonElement>(null);
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button ref={trigger} onClick={() => setOpen(true)}>
+            Open sheet
+          </button>
+          <BottomSheet
+            modal
+            isOpen={open}
+            triggerRef={trigger}
+            aria-label="Sheet"
+            closable
+            closeButtonLabel="Close overlay"
+            closeOnBackdropClick={false}
+            onClose={() => setOpen(false)}
+          >
+            <BottomSheetHeader onClose={() => setOpen(false)}>
+              Sheet
+            </BottomSheetHeader>
+          </BottomSheet>
+        </>
+      );
+    }
+    const view = render(<Example />);
+    const opener = screen.getByRole("button", { name: "Open sheet" });
+    await userEvent.click(opener);
+    const dialog = screen.getByRole("dialog", { name: "Sheet" });
+    const close = screen.getByRole("button", { name: "Close overlay" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog.parentElement?.parentElement).toBe(document.body);
+    expect(view.container).toHaveProperty("inert", true);
+    expect(view.container).toHaveAttribute("aria-hidden", "true");
+    expect(close).toHaveFocus();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(dialog.parentElement!.firstElementChild!);
+    expect(dialog).toBeInTheDocument();
+    await userEvent.click(close);
+    expect(opener).toHaveFocus();
+    expect(view.container).toHaveProperty("inert", false);
+    expect(view.container).not.toHaveAttribute("aria-hidden");
+  });
+
   it("exposes a truthful labelled dialog without claiming modal isolation", () => {
     render(
       <BottomSheet
@@ -26,6 +78,48 @@ describe("BottomSheet", () => {
     expect(dialog).toHaveAttribute("aria-describedby", "sheet-description");
     expect(dialog).not.toHaveAttribute("aria-modal");
   });
+
+  it.each(["default", "initial", "return"])(
+    "preserves non-modal dismissal and respects %s focus management",
+    async (mode) => {
+      function Example() {
+        const [open, setOpen] = useState(false);
+        const launcher = useRef<HTMLButtonElement>(null);
+        const field = useRef<HTMLInputElement>(null);
+        return (
+          <>
+            <button ref={launcher} onClick={() => setOpen(true)}>
+              Open sheet
+            </button>
+            <input aria-label="Outside" />
+            <BottomSheet
+              aria-label="Sheet"
+              isOpen={open}
+              onClose={() => setOpen(false)}
+              triggerRef={open && mode === "return" ? launcher : undefined}
+              initialFocusRef={open && mode === "initial" ? field : undefined}
+            >
+              <button>First control</button>
+              <input ref={field} aria-label="Inside" />
+            </BottomSheet>
+          </>
+        );
+      }
+      render(<Example />);
+      const launcher = screen.getByRole("button", { name: "Open sheet" });
+      const outside = screen.getByRole("textbox", { name: "Outside" });
+      await userEvent.click(launcher);
+      expect(
+        mode === "initial"
+          ? screen.getByRole("textbox", { name: "Inside" })
+          : launcher,
+      ).toHaveFocus();
+      outside.focus();
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog", { name: "Sheet" })).toBeNull();
+      expect(mode === "default" ? outside : launcher).toHaveFocus();
+    },
+  );
 
   it("should render when isOpen is true", () => {
     render(
@@ -235,9 +329,9 @@ describe("BottomSheet", () => {
       ?.lastChild as HTMLElement;
     expect(sheet).toHaveStyle({ height: "50%", maxHeight: "100%" });
 
-    fireEvent.touchStart(sheet, { touches: [{ clientY: 250 }] });
-    fireEvent.touchMove(sheet, { touches: [{ clientY: 100 }] });
-    fireEvent.touchEnd(sheet);
+    fireEvent.touchStart(sheet, touchAt(250));
+    fireEvent.touchMove(sheet, touchAt(100));
+    fireEvent.touchEnd(sheet, touchAt(100));
 
     expect(sheet).toHaveStyle({ height: "75%", maxHeight: "100%" });
   });
@@ -266,9 +360,7 @@ describe("BottomSheet", () => {
     const outerDiv = container.firstChild as HTMLElement;
     const sheet = outerDiv?.lastChild as HTMLElement;
     if (sheet) {
-      fireEvent.touchStart(sheet, {
-        touches: [{ clientY: 100 }],
-      });
+      fireEvent.touchStart(sheet, touchAt(100));
 
       // Should not throw error
       expect(sheet).toBeInTheDocument();
@@ -285,13 +377,8 @@ describe("BottomSheet", () => {
     const outerDiv = container.firstChild as HTMLElement;
     const sheet = outerDiv?.lastChild as HTMLElement;
     if (sheet) {
-      fireEvent.touchStart(sheet, {
-        touches: [{ clientY: 100 }],
-      });
-
-      fireEvent.touchMove(sheet, {
-        touches: [{ clientY: 150 }],
-      });
+      fireEvent.touchStart(sheet, touchAt(100));
+      fireEvent.touchMove(sheet, touchAt(150));
 
       // Should not throw error
       expect(sheet).toBeInTheDocument();
@@ -309,15 +396,9 @@ describe("BottomSheet", () => {
     const outerDiv = container.firstChild as HTMLElement;
     const sheet = outerDiv?.lastChild as HTMLElement;
     if (sheet) {
-      fireEvent.touchStart(sheet, {
-        touches: [{ clientY: 100 }],
-      });
-
-      fireEvent.touchMove(sheet, {
-        touches: [{ clientY: 250 }], // Move down 150px (> threshold of 100)
-      });
-
-      fireEvent.touchEnd(sheet);
+      fireEvent.touchStart(sheet, touchAt(100));
+      fireEvent.touchMove(sheet, touchAt(250));
+      fireEvent.touchEnd(sheet, touchAt(250));
 
       expect(handleClose).toHaveBeenCalled();
     }
@@ -342,15 +423,77 @@ describe("BottomSheet", () => {
 
     const sheet = (container.firstChild as HTMLElement)
       ?.lastChild as HTMLElement;
-    fireEvent.touchStart(sheet, { touches: [{ clientY: 100 }] });
-    fireEvent.touchMove(sheet, { touches: [{ clientY: 250 }] });
-    fireEvent.touchEnd(sheet);
+    fireEvent.touchStart(sheet, touchAt(100));
+    fireEvent.touchMove(sheet, touchAt(250));
+    fireEvent.touchEnd(sheet, touchAt(250));
 
     expect(handleTouchStart).toHaveBeenCalledTimes(1);
     expect(handleTouchMove).toHaveBeenCalledTimes(1);
     expect(handleTouchEnd).toHaveBeenCalledTimes(1);
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
+
+  it("keeps nested portal touches and covered-panel touches out of its drag", () => {
+    function Example({ nested }: { nested: boolean }) {
+      return (
+        <BottomSheet
+          modal
+          isOpen
+          height="full"
+          aria-label="Sheet"
+          onClose={onClose}
+        >
+          <Modal isOpen={nested} onClose={() => {}} title="Confirmation">
+            Confirm
+          </Modal>
+        </BottomSheet>
+      );
+    }
+    const onClose = vi.fn();
+    const view = render(<Example nested={false} />);
+    const sheet = screen.getByRole("dialog", { name: "Sheet" });
+    view.rerender(<Example nested />);
+    const confirmation = screen.getByRole("dialog", { name: "Confirmation" });
+    for (const target of [confirmation, sheet]) {
+      fireEvent.touchStart(target, touchAt(200));
+      fireEvent.touchMove(target, touchAt(350));
+      expect(sheet.style.transform).not.toBe("translateY(150px)");
+      fireEvent.touchEnd(target, touchAt(350));
+    }
+    expect(onClose).not.toHaveBeenCalled();
+    expect(sheet).toHaveStyle({ height: "50%" });
+  });
+
+  it.each([50, 350])(
+    "cancels a drag ending at %ipx without dismissing or snapping",
+    (y) => {
+      const onClose = vi.fn();
+      const onTouchCancel = vi.fn();
+      render(
+        <BottomSheet
+          isOpen
+          height="full"
+          aria-label="Sheet"
+          onClose={onClose}
+          onTouchCancel={onTouchCancel}
+        >
+          <button>Action</button>
+        </BottomSheet>,
+      );
+      const sheet = screen.getByRole("dialog", { name: "Sheet" });
+      const action = screen.getByRole("button", { name: "Action" });
+      fireEvent.touchStart(action, touchAt(200));
+      fireEvent.touchMove(action, touchAt(y));
+      expect(sheet.style.transform).toBe(`translateY(${y - 200}px)`);
+      fireEvent.touchCancel(action, touchAt(y));
+      fireEvent.touchEnd(action, touchAt(y));
+
+      expect(sheet.style.transform).not.toBe(`translateY(${y - 200}px)`);
+      expect(sheet).toHaveStyle({ height: "50%" });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(onTouchCancel).toHaveBeenCalledOnce();
+    },
+  );
 });
 
 describe("BottomSheetHeader", () => {

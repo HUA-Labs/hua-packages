@@ -1,826 +1,610 @@
 # @hua-labs/motion-core Detailed Guide
 
-Complete technical reference for the ref-based motion engine.
+This guide describes the shipped root, React Native, and static manifest
+boundaries for `@hua-labs/motion-core` 2.x. It is included in the package
+tarball alongside the generated README.
 
----
+## Contents
 
-### Table of Contents
-
-- [Architecture](#architecture)
-- [Installation & Setup](#installation--setup)
-- [Core Concepts](#core-concepts)
-- [API Reference](#api-reference)
-- [Advanced Usage](#advanced-usage)
-- [Integration Examples](#integration-examples)
+- [Choose An Entry](#choose-an-entry)
+- [Upgrade From Published 2.4.2](#upgrade-from-published-242)
+- [Install The Required Peers](#install-the-required-peers)
+- [Web And React Usage](#web-and-react-usage)
+- [React Native Usage](#react-native-usage)
+- [Server-Safe Manifest Usage](#server-safe-manifest-usage)
+- [Sequence Compatibility](#sequence-compatibility)
+- [Performance Evidence](#performance-evidence)
+- [SSR And Hydration](#ssr-and-hydration)
 - [Troubleshooting](#troubleshooting)
 
----
+## Choose An Entry
 
-## Architecture
+The package exposes three runtime families. Choose one from the code that will
+actually execute it.
 
-### Design Philosophy
+| Import                           | Intended runtime                                                   | Required peer at execution |
+| -------------------------------- | ------------------------------------------------------------------ | -------------------------- |
+| `@hua-labs/motion-core`          | React/Web hooks, components, engines, profiles, and metadata       | `react`                    |
+| `@hua-labs/motion-core/native`   | React Native Animated hooks plus shared non-DOM utilities          | `react` and `react-native` |
+| `@hua-labs/motion-core/manifest` | Static motion intent metadata and its read-only projection catalog | none                       |
 
-`@hua-labs/motion-core` is built on three core principles:
+`react-dom` is an optional peer and is not imported by the package root.
+`react-native` is also optional for Web and manifest consumers, but it is
+required when the native entry executes.
 
-1. **Performance First** - Direct ref manipulation bypasses React's reconciliation, achieving consistent 60fps animations
-2. **Zero Dependencies** - Pure JavaScript motion engine with no external animation libraries
-3. **Developer Experience** - Simple, predictable API with full TypeScript support
+The package root has a `react-native` export condition that resolves to the
+same native runtime family as the explicit `./native` import. The explicit
+subpath is easier to audit in application code; the condition is useful to
+bundlers that select React Native exports automatically.
 
-### Motion Engine
+Built ESM `index.mjs` and `native.mjs` are the exact React client entries and
+carry `"use client"`. CJS files, shared chunks, and the manifest graph do not.
+`./manifest` is React-free and is the server-safe choice for metadata-only
+consumers. The root, `./native`, and `./manifest` provide ESM imports and
+CommonJS requires. TypeScript resolves the corresponding `.d.mts` or
+`.d.ts` file.
 
-The core engine uses a frame-based animation system:
+## Upgrade From Published 2.4.2
 
-```tsx
-// Internal architecture (simplified)
-MotionEngine {
-  - TransitionEffects: Handles easing and interpolation
-  - MotionStateManager: Tracks animation lifecycle
-}
-```
+Published `@hua-labs/motion-core@2.4.2` declares Node `>=20.0.0`. The next
+release candidate declares `^24.22.3 || ^26.13.1` in its package manifest.
+Keep your 2.4.2 pin and lockfile while preparing the upgrade.
 
-All hooks return a consistent interface:
-```tsx
-{
-  ref: RefObject<HTMLElement>,
-  style: CSSProperties,
-  controls?: {
-    start: () => void,
-    stop: () => void,
-    reset: () => void
-  }
-}
-```
+1. Select Node 24.22.3 or later within Node 24, or Node 26.13.1 or later within
+   Node 26. Use that runtime for installation, CI, builds, and any Node server
+   that loads Motion Core. The package engine applies to installs even when
+   the application only uses the React-free `./manifest` entry.
+2. Once the public version is selected and available in your registry, follow the
+   [README installation commands](./README.md#installation) with
+   that exact version. Check its `engines.node` before installing with engine
+   checks enabled. Review the resulting lockfile change.
+3. Check the import or require used by your application and keep the relevant
+   peers from [Choose An Entry](#choose-an-entry). React/Web uses the root,
+   React Native uses `./native`, and server-only metadata uses `./manifest`.
 
----
+### Existing calls to check
 
-## Installation & Setup
+Existing root and `./native` named imports are retained, including the
+deprecated `useSequence`. The candidate adds the `./manifest` entry for
+metadata and timeline recipe helpers at the root.
 
-### Basic Installation
+- `useMotion(from, to, options)` and `MotionFromToConfig` use numbers or
+  strings for motion values. Convert a boolean or other non-CSS input before
+  building the map. For example, set `opacity: visible ? 1 : 0`.
+- `usePerformanceMonitor().fps` is `number | null`. In server renders it
+  returns `null`. Render a placeholder until a numeric value is available.
+  For example, use `fps === null ? "—" : fps.toFixed(0)`.
+- `MotionStateManager.initializeElement` in `./native` now types its second
+  argument as page motion configuration. Pass the configuration you want
+  applied, for example `initializeElement("card", { type: "card", entrance: "fadeIn" })`.
+
+With TypeScript 5.9 Node16 resolution, the candidate selects CommonJS
+declarations for typed requires of the root and `./native`. For example,
+`import motion = require("@hua-labs/motion-core/native")` resolves to
+`native.d.ts`. Native ESM imports resolve to `native.d.mts`.
+
+## Install The Required Peers
+
+Install Motion Core at the exact version selected in the
+[README installation section](./README.md#installation). Add only missing
+peers using your application's existing package manager and lockfile.
+
+For a Web or React SSR build that needs React, the npm command is:
 
 ```bash
-npm install @hua-labs/motion-core
+npm install react
 ```
 
-### Peer Dependencies
+If your application renders through React DOM, install a React DOM version
+that matches the app's React version:
 
-```json
-{
-  "react": ">=19.0.0",
-  "react-dom": ">=19.0.0"
-}
+```bash
+npm install "react-dom@${REACT_VERSION:?Set the app React version}"
 ```
 
-### TypeScript Configuration
+For React Native, use your framework's dependency instructions to add any
+missing `react` and `react-native` peers at compatible versions. Applications
+that only use `./manifest` do not need a React runtime peer.
 
-The library includes comprehensive type definitions. No additional setup required.
+The package has no bundled animation-library dependency. Each runtime entry
+uses the peers listed in [Choose An Entry](#choose-an-entry).
 
----
+## Web And React Usage
 
-## Core Concepts
-
-### Common Options
-
-All motion hooks accept a base set of options:
+Web hooks are client runtime APIs. In a framework with React Server Components,
+put the hook call behind the framework's client-component boundary.
 
 ```tsx
-interface BaseMotionOptions {
-  duration?: number;        // Animation duration in ms (default: 400)
-  delay?: number;          // Start delay in ms (default: 0)
-  easing?: EasingType;     // Easing function (default: 'easeOut')
-  autoPlay?: boolean;      // Auto-start animation (default: true)
-  threshold?: number;      // Intersection threshold 0-1 (default: 0.1)
-}
-```
+"use client";
 
-### Easing Functions
+import { useFadeIn, useSlideUp } from "@hua-labs/motion-core";
 
-Built-in easing options:
-- `linear` `easeIn` `easeOut` `easeInOut`
-- `easeInQuad` `easeOutQuad` `easeInOutQuad`
-- `spring` `bounce` `elastic`
-
-Custom easing:
-```tsx
-const customEasing = (t: number) => t * t * t;
-useFadeIn({ easing: customEasing });
-```
-
----
-
-## API Reference
-
-### Entrance Animations
-
-#### useFadeIn
-
-Animate opacity from 0 to 1.
-
-```tsx
-import { useFadeIn } from '@hua-labs/motion-core';
-
-const fadeIn = useFadeIn({
-  duration: 600,
-  delay: 0,
-  easing: 'easeOut'
-});
-
-<div ref={fadeIn.ref} style={fadeIn.style}>Content</div>
-```
-
-**Options:**
-- All base options
-- `from?: number` - Starting opacity (default: 0)
-- `to?: number` - Ending opacity (default: 1)
-
----
-
-#### useSlideUp
-
-Slide element from bottom to top.
-
-```tsx
-const slideUp = useSlideUp({
-  distance: 20,    // Slide distance in pixels
-  duration: 500
-});
-```
-
-**Options:**
-- All base options
-- `distance?: number` - Slide distance in px (default: 20)
-
-**Similar hooks:**
-- `useSlideDown` - Slide from top
-- `useSlideLeft` - Slide from right
-- `useSlideRight` - Slide from left
-
----
-
-#### useScaleIn
-
-Scale element from smaller to normal size.
-
-```tsx
-const scaleIn = useScaleIn({
-  from: 0.8,
-  to: 1,
-  duration: 400
-});
-```
-
-**Options:**
-- All base options
-- `from?: number` - Starting scale (default: 0.95)
-- `to?: number` - Ending scale (default: 1)
-
----
-
-#### useBounceIn
-
-Entrance with elastic bounce effect.
-
-```tsx
-const bounceIn = useBounceIn({
-  intensity: 0.3,
-  duration: 600
-});
-```
-
-**Options:**
-- All base options
-- `intensity?: number` - Bounce intensity 0-1 (default: 0.2)
-
----
-
-### Interaction Hooks
-
-#### useHoverMotion
-
-Trigger animation on hover state.
-
-```tsx
-const hover = useHoverMotion({
-  scale: 1.05,
-  duration: 200
-});
-
-<button
-  ref={hover.ref}
-  style={hover.style}
-  onMouseEnter={hover.onMouseEnter}
-  onMouseLeave={hover.onMouseLeave}
->
-  Hover me
-</button>
-```
-
-**Returns:**
-- `ref` `style` (standard)
-- `onMouseEnter: () => void`
-- `onMouseLeave: () => void`
-
-**Options:**
-- `scale?: number` - Hover scale (default: 1.02)
-- `translateY?: number` - Vertical shift
-- `duration?: number`
-
----
-
-#### useClickToggle
-
-Toggle animation on click.
-
-```tsx
-const toggle = useClickToggle({
-  duration: 300
-});
-
-<div
-  ref={toggle.ref}
-  style={toggle.style}
-  onClick={toggle.onClick}
->
-  {toggle.isActive ? 'Active' : 'Inactive'}
-</div>
-```
-
-**Returns:**
-- `ref` `style` (standard)
-- `onClick: () => void`
-- `isActive: boolean`
-
----
-
-#### useGesture / useGestureMotion
-
-Track drag and swipe gestures.
-
-```tsx
-const gesture = useGestureMotion({
-  axis: 'x',        // 'x' | 'y' | 'both'
-  bounds: {
-    left: -100,
-    right: 100
-  }
-});
-
-<div
-  ref={gesture.ref}
-  style={gesture.style}
-  onMouseDown={gesture.onStart}
-  onMouseMove={gesture.onMove}
-  onMouseUp={gesture.onEnd}
-/>
-```
-
-**Options:**
-- `axis?: 'x' | 'y' | 'both'` - Drag direction
-- `bounds?: { left?, right?, top?, bottom? }` - Movement limits
-
----
-
-### Scroll Effects
-
-#### useScrollReveal
-
-Reveal element when scrolled into view.
-
-```tsx
-const reveal = useScrollReveal({
-  threshold: 0.2,
-  once: true
-});
-```
-
-**Options:**
-- All base options
-- `threshold?: number` - Trigger point 0-1 (default: 0.1)
-- `once?: boolean` - Trigger once (default: true)
-
----
-
-#### useScrollProgress
-
-Track scroll position as percentage.
-
-```tsx
-const progress = useScrollProgress();
-
-<div ref={progress.ref} style={progress.style}>
-  {/* Progress: {progress.value}% */}
-</div>
-```
-
-**Returns:**
-- `ref` `style` (standard)
-- `value: number` - Scroll progress 0-100
-
----
-
-### Advanced Hooks
-
-#### useSpringMotion
-
-Physics-based spring animation.
-
-```tsx
-const spring = useSpringMotion({
-  tension: 180,
-  friction: 12,
-  mass: 1
-});
-```
-
-**Options:**
-- `tension?: number` - Spring stiffness (default: 170)
-- `friction?: number` - Spring damping (default: 26)
-- `mass?: number` - Spring mass (default: 1)
-
----
-
-#### usePulse
-
-Continuous pulsing animation.
-
-```tsx
-const pulse = usePulse({
-  scale: 1.1,
-  duration: 1000
-});
-
-// Manual control
-pulse.controls.start();
-pulse.controls.stop();
-pulse.controls.reset();
-```
-
-**Options:**
-- `scale?: number` - Pulse scale (default: 1.05)
-- `duration?: number` - Pulse cycle duration
-- `autoPlay?: boolean`
-
----
-
-#### usePageMotions
-
-Orchestrate page-level transitions.
-
-```tsx
-const page = usePageMotions({
-  pageType: 'landing',
-  motionType: 'fade-slide',
-  stagger: 100
-});
-
-<div ref={page.containerRef}>
-  <h1 ref={page.titleRef} style={page.titleStyle}>Title</h1>
-  <p ref={page.contentRef} style={page.contentStyle}>Content</p>
-</div>
-```
-
-**Options:**
-- `pageType?: 'landing' | 'content' | 'minimal'`
-- `motionType?: 'fade' | 'slide' | 'fade-slide'`
-- `stagger?: number` - Delay between elements
-
----
-
-### Interaction Hooks (Advanced)
-
-#### useButtonEffect
-
-Multi-type button interaction effects with scale, ripple, glow, shake, bounce, and slide.
-
-```tsx
-import { useButtonEffect } from '@hua-labs/motion-core';
-
-const button = useButtonEffect({
-  type: 'scale',
-  scaleAmount: 0.95,
-  hoverScale: 1.05,
-  duration: 200
-});
-
-<button ref={button.ref} style={button.style}>
-  Click me
-</button>
-```
-
-**Options:**
-- `type?: 'scale' | 'ripple' | 'glow' | 'shake' | 'bounce' | 'slide' | 'custom'` - Effect type (default: `'scale'`)
-- `scaleAmount?: number` - Press scale for scale type (default: 0.95)
-- `rippleColor?: string` - Ripple color (default: `'rgba(255,255,255,0.6)'`)
-- `glowColor?: string` - Glow color (default: `'#3b82f6'`)
-- `shakeAmount?: number` - Shake distance in px (default: 5)
-- `bounceHeight?: number` - Bounce height in px (default: 10)
-- `slideDistance?: number` - Slide distance in px (default: 5)
-- `slideDirection?: 'left' | 'right' | 'up' | 'down'` (default: `'down'`)
-- `hoverScale?: number` - Scale on hover (default: 1.05)
-- `disabled?: boolean` - Disable interactions (default: false)
-- `disabledOpacity?: number` (default: 0.5)
-
-**Returns:**
-- `ref` `style` `start` `stop` `reset` (standard)
-- `buttonType: string` - Current effect type
-- `isPressed: boolean` - Press state
-- `isHovered: boolean` - Hover state
-- `isFocused: boolean` - Focus state
-- `pressButton: () => void` - Trigger press
-- `releaseButton: () => void` - Release press
-- `setButtonState: (state) => void` - Set button state programmatically
-
----
-
-#### useVisibilityToggle
-
-Programmatic show/hide/toggle with scale and opacity transitions.
-
-```tsx
-import { useVisibilityToggle } from '@hua-labs/motion-core';
-
-const panel = useVisibilityToggle({
-  showScale: 1,
-  hideScale: 0.8,
-  hideOpacity: 0,
-  duration: 300
-});
-
-<button onClick={panel.toggle}>Toggle</button>
-<div ref={panel.ref} style={panel.style}>Content</div>
-```
-
-**Options:**
-- `showScale?: number` (default: 1)
-- `showOpacity?: number` (default: 1)
-- `showTranslateY?: number` (default: 0)
-- `hideScale?: number` (default: 0.8)
-- `hideOpacity?: number` (default: 0)
-- `hideTranslateY?: number` (default: 20)
-
-**Returns:**
-- `ref` `style` `start` `stop` `reset` (standard)
-- `toggle: () => void` - Toggle visibility
-- `show: () => void` - Show element
-- `hide: () => void` - Hide element
-
----
-
-### Scroll Hooks (Advanced)
-
-#### useScrollToggle
-
-Show/hide elements based on scroll direction with shared scroll listener.
-
-```tsx
-import { useScrollToggle } from '@hua-labs/motion-core';
-
-const header = useScrollToggle({
-  scrollDirection: 'down',
-  scrollThreshold: 0.1,
-  showScale: 1,
-  hideTranslateY: -100
-});
-
-<header ref={header.ref} style={header.style}>
-  Navigation
-</header>
-```
-
-**Options:**
-- `scrollDirection?: 'up' | 'down' | 'both'` - Trigger direction (default: `'both'`)
-- `scrollThreshold?: number` - Viewport fraction threshold (default: 0.1)
-- `showScale?: number` (default: 1)
-- `showOpacity?: number` (default: 1)
-- `hideScale?: number` (default: 0.8)
-- `hideOpacity?: number` (default: 0)
-- `hideTranslateY?: number` (default: 20)
-
-**Returns:**
-- `ref` `style` `start` `stop` `reset` `pause` `resume` (standard)
-
----
-
-### Layout Motion Hooks
-
-#### useCardList
-
-Staggered entrance animation for card grids with IntersectionObserver auto-trigger.
-
-```tsx
-import { useCardList } from '@hua-labs/motion-core';
-
-const grid = useCardList({
-  gridColumns: 3,
-  gridGap: 20,
-  staggerDelay: 100
-});
-
-<div ref={grid.ref} style={grid.style}>
-  {items.map((item, i) => (
-    <div key={item.id} data-card style={grid.cardStyles[i]}>
-      {item.content}
-    </div>
-  ))}
-</div>
-```
-
-**Options:**
-- `gridColumns?: number` - Grid columns (default: 3)
-- `gridGap?: number` - Gap in px (default: 20)
-- `staggerDelay?: number` - Delay between cards in ms (default: 100)
-- `initialScale?: number` (default: 0.8)
-- `initialOpacity?: number` (default: 0)
-- `initialTranslateY?: number` (default: 30)
-- `cardScale?: number` - Visible scale (default: 1)
-- `cardOpacity?: number` - Visible opacity (default: 1)
-
-**Returns:**
-- `ref` `style` `start` `stop` `reset` (standard)
-- `cardStyles: CSSProperties[]` - Per-card animated styles
-- `staggerDelay: number`
-- `gridColumns: number`
-- `gridGap: number`
-
----
-
-#### useLoadingSpinner
-
-Multi-type loading spinner with rotate, pulse, bounce, wave, dots, and bars animations.
-
-```tsx
-import { useLoadingSpinner } from '@hua-labs/motion-core';
-
-const spinner = useLoadingSpinner({
-  type: 'rotate',
-  size: 40,
-  color: '#3b82f6',
-  thickness: 4
-});
-
-<div ref={spinner.ref} style={spinner.style} />
-```
-
-**Options:**
-- `type?: 'rotate' | 'pulse' | 'bounce' | 'wave' | 'dots' | 'bars' | 'custom'` (default: `'rotate'`)
-- `color?: string` (default: `'#3b82f6'`)
-- `size?: number` - Size in px (default: 40)
-- `thickness?: number` - Border/bar thickness (default: 4)
-- `autoStart?: boolean` (default: true)
-- `infinite?: boolean` (default: true)
-- `rotationSpeed?: number` (default: 1)
-- `pulseSpeed?: number` (default: 1)
-- `bounceHeight?: number` (default: 20)
-
-**Returns:**
-- `ref` `style` `start` `stop` `reset` (standard)
-- `isLoading: boolean`
-- `spinnerType: string`
-- `startLoading: () => void`
-- `stopLoading: () => void`
-- `setLoadingState: (loading: boolean) => void`
-
----
-
-#### useNavigation
-
-Menu animation with stagger entrance and active item management.
-
-```tsx
-import { useNavigation } from '@hua-labs/motion-core';
-
-const nav = useNavigation({
-  type: 'slide',
-  slideDirection: 'left',
-  itemCount: 5,
-  staggerDelay: 50
-});
-
-<nav ref={nav.ref} style={nav.style}>
-  {nav.itemStyles.map((style, i) => (
-    <a key={i} style={style} onClick={() => nav.setActiveItem(i)}>
-      Item {i + 1}
-    </a>
-  ))}
-</nav>
-<button onClick={nav.toggleMenu}>Menu</button>
-```
-
-**Options:**
-- `type?: 'slide' | 'fade' | 'scale' | 'rotate' | 'custom'` (default: `'slide'`)
-- `slideDirection?: 'left' | 'right' | 'up' | 'down'` (default: `'left'`)
-- `itemCount?: number` (default: 5)
-- `staggerDelay?: number` (default: 50)
-- `activeScale?: number` (default: 1.05)
-- `hoverScale?: number` (default: 1.1)
-- `autoStart?: boolean` (default: false)
-
-**Returns:**
-- `ref` `style` `start` `stop` `reset` (standard)
-- `isOpen: boolean`
-- `activeIndex: number`
-- `itemStyles: CSSProperties[]`
-- `openMenu: () => void`
-- `closeMenu: () => void`
-- `toggleMenu: () => void`
-- `setActiveItem: (index: number) => void`
-- `goToNext: () => void`
-- `goToPrevious: () => void`
-
----
-
-#### useSkeleton
-
-Wave/pulse skeleton loading placeholder with CSS keyframe animations.
-
-```tsx
-import { useSkeleton } from '@hua-labs/motion-core';
-
-const skeleton = useSkeleton({
-  height: 20,
-  width: '100%',
-  wave: true,
-  borderRadius: 4
-});
-
-<div ref={skeleton.ref} style={skeleton.style} />
-```
-
-**Options:**
-- `wave?: boolean` - Enable wave shimmer (default: true)
-- `pulse?: boolean` - Enable pulse effect (default: false)
-- `height?: number` - Height in px (default: 20)
-- `width?: number | string` (default: `'100%'`)
-- `borderRadius?: number` (default: 4)
-- `backgroundColor?: string` (default: `'#f0f0f0'`)
-- `highlightColor?: string` (default: `'#e0e0e0'`)
-- `motionSpeed?: number` - Animation cycle in ms (default: 1500)
-- `autoStart?: boolean` (default: true)
-
-**Returns:**
-- `ref` `style` `start` `stop` `reset` `pause` `resume` (standard)
-
----
-
-## Advanced Usage
-
-### Combining Multiple Animations
-
-```tsx
-function Hero() {
-  const fade = useFadeIn({ duration: 800 });
-  const slideUp = useSlideUp({ delay: 200 });
+export function Hero() {
+  const title = useFadeIn({ duration: 800, autoStart: true });
+  const body = useSlideUp({ delay: 200, autoStart: true });
 
   return (
-    <section ref={fade.ref} style={fade.style}>
-      <h1 ref={slideUp.ref} style={slideUp.style}>
+    <section>
+      <h1 ref={title.ref} style={title.style}>
         Welcome
       </h1>
+      <p ref={body.ref} style={body.style}>
+        Motion with explicit entry and lifecycle boundaries.
+      </p>
     </section>
   );
 }
 ```
 
-### Sequential Animations
+Entrance hooks such as `useFadeIn` return their controls at the top level:
 
 ```tsx
-function CardList({ items }) {
-  return items.map((item, index) => {
-    const animation = useFadeIn({
-      delay: index * 100
-    });
+const fade = useFadeIn({ autoStart: false });
 
-    return (
-      <div key={item.id} ref={animation.ref} style={animation.style}>
-        {item.content}
-      </div>
-    );
-  });
+fade.start();
+fade.stop();
+fade.reset();
+```
+
+Options and return shapes vary by hook. Do not assume every hook has a nested
+`controls` object or that every hook accepts every option. Use the exported
+TypeScript declaration for the selected hook.
+
+On Web, a delayed `useFadeIn`, `useScaleIn`, or `useSlideUp` owns one pending
+start. Further `start()` calls while it is waiting leave that delay in place.
+`stop()`, `reset()` and unmount cancel the pending start and its completion
+callback. When the delay elapses, `onComplete` runs as the hook applies the
+visible state and starts the CSS transition. Web `useSlideUp` applies its
+visible state without a timer at zero delay.
+
+Web `useBounceIn` keeps one timer across the initial delay and the settle
+phase. Stopping, resetting or unmounting cancels the pending phase.
+`onComplete` runs once when the hook applies the settled scale.
+
+### Rules of Hooks
+
+The normal React Rules of Hooks apply. Do not call motion hooks inside an
+arbitrary `map` callback:
+
+```tsx
+// Incorrect: hook count and order can change with items.
+items.map((item, index) => useFadeIn({ delay: index * 50 }));
+```
+
+Extract one component per item or use a hook designed to own a collection:
+
+```tsx
+type Item = { id: string; label: string };
+
+function AnimatedItem({ item, index }: { item: Item; index: number }) {
+  const fade = useFadeIn({ delay: index * 50 });
+  return (
+    <article ref={fade.ref} style={fade.style}>
+      {item.label}
+    </article>
+  );
+}
+
+function List({ items }: { items: Item[] }) {
+  return items.map((item, index) => (
+    <AnimatedItem key={item.id} item={item} index={index} />
+  ));
 }
 ```
 
-### Programmatic Control
+## React Native Usage
+
+The native entry is a selected Animated-based subset rather than complete Web
+parity. It contains fade, directional slide, scale, bounce, spring, pulse,
+stagger, and reduced-motion hooks. Native hook styles accept static
+`ViewStyle` values, `Animated.Value`, and interpolations with numeric or
+string output from the installed React Native peer.
 
 ```tsx
-function ControlledAnimation() {
-  const pulse = usePulse({ autoPlay: false });
+import { Animated, Text } from "react-native";
+import { useFadeIn, useReducedMotionState } from "@hua-labs/motion-core/native";
+
+export function NativeCard() {
+  const fade = useFadeIn({ duration: 400, autoStart: true });
+  const { prefersReducedMotion, isReady } = useReducedMotionState();
 
   return (
-    <>
-      <div ref={pulse.ref} style={pulse.style}>Element</div>
-      <button onClick={pulse.controls.start}>Start</button>
-      <button onClick={pulse.controls.stop}>Stop</button>
-      <button onClick={pulse.controls.reset}>Reset</button>
-    </>
+    <Animated.View style={fade.style}>
+      <Text>
+        {!isReady
+          ? "Checking preference"
+          : prefersReducedMotion
+            ? "Static"
+            : "Animated"}
+      </Text>
+    </Animated.View>
   );
 }
 ```
 
----
+`useReducedMotionState()` begins with
+`{ prefersReducedMotion: false, isReady: false }`, resolves
+`AccessibilityInfo.isReduceMotionEnabled()`, and then listens for
+`reduceMotionChanged`. `useReducedMotion()` is the boolean convenience form; it
+returns `false` until the initial asynchronous read completes. Use the state
+form when the application must distinguish "not ready" from an observed
+`false` preference.
 
-## Integration Examples
+The native `useStagger` waits for that same initial preference result before
+starting automatically or honoring an early `start()` call. Reduced motion
+shows the final opacity and transform values without scheduling Animated
+timings, even when `autoStart: false`. A requested start still calls
+`onStart` and `onComplete` once. Revealing an idle manual list calls neither.
+An in-flight entrance stops and completes once when reduced motion is enabled.
+Explicit `stop()` and `reset()` cancel a queued or active entrance without
+calling `onComplete`, including when called from `onStart`. If `onStart`
+requests a new entrance, only the new request can complete. Reset keeps the
+items readable while reduced motion is enabled. Turning reduced motion off
+leaves revealed items in place and does not replay the entrance.
 
-### Next.js App Router
+The Node.js module loader is not a React Native runtime. A direct Node import of
+the native peer can fail on React Native's source syntax even though Metro and
+the package's TypeScript boundary are valid. Test actual behavior with the
+application's React Native toolchain and device or simulator.
+
+## Server-Safe Manifest Usage
+
+Use the dedicated manifest subpath when a server, generator, or build tool only
+needs static motion metadata:
+
+```ts
+import {
+  getMotionIntentManifest,
+  getMotionIntentProjectionCatalog,
+} from "@hua-labs/motion-core/manifest";
+
+const intents = getMotionIntentManifest();
+const catalog = getMotionIntentProjectionCatalog();
+```
+
+The manifest contains support classification for Web, native, SDUI, and MCP.
+`manifest-only` means metadata exists; it does not claim that an SDUI renderer
+or MCP runtime executes that motion. The manifest entry does not import React,
+React DOM, or React Native, and its complete built relative-import closure is
+kept free of those runtime peers.
+
+The root and native entries re-export the same metadata for convenience, but
+those entries retain their own React peer boundaries. Do not use a convenient
+root re-export to imply peer-absent server safety.
+
+## Sequence Compatibility
+
+`useSequence` remains in the 2.x line as a deprecated compatibility API. New
+timeline work should use `useOrchestration`. Its step durations and absolute
+start delays, optional total duration, and `seek(time)` use seconds.
+`loopDelay`, the legacy `useSequence` item delay, and the
+`useFadeIn`/`useSlideUp` durations still use milliseconds.
 
 ```tsx
-// app/page.tsx
-'use client';
+"use client";
 
-import { useFadeIn } from '@hua-labs/motion-core';
+import { useFadeIn, useOrchestration, useSlideUp } from "@hua-labs/motion-core";
 
-export default function Page() {
-  const fadeIn = useFadeIn();
-  return <div ref={fadeIn.ref} style={fadeIn.style}>Content</div>;
+export function Timeline() {
+  const title = useFadeIn({ autoStart: false, duration: 400 });
+  const body = useSlideUp({ autoStart: false, duration: 400 });
+  const timeline = useOrchestration({
+    autoStart: false,
+    timeline: [
+      { id: "title", duration: 0.4, onStart: title.start },
+      { id: "body", duration: 0.4, delay: 0.15, onStart: body.start },
+    ],
+  });
+
+  return (
+    <section>
+      <h1 ref={title.ref} style={title.style}>
+        Title
+      </h1>
+      <p ref={body.ref} style={body.style}>
+        Body
+      </p>
+      <button onClick={timeline.play}>Play</button>
+    </section>
+  );
 }
 ```
 
-### Next.js Pages Router
+The sequence, parallel, and stagger recipe helpers return `MotionStep[]` for
+`useOrchestration`. Recipe durations, gaps, delays, and stagger delays use
+seconds. The separate `useStagger` hook uses milliseconds for its duration
+and stagger delay.
+
+After natural completion, `play()` starts a new run from the beginning.
+Call `seek(time)` first to start from an explicit position.
+
+Call `play()` after `pause()` to continue from the paused position. A paused
+timeline has both `isPlaying` and `isPaused` set. Resuming clears `isPaused`
+and does not repeat callbacks for steps that have already started or finished.
+Use `stop()` or `reset()` to return to the beginning.
+
+Set `loop: true` and `loopCount` to the number of additional passes after
+the first play. Zero plays once, and `-1` repeats indefinitely. `onLoop(count)`
+reports the next repeat before its `loopDelay` wait. A finite run calls
+`onComplete` once after its final pass. Pausing during a repeat wait preserves
+the remaining delay. Stop and reset cancel that wait.
 
 ```tsx
-// pages/index.tsx
-import { usePageMotions } from '@hua-labs/motion-core';
+"use client";
 
-export default function Home() {
-  const page = usePageMotions({ pageType: 'landing' });
-  return <main ref={page.containerRef}>...</main>;
+import { useEffect, type CSSProperties } from "react";
+import {
+  createStaggerTimeline,
+  useOrchestration,
+  useReducedMotion,
+} from "@hua-labs/motion-core";
+
+const steps = createStaggerTimeline(["card-1", "card-2", "card-3"], {
+  duration: 0.3,
+  staggerDelay: 0.08,
+});
+
+export function StaggerExample() {
+  const prefersReducedMotion = useReducedMotion();
+  const timeline = useOrchestration({ autoStart: false, timeline: steps });
+  const { isPlaying, stop } = timeline;
+  const isRunning = isPlaying && !timeline.isPaused;
+
+  useEffect(() => {
+    if (prefersReducedMotion && isPlaying) stop();
+  }, [prefersReducedMotion, isPlaying, stop]);
+
+  return (
+    <section className="motion-stagger-example">
+      <style>{`
+        .motion-stagger-example li {
+          opacity: var(--stagger-opacity, 1);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .motion-stagger-example li {
+            opacity: 1;
+          }
+          .motion-stagger-example button {
+            display: none;
+          }
+        }
+      `}</style>
+      <button
+        type="button"
+        onClick={timeline.play}
+        disabled={prefersReducedMotion || isRunning || timeline.progress === 1}
+      >
+        {timeline.isPaused ? "Resume stagger" : "Play stagger"}
+      </button>
+      <button
+        type="button"
+        onClick={timeline.pause}
+        disabled={prefersReducedMotion || !isRunning}
+      >
+        Pause
+      </button>
+      <ul>
+        {steps.map(({ id }) => (
+          <li
+            key={id}
+            style={
+              {
+                "--stagger-opacity":
+                  timeline.currentTime === 0 ? 0 : timeline.getStepProgress(id),
+              } as CSSProperties
+            }
+          >
+            {id}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 ```
 
-### React SPA
+This example plays once and can pause and resume during playback. Its play
+button is disabled while running and after completion. The three steps start
+at 0, 80, and 160 ms. Each lasts 300 ms, so the final step ends at 460 ms of
+playback. The browser applies updates on animation frames.
 
-```tsx
-import { useSlideUp } from '@hua-labs/motion-core';
+The media query makes the server-rendered items readable and hides the playback
+controls before React hydrates in reduced-motion mode. The hook observes later
+preference changes and stops an active or paused timeline. When motion is
+enabled again after an interruption, the example returns to its idle state and
+waits for Play. An already completed timeline stays complete.
 
-function Component() {
-  const slideUp = useSlideUp();
-  return <div ref={slideUp.ref} style={slideUp.style}>Content</div>;
+`useSequence` removal requires a future major release and a separate migration
+decision. Its legacy hook-factory shape should not be introduced into new
+code.
+
+## Web Stagger and Reduced Motion
+
+Web `useStagger` waits for the browser's motion preference before observing
+the container. In reduced-motion mode it makes every item visible without
+a transform or transition. Changing to reduced motion during an entrance
+cancels the transition. Items stay visible if the preference later changes
+back. Regular motion still reveals the list on its first intersection with
+the configured duration, easing, and per-item delays.
+
+Server-rendered markup and the initial hydration render use the regular
+entrance styles because the hook cannot determine the browser preference
+on the server. To make the list readable before hydration, apply the
+following CSS with the server-rendered page and add `className="stagger-item"`
+to each element receiving `stagger.styles[index]`. The scoped declarations
+override the hook's inline styles only when the browser requests reduced
+motion.
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .stagger-item {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
 }
 ```
 
----
+## Performance Evidence
+
+Motion Core uses multiple strategies. Some hooks expose CSS transition styles,
+some update element styles through refs, and others use React state,
+`requestAnimationFrame`, timers, or observers. No single implementation claim
+describes every hook.
+
+The package does not guarantee a universal frame rate. Frame rate depends on
+the selected hook, number of elements, component tree, device, browser or
+native host, concurrent work, and the application's own rendering cost.
+
+Use `usePerformanceMonitor` as a diagnostic input, not proof of performance.
+For a real release decision:
+
+- profile a representative production tree on target devices;
+- avoid starting unbounded work for every list item at once;
+- keep hook order stable and use collection-oriented hooks where appropriate;
+- verify timer, observer, and animation-frame cleanup;
+- honor reduced-motion preference;
+- record browser or device evidence separately from jsdom and Node tests.
+
+## SSR And Hydration
+
+The package root can resolve in an SSR build when React is installed, but its
+hooks and components are client runtime APIs. In Next.js App Router code, use a
+client component:
+
+```tsx
+"use client";
+
+import { useFadeIn } from "@hua-labs/motion-core";
+
+export default function ClientMotion() {
+  const fade = useFadeIn();
+  return (
+    <div ref={fade.ref} style={fade.style}>
+      Content
+    </div>
+  );
+}
+```
+
+For server-only metadata, import `@hua-labs/motion-core/manifest` instead. A
+successful server import does not prove hydration, browser timing, layout,
+visual output, or physical accessibility behavior.
 
 ## Troubleshooting
 
-### Animations Not Triggering
+### An entrance hook does not start
 
-**Issue:** Animation doesn't start on mount.
-
-**Solution:** Check `autoPlay` option (default is `true`).
+Check `autoStart`, not `autoPlay`:
 
 ```tsx
-// Ensure autoPlay is enabled
-const animation = useFadeIn({ autoPlay: true });
+const animation = useFadeIn({ autoStart: true });
 ```
 
----
+If the hook is observer-driven, also confirm that its ref is attached and the
+element reaches the configured intersection threshold.
 
-### Performance Issues
+### Native reduced-motion initially reports false
 
-**Issue:** Lag with many animated elements.
+Use `useReducedMotionState()` and wait for `isReady`. The boolean convenience
+hook cannot distinguish its initial fallback from an observed `false` value.
 
-**Solution:** Use staggered delays and limit concurrent animations.
+### Manifest types cannot be resolved
 
-```tsx
-// Good: Stagger animations
-items.map((item, i) => useFadeIn({ delay: i * 50 }))
+Verify the installed tarball contains `dist/manifest.d.mts` and that the
+package export map still points to that exact target. A source-tree import is
+not a substitute for a missing packed declaration.
 
-// Avoid: All at once
-items.map(() => useFadeIn())
-```
+### Animating a list breaks hook ordering
 
----
+Move the hook into a stable child component or use a collection-oriented hook.
+Do not call a variable number of hooks from `map`, loops, or conditions.
 
-### SSR Hydration Mismatch
+## Evidence Limits
 
-**Issue:** Warning about server/client mismatch.
-
-**Solution:** Use `'use client'` directive in Next.js.
-
-```tsx
-'use client';
-
-import { useFadeIn } from '@hua-labs/motion-core';
-```
-
----
-
-### TypeScript Errors
-
-**Issue:** Type errors with refs.
-
-**Solution:** Ensure proper element typing.
-
-```tsx
-const animation = useFadeIn();
-// Ref is typed as RefObject<HTMLElement>
-<div ref={animation.ref}>Content</div>
-```
-
----
-
-## Contributing
-
-Contributions are welcome! Please read our [Contributing Guide](https://github.com/HUA-Labs/hua-packages/blob/main/CONTRIBUTING.md).
+Package tests, type-checks, deterministic build/pack results, and installed
+consumer probes establish source and distribution behavior. They do not by
+themselves prove a browser frame rate, Metro/device runtime behavior, visual
+quality, physical accessibility, npm publication, or deployment state.
 
 ## License
 
 MIT © HUA Labs
+
+## App Motion Recipe Preview
+
+This opt-in API animates a keyed host in a search, diary or retry flow. Use the
+same JSON for the Web and React Native adapters. Read `appMotionCatalog` or
+`validateAppMotionRecipe(recipe, target)` from `@hua-labs/motion-core/preview`.
+The installed fixture is `@hua-labs/motion-core/preview/app-motion-recipes.v1.json`.
+Motion MCP exposes these examples through `motion_discover` and accepts the same
+input in `motion_validate_app_recipe`. Read `data.issues[].path` and `allowed`
+when `data.ok` is false. The preview adapters leave an invalid recipe inactive.
+
+```tsx
+import { appMotionCatalog } from "@hua-labs/motion-core/preview";
+import { useAppMotionList, useAppMotionRecipe } from "@hua-labs/motion-core/preview/web";
+
+const { fade, stagger, press } = appMotionCatalog.examples;
+
+function DiaryDetail({ title }: { title: string }) {
+  const motion = useAppMotionRecipe<HTMLElement>(fade);
+  return <article ref={motion.ref}>{title}</article>;
+}
+function DiaryRow({ id, order }: { id: string; order: number }) {
+  const motion = useAppMotionRecipe<HTMLLIElement>(stagger, order);
+  return <li ref={motion.ref}><a href={`/diary/${id}`}>{id}</a></li>;
+}
+function Results({ ids }: { ids: string[] }) {
+  const order = useAppMotionList(ids);
+  return <ul>{ids.map(id => <DiaryRow key={id} id={id} order={order.get(id)!} />)}</ul>;
+}
+function Retry({ retry }: { retry: () => void }) {
+  const motion = useAppMotionRecipe<HTMLButtonElement>(press);
+  return <button ref={motion.ref} onClick={retry}>Retry</button>;
+}
+```
+
+On React Native import the two hooks from `@hua-labs/motion-core/preview/native`.
+Put the returned style on an `Animated.View` or `Animated.Text`. For a retry
+button keep the existing Pressable action and connect the preview feedback:
+
+```tsx
+const motion = useAppMotionRecipe(appMotionCatalog.examples.press);
+return <Pressable accessibilityRole="button" onPress={retry} {...motion.pressHandlers}>
+  <Animated.View style={motion.style}><Text>Retry</Text></Animated.View>
+</Pressable>;
+```
+
+Use stable, unique IDs for rows. Newly mounted keys start in insertion order
+within that update. Reordering existing keys preserves the rendered hosts.
+The host owns navigation, clicks and accessibility. Scale returns on release
+or cancellation. The system reduced-motion preference shows final content
+and neutral scale immediately; SSR also serves visible content.
+
+Each wire has schema `hua.app-motion.preview.v1` and a `motion` object with
+the SDUI intent/trigger pair `fade/mount`, `stagger/mount` or `scale/press`.
+Optional SDUI fields are `profile` (neutral by default or hua),
+`reducedMotion` (skip), `disabled` and a matching `target` (web or native).
+Timing overrides belong **outside** the SDUI object: `durationMs` and stagger's
+`staggerDelayMs` accept integers from 0 through 60000. Scale's `pressedScale`
+is a factor greater than zero and at most one. Omitted values use the built-in
+profile's base duration, stagger interval, or interaction duration and scale
+baseline. Stable timeline tools still use seconds. Existing SDUI rendering and
+stable imports keep their behavior. The preview wire and adapter API may
+change before a stable release.
+
+### Flutter preview consumer
+
+Install `hua_motion_flutter` as a pub path dependency. Pass the complete
+packed fixture to `HuaMotionRecipes.fromJson(jsonDecode(fixtureText))`, even
+when using just one of `HuaFadeIn`, `HuaStaggerList` or `HuaPressFeedback`.
+The decoder requires the explicit values shown in all three examples,
+including `profile: "neutral"`, `reducedMotion: "skip"` and the numeric
+timing and scale fields. Omitted defaults, the `hua` profile, `motion.target`,
+`motion.disabled` and added `easing` fields raise `FormatException`.
+
+Flutter uses a linear curve, Web uses ease-out and React Native uses the
+default Animated.timing curve. Intermediate frame values can differ.
+Flutter coverage includes the macOS arm64 test engine and Chromium touch
+input. Physical iOS and Android behavior remains unverified.

@@ -1,8 +1,15 @@
 "use client";
 
-import React, { useRef, useEffect, useState, useCallback, useMemo } from "react";
+import React, {
+  useRef,
+  useEffect,
+  useState,
+  useCallback,
+  useMemo,
+} from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { composeRefs } from "../../lib/Slot";
 
 /**
  * TextReveal 컴포넌트의 props / TextReveal component props
@@ -15,7 +22,7 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
  * @property {string} [dot] - dot utility string for additional styles
  * @property {React.CSSProperties} [style] - inline style overrides
  */
-export interface TextRevealProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'className'> {
+export interface TextRevealProps extends React.HTMLAttributes<HTMLDivElement> {
   text: string;
   revealColor?: string;
   hiddenColor?: string;
@@ -61,10 +68,11 @@ const TextReveal = React.forwardRef<HTMLDivElement, TextRevealProps>(
       style,
       ...props
     },
-    ref
+    ref,
   ) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [progress, setProgress] = useState(0);
+    const mergedRef = useMemo(() => composeRefs(ref, containerRef), [ref]);
 
     // Check for reduced motion preference
     const prefersReducedMotion = useReducedMotion();
@@ -79,6 +87,13 @@ const TextReveal = React.forwardRef<HTMLDivElement, TextRevealProps>(
       const start = windowHeight * (1 - threshold);
       const end = windowHeight * threshold;
       const elementCenter = rect.top + rect.height / 2;
+
+      // At threshold0.5 the reveal window collapses to the viewport center.
+      // Treat its boundary as revealed instead of producing0/0 and invalid CSS.
+      if (start === end) {
+        setProgress(elementCenter <= end ? 1 : 0);
+        return;
+      }
 
       let newProgress = 0;
       if (elementCenter <= start && elementCenter >= end) {
@@ -97,25 +112,32 @@ const TextReveal = React.forwardRef<HTMLDivElement, TextRevealProps>(
       }
 
       updateProgress();
-
+      let frame = 0;
       const handleScroll = () => {
-        requestAnimationFrame(updateProgress);
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(updateProgress);
       };
+      const observer =
+        typeof ResizeObserver === "undefined"
+          ? undefined
+          : new ResizeObserver(handleScroll);
+      if (containerRef.current) observer?.observe(containerRef.current);
 
       window.addEventListener("scroll", handleScroll, { passive: true });
       window.addEventListener("resize", handleScroll, { passive: true });
 
       return () => {
+        cancelAnimationFrame(frame);
+        observer?.disconnect();
         window.removeEventListener("scroll", handleScroll);
         window.removeEventListener("resize", handleScroll);
       };
     }, [updateProgress, prefersReducedMotion]);
 
-    const containerStyle = useMemo(() => mergeStyles(
-      { fontWeight: 500 },
-      resolveDot(dotProp),
-      style,
-    ), [dotProp, style]);
+    const containerStyle = useMemo(
+      () => mergeStyles({ fontWeight: 500 }, resolveDot(dotProp), style),
+      [dotProp, style],
+    );
 
     // Split text based on mode
     const renderText = () => {
@@ -129,7 +151,9 @@ const TextReveal = React.forwardRef<HTMLDivElement, TextRevealProps>(
               key={index}
               style={{
                 color: isRevealed ? revealColor : hiddenColor,
-                transition: "color 0.1s ease-out",
+                transition: prefersReducedMotion
+                  ? "none"
+                  : "color 0.1s ease-out",
               }}
             >
               {char}
@@ -148,7 +172,9 @@ const TextReveal = React.forwardRef<HTMLDivElement, TextRevealProps>(
               <span
                 style={{
                   color: isRevealed ? revealColor : hiddenColor,
-                  transition: "color 0.15s ease-out",
+                  transition: prefersReducedMotion
+                    ? "none"
+                    : "color 0.15s ease-out",
                 }}
               >
                 {word}
@@ -163,11 +189,13 @@ const TextReveal = React.forwardRef<HTMLDivElement, TextRevealProps>(
       return (
         <span
           style={{
-            background: `linear-gradient(90deg, ${revealColor} ${progress * 100}%, ${hiddenColor} ${progress * 100}%)`,
+            backgroundImage: `linear-gradient(90deg, ${revealColor} ${progress * 100}%, ${hiddenColor} ${progress * 100}%)`,
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
             backgroundClip: "text",
-            transition: "background 0.1s ease-out",
+            transition: prefersReducedMotion
+              ? "none"
+              : "background 0.1s ease-out",
           }}
         >
           {text}
@@ -176,30 +204,13 @@ const TextReveal = React.forwardRef<HTMLDivElement, TextRevealProps>(
     };
 
     return (
-      <div
-        ref={mergeRefs(ref, containerRef)}
-        style={containerStyle}
-        {...props}
-      >
+      <div ref={mergedRef} style={containerStyle} {...props}>
         {renderText()}
       </div>
     );
-  }
+  },
 );
 
 TextReveal.displayName = "TextReveal";
-
-// Utility to merge refs
-function mergeRefs<T>(...refs: (React.Ref<T> | undefined)[]): React.RefCallback<T> {
-  return (value) => {
-    refs.forEach((ref) => {
-      if (typeof ref === "function") {
-        ref(value);
-      } else if (ref && typeof ref === "object") {
-        (ref as React.MutableRefObject<T | null>).current = value;
-      }
-    });
-  };
-}
 
 export { TextReveal };

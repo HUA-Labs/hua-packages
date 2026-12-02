@@ -51,7 +51,7 @@ interface GestureState {
   rotation: number
   startDistance: number
   startAngle: number
-  touchCount: number
+  touchIds: number[]
 }
 
 interface GestureReturn {
@@ -129,12 +129,30 @@ export function useGesture(options: GestureOptions = {}): GestureReturn {
     rotation: 0,
     startDistance: 0,
     startAngle: 0,
-    touchCount: 0
+    touchIds: []
   })
 
   const timeoutRef = useRef<number | null>(null)
   const longPressRef = useRef<number | null>(null)
   const lastTapRef = useRef<number>(0)
+
+  const clearTimers = useCallback(() => {
+    if (timeoutRef.current !== null) {
+      clearTimeout(timeoutRef.current)
+      timeoutRef.current = null
+    }
+    if (longPressRef.current !== null) {
+      clearTimeout(longPressRef.current)
+      longPressRef.current = null
+    }
+  }, [])
+
+  const clearMovement = useCallback(() => {
+    setDeltaX(0)
+    setDeltaY(0)
+    setDistance(0)
+    setVelocity(0)
+  }, [])
 
   // 두 점 사이의 거리 계산
   const getDistance = useCallback((x1: number, y1: number, x2: number, y2: number): number => {
@@ -159,9 +177,11 @@ export function useGesture(options: GestureOptions = {}): GestureReturn {
   }, [])
 
   // 제스처 시작
-  const startGesture = useCallback((x: number, y: number, touchCount: number = 1) => {
+  const startGesture = useCallback((x: number, y: number, touchIds: number[] = [], added?: React.Touch) => {
     if (!enabled) return
 
+    clearTimers()
+    clearMovement()
     const now = performance.now()
     stateRef.current = {
       ...stateRef.current,
@@ -176,23 +196,28 @@ export function useGesture(options: GestureOptions = {}): GestureReturn {
       velocity: 0,
       startTime: now,
       currentTime: now,
-      touchCount
+      startDistance: 0,
+      startAngle: 0,
+      touchIds
     }
 
     setIsActive(true)
     setGesture(null)
-    onStart?.(x, y)
 
+    const inputX = added?.clientX ?? x
+    const inputY = added?.clientY ?? y
     // 롱프레스 타이머
     if (onLongPress) {
       longPressRef.current = window.setTimeout(() => {
-        onLongPress(x, y)
+        longPressRef.current = null
+        onLongPress(inputX, inputY)
       }, 500)
     }
-  }, [enabled, onStart, onLongPress])
+    onStart?.(inputX, inputY)
+  }, [enabled, clearTimers, clearMovement, onStart, onLongPress])
 
   // 제스처 업데이트
-  const updateGesture = useCallback((x: number, y: number, touches?: Touch[]) => {
+  const updateGesture = useCallback((x: number, y: number, touches?: React.Touch[]) => {
     if (!enabled || !stateRef.current.isActive) return
 
     const now = performance.now()
@@ -268,11 +293,14 @@ export function useGesture(options: GestureOptions = {}): GestureReturn {
     const distance = getDistance(state.startX, state.startY, x, y)
     const velocity = distance / (now - state.startTime) * 1000
 
-    // 롱프레스 타이머 정리
-    if (longPressRef.current) {
-      clearTimeout(longPressRef.current)
-      longPressRef.current = null
-    }
+    clearTimers()
+    state.isActive = false
+    setIsActive(false)
+    timeoutRef.current = window.setTimeout(() => {
+      timeoutRef.current = null
+      setGesture(null)
+      clearMovement()
+    }, 100)
 
     // 스와이프 판단
     if (distance > swipeThreshold && velocity > swipeVelocity) {
@@ -297,19 +325,8 @@ export function useGesture(options: GestureOptions = {}): GestureReturn {
       }
     }
 
-    state.isActive = false
-    setIsActive(false)
     onEnd?.(x, y)
-
-    // 상태 리셋
-    timeoutRef.current = window.setTimeout(() => {
-      setGesture(null)
-      setDeltaX(0)
-      setDeltaY(0)
-      setDistance(0)
-      setVelocity(0)
-    }, 100)
-  }, [enabled, getDistance, getSwipeDirection, swipeThreshold, swipeVelocity, swipeDirections, threshold, timeout, onSwipe, onTap, onDoubleTap, onEnd])
+  }, [enabled, clearTimers, clearMovement, getDistance, getSwipeDirection, swipeThreshold, swipeVelocity, swipeDirections, threshold, timeout, onSwipe, onTap, onDoubleTap, onEnd])
 
   // 터치 이벤트 핸들러
   // Note: e.preventDefault()는 passive event listener에서 경고 유발 가능
@@ -319,40 +336,51 @@ export function useGesture(options: GestureOptions = {}): GestureReturn {
     if (e.cancelable) {
       e.preventDefault()
     }
-    const touch = e.touches[0]
-    startGesture(touch.clientX, touch.clientY, e.touches.length)
+    const added = Array.from<React.Touch>(e.changedTouches)
+    const touch = added[0]
+    if (!touch) return
+    const state = stateRef.current
+    const held = Array.from<React.Touch>(e.touches).filter(t => state.isActive && state.touchIds.includes(t.identifier))
+    // Only contacts admitted since the last cancellation can join a pinch.
+    const anchor = held.find(t => t.identifier === state.touchIds[0]) ?? touch
+    const ids = Array.from(new Set([anchor, ...held, ...added].map(t => t.identifier)))
+    startGesture(anchor.clientX, anchor.clientY, ids, touch)
   }, [startGesture])
 
   const onTouchMove = useCallback((e: React.TouchEvent | TouchEvent) => {
     if (e.cancelable) {
       e.preventDefault()
     }
-    const touch = e.touches[0]
-    updateGesture(touch.clientX, touch.clientY, Array.from(e.touches) as Touch[])
+    const ids = stateRef.current.touchIds
+    if (!Array.from<React.Touch>(e.changedTouches).some(t => ids.includes(t.identifier))) return
+    const touches = Array.from<React.Touch>(e.touches).filter(t => ids.includes(t.identifier))
+    const touch = touches.find(t => t.identifier === ids[0])
+    if (touch) updateGesture(touch.clientX, touch.clientY, touches)
   }, [updateGesture])
 
   const onTouchEnd = useCallback((e: React.TouchEvent | TouchEvent) => {
     if (e.cancelable) {
       e.preventDefault()
     }
-    const touch = e.changedTouches[0]
-    endGesture(touch.clientX, touch.clientY)
+    const state = stateRef.current
+    const touch = Array.from<React.Touch>(e.changedTouches).find(t => state.touchIds.includes(t.identifier))
+    if (touch) endGesture(touch.clientX, touch.clientY)
   }, [endGesture])
 
   // 마우스 이벤트 핸들러
   const onMouseDown = useCallback((e: React.MouseEvent | MouseEvent) => {
     e.preventDefault()
-    startGesture(e.clientX, e.clientY, 1)
+    startGesture(e.clientX, e.clientY)
   }, [startGesture])
 
   const onMouseMove = useCallback((e: React.MouseEvent | MouseEvent) => {
     e.preventDefault()
-    updateGesture(e.clientX, e.clientY)
+    if (!stateRef.current.touchIds.length) updateGesture(e.clientX, e.clientY)
   }, [updateGesture])
 
   const onMouseUp = useCallback((e: React.MouseEvent | MouseEvent) => {
     e.preventDefault()
-    endGesture(e.clientX, e.clientY)
+    if (!stateRef.current.touchIds.length) endGesture(e.clientX, e.clientY)
   }, [endGesture])
 
   // 제어 함수들
@@ -361,40 +389,20 @@ export function useGesture(options: GestureOptions = {}): GestureReturn {
   }, [])
 
   const stop = useCallback(() => {
+    stateRef.current.isActive = false
     setIsActive(false)
     setGesture(null)
-    if (longPressRef.current) {
-      clearTimeout(longPressRef.current)
-      longPressRef.current = null
-    }
-  }, [])
+    clearTimers()
+  }, [clearTimers])
 
   const reset = useCallback(() => {
-    setIsActive(false)
-    setGesture(null)
+    stop()
     setScale(1)
     setRotation(0)
-    setDeltaX(0)
-    setDeltaY(0)
-    setDistance(0)
-    setVelocity(0)
-    if (longPressRef.current) {
-      clearTimeout(longPressRef.current)
-      longPressRef.current = null
-    }
-  }, [])
+    clearMovement()
+  }, [stop, clearMovement])
 
-  // 클린업
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current)
-      }
-      if (longPressRef.current) {
-        clearTimeout(longPressRef.current)
-      }
-    }
-  }, [])
+  useEffect(() => clearTimers, [clearTimers])
 
   return {
     isActive,

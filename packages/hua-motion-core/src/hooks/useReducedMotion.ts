@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ReducedMotionReturn } from "../types";
+import type { ReducedMotionReturn } from "../types";
 
 /**
  * useReducedMotion - 모션 감소 설정 감지 훅
@@ -28,27 +28,32 @@ import { ReducedMotionReturn } from "../types";
  * ```
  */
 export function useReducedMotion(): boolean {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  return useReducedMotionPreference() ?? false;
+}
+
+/** Internal preference snapshot. Undefined until the client checks the media query. */
+export function useReducedMotionPreference(): boolean | undefined {
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>();
 
   useEffect(() => {
-    // SSR 대응
     if (typeof window === "undefined") return;
+    if (typeof window.matchMedia !== "function") {
+      setPrefersReducedMotion(false);
+      return;
+    }
 
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    // 초기값 설정
-    setPrefersReducedMotion(mediaQuery.matches);
-
-    // 변경 감지
     const handleChange = (event: MediaQueryListEvent) => {
       setPrefersReducedMotion(event.matches);
     };
 
-    mediaQuery.addEventListener("change", handleChange);
-
-    return () => {
-      mediaQuery.removeEventListener("change", handleChange);
-    };
+    setPrefersReducedMotion(mediaQuery.matches);
+    if (typeof mediaQuery.addEventListener === "function") {
+      mediaQuery.addEventListener("change", handleChange);
+      return () => mediaQuery.removeEventListener("change", handleChange);
+    }
+    mediaQuery.addListener?.(handleChange);
+    return () => mediaQuery.removeListener?.(handleChange);
   }, []);
 
   return prefersReducedMotion;

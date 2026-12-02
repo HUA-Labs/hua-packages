@@ -101,6 +101,8 @@ export interface FlutterTextStyle {
   fontSize?: number;
   fontWeight?: string;
   fontFamily?: string;
+  /** OpenType features to enable on a Flutter TextStyle. */
+  fontFeatures?: "tnum"[];
   letterSpacing?: number;
   height?: number; // lineHeight as multiplier
   decoration?: string;

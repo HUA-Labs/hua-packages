@@ -1,14 +1,17 @@
 "use client"
 
 import React from 'react'
-import { mergeStyles, resolveDot } from '../../../hooks/useDotMap'
+import { resolveDot } from '../../../hooks/useDotMap'
 import { Icon } from '../../Icon'
 import { useBlogEditor } from './BlogEditorContext'
+import { useBlogEditorHostStyle } from './useBlogEditorHostStyle'
 
 /**
  * BlogEditorActions Props
  */
 export interface BlogEditorActionsProps {
+  /** CSS classes on the outer div */
+  className?: string
   /** 취소 링크 컴포넌트 / Cancel link component */
   cancelLink?: React.ReactNode
   /** dot 유틸리티 스타일 */
@@ -22,14 +25,19 @@ export interface BlogEditorActionsProps {
  * 저장/발행/취소 버튼
  */
 const BlogEditorActions = React.forwardRef<HTMLDivElement, BlogEditorActionsProps>(
-  ({ cancelLink, dot, style }, ref) => {
+  ({ cancelLink, className, dot, style }, ref) => {
     const { labels, submitting, handleSave, handleCancel, isEditMode, autoSaveStatus, features } = useBlogEditor()
 
+    const { resources, ...host } = useBlogEditorHostStyle(
+      resolveDot('flex items-center justify-end gap-3'),
+      dot,
+      className,
+      style,
+    )
+
     return (
-      <div
-        ref={ref}
-        style={mergeStyles(resolveDot('flex items-center justify-end gap-3'), resolveDot(dot), style)}
-      >
+      <div ref={ref} {...host}>
+        {resources}
         {/* 자동저장 상태 */}
         {features.enableAutoSave && autoSaveStatus !== 'idle' && (
           <span style={resolveDot('text-sm text-muted-foreground flex items-center gap-1')}>

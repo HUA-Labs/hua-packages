@@ -12,10 +12,7 @@ import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
  * @property {boolean} [showIcon=true] - 아이콘 표시 여부 / Show icon
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  */
-export interface MembershipBadgeProps extends Omit<
-  React.HTMLAttributes<HTMLSpanElement>,
-  "className"
-> {
+export interface MembershipBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   tier: "basic" | "pro" | "premium" | "admin";
   label?: string;
   size?: "sm" | "md" | "lg";

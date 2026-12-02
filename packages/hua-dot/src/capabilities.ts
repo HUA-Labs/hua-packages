@@ -44,6 +44,11 @@ export const CAPABILITY_MATRIX: Record<
   grid: { web: "native", native: "unsupported", flutter: "recipe-only" },
   ring: { web: "native", native: "approximate", flutter: "native" },
   lineClamp: { web: "native", native: "native", flutter: "native" },
+  textOverflow: {
+    web: "native",
+    native: "unsupported",
+    flutter: "unsupported",
+  },
   interactivity: {
     web: "native",
     native: "unsupported",
@@ -71,6 +76,11 @@ export const CAPABILITY_MATRIX: Record<
     web: "native",
     native: "unsupported",
     flutter: "unsupported",
+  },
+  numericTypography: {
+    web: "native",
+    native: "unsupported",
+    flutter: "recipe-only",
   },
   overflowAxis: {
     web: "native",
@@ -142,8 +152,9 @@ export const PROPERTY_TO_FAMILY: Record<string, string> = {
   textDecoration: "typography",
   textDecorationLine: "typography",
   fontStyle: "typography",
-  whiteSpace: "typography",
-  textOverflow: "typography",
+  fontVariantNumeric: "numericTypography",
+  whiteSpace: "textOverflow",
+  textOverflow: "textOverflow",
 
   // layout (display/visibility have their own fine-grained families)
   display: "display",

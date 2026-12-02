@@ -33,10 +33,7 @@ export interface BarChartData {
  * @property {boolean} [showTooltip] - 툴팁 표시 여부 / Show tooltip
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  */
-export interface BarChartProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface BarChartProps extends React.HTMLAttributes<HTMLDivElement> {
   data: BarChartData[];
   title?: string;
   height?: number;
@@ -167,13 +164,19 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
       return maxValue || Math.max(...data.map((d) => d.value), 1);
     }, [maxValue, data]);
 
+    // The scale ceiling can differ from the maximum present in the data.
+    const dataMax = React.useMemo(
+      () => (data.length > 0 ? Math.max(...data.map((item) => item.value)) : 0),
+      [data],
+    );
+
     // 성능 최적화: chartLabel 계산을 useMemo로 메모이제이션
     // Performance optimization: Memoize chartLabel calculation with useMemo
     const chartLabel = React.useMemo(() => {
       return title
-        ? `${title} 차트 - 총 ${data.length}개 항목, 최대값 ${max.toLocaleString()}`
-        : `막대 그래프 차트 - 총 ${data.length}개 항목, 최대값 ${max.toLocaleString()}`;
-    }, [title, data.length, max]);
+        ? `${title} 차트 - 총 ${data.length}개 항목, 최대값 ${dataMax.toLocaleString()}`
+        : `막대 그래프 차트 - 총 ${data.length}개 항목, 최대값 ${dataMax.toLocaleString()}`;
+    }, [title, data.length, dataMax]);
 
     const [hoveredIndex, setHoveredIndex] = React.useState<number | null>(null);
     const _chartId = React.useId();
@@ -418,7 +421,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                 data.reduce((sum, item) => sum + item.value, 0) / data.length,
               ).toLocaleString()}
             </div>
-            <div>최고: {max.toLocaleString()}</div>
+            <div>최고: {dataMax.toLocaleString()}</div>
           </div>
         )}
       </div>

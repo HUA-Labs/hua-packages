@@ -4,7 +4,18 @@ import type {
   RNTransformEntry,
   AdaptNativeOptions,
 } from "./native-types";
-import { splitShadowLayers, toNumericValue, parseShadowLayers } from "./shared";
+import {
+  splitShadowLayers,
+  toNumericValue,
+  parseShadowLayers,
+  transformNumber,
+  absoluteBoxEdges,
+  opacityNumber,
+  absoluteRadiusCorners,
+  absoluteCornerRadius,
+  absoluteGapAxes,
+  stripImportant,
+} from "./shared";
 import type { ParsedShadowLayer } from "./shared";
 
 // Re-export types for consumers importing from this module
@@ -99,6 +110,7 @@ const SKIP_PROPS = new Set([
   "WebkitBackgroundClip",
   "WebkitFontSmoothing",
   "MozOsxFontSmoothing",
+  "fontVariantNumeric",
   "overflowX",
   "overflowY",
 ]);
@@ -149,7 +161,7 @@ const NUMERIC_PROPS = new Set([
 ]);
 
 /** Properties that should be parseFloat'd */
-const FLOAT_PROPS = new Set(["opacity", "flexGrow", "flexShrink"]);
+const FLOAT_PROPS = new Set(["flexGrow", "flexShrink"]);
 
 /** Properties that should be parseInt'd */
 const INT_PROPS = new Set(["zIndex", "order"]);
@@ -204,7 +216,10 @@ export const toNumeric = toNumericValue;
  * `'rotate(45deg) scale(1.1) translateX(16px)'`
  * → `[{ rotate: '45deg' }, { scale: 1.1 }, { translateX: 16 }]`
  */
-export function parseTransformString(str: string): RNTransformEntry[] {
+export function parseTransformString(
+  str: string,
+  remBase = 16,
+): RNTransformEntry[] {
   const result: RNTransformEntry[] = [];
   const re = /(\w+)\(([^)]+)\)/g;
   let match;
@@ -214,18 +229,25 @@ export function parseTransformString(str: string): RNTransformEntry[] {
     const raw = match[2].trim();
 
     if (fn.startsWith("rotate") || fn.startsWith("skew")) {
-      // Angular values — keep as string (e.g., '45deg')
-      result.push({ [fn]: raw });
+      const degrees = transformNumber(raw, "angle", remBase);
+      if (degrees !== undefined) {
+        // Preserve ordinary RN degree/radian strings; normalize other CSS units.
+        result.push({
+          [fn]: /[0-9](?:deg|rad)$/.test(raw) ? raw : `${degrees}deg`,
+        });
+      }
     } else if (fn.startsWith("scale")) {
-      result.push({ [fn]: parseFloat(raw) });
+      const scale = transformNumber(raw, "scale", remBase);
+      if (scale !== undefined) result.push({ [fn]: scale });
     } else if (fn.startsWith("translate")) {
-      // translateX/Y — strip px
-      const num = parseFloat(raw);
-      if (raw.endsWith("px") || (!isNaN(num) && !raw.endsWith("%"))) {
-        result.push({ [fn]: num });
-      } else if (raw.endsWith("%")) {
-        result.push({ [fn]: raw });
-      } else {
+      const length = transformNumber(raw, "length", remBase);
+      if (length !== undefined) {
+        result.push({ [fn]: length });
+      } else if (
+        raw.endsWith("%") &&
+        transformNumber(raw, "scale", remBase) !== undefined
+      ) {
+        // Keep the existing RN percentage representation; device support is caller-owned.
         result.push({ [fn]: raw });
       }
     } else {
@@ -254,12 +276,13 @@ export interface ShadowWarnings {
 export function parseBoxShadow(
   str: string,
   warnFn?: (prop: string, reason: string) => void,
+  remBase = 16,
 ): Record<string, string | number | { width: number; height: number }> {
   if (!str || str === "none") return {};
 
   const rawLayers = splitShadowLayers(str);
   // Use shared parser
-  const layers: ParsedShadowLayer[] = parseShadowLayers(str);
+  const layers: ParsedShadowLayer[] = parseShadowLayers(str, remBase);
 
   const hasInset = layers.some((l) => l.inset);
   const nonInset = layers
@@ -357,10 +380,7 @@ export function adaptNative(
 
   for (const [key, rawValue] of Object.entries(webStyle)) {
     // Strip !important — not meaningful in RN
-    const value =
-      typeof rawValue === "string"
-        ? rawValue.replace(/\s*!important\s*$/, "")
-        : rawValue;
+    const value = stripImportant(rawValue);
 
     // Skip unsupported
     if (SKIP_PROPS.has(key)) {
@@ -413,7 +433,7 @@ export function adaptNative(
 
     // Transform — CSS string → RN array
     if (key === "transform") {
-      const arr = parseTransformString(String(value));
+      const arr = parseTransformString(String(value), remBase);
       if (arr.length > 0) {
         result[key] = arr;
       }
@@ -422,7 +442,11 @@ export function adaptNative(
 
     // Box shadow → RN shadow properties
     if (key === "boxShadow") {
-      const shadow = parseBoxShadow(String(value), warn ? warnOnce : undefined);
+      const shadow = parseBoxShadow(
+        String(value),
+        warn ? warnOnce : undefined,
+        remBase,
+      );
       for (const [sk, sv] of Object.entries(shadow)) {
         result[sk] = sv as RNStyleObject[string];
       }
@@ -439,17 +463,98 @@ export function adaptNative(
       continue;
     }
 
+    // Multi-value box spacing cannot be reduced to its first numeric prefix.
+    if (
+      (key === "padding" || key === "margin") &&
+      typeof value === "string" &&
+      /\s/.test(value.trim())
+    ) {
+      const edges = absoluteBoxEdges(value, remBase);
+      if (edges) {
+        result[`${key}Top`] = edges.top;
+        result[`${key}Right`] = edges.right;
+        result[`${key}Bottom`] = edges.bottom;
+        result[`${key}Left`] = edges.left;
+      } else if (warn) warnOnce(key, "Unresolved spacing shorthand");
+      continue;
+    }
+
+    // A compound gap carries distinct row/column axes, not a numeric prefix.
+    if (key === "gap" && /\s/.test(String(value).trim())) {
+      const axes = absoluteGapAxes(String(value), remBase);
+      if (axes) Object.assign(result, axes);
+      else if (warn) warnOnce(key, "Unresolved gap shorthand");
+      continue;
+    }
+
     // Flex shorthand
     if (key === "flex") {
-      const sv = String(value);
-      if (sv === "none") {
-        result.flexGrow = 0;
-        result.flexShrink = 0;
-      } else {
-        // '1 1 0%' → 1, '1' → 1
-        const num = parseFloat(sv);
-        result.flex = isNaN(num) ? 0 : num;
+      const sv = String(value).trim();
+      const keywords: Record<string, string> = {
+        none: "0 0 auto",
+        auto: "1 1 auto",
+        initial: "0 1 auto",
+      };
+      const keyword = sv.toLowerCase();
+      const parts = (
+        Object.prototype.hasOwnProperty.call(keywords, keyword)
+          ? keywords[keyword]
+          : sv
+      ).split(/\s+/);
+      if (parts.length > 1) {
+        // RN numeric flex cannot retain CSS shrink and basis members.
+        const number = /^[+]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?$/i;
+        const grow = Number(parts[0]);
+        const shrink = Number(parts[1]);
+        const basisText = parts[2] ?? "";
+        const basisNumber = transformNumber(basisText, "length", remBase);
+        const basis =
+          basisText.toLowerCase() === "auto"
+            ? "auto"
+            : basisText.endsWith("%") &&
+                number.test(basisText.slice(0, -1)) &&
+                Number.isFinite(Number(basisText.slice(0, -1)))
+              ? basisText
+              : basisNumber;
+        if (
+          parts.length === 3 &&
+          number.test(parts[0]) &&
+          number.test(parts[1]) &&
+          Number.isFinite(grow) &&
+          Number.isFinite(shrink) &&
+          basis !== undefined &&
+          (typeof basis !== "number" || basis >= 0)
+        ) {
+          result.flexGrow = grow;
+          result.flexShrink = shrink;
+          result.flexBasis = basis;
+        } else if (warn) warnOnce(key, "Unresolved flex shorthand");
+        continue;
       }
+      // Preserve the existing direct one-number native shorthand.
+      const num = parseFloat(sv);
+      result.flex = isNaN(num) ? 0 : num;
+      continue;
+    }
+
+    // Multi-value radius shorthand is circular per corner; corner pairs are ellipses.
+    if (
+      /^border(?:TopLeft|TopRight|BottomLeft|BottomRight)?Radius$/.test(key) &&
+      /[\s/]/.test(String(value).trim())
+    ) {
+      if (key !== "borderRadius") {
+        const radius = absoluteCornerRadius(String(value), remBase);
+        if (radius !== undefined) result[key] = radius;
+        else if (warn) warnOnce(key, "unsupported elliptical radius");
+        continue;
+      }
+      const corners = absoluteRadiusCorners(String(value), remBase);
+      if (corners) {
+        result.borderTopLeftRadius = corners.topLeft;
+        result.borderTopRightRadius = corners.topRight;
+        result.borderBottomRightRadius = corners.bottomRight;
+        result.borderBottomLeftRadius = corners.bottomLeft;
+      } else if (warn) warnOnce(key, "unsupported compound radius");
       continue;
     }
 
@@ -459,21 +564,30 @@ export function adaptNative(
       if (key === "lineHeight") {
         const strVal = String(value).trim();
         const num = parseFloat(strVal);
-        // Unitless (e.g., '1.5', '2') — multiply by fontSize or default 16
+        const percentageFactor = strVal.endsWith("%")
+          ? transformNumber(strVal, "scale", remBase)
+          : undefined;
+        // CSS numbers and percentages use the effective font-size context.
+        // Multiply unitless leading by fontSize or the configured fallback.
         if (
-          !isNaN(num) &&
-          String(num) === strVal &&
-          !strVal.endsWith("px") &&
-          !strVal.endsWith("em") &&
-          !strVal.endsWith("rem")
+          percentageFactor !== undefined ||
+          (!isNaN(num) &&
+            /^[+-]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?$/i.test(strVal) &&
+            !strVal.endsWith("px") &&
+            !strVal.endsWith("em") &&
+            !strVal.endsWith("rem"))
         ) {
+          const convertedFontSize =
+            webStyle.fontSize === undefined
+              ? remBase
+              : toNumeric(stripImportant(webStyle.fontSize), remBase);
           const fontSize =
-            typeof webStyle.fontSize === "string"
-              ? parseFloat(webStyle.fontSize) || remBase
-              : typeof webStyle.fontSize === "number"
-                ? webStyle.fontSize
-                : remBase;
-          result[key] = Math.round(num * fontSize * 100) / 100;
+            typeof convertedFontSize === "number" &&
+            Number.isFinite(convertedFontSize)
+              ? convertedFontSize
+              : remBase;
+          result[key] =
+            Math.round((percentageFactor ?? num) * fontSize * 100) / 100;
           continue;
         }
       }
@@ -481,6 +595,14 @@ export function adaptNative(
       if (converted !== undefined) {
         result[key] = converted;
       }
+      continue;
+    }
+
+    // Opacity is a CSS number or percentage, not a generic float prefix.
+    if (key === "opacity") {
+      const num = opacityNumber(value);
+      if (num !== undefined) result.opacity = num;
+      else if (warn) warnOnce(key, `unsupported opacity "${String(value)}"`);
       continue;
     }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useId, useMemo } from "react";
 import { dotVariants, dot as dotFn } from "@hua-labs/dot";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 
@@ -10,11 +10,11 @@ export const progressBarVariantStyles = dotVariants({
   base: "h-full rounded-full",
   variants: {
     variant: {
-      default: "bg-[var(--color-foreground)]",
-      success: "bg-[var(--progress-success)]",
-      warning: "bg-[var(--progress-warning)]",
-      error: "bg-[var(--progress-error)]",
-      info: "bg-[var(--progress-info)]",
+      default: "bg-[var(--color-foreground,#0a161a)]",
+      success: "bg-[var(--progress-success,var(--color-success,#00874c))]",
+      warning: "bg-[var(--progress-warning,var(--color-warning,#be7b00))]",
+      error: "bg-[var(--progress-error,var(--color-destructive,#ca2c22))]",
+      info: "bg-[var(--progress-info,var(--color-info,#0079b1))]",
       glass: "",
     },
   },
@@ -34,11 +34,11 @@ export const progressTrackVariantStyles = dotVariants({
   base: "relative w-full overflow-hidden rounded-full",
   variants: {
     variant: {
-      default: "bg-[var(--progress-track)]",
-      success: "bg-[var(--progress-track)]",
-      warning: "bg-[var(--progress-track)]",
-      error: "bg-[var(--progress-track)]",
-      info: "bg-[var(--progress-track)]",
+      default: "bg-[var(--progress-track,var(--color-muted,#dae2e5))]",
+      success: "bg-[var(--progress-track,var(--color-muted,#dae2e5))]",
+      warning: "bg-[var(--progress-track,var(--color-muted,#dae2e5))]",
+      error: "bg-[var(--progress-track,var(--color-muted,#dae2e5))]",
+      info: "bg-[var(--progress-track,var(--color-muted,#dae2e5))]",
       glass: "",
     },
     size: {
@@ -64,10 +64,7 @@ const GLASS_TRACK_EXTRAS: React.CSSProperties = {
 /**
  * Progress component props
  */
-export interface ProgressProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
   value?: number;
   max?: number;
   size?: "sm" | "md" | "lg";
@@ -111,11 +108,17 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
     },
     ref,
   ) => {
-    const percentage = Math.min(Math.max((value / max) * 100, 0), 100);
+    const descriptionId = useId();
+    const resolvedMax = Number.isFinite(max) && max > 0 ? max : 100;
+    const resolvedValue = Math.min(
+      Math.max(Number.isFinite(value) ? value : 0, 0),
+      resolvedMax,
+    );
+    const percentage = (resolvedValue / resolvedMax) * 100;
 
     const resolvedVariant = (() => {
       if (!autoVariant) return variant;
-      const ratio = value / max;
+      const ratio = resolvedValue / resolvedMax;
       if (ratio > 0.5) return "success";
       if (ratio > 0.25) return "warning";
       return "error";
@@ -172,7 +175,16 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
     );
 
     return (
-      <div style={containerStyle} {...props}>
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={resolvedMax}
+        aria-valuenow={resolvedValue}
+        aria-label={label || undefined}
+        aria-describedby={description ? descriptionId : undefined}
+        style={containerStyle}
+        {...props}
+      >
         {(label || showValue) && (
           <div
             style={{
@@ -194,7 +206,10 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
         </div>
 
         {description && (
-          <p style={{ ...descriptionStyle, ...resolveDot("mt-2") }}>
+          <p
+            id={descriptionId}
+            style={{ ...descriptionStyle, ...resolveDot("mt-2") }}
+          >
             {description}
           </p>
         )}
@@ -276,7 +291,7 @@ ProgressWrapper.displayName = "ProgressWrapper";
 
 export const ProgressGroup = React.forwardRef<
   HTMLDivElement,
-  Omit<React.HTMLAttributes<HTMLDivElement>, "className"> & {
+  React.HTMLAttributes<HTMLDivElement> & {
     dot?: string;
     style?: React.CSSProperties;
   }

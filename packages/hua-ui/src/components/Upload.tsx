@@ -30,6 +30,39 @@ export interface UploadedFile {
   error?: string;
 }
 
+/** Consumer-owned visual overrides for one rendered Upload slot. */
+export interface UploadVisualSlotProps {
+  dot?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+/**
+ * Bounded visual slots rendered by Upload.
+ *
+ * Native input props, event handlers, refs, children, and protected progress
+ * geometry remain component-owned.
+ */
+export interface UploadSlotProps {
+  dropzone?: UploadVisualSlotProps;
+  content?: UploadVisualSlotProps;
+  icon?: UploadVisualSlotProps;
+  primaryText?: UploadVisualSlotProps;
+  hintText?: UploadVisualSlotProps;
+  fileList?: UploadVisualSlotProps;
+  file?: UploadVisualSlotProps;
+  fileIcon?: UploadVisualSlotProps;
+  fileContent?: UploadVisualSlotProps;
+  fileName?: UploadVisualSlotProps;
+  fileMeta?: UploadVisualSlotProps;
+  fileSize?: UploadVisualSlotProps;
+  progressTrack?: UploadVisualSlotProps;
+  progressIndicator?: UploadVisualSlotProps;
+  progressLabel?: UploadVisualSlotProps;
+  status?: UploadVisualSlotProps;
+  remove?: UploadVisualSlotProps;
+}
+
 /**
  * Upload 컴포넌트의 props / Upload component props
  * @typedef {Object} UploadProps
@@ -46,10 +79,12 @@ export interface UploadedFile {
  * @property {"sm" | "md" | "lg"} [size="md"] - 크기 / Size
  * @property {string} [dot] - dot 스타일 유틸리티 문자열 / Dot style utility string
  * @property {React.CSSProperties} [style] - 인라인 스타일 / Inline style
+ * @property {boolean} [unstyled=false] - 시각적 기본값 제거 / Remove visual defaults
+ * @property {UploadSlotProps} [slotProps] - 내부 시각 슬롯 오버라이드 / Internal visual slot overrides
  */
 export interface UploadProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
-  "className" | "onChange"
+  "onChange"
 > {
   files?: UploadedFile[];
   onChange?: (files: File[]) => void;
@@ -64,6 +99,8 @@ export interface UploadProps extends Omit<
   size?: "sm" | "md" | "lg";
   dot?: string;
   style?: React.CSSProperties;
+  unstyled?: boolean;
+  slotProps?: UploadSlotProps;
 }
 
 const formatFileSize = (bytes: number): string => {
@@ -136,30 +173,57 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
       size = "md",
       dot: dotProp,
       style,
+      unstyled = false,
+      slotProps,
       ...props
     },
     ref,
   ) => {
     const fileInputRef = React.useRef<HTMLInputElement>(null);
+    const hintId = React.useId();
+    const spacePressed = React.useRef(false);
+    const [isFocused, setIsFocused] = React.useState(false);
     const [isDragging, setIsDragging] = React.useState(false);
     const [isRemoveHovered, setIsRemoveHovered] = React.useState<string | null>(
       null,
     );
 
     const handleFileSelect = (selectedFiles: FileList | null) => {
-      if (!selectedFiles || selectedFiles.length === 0) return;
+      if (disabled || !selectedFiles || selectedFiles.length === 0) return;
 
-      const fileArray = Array.from(selectedFiles);
+      const candidates = Array.from(selectedFiles);
+      const fileArray = multiple ? candidates : candidates.slice(0, 1);
 
       // 파일 개수 체크
-      if (maxFiles && files.length + fileArray.length > maxFiles) {
+      if (
+        maxFiles !== undefined &&
+        files.length + fileArray.length > maxFiles
+      ) {
         alert(`최대 ${maxFiles}개의 파일만 업로드할 수 있습니다.`);
         return;
       }
 
-      // 파일 크기 체크
+      // Picker accept is only a hint; drops and picker overrides use this
+      // same metadata check. This is not server-side content validation.
+      const accepted = accept
+        ?.split(",")
+        .map((value) => value.trim().toLowerCase())
+        .filter(Boolean);
       const validFiles = fileArray.filter((file) => {
-        if (maxSize && file.size > maxSize) {
+        if (
+          accepted?.length &&
+          !accepted.some((rule) =>
+            rule.startsWith(".")
+              ? file.name.toLowerCase().endsWith(rule)
+              : rule.endsWith("/*")
+                ? file.type.toLowerCase().startsWith(rule.slice(0, -1))
+                : file.type.toLowerCase() === rule,
+          )
+        ) {
+          alert(`지원하지 않는 파일 형식입니다: ${file.name}`);
+          return false;
+        }
+        if (maxSize !== undefined && file.size > maxSize) {
           alert(
             `파일 크기는 ${formatFileSize(maxSize)}를 초과할 수 없습니다: ${file.name}`,
           );
@@ -173,8 +237,8 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
       }
     };
 
-    const handleClick = () => {
-      if (!disabled) {
+    const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+      if (!disabled && event.target !== fileInputRef.current) {
         fileInputRef.current?.click();
       }
     };
@@ -200,7 +264,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
     };
 
     const handleRemove = (file: UploadedFile) => {
-      onRemove?.(file);
+      if (!disabled) onRemove?.(file);
     };
 
     // Container style
@@ -210,71 +274,169 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
     );
 
     // Drop zone style
+    const dropzoneSlot = slotProps?.dropzone;
     const dropZoneStyle = useMemo(
-      (): React.CSSProperties => ({
-        position: "relative",
-        border: `2px dashed ${isDragging ? "var(--upload-dropzone-drag-border)" : "var(--upload-dropzone-border)"}`,
-        borderRadius: "12px",
-        transition: "all 200ms ease-in-out",
-        cursor: disabled ? "not-allowed" : "pointer",
-        backgroundColor: isDragging
-          ? "var(--upload-dropzone-drag-bg)"
-          : "var(--upload-dropzone-bg)",
-        opacity: disabled ? 0.5 : 1,
-        ...SIZE_PADDING[size],
-      }),
-      [isDragging, disabled, size],
+      (): React.CSSProperties =>
+        mergeStyles(
+          unstyled
+            ? undefined
+            : {
+                border:
+                  "2px dashed var(--upload-dropzone-border, var(--color-border))",
+                borderRadius: "12px",
+                cursor: "pointer",
+                backgroundColor:
+                  "var(--upload-dropzone-bg, var(--color-background))",
+                opacity: 1,
+                ...SIZE_PADDING[size],
+              },
+          unstyled
+            ? undefined
+            : isDragging
+              ? {
+                  border:
+                    "2px dashed var(--upload-dropzone-drag-border, var(--color-primary))",
+                  backgroundColor:
+                    "var(--upload-dropzone-drag-bg, var(--color-muted))",
+                }
+              : undefined,
+          unstyled && disabled
+            ? undefined
+            : disabled
+              ? { cursor: "not-allowed", opacity: 0.5 }
+              : undefined,
+          !unstyled && isFocused
+            ? {
+                outline: "2px solid var(--color-ring, var(--color-primary))",
+                outlineOffset: "2px",
+              }
+            : undefined,
+          resolveDot(dropzoneSlot?.dot),
+          dropzoneSlot?.style,
+          {
+            position: "relative",
+            transition: "all 200ms ease-in-out",
+          },
+        ),
+      [disabled, dropzoneSlot, isDragging, isFocused, size, unstyled],
     );
 
     // Inner layout style
-    const innerStyle: React.CSSProperties = {
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "center",
-      textAlign: "center",
-    };
+    const contentSlot = slotProps?.content;
+    const innerStyle = mergeStyles(
+      resolveDot(contentSlot?.dot),
+      contentSlot?.style,
+      {
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        textAlign: "center",
+      },
+    );
 
     // Icon wrapper style
+    const iconSlot = slotProps?.icon;
     const iconWrapStyle = useMemo(
-      (): React.CSSProperties => ({
-        borderRadius: "50%",
-        backgroundColor: isDragging
-          ? "var(--upload-icon-wrap-drag-bg)"
-          : "var(--upload-icon-wrap-bg)",
-        ...resolveDot("p-4"),
-        ...resolveDot("mb-4"),
-        transition: "background-color 200ms ease-in-out",
-      }),
-      [isDragging],
+      (): React.CSSProperties =>
+        mergeStyles(
+          unstyled
+            ? undefined
+            : {
+                borderRadius: "50%",
+                backgroundColor:
+                  "var(--upload-icon-wrap-bg, var(--color-muted))",
+                ...resolveDot("p-4"),
+                ...resolveDot("mb-4"),
+              },
+          unstyled || !isDragging
+            ? undefined
+            : {
+                backgroundColor:
+                  "var(--upload-icon-wrap-drag-bg, var(--color-muted))",
+              },
+          resolveDot(iconSlot?.dot),
+          iconSlot?.style,
+          { transition: "background-color 200ms ease-in-out" },
+        ),
+      [iconSlot, isDragging, unstyled],
     );
 
     // Primary text style
-    const primaryTextStyle: React.CSSProperties = {
-      fontSize: "0.875rem",
-      fontWeight: 500,
-      color: "var(--color-foreground)",
-      ...resolveDot("mb-1"),
-    };
+    const primaryTextSlot = slotProps?.primaryText;
+    const primaryTextStyle = mergeStyles(
+      unstyled
+        ? undefined
+        : {
+            fontSize: "0.875rem",
+            fontWeight: 500,
+            color: "var(--color-foreground)",
+            ...resolveDot("mb-1"),
+          },
+      resolveDot(primaryTextSlot?.dot),
+      primaryTextSlot?.style,
+    );
 
     // Hint text style
-    const hintTextStyle: React.CSSProperties = {
-      fontSize: "0.75rem",
-      color: "var(--color-muted-foreground)",
-    };
+    const hintTextSlot = slotProps?.hintText;
+    const hintTextStyle = mergeStyles(
+      unstyled
+        ? undefined
+        : {
+            fontSize: "0.75rem",
+            color: "var(--color-muted-foreground)",
+          },
+      resolveDot(hintTextSlot?.dot),
+      hintTextSlot?.style,
+    );
 
     // File list container style
-    const fileListStyle: React.CSSProperties = {
-      ...resolveDot("mt-4"),
-      display: "flex",
-      flexDirection: "column",
-      ...resolveDot("gap-2"),
-    };
+    const fileListSlot = slotProps?.fileList;
+    const fileListStyle = mergeStyles(
+      unstyled
+        ? undefined
+        : {
+            ...resolveDot("mt-4"),
+            ...resolveDot("gap-2"),
+          },
+      resolveDot(fileListSlot?.dot),
+      fileListSlot?.style,
+      { display: "flex", flexDirection: "column" },
+    );
 
     return (
-      <div ref={ref} style={containerStyle} {...props}>
+      <div {...props} ref={ref} data-slot="root" style={containerStyle}>
         {/* 업로드 영역 */}
         <div
+          data-slot="dropzone"
+          role="button"
+          tabIndex={disabled ? -1 : 0}
+          aria-label={placeholder || "파일 선택"}
+          aria-describedby={hintId}
+          aria-disabled={disabled || undefined}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => {
+            setIsFocused(false);
+            spacePressed.current = false;
+          }}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget || disabled) return;
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              if (event.repeat) return;
+              if (event.key === "Enter") fileInputRef.current?.click();
+              else spacePressed.current = true;
+            }
+          }}
+          onKeyUp={(event) => {
+            if (event.key !== " " || event.target !== event.currentTarget)
+              return;
+            event.preventDefault();
+            const activate = spacePressed.current;
+            spacePressed.current = false;
+            if (activate && !disabled) fileInputRef.current?.click();
+          }}
+          data-state={disabled ? "disabled" : isDragging ? "dragging" : "idle"}
           onClick={handleClick}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -282,159 +444,343 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
           data-dragging={isDragging ? "true" : undefined}
           data-disabled={disabled ? "true" : undefined}
           data-upload-dropzone="true"
+          className={dropzoneSlot?.className}
           style={dropZoneStyle}
         >
           <input
+            data-slot="input"
             ref={fileInputRef}
             type="file"
             multiple={multiple}
             accept={accept}
             disabled={disabled}
-            onChange={(e) => handleFileSelect(e.target.files)}
+            onChange={(e) => {
+              try {
+                handleFileSelect(e.currentTarget.files);
+              } finally {
+                e.currentTarget.value = "";
+              }
+            }}
             style={{ display: "none" }}
             aria-label="파일 선택"
           />
 
-          <div style={innerStyle}>
-            <div style={iconWrapStyle}>
+          <div
+            data-slot="content"
+            className={contentSlot?.className}
+            style={innerStyle}
+          >
+            <div
+              data-slot="icon"
+              className={iconSlot?.className}
+              style={iconWrapStyle}
+            >
               <Icon
                 name="upload"
                 size={32}
-                variant="primary"
+                variant={unstyled ? "inherit" : "primary"}
                 dot={isDragging ? "transition-all duration-200" : undefined}
               />
             </div>
-            <p style={primaryTextStyle}>{placeholder}</p>
-            <p style={hintTextStyle}>
+            <p
+              data-slot="primaryText"
+              className={primaryTextSlot?.className}
+              style={primaryTextStyle}
+            >
+              {placeholder}
+            </p>
+            <p
+              data-slot="hintText"
+              id={hintId}
+              className={hintTextSlot?.className}
+              style={hintTextStyle}
+            >
               {accept && `지원 형식: ${accept}`}
-              {maxSize && ` • 최대 크기: ${formatFileSize(maxSize)}`}
-              {maxFiles && ` • 최대 ${maxFiles}개`}
+              {maxSize !== undefined &&
+                ` • 최대 크기: ${formatFileSize(maxSize)}`}
+              {maxFiles !== undefined && ` • 최대 ${maxFiles}개`}
             </p>
           </div>
         </div>
 
         {/* 파일 목록 */}
         {files.length > 0 && (
-          <div style={fileListStyle}>
+          <div
+            data-slot="fileList"
+            className={fileListSlot?.className}
+            style={fileListStyle}
+          >
             {files.map((file) => {
+              const progress = Number.isFinite(file.progress)
+                ? Math.min(100, Math.max(0, file.progress!))
+                : 0;
               const isError = file.status === "error";
-              const fileRowStyle: React.CSSProperties = {
-                display: "flex",
-                alignItems: "center",
-                ...resolveDot("gap-3"),
-                ...resolveDot("p-3"),
-                borderRadius: "8px",
-                border: `1px solid ${isError ? "var(--upload-file-error-border)" : "var(--upload-file-border)"}`,
-                backgroundColor: isError
-                  ? "var(--upload-file-error-bg)"
-                  : "var(--upload-file-bg)",
-              };
+              const fileSlot = slotProps?.file;
+              const fileRowStyle = mergeStyles(
+                unstyled
+                  ? undefined
+                  : {
+                      ...resolveDot("gap-3"),
+                      ...resolveDot("p-3"),
+                      borderRadius: "8px",
+                      border:
+                        "1px solid var(--upload-file-border, var(--color-border))",
+                      backgroundColor:
+                        "var(--upload-file-bg, var(--color-background))",
+                    },
+                unstyled || !isError
+                  ? undefined
+                  : {
+                      border:
+                        "1px solid var(--upload-file-error-border, var(--color-destructive))",
+                      backgroundColor:
+                        "var(--upload-file-error-bg, var(--color-background))",
+                    },
+                resolveDot(fileSlot?.dot),
+                fileSlot?.style,
+                { display: "flex", alignItems: "center" },
+              );
 
-              const fileIconWrapStyle: React.CSSProperties = {
-                flexShrink: 0,
-                borderRadius: "8px",
-                backgroundColor: "var(--upload-file-icon-bg)",
-                ...resolveDot("p-2"),
-              };
+              const fileIconSlot = slotProps?.fileIcon;
+              const fileIconWrapStyle = mergeStyles(
+                unstyled
+                  ? undefined
+                  : {
+                      borderRadius: "8px",
+                      backgroundColor:
+                        "var(--upload-file-icon-bg, var(--color-muted))",
+                      ...resolveDot("p-2"),
+                    },
+                resolveDot(fileIconSlot?.dot),
+                fileIconSlot?.style,
+                { flexShrink: 0 },
+              );
 
-              const fileInfoStyle: React.CSSProperties = {
-                flex: 1,
-                minWidth: 0,
-              };
+              const fileContentSlot = slotProps?.fileContent;
+              const fileInfoStyle = mergeStyles(
+                resolveDot(fileContentSlot?.dot),
+                fileContentSlot?.style,
+                { flex: 1, minWidth: 0 },
+              );
 
-              const fileNameStyle: React.CSSProperties = {
-                fontSize: "0.875rem",
-                fontWeight: 500,
-                color: "var(--color-foreground)",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              };
+              const fileNameSlot = slotProps?.fileName;
+              const fileNameStyle = mergeStyles(
+                unstyled
+                  ? undefined
+                  : {
+                      fontSize: "0.875rem",
+                      fontWeight: 500,
+                      color: "var(--color-foreground)",
+                    },
+                resolveDot(fileNameSlot?.dot),
+                fileNameSlot?.style,
+                {
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                },
+              );
 
-              const fileMeta: React.CSSProperties = {
-                display: "flex",
-                alignItems: "center",
-                ...resolveDot("gap-2"),
-                ...resolveDot("mt-1"),
-              };
+              const fileMetaSlot = slotProps?.fileMeta;
+              const fileMetaStyle = mergeStyles(
+                unstyled
+                  ? undefined
+                  : {
+                      ...resolveDot("gap-2"),
+                      ...resolveDot("mt-1"),
+                    },
+                resolveDot(fileMetaSlot?.dot),
+                fileMetaSlot?.style,
+                { display: "flex", alignItems: "center" },
+              );
 
-              const fileSizeStyle: React.CSSProperties = {
-                fontSize: "0.75rem",
-                color: "var(--color-muted-foreground)",
-              };
+              const fileSizeSlot = slotProps?.fileSize;
+              const fileSizeStyle = mergeStyles(
+                unstyled
+                  ? undefined
+                  : {
+                      fontSize: "0.75rem",
+                      color: "var(--color-muted-foreground)",
+                    },
+                resolveDot(fileSizeSlot?.dot),
+                fileSizeSlot?.style,
+              );
 
-              const removeButtonStyle: React.CSSProperties = {
-                flexShrink: 0,
-                borderRadius: "8px",
-                ...resolveDot("p-1.5"),
-                border: "none",
-                cursor: "pointer",
-                backgroundColor:
-                  isRemoveHovered === file.id
-                    ? "var(--upload-remove-hover-bg)"
-                    : "transparent",
-                transition: "background-color 150ms ease-in-out",
-              };
+              const removeSlot = slotProps?.remove;
+              const removeButtonStyle = mergeStyles(
+                unstyled
+                  ? undefined
+                  : {
+                      borderRadius: "8px",
+                      ...resolveDot("p-1.5"),
+                      border: "none",
+                      cursor: "pointer",
+                      backgroundColor: "transparent",
+                    },
+                unstyled || isRemoveHovered !== file.id
+                  ? undefined
+                  : {
+                      backgroundColor:
+                        "var(--upload-remove-hover-bg, var(--color-muted))",
+                    },
+                resolveDot(removeSlot?.dot),
+                removeSlot?.style,
+                {
+                  flexShrink: 0,
+                  transition: "background-color 150ms ease-in-out",
+                },
+              );
 
               return (
-                <div key={file.id} style={fileRowStyle}>
-                  <div style={fileIconWrapStyle}>
+                <div
+                  key={file.id}
+                  data-slot="file"
+                  data-state={file.status}
+                  className={fileSlot?.className}
+                  style={fileRowStyle}
+                >
+                  <div
+                    data-slot="fileIcon"
+                    className={fileIconSlot?.className}
+                    style={fileIconWrapStyle}
+                  >
                     <Icon
                       name={getFileIcon(file.type)}
                       size={20}
-                      variant="muted"
+                      variant={unstyled ? "inherit" : "muted"}
                     />
                   </div>
 
-                  <div style={fileInfoStyle}>
-                    <p style={fileNameStyle}>{file.name}</p>
-                    <div style={fileMeta}>
-                      <p style={fileSizeStyle}>{formatFileSize(file.size)}</p>
+                  <div
+                    data-slot="fileContent"
+                    className={fileContentSlot?.className}
+                    style={fileInfoStyle}
+                  >
+                    <p
+                      data-slot="fileName"
+                      className={fileNameSlot?.className}
+                      style={fileNameStyle}
+                    >
+                      {file.name}
+                    </p>
+                    <div
+                      data-slot="fileMeta"
+                      className={fileMetaSlot?.className}
+                      style={fileMetaStyle}
+                    >
+                      <p
+                        data-slot="fileSize"
+                        className={fileSizeSlot?.className}
+                        style={fileSizeStyle}
+                      >
+                        {formatFileSize(file.size)}
+                      </p>
                       {file.status === "uploading" &&
                         file.progress !== undefined && (
                           <>
                             <div
-                              style={{
-                                flex: 1,
-                                height: "6px",
-                                backgroundColor: "var(--color-muted)",
-                                borderRadius: "9999px",
-                                overflow: "hidden",
-                              }}
+                              data-slot="progressTrack"
+                              role="progressbar"
+                              aria-label={file.name}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-valuenow={progress}
+                              className={slotProps?.progressTrack?.className}
+                              style={mergeStyles(
+                                unstyled
+                                  ? undefined
+                                  : {
+                                      height: "6px",
+                                      backgroundColor: "var(--color-muted)",
+                                      borderRadius: "9999px",
+                                    },
+                                resolveDot(slotProps?.progressTrack?.dot),
+                                slotProps?.progressTrack?.style,
+                                { flex: 1, overflow: "hidden" },
+                              )}
                             >
                               <div
-                                style={{
-                                  height: "100%",
-                                  backgroundColor: "var(--color-primary)",
-                                  borderRadius: "9999px",
-                                  width: `${file.progress}%`,
-                                  transition: "width 300ms ease-out",
-                                }}
+                                data-slot="progressIndicator"
+                                className={
+                                  slotProps?.progressIndicator?.className
+                                }
+                                style={mergeStyles(
+                                  unstyled
+                                    ? undefined
+                                    : {
+                                        backgroundColor: "var(--color-primary)",
+                                        borderRadius: "9999px",
+                                      },
+                                  resolveDot(slotProps?.progressIndicator?.dot),
+                                  slotProps?.progressIndicator?.style,
+                                  {
+                                    height: "100%",
+                                    width: `${progress}%`,
+                                    transition: "width 300ms ease-out",
+                                  },
+                                )}
                               />
                             </div>
-                            <span style={fileSizeStyle}>{file.progress}%</span>
+                            <span
+                              data-slot="progressLabel"
+                              className={slotProps?.progressLabel?.className}
+                              style={mergeStyles(
+                                unstyled
+                                  ? undefined
+                                  : {
+                                      fontSize: "0.75rem",
+                                      color: "var(--color-muted-foreground)",
+                                    },
+                                resolveDot(slotProps?.progressLabel?.dot),
+                                slotProps?.progressLabel?.style,
+                              )}
+                            >
+                              {progress}%
+                            </span>
                           </>
                         )}
                       {file.status === "success" && (
                         <span
-                          style={{
-                            fontSize: "0.75rem",
-                            color: "var(--progress-success)",
-                            display: "flex",
-                            alignItems: "center",
-                            ...resolveDot("gap-1"),
-                          }}
+                          data-slot="status"
+                          data-state="success"
+                          className={slotProps?.status?.className}
+                          style={mergeStyles(
+                            unstyled
+                              ? undefined
+                              : {
+                                  fontSize: "0.75rem",
+                                  color:
+                                    "var(--progress-success, var(--color-success, var(--color-foreground)))",
+                                  ...resolveDot("gap-1"),
+                                },
+                            resolveDot(slotProps?.status?.dot),
+                            slotProps?.status?.style,
+                            { display: "flex", alignItems: "center" },
+                          )}
                         >
-                          <Icon name="check" size={12} variant="success" />
+                          <Icon
+                            name="check"
+                            size={12}
+                            variant={unstyled ? "inherit" : "success"}
+                          />
                           완료
                         </span>
                       )}
                       {file.status === "error" && (
                         <span
-                          style={{
-                            fontSize: "0.75rem",
-                            color: "var(--color-destructive)",
-                          }}
+                          data-slot="status"
+                          data-state="error"
+                          className={slotProps?.status?.className}
+                          style={mergeStyles(
+                            unstyled
+                              ? undefined
+                              : {
+                                  fontSize: "0.75rem",
+                                  color: "var(--color-destructive)",
+                                },
+                            resolveDot(slotProps?.status?.dot),
+                            slotProps?.status?.style,
+                          )}
                         >
                           {file.error || "업로드 실패"}
                         </span>
@@ -444,14 +790,21 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
 
                   {onRemove && (
                     <button
+                      data-slot="remove"
                       type="button"
+                      disabled={disabled}
+                      className={removeSlot?.className}
                       onClick={() => handleRemove(file)}
                       onMouseEnter={() => setIsRemoveHovered(file.id)}
                       onMouseLeave={() => setIsRemoveHovered(null)}
                       style={removeButtonStyle}
                       aria-label="파일 제거"
                     >
-                      <Icon name="close" size={16} variant="muted" />
+                      <Icon
+                        name="close"
+                        size={16}
+                        variant={unstyled ? "inherit" : "muted"}
+                      />
                     </button>
                   )}
                 </div>

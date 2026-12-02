@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
+import React, { useEffect, useState } from "react";
+import { useInlineWebDotStyle } from "../useInlineWebDotStyle";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { mergeCallerBorderStyle } from "../../lib/styles/caller-border";
 
 /**
  * AnimatedGradient 컴포넌트의 props / AnimatedGradient component props
@@ -15,7 +16,7 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
  * @property {string} [dot] - dot utility string for additional styles
  * @property {React.CSSProperties} [style] - inline style overrides
  */
-export interface AnimatedGradientProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'className'> {
+export interface AnimatedGradientProps extends React.HTMLAttributes<HTMLDivElement> {
   colors?: string[];
   speed?: number;
   blur?: boolean;
@@ -26,16 +27,11 @@ export interface AnimatedGradientProps extends Omit<React.HTMLAttributes<HTMLDiv
   style?: React.CSSProperties;
 }
 
-const defaultColors = [
-  "#ff0080",
-  "#7928ca",
-  "#0070f3",
-  "#00dfd8",
-];
+const defaultColors = ["#ff0080", "#7928ca", "#0070f3", "#00dfd8"];
 
 /** Base style for full-coverage absolute overlay divs */
 const INSET_STYLE: React.CSSProperties = {
-  position: 'absolute',
+  position: "absolute",
   top: 0,
   right: 0,
   bottom: 0,
@@ -64,7 +60,10 @@ const INSET_STYLE: React.CSSProperties = {
  *   type="conic"
  * />
  */
-const AnimatedGradient = React.forwardRef<HTMLDivElement, AnimatedGradientProps>(
+const AnimatedGradient = React.forwardRef<
+  HTMLDivElement,
+  AnimatedGradientProps
+>(
   (
     {
       children,
@@ -75,10 +74,11 @@ const AnimatedGradient = React.forwardRef<HTMLDivElement, AnimatedGradientProps>
       type = "mesh",
       animate = true,
       dot: dotProp,
+      className,
       style,
       ...props
     },
-    ref
+    ref,
   ) => {
     const [mounted, setMounted] = useState(false);
     const prefersReducedMotion = useReducedMotion();
@@ -88,11 +88,9 @@ const AnimatedGradient = React.forwardRef<HTMLDivElement, AnimatedGradientProps>
       setMounted(true);
     }, []);
 
-    const rootStyle = useMemo<React.CSSProperties>(() => mergeStyles(
-      { position: 'relative', overflow: 'hidden' },
-      resolveDot(dotProp),
-      style,
-    ), [dotProp, style]);
+    const host = useInlineWebDotStyle(
+      { position: "relative", overflow: "hidden" }, dotProp, className, style,
+    );
 
     const renderGradient = () => {
       switch (type) {
@@ -105,7 +103,9 @@ const AnimatedGradient = React.forwardRef<HTMLDivElement, AnimatedGradientProps>
                   ${shouldAnimate ? "var(--gradient-angle, 0deg)" : "135deg"},
                   ${colors.join(", ")}
                 )`,
-                animation: shouldAnimate ? `gradient-rotate ${speed}s linear infinite` : undefined,
+                animation: shouldAnimate
+                  ? `gradient-rotate ${speed}s linear infinite`
+                  : undefined,
               }}
             />
           );
@@ -119,7 +119,9 @@ const AnimatedGradient = React.forwardRef<HTMLDivElement, AnimatedGradientProps>
                   circle at ${shouldAnimate ? "var(--gradient-x, 50%) var(--gradient-y, 50%)" : "50% 50%"},
                   ${colors.join(", ")}
                 )`,
-                animation: shouldAnimate ? `gradient-move ${speed}s ease-in-out infinite` : undefined,
+                animation: shouldAnimate
+                  ? `gradient-move ${speed}s ease-in-out infinite`
+                  : undefined,
               }}
             />
           );
@@ -134,7 +136,9 @@ const AnimatedGradient = React.forwardRef<HTMLDivElement, AnimatedGradientProps>
                   ${colors.join(", ")},
                   ${colors[0]}
                 )`,
-                animation: shouldAnimate ? `gradient-spin ${speed}s linear infinite` : undefined,
+                animation: shouldAnimate
+                  ? `gradient-spin ${speed}s linear infinite`
+                  : undefined,
               }}
             />
           );
@@ -153,9 +157,9 @@ const AnimatedGradient = React.forwardRef<HTMLDivElement, AnimatedGradientProps>
                   <div
                     key={index}
                     style={{
-                      position: 'absolute',
-                      borderRadius: '9999px',
-                      mixBlendMode: 'screen',
+                      position: "absolute",
+                      borderRadius: "9999px",
+                      mixBlendMode: "screen",
                       width: "60%",
                       height: "60%",
                       background: `radial-gradient(circle at center, ${color} 0%, transparent 70%)`,
@@ -175,11 +179,8 @@ const AnimatedGradient = React.forwardRef<HTMLDivElement, AnimatedGradientProps>
     };
 
     return (
-      <div
-        ref={ref}
-        style={rootStyle}
-        {...props}
-      >
+      <div ref={ref} className={host.className} style={mergeCallerBorderStyle(host.style, style)} {...props}>
+        {host.resources}
         {/* Gradient layer */}
         <div
           style={{
@@ -192,13 +193,13 @@ const AnimatedGradient = React.forwardRef<HTMLDivElement, AnimatedGradientProps>
 
         {/* Content */}
         {children && (
-          <div style={{ position: 'relative', zIndex: 10 }}>
-            {children}
-          </div>
+          <div style={{ position: "relative", zIndex: 10 }}>{children}</div>
         )}
 
         {/* Animation keyframes - injected as style element */}
-        <style dangerouslySetInnerHTML={{ __html: `
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
           @keyframes gradient-rotate {
             0% { --gradient-angle: 0deg; }
             100% { --gradient-angle: 360deg; }
@@ -219,10 +220,12 @@ const AnimatedGradient = React.forwardRef<HTMLDivElement, AnimatedGradientProps>
             50% { transform: translate(0, 20%) scale(0.9); }
             75% { transform: translate(-20%, -10%) scale(1.05); }
           }
-        `}} />
+        `,
+          }}
+        />
       </div>
     );
-  }
+  },
 );
 
 AnimatedGradient.displayName = "AnimatedGradient";

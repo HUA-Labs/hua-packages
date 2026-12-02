@@ -104,6 +104,28 @@ describe("dotExplain", () => {
     expect(result.report).toEqual({});
   });
 
+  it.each(["native", "flutter"] as const)(
+    "reports the omitted truncate text properties on %s",
+    (target) => {
+      const { styles, report } = dotExplain("truncate", { target });
+
+      expect(styles).not.toHaveProperty("textOverflow");
+      expect(styles).not.toHaveProperty("whiteSpace");
+      expect(styles).not.toHaveProperty("numberOfLines");
+      if (target === "flutter") {
+        expect(styles).toHaveProperty("textStyle", {
+          maxLines: 1,
+          overflow: "ellipsis",
+        });
+      }
+      expect(report._dropped).toEqual(["textOverflow", "whiteSpace"]);
+      expect(report._capabilities).toEqual({
+        textOverflow: "unsupported",
+        whiteSpace: "unsupported",
+      });
+    },
+  );
+
   it("line-clamp is NOT reported as dropped on native", () => {
     const result = dotExplain("line-clamp-3", { target: "native" });
     // line-clamp is natively supported on RN (numberOfLines)

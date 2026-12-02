@@ -160,7 +160,6 @@ jobs:
         id: safe-publish
         env:
           HUA_GITHUB_POLICY_TOKEN: ${{ secrets.HUA_GITHUB_POLICY_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           HUA_RELEASE_ARTIFACT_MANIFEST: ${{ runner.temp }}/hua-release-artifacts/release-artifacts.json
           HUA_RELEASE_BRANCH: ${{ github.ref_name }}
           HUA_RELEASE_RUN_ID: ${{ needs.prepare.outputs.artifact_run_id }}
@@ -168,14 +167,25 @@ jobs:
           HUA_RELEASE_CLAIM_HEAD: ${{ needs.prepare.outputs.claim_head }}
         run: |
           set -euo pipefail
-          npmrc="$RUNNER_TEMP/hua-release.npmrc"
+          : "${ACTIONS_ID_TOKEN_REQUEST_URL:?npm trusted publishing requires GitHub Actions OIDC}"
+          : "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:?npm trusted publishing requires GitHub Actions OIDC}"
+          node --input-type=module -e '
+            import { execFileSync } from "node:child_process";
+            const version = execFileSync("npm", ["--version"], { encoding: "utf8" }).trim();
+            const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+            const [major, minor, patch] = match?.slice(1).map(Number) ?? [];
+            if (!(major > 11 || (major === 11 && (minor > 5 || (minor === 5 && patch >= 1))))) {
+              throw new Error(`npm trusted publishing requires npm >=11.5.1 (found ${version})`);
+            }
+          '
+          unset NPM_TOKEN NODE_AUTH_TOKEN
+          npmrc="$(mktemp "$RUNNER_TEMP/hua-release.XXXXXX")"
           cleanup() { rm -f "$npmrc"; }
           trap cleanup EXIT
-          umask 077
-          printf '%s\n' "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" "registry=https://registry.npmjs.org/" "provenance=true" > "$npmrc"
+          printf '%s\n' "registry=https://registry.npmjs.org/" "provenance=true" > "$npmrc"
           published="$RUNNER_TEMP/hua-published-packages.json"
           # safe-release invokes npm publish <artifactPath> --ignore-scripts.
-          NPM_CONFIG_USERCONFIG="$npmrc" node scripts/safe-release.mjs publish > "$published"
+          NPM_CONFIG_USERCONFIG="$npmrc" NPM_CONFIG_GLOBALCONFIG=/dev/null node scripts/safe-release.mjs publish > "$published"
           test -s "$published"
           rm -f "$npmrc"
           trap - EXIT

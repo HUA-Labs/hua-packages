@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import React, { useState } from "react";
+import { resolveDot } from "../hooks/useDotMap";
+import { useToggleWebStyle } from "./useToggleWebStyle";
 import { Icon } from "./Icon";
 import { useTheme } from "./ThemeProvider";
 
@@ -52,10 +53,7 @@ const SWITCH_BG_DARK: React.CSSProperties = {
 /**
  * ThemeToggle component props
  */
-export interface ThemeToggleProps extends Omit<
-  React.ButtonHTMLAttributes<HTMLButtonElement>,
-  "className"
-> {
+export interface ThemeToggleProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   /** dot style utility string for the root element */
   dot?: string;
   /** Additional inline style for the root element */
@@ -77,8 +75,8 @@ export interface ThemeToggleProps extends Omit<
 /**
  * ThemeToggle component
  *
- * Toggle component for switching between light/dark/system themes.
- * Used with ThemeProvider, supports light/dark/system themes.
+ * Light/dark toggle using ThemeProvider. An explicit click from system
+ * preference selects light; this control does not cycle back to system.
  *
  * @example
  * // Basic usage (button style)
@@ -101,6 +99,7 @@ export interface ThemeToggleProps extends Omit<
  */
 export function ThemeToggle({
   dot: dotProp,
+  className,
   style,
   size = "md",
   variant = "button",
@@ -110,6 +109,12 @@ export function ThemeToggle({
     dark: "다크",
     system: "시스템",
   },
+  type = "button",
+  onClick,
+  onMouseEnter,
+  onMouseLeave,
+  onFocus,
+  onBlur,
   ...props
 }: ThemeToggleProps) {
   const { theme, setTheme, resolvedTheme } = useTheme();
@@ -118,70 +123,61 @@ export function ThemeToggle({
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
 
-  // Compute all variant styles unconditionally (rules of hooks)
-  const iconButtonStyle = useMemo(
-    () =>
-      mergeStyles(
-        BASE_BUTTON,
-        SIZE_STYLES[size],
-        isHovered ? HOVER_BG : undefined,
-        isFocused ? FOCUS_RING : undefined,
-        resolveDot(dotProp),
-        style,
-      ),
-    [size, isHovered, isFocused, dotProp, style],
-  );
-
-  const switchTrackStyle = useMemo(
-    () =>
-      mergeStyles(
-        {
-          position: "relative" as const,
-          display: "inline-flex",
-          height: 24,
-          width: 44,
-          alignItems: "center",
-          borderRadius: 9999,
-          border: "none",
-          cursor: "pointer",
-          transition: "background-color 300ms ease",
-          outline: "none",
-        },
-        isDark ? SWITCH_BG_DARK : SWITCH_BG_LIGHT,
-        isFocused ? FOCUS_RING : undefined,
-        resolveDot(dotProp),
-        style,
-      ),
-    [isDark, isFocused, dotProp, style],
-  );
-
-  const buttonStyle = useMemo(
-    () =>
-      mergeStyles(
-        BASE_BUTTON,
-        {
-          fontSize: "0.875rem",
-          fontWeight: 500,
-          justifyContent: "flex-start",
-          transition: "background-color 300ms ease",
-          ...resolveDot("gap-3 pl-4 pr-4 pt-3 pb-3"),
-        },
-        isHovered ? HOVER_BG : undefined,
-        isFocused ? FOCUS_RING : undefined,
-        resolveDot(dotProp),
-        style,
-      ),
-    [isHovered, isFocused, dotProp, style],
-  );
+  const focusStyle = isFocused ? FOCUS_RING : undefined;
+  const hoverStyle = isHovered ? HOVER_BG : undefined;
+  const switchStyle: React.CSSProperties = {
+    position: "relative",
+    display: "inline-flex",
+    height: 24,
+    width: 44,
+    alignItems: "center",
+    borderRadius: 9999,
+    border: "none",
+    cursor: "pointer",
+    transition: "background-color 300ms ease",
+    outline: "none",
+  };
+  const buttonLayers =
+    variant === "switch"
+      ? [switchStyle, isDark ? SWITCH_BG_DARK : SWITCH_BG_LIGHT, focusStyle]
+      : [
+          BASE_BUTTON,
+          variant === "icon"
+            ? SIZE_STYLES[size]
+            : {
+                fontSize: "0.875rem",
+                fontWeight: 500,
+                justifyContent: "flex-start",
+                transition: "background-color 300ms ease",
+                ...resolveDot("gap-3 pl-4 pr-4 pt-3 pb-3"),
+              },
+          hoverStyle,
+          focusStyle,
+        ];
+  const host = useToggleWebStyle(buttonLayers, dotProp, className, style);
 
   const interactionHandlers = {
-    onMouseEnter: () => setIsHovered(true),
-    onMouseLeave: () => setIsHovered(false),
-    onFocus: () => setIsFocused(true),
-    onBlur: () => setIsFocused(false),
+    onMouseEnter: (event: React.MouseEvent<HTMLButtonElement>) => {
+      setIsHovered(true);
+      onMouseEnter?.(event);
+    },
+    onMouseLeave: (event: React.MouseEvent<HTMLButtonElement>) => {
+      setIsHovered(false);
+      onMouseLeave?.(event);
+    },
+    onFocus: (event: React.FocusEvent<HTMLButtonElement>) => {
+      setIsFocused(true);
+      onFocus?.(event);
+    },
+    onBlur: (event: React.FocusEvent<HTMLButtonElement>) => {
+      setIsFocused(false);
+      onBlur?.(event);
+    },
   };
 
-  const handleClick = () => {
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    onClick?.(event);
+    if (event.defaultPrevented) return;
     if (theme === "system") {
       setTheme("light");
     } else if (theme === "light") {
@@ -219,11 +215,14 @@ export function ThemeToggle({
 
     return (
       <button
+        type={type}
+        aria-label={props["aria-labelledby"] ? undefined : "Toggle color theme"}
         onClick={handleClick}
-        style={iconButtonStyle}
+        {...host.props}
         {...interactionHandlers}
         {...props}
       >
+        {host.resources}
         <div
           style={{
             position: "relative",
@@ -270,11 +269,16 @@ export function ThemeToggle({
 
     return (
       <button
+        type={type}
+        role="switch"
+        aria-checked={isDark}
+        aria-label={props["aria-labelledby"] ? undefined : "Dark theme"}
         onClick={handleClick}
-        style={switchTrackStyle}
+        {...host.props}
         {...interactionHandlers}
         {...props}
       >
+        {host.resources}
         <span style={thumbStyle} />
         <div
           style={{
@@ -308,11 +312,16 @@ export function ThemeToggle({
 
   return (
     <button
+      type={type}
+      aria-label={
+        showLabel || props["aria-labelledby"] ? undefined : "Toggle color theme"
+      }
       onClick={handleClick}
-      style={buttonStyle}
+      {...host.props}
       {...interactionHandlers}
       {...props}
     >
+      {host.resources}
       {renderIcon()}
       {showLabel && (
         <span style={{ color: "var(--color-foreground)" }}>

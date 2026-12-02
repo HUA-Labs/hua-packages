@@ -2,10 +2,12 @@
 
 import React, { useMemo } from "react";
 import { dot as dotFn } from "@hua-labs/dot";
-import { dotClass } from "@hua-labs/dot/class";
 import { useDotEnv } from "../hooks/useDotEnv";
 import { mergeStyles } from "../hooks/useDotMap";
 import { joinWebClassNames } from "../lib/web-classname";
+import { composeRefs } from "../lib/Slot";
+import { useWebStyleRef } from "../hooks/useWebStyleRef";
+import { useWebDotStyles } from "./DotStyleContext";
 
 type TextElement =
   | "span"
@@ -67,32 +69,42 @@ const Text = React.forwardRef<HTMLElement, TextProps>(
     },
     ref,
   ) => {
-    const env = useDotEnv();
+    const web = useWebDotStyles(
+      dotProp,
+      classDot,
+      style,
+      dotProp?.includes("group-hover:") ? "style-group-hover" : "style",
+    );
+    const env = useDotEnv(!web.enabled && !!dotProp);
+    const tagDefaults = unstyled ? undefined : TAG_DEFAULTS[Tag];
     const computedStyle = useMemo(
       () =>
-        mergeStyles(
-          unstyled ? {} : (TAG_DEFAULTS[Tag] ?? {}),
-          dotProp ? (dotFn(dotProp, env) as React.CSSProperties) : {},
-          style,
-        ),
-      [Tag, dotProp, env, style, unstyled],
+        web.enabled
+          ? mergeStyles(style)
+          : mergeStyles(
+              tagDefaults,
+              dotProp ? (dotFn(dotProp, env) as React.CSSProperties) : {},
+              style,
+            ),
+      [web.enabled, web.configVersion, tagDefaults, dotProp, env, style],
     );
-    const classDotName = useMemo(
-      () => (classDot ? dotClass(classDot) : undefined),
-      [classDot],
-    );
-    const composedClassName = useMemo(
-      () => joinWebClassNames(classDotName, className),
-      [classDotName, className],
-    );
+    const styleRef = useWebStyleRef(computedStyle);
+    const hostRef = useMemo(() => composeRefs(ref, styleRef), [ref, styleRef]);
 
     return (
-      <Tag
-        ref={ref as React.Ref<never>}
-        className={composedClassName}
-        style={computedStyle}
-        {...props}
-      />
+      <>
+        {web.resources}
+        <Tag
+          ref={hostRef as React.Ref<never>}
+          className={joinWebClassNames(
+            web.enabled && tagDefaults ? "hua-text" : undefined,
+            web.className,
+            className,
+          )}
+          style={computedStyle}
+          {...props}
+        />
+      </>
     );
   },
 );

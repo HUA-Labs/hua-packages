@@ -121,6 +121,30 @@ function output(root, name) {
   };
 }
 
+test("rejects a non-string installation before writing or validating output", () => {
+  const root = makeRoot();
+  const name = "hua-install";
+  writePackage(root, name);
+  const first = runWriter(root);
+  assert.equal(first.status, 0, first.stderr || first.stdout);
+  const original = output(root, name);
+  assert.match(original.readme, /pnpm add @hua-labs\/install/);
+
+  writePackage(root, name, {
+    docExtra:
+      "installation:\n  command: npm install --save-exact chosen-version\n",
+  });
+  for (const args of [[], ["--validate"]]) {
+    const result = runWriter(root, args);
+    assert.equal(result.status, 1);
+    assert.match(
+      result.stderr + result.stdout,
+      /hua-install: installation must be a string/,
+    );
+    assert.deepEqual(output(root, name), original);
+  }
+});
+
 test("renders shipped, repository-only, and absent guide authority deterministically", () => {
   const root = makeRoot();
   writePackage(root, "hua-shipped", {
@@ -546,6 +570,73 @@ test("fails closed on malformed guide and package-root authority", async (t) => 
   );
 });
 
+test("UI 27- and 28-entry profiles reject each other's manifest", () => {
+  const root = makeRoot();
+  const dir = join(root, "packages", "hua-ui");
+  const real = join(REPO_ROOT, "packages", "hua-ui");
+  writePackage(root, "hua-ui");
+  const manifest = JSON.parse(readFileSync(join(real, "package.json"), "utf8"));
+  const legacy = JSON.parse(
+    readFileSync(join(real, "public-core-profile.json"), "utf8"),
+  );
+  for (const file of [
+    "AI_GUIDE.md",
+    "DETAILED_GUIDE.md",
+    "PUBLIC_GUIDE.md",
+    "doc.yaml",
+    "public-core-profile.json",
+  ]) {
+    copyFileSync(join(real, file), join(dir, file));
+  }
+  mkdirSync(join(root, "config"));
+  copyFileSync(
+    join(REPO_ROOT, "config", "ui-public-web-28.json"),
+    join(root, "config", "ui-public-web-28.json"),
+  );
+  for (const entry of legacy.entries) {
+    if (entry.kind !== "javascript" || entry.disposition !== "retained")
+      continue;
+    const path = join(dir, entry.tsup.source);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, "export {};\n");
+  }
+  const writeManifest = (value) =>
+    writeFileSync(join(dir, "package.json"), JSON.stringify(value));
+  writeManifest(manifest);
+  const valid = runWriter(root, ["--package", "hua-ui"]);
+  assert.equal(valid.status, 0, valid.stdout + valid.stderr);
+  const docs = output(root, "hua-ui");
+  assert.match(docs.ai, /retained_count: 28/u);
+  assert.match(docs.ai, /link: "\.\/PUBLIC_GUIDE\.md"/u);
+  assert.match(docs.ai, /@hua-labs\/ui\/styles\/web\.css/u);
+  assert.doesNotMatch(docs.ai, /future_major_engine_stop/u);
+
+  const unmarked = { ...manifest };
+  delete unmarked.huaUiProfile;
+  const legacyExports = Object.fromEntries(
+    legacy.entries
+      .filter(({ disposition }) => disposition === "retained")
+      .map(({ subpath, manifestTarget }) => [subpath, manifestTarget]),
+  );
+  for (const [invalid, error] of [
+    [unmarked, /public-core-profile\.json engine does not match/u],
+    [
+      { ...unmarked, engines: { node: legacy.installedEngineRange } },
+      /package exports must equal the retained public-core profile/u,
+    ],
+    [
+      { ...manifest, exports: legacyExports },
+      /UI 28-entry profile does not match package\.json/u,
+    ],
+  ]) {
+    writeManifest(invalid);
+    const validate = runWriter(root, ["--package", "hua-ui", "--validate"]);
+    assert.equal(validate.status, 1, validate.stdout + validate.stderr);
+    assert.match(validate.stdout + validate.stderr, error);
+    assert.deepEqual(output(root, "hua-ui"), docs);
+  }
+});
+
 test("current UI docs derive the exact retained profile without copyable deferred routes", () => {
   const packageRoot = join(REPO_ROOT, "packages", "hua-ui");
   const manifest = JSON.parse(
@@ -555,35 +646,25 @@ test("current UI docs derive the exact retained profile without copyable deferre
     join(packageRoot, "public-core-profile.json"),
   );
   const profile = JSON.parse(profileBytes.toString("utf8"));
+  const webProfileBytes = readFileSync(
+    join(REPO_ROOT, "config", "ui-public-web-28.json"),
+  );
   const doc = readFileSync(join(packageRoot, "doc.yaml"), "utf8");
-  const guide = readFileSync(join(packageRoot, "DETAILED_GUIDE.md"), "utf8");
+  const guide = readFileSync(join(packageRoot, "PUBLIC_GUIDE.md"), "utf8");
   const readme = readFileSync(join(packageRoot, "README.md"), "utf8");
   const ai = readFileSync(join(REPO_ROOT, "ai-docs", "ui.ai.yaml"), "utf8");
   const canonicalImport = (subpath) =>
     subpath === "." ? manifest.name : `${manifest.name}${subpath.slice(1)}`;
-  const classified = { retained: [], deferred: [] };
-  for (const entry of profile.entries) {
-    classified[entry.disposition].push(canonicalImport(entry.subpath));
-  }
-  for (const values of Object.values(classified)) {
-    values.sort((left, right) => Buffer.from(left).compare(Buffer.from(right)));
-  }
-  assert.equal(profile.schema, "hua-ui-public-core-profile.v1");
-  assert.equal(profile.package, manifest.name);
-  assert.equal(profile.releaseSelection, null);
-  assert.equal(profile.entries.length, 37);
-  assert.equal(classified.retained.length, 27);
-  assert.equal(classified.deferred.length, 10);
-  assert.equal(
-    profile.entries.filter((entry) => entry.kind === "javascript").length,
-    30,
-  );
-  assert.equal(
-    profile.entries.filter((entry) => entry.kind === "asset").length,
-    7,
-  );
-  assert.equal(manifest.engines.node, ">=20.16.0");
-  assert.equal(manifest.version, "2.4.1");
+  const retained = [...Object.keys(manifest.exports)].map(canonicalImport);
+  const deferred = profile.entries
+    .filter(({ disposition }) => disposition === "deferred")
+    .map(({ subpath }) => canonicalImport(subpath));
+  assert.equal(manifest.huaUiProfile, "public-web-28");
+  assert.equal(manifest.engines.node, "^24.22.3 || ^26.13.1");
+  assert.equal(manifest.version, "3.0.0");
+  assert.equal(retained.length, 28);
+  assert.equal(deferred.length, 10);
+  assert.ok(manifest.files.includes("PUBLIC_GUIDE.md"));
   assert.equal(
     manifest.description,
     "TypeScript-first React UI components with modular Web and React Native entry points",
@@ -601,19 +682,7 @@ test("current UI docs derive the exact retained profile without copyable deferre
   ]);
   assert.ok(manifest.files.includes("DETAILED_GUIDE.md"));
   assert.ok(!manifest.files.includes("public-core-profile.json"));
-  assert.deepEqual(
-    Object.keys(manifest.exports).sort(),
-    profile.entries
-      .filter((entry) => entry.disposition === "retained")
-      .map((entry) => entry.subpath)
-      .sort(),
-  );
-  for (const generated of [doc, readme, ai]) {
-    assert.doesNotMatch(
-      generated,
-      /source-ready|release-ready|core candidate|public candidate/iu,
-    );
-  }
+  assert.match(readme, /\[installed public guide\]\(\.\/PUBLIC_GUIDE\.md\)/u);
   assert.match(doc, /^readmeApiProjection: omit$/mu);
   assert.ok(Buffer.byteLength(readme, "utf8") < 8 * 1024);
   assert.ok(readme.trimEnd().split("\n").length < 80);
@@ -625,11 +694,11 @@ test("current UI docs derive the exact retained profile without copyable deferre
     ai,
     /description: "TypeScript-first React UI components with modular Web and React Native entry points"/u,
   );
-  assert.match(ai, /^# Version: 2\.4\.1$/mu);
-  assert.match(ai, /^  version: "2\.4\.1"$/mu);
+  assert.match(ai, /^# Version: 3\.0\.0$/mu);
+  assert.match(ai, /^  version: "3\.0\.0"$/mu);
   assert.match(ai, /public_core_profile:/u);
   assert.doesNotMatch(ai, /candidate_status:/u);
-  for (const retainedImport of classified.retained) {
+  for (const retainedImport of retained) {
     assert.ok(
       ai.includes(`path: "${retainedImport}"`) ||
         ai.includes(`    - "${retainedImport}"`),
@@ -639,11 +708,11 @@ test("current UI docs derive the exact retained profile without copyable deferre
   assert.match(
     ai,
     new RegExp(
-      `digest: "${createHash("sha256").update(profileBytes).digest("hex")}"`,
+      `digest: "${createHash("sha256").update(profileBytes).update(webProfileBytes).digest("hex")}"`,
       "u",
     ),
   );
-  for (const deferredImport of classified.deferred) {
+  for (const deferredImport of deferred) {
     for (const match of guide.matchAll(
       /```(?:tsx?|jsx?|bash|sh)\n([\s\S]*?)```/gu,
     )) {
@@ -678,13 +747,13 @@ test("current public package outputs remain byte-identical under validate", () =
 test("writer, AX adapter, and README template bytes are review-locked", () => {
   const expected = {
     "scripts/generate-docs.ts":
-      "22f53ae813b8c530df0ed353c2e186ca4fc1b1e2ca45611546efca6078a8fb95",
+      "e4bcdc8e19036c5533cdb6136c04753edb036221e79e0c656237fb0b86707587",
     "scripts/package-ax.mjs":
-      "c8b07a3291e4733eba9c9689932586749333dc33e5f0ee3bc1ecfa69f954bcd6",
+      "a73be6d67ebe4e2a5deaec56bd33fc99f6ee00bcc09c6bbda5bfc90e3fbb431f",
     "scripts/templates/ai-yaml.hbs":
-      "7c195e7f33acd1c432083c103e5ccf287e8b7d2cd4e5e2975097b296fe25989b",
+      "e81c8f59366255daef321c5724b81f274899d2e034c3c77ab78e62dcb6fa95e5",
     "scripts/templates/readme.hbs":
-      "bcae04c0249c22f4d7dafa079347876be474dbb48bf95c6f8f33d9953fca3879",
+      "ab36804c28e5394e892aa2169abbe6c825f80d5bcbf96a762849e48f82b23c7e",
   };
   for (const [path, digest] of Object.entries(expected)) {
     const bytes = readFileSync(join(REPO_ROOT, path));

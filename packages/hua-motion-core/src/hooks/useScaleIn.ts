@@ -1,4 +1,11 @@
-import { useRef, useState, useEffect, useCallback, useMemo } from "react";
+import {
+  useRef,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  useMemo,
+} from "react";
 import { ScaleOptions, EntranceMotionReturn, MotionElement } from "../types";
 import { useMotionProfile } from "../profiles/MotionProfileContext";
 import { observeElement } from "../utils/sharedIntersectionObserver";
@@ -30,20 +37,21 @@ export function useScaleIn<T extends MotionElement = HTMLDivElement>(
   const [progress, setProgress] = useState(autoStart ? 0 : 1);
 
   const timeoutRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
   const startRef = useRef<() => void>(() => {});
 
   // 모션 시작 함수
   const start = useCallback(() => {
-    if (isAnimating) return;
+    if (!mountedRef.current || timeoutRef.current !== null) return;
 
     setIsAnimating(true);
     setScale(initialScale);
     setOpacity(0);
     setProgress(0);
-    onStart?.();
-
-    // delay 후 스케일 시작
-    timeoutRef.current = window.setTimeout(() => {
+    // Claim the timer before onStart, which can call start or stop itself.
+    const timeout = window.setTimeout(() => {
+      timeoutRef.current = null;
+      if (!mountedRef.current) return;
       setProgress(1);
       setScale(targetScale);
       setOpacity(1);
@@ -51,15 +59,26 @@ export function useScaleIn<T extends MotionElement = HTMLDivElement>(
       setIsAnimating(false);
       onComplete?.();
     }, delay);
-  }, [delay, initialScale, targetScale, isAnimating, onStart, onComplete]);
+    timeoutRef.current = timeout;
+    try {
+      onStart?.();
+    } catch (error) {
+      if (timeoutRef.current === timeout) {
+        window.clearTimeout(timeout);
+        timeoutRef.current = null;
+        setIsAnimating(false);
+      }
+      throw error;
+    }
+  }, [delay, initialScale, targetScale, onStart, onComplete]);
 
   // startRef 업데이트 (IntersectionObserver에서 안정적인 참조 사용)
   startRef.current = start;
 
   // 모션 중단 함수
   const stop = useCallback(() => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
     }
     setIsAnimating(false);
@@ -108,12 +127,19 @@ export function useScaleIn<T extends MotionElement = HTMLDivElement>(
     );
   }, [autoStart, threshold, triggerOnce]);
 
-  // 컴포넌트 언마운트 시 정리
+  const stopRef = useRef(stop);
+  useLayoutEffect(() => {
+    stopRef.current = stop;
+    mountedRef.current = true;
+  }, [stop]);
+
   useEffect(() => {
     return () => {
-      stop();
+      // Suspense can hide the layout while keeping this passive lifetime.
+      mountedRef.current = false;
+      stopRef.current();
     };
-  }, [stop]);
+  }, []);
 
   // 스타일 계산 - 메모이제이션으로 불필요한 리렌더링 방지
   const style = useMemo(

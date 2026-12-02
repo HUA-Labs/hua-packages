@@ -45,6 +45,7 @@ export function useCountUp(options: CountUpOptions): CountUpReturn {
 
   const [value, setValue] = useState(0)
   const startedRef = useRef(false)
+  const frameRef = useRef<number | null>(null)
 
   useEffect(() => {
     if (!active || startedRef.current) return
@@ -54,19 +55,28 @@ export function useCountUp(options: CountUpOptions): CountUpReturn {
       const startTime = performance.now()
 
       const animate = (now: number) => {
+        frameRef.current = null
         const elapsed = now - startTime
         const progress = Math.min(elapsed / duration, 1)
         // Ease-out cubic
         const eased = 1 - Math.pow(1 - progress, 3)
         setValue(Math.round(eased * end))
-        if (progress < 1) requestAnimationFrame(animate)
+        if (progress < 1) frameRef.current = requestAnimationFrame(animate)
       }
 
-      requestAnimationFrame(animate)
+      frameRef.current = requestAnimationFrame(animate)
     }, delay)
 
     return () => clearTimeout(timer)
   }, [active, end, duration, delay])
+
+  // Once started, the animation keeps running across option changes.
+  useEffect(() => () => {
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current)
+      frameRef.current = null
+    }
+  }, [])
 
   return { value, display: `${value}${suffix}` }
 }

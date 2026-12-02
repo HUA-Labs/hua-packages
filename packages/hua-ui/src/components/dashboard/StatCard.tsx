@@ -24,10 +24,7 @@ import type { Color } from "../../lib/types/common";
  * @property {string} [dot] - dot 스타일 유틸리티 문자열 / Dot style utility string
  * @property {React.CSSProperties} [style] - 인라인 스타일 / Inline style
  */
-export interface StatCardProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface StatCardProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
   value: string | number | null | undefined;
   description?: string;
@@ -236,11 +233,11 @@ export const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
     // Empty state
     if (!loading && (value === null || value === undefined || value === "")) {
       return emptyState ? (
-        <div style={mergeStyles(resolveDot(dotProp), style)} {...props}>
+        <div ref={ref} style={mergeStyles(resolveDot(dotProp), style)} {...props}>
           {emptyState}
         </div>
       ) : (
-        <div style={emptyCardStyle} {...props}>
+        <div ref={ref} style={emptyCardStyle} {...props}>
           <h3
             style={{
               fontSize: "0.875rem",

@@ -200,12 +200,9 @@ const LABEL_SIZE_STYLE: Record<MenuSize, React.CSSProperties> = {
  * @property {"sm" | "md" | "lg"} [size="md"] - Menu item size
  * @property {string} [dot] - dot utility string for additional styles
  * @property {React.CSSProperties} [style] - Inline style overrides
- * @extends {Omit<React.HTMLAttributes<HTMLDivElement>, 'className'>}
+ * @extends {React.HTMLAttributes<HTMLDivElement>}
  */
-export interface MenuProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface MenuProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
   variant?: MenuVariant;
   size?: MenuSize;
@@ -290,12 +287,9 @@ Menu.displayName = "Menu";
  * @property {boolean} [disabled=false] - Disabled state
  * @property {string} [dot] - dot utility string for additional styles
  * @property {React.CSSProperties} [style] - Inline style overrides
- * @extends {Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'className'>}
+ * @extends {React.ButtonHTMLAttributes<HTMLButtonElement>}
  */
-export interface MenuItemProps extends Omit<
-  React.ButtonHTMLAttributes<HTMLButtonElement>,
-  "className"
-> {
+export interface MenuItemProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: React.ReactNode;
   variant?: MenuVariant;
   size?: MenuSize;
@@ -356,6 +350,7 @@ const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
     return (
       <button
         ref={ref}
+        type="button"
         style={computedStyle}
         disabled={disabled}
         onMouseEnter={(e) => {
@@ -394,12 +389,9 @@ MenuItem.displayName = "MenuItem";
  * @property {"default" | "horizontal" | "vertical" | "compact"} [variant] - Menu variant (auto-passed from Menu)
  * @property {string} [dot] - dot utility string for additional styles
  * @property {React.CSSProperties} [style] - Inline style overrides
- * @extends {Omit<React.HTMLAttributes<HTMLDivElement>, 'className'>}
+ * @extends {React.HTMLAttributes<HTMLDivElement>}
  */
-export interface MenuSeparatorProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface MenuSeparatorProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: MenuVariant;
   dot?: string;
   style?: React.CSSProperties;
@@ -441,12 +433,9 @@ MenuSeparator.displayName = "MenuSeparator";
  * @property {"sm" | "md" | "lg"} [size] - Menu size (auto-passed from Menu)
  * @property {string} [dot] - dot utility string for additional styles
  * @property {React.CSSProperties} [style] - Inline style overrides
- * @extends {Omit<React.HTMLAttributes<HTMLDivElement>, 'className'>}
+ * @extends {React.HTMLAttributes<HTMLDivElement>}
  */
-export interface MenuLabelProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface MenuLabelProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: MenuVariant;
   size?: MenuSize;
   dot?: string;

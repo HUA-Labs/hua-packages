@@ -7,8 +7,10 @@
  *   3. Style modifiers as View extensions (func dotCardBase() -> some View)
  */
 
-import type { DotIR, IREdgeInsets, IRShadow, IRBorderRadius } from './ir';
-import type { DotEmitter, CodegenTarget } from './emitter';
+import type { DotIR, IREdgeInsets, IRShadow, IRBorderRadius } from "./ir";
+import type { DotEmitter, CodegenTarget } from "./emitter";
+import { normalizeCodegenColor, normalizeCodegenRgb } from "./color";
+import { absoluteNumbersEqual } from "../adapters/shared";
 
 // ---------------------------------------------------------------------------
 // Color utilities
@@ -16,15 +18,16 @@ import type { DotEmitter, CodegenTarget } from './emitter';
 
 /** Convert hex color + optional opacity to Swift Color expression */
 function swiftColor(hex: string, opacity?: number): string {
+  const normalized = normalizeCodegenColor(hex);
+  if (normalized) {
+    hex = normalized.hex;
+    opacity = normalized.opacity * (opacity ?? 1);
+  }
   // Handle rgb/rgba strings
-  const rgbMatch = hex.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)\s*(?:[,/]\s*([\d.]+))?\s*\)/);
-  if (rgbMatch) {
-    const r = parseInt(rgbMatch[1], 10);
-    const g = parseInt(rgbMatch[2], 10);
-    const b = parseInt(rgbMatch[3], 10);
-    const a = rgbMatch[4] !== undefined ? parseFloat(rgbMatch[4]) : 1;
-    const h = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
-    const effectiveOpacity = opacity !== undefined ? opacity : a;
+  const rgb = normalizeCodegenRgb(hex);
+  if (rgb) {
+    const h = rgb.hex;
+    const effectiveOpacity = opacity !== undefined ? opacity : rgb.opacity;
     if (effectiveOpacity < 1) {
       return `Color(hex: "${h}").opacity(${fmtNum(effectiveOpacity)})`;
     }
@@ -54,24 +57,24 @@ function fmtNum(n: number): string {
 // ---------------------------------------------------------------------------
 
 const SWIFT_FONT_WEIGHT: Record<string, string> = {
-  '100': '.ultraLight',
-  '200': '.thin',
-  '300': '.light',
-  '400': '.regular',
-  '500': '.medium',
-  '600': '.semibold',
-  '700': '.bold',
-  '800': '.heavy',
-  '900': '.black',
-  'normal': '.regular',
-  'bold': '.bold',
+  "100": ".ultraLight",
+  "200": ".thin",
+  "300": ".light",
+  "400": ".regular",
+  "500": ".medium",
+  "600": ".semibold",
+  "700": ".bold",
+  "800": ".heavy",
+  "900": ".black",
+  normal: ".regular",
+  bold: ".bold",
 };
 
 const SWIFT_TEXT_ALIGN: Record<string, string> = {
-  'left': '.leading',
-  'center': '.center',
-  'right': '.trailing',
-  'justify': '.leading', // no direct SwiftUI equivalent
+  left: ".leading",
+  center: ".center",
+  right: ".trailing",
+  justify: ".leading", // no direct SwiftUI equivalent
 };
 
 // ---------------------------------------------------------------------------
@@ -81,7 +84,12 @@ const SWIFT_TEXT_ALIGN: Record<string, string> = {
 function emitPadding(p: IREdgeInsets, indent: string): string {
   const { top, right, bottom, left } = p;
   // Uniform
-  if (top === right && right === bottom && bottom === left && top !== undefined) {
+  if (
+    top === right &&
+    right === bottom &&
+    bottom === left &&
+    top !== undefined
+  ) {
     return `${indent}.padding(${fmtNum(top)})`;
   }
   // Symmetric
@@ -91,12 +99,14 @@ function emitPadding(p: IREdgeInsets, indent: string): string {
     return `${indent}.padding(.horizontal, ${fmtNum(left)})\n${indent}.padding(.vertical, ${fmtNum(top)})`;
   }
   // Per-edge
-  const parts: string[] = [];
-  if (top !== undefined) parts.push(`top: ${fmtNum(top)}`);
-  if (left !== undefined) parts.push(`leading: ${fmtNum(left)}`);
-  if (bottom !== undefined) parts.push(`bottom: ${fmtNum(bottom)}`);
-  if (right !== undefined) parts.push(`trailing: ${fmtNum(right)}`);
-  return `${indent}.padding(EdgeInsets(${parts.join(', ')}))`;
+  // EdgeInsets has no default arguments. Unspecified edges add no padding.
+  const parts = [
+    `top: ${fmtNum(top ?? 0)}`,
+    `leading: ${fmtNum(left ?? 0)}`,
+    `bottom: ${fmtNum(bottom ?? 0)}`,
+    `trailing: ${fmtNum(right ?? 0)}`,
+  ];
+  return `${indent}.padding(EdgeInsets(${parts.join(", ")}))`;
 }
 
 function emitFrame(ir: DotIR, indent: string): string[] {
@@ -104,28 +114,27 @@ function emitFrame(ir: DotIR, indent: string): string[] {
   const s = ir.sizing;
   if (!s) return lines;
 
-  const frameParts: string[] = [];
+  // Fixed and flexible dimensions belong to separate SwiftUI overloads.
+  // Apply the fixed inner frame before its outer flexible constraints.
+  const fixed: string[] = [];
+  if (s.width !== undefined && !s.expandWidth)
+    fixed.push(`width: ${fmtNum(s.width)}`);
+  if (s.height !== undefined && !s.expandHeight)
+    fixed.push(`height: ${fmtNum(s.height)}`);
+  if (fixed.length) lines.push(`${indent}.frame(${fixed.join(", ")})`);
 
-  if (s.expandWidth) {
-    frameParts.push('maxWidth: .infinity');
-  } else if (s.width !== undefined) {
-    frameParts.push(`width: ${fmtNum(s.width)}`);
-  }
-
-  if (s.expandHeight) {
-    frameParts.push('maxHeight: .infinity');
-  } else if (s.height !== undefined) {
-    frameParts.push(`height: ${fmtNum(s.height)}`);
-  }
-
-  if (s.minWidth !== undefined) frameParts.push(`minWidth: ${fmtNum(s.minWidth)}`);
-  if (s.maxWidth !== undefined && !s.expandWidth) frameParts.push(`maxWidth: ${fmtNum(s.maxWidth)}`);
-  if (s.minHeight !== undefined) frameParts.push(`minHeight: ${fmtNum(s.minHeight)}`);
-  if (s.maxHeight !== undefined && !s.expandHeight) frameParts.push(`maxHeight: ${fmtNum(s.maxHeight)}`);
-
-  if (frameParts.length > 0) {
-    lines.push(`${indent}.frame(${frameParts.join(', ')})`);
-  }
+  const flexible: string[] = [];
+  if (s.minWidth !== undefined)
+    flexible.push(`minWidth: ${fmtNum(s.minWidth)}`);
+  if (s.expandWidth) flexible.push("maxWidth: .infinity");
+  else if (s.maxWidth !== undefined)
+    flexible.push(`maxWidth: ${fmtNum(s.maxWidth)}`);
+  if (s.minHeight !== undefined)
+    flexible.push(`minHeight: ${fmtNum(s.minHeight)}`);
+  if (s.expandHeight) flexible.push("maxHeight: .infinity");
+  else if (s.maxHeight !== undefined)
+    flexible.push(`maxHeight: ${fmtNum(s.maxHeight)}`);
+  if (flexible.length) lines.push(`${indent}.frame(${flexible.join(", ")})`);
 
   return lines;
 }
@@ -136,24 +145,29 @@ function emitTypography(ir: DotIR, indent: string): string[] {
   if (!t) return lines;
 
   // Font
-  if (t.fontSize !== undefined || t.fontWeight !== undefined) {
+  if (t.fontSize !== undefined) {
     const parts: string[] = [];
     if (t.fontSize !== undefined) parts.push(`size: ${fmtNum(t.fontSize)}`);
     if (t.fontWeight !== undefined) {
-      const w = SWIFT_FONT_WEIGHT[t.fontWeight] ?? '.regular';
+      const w = SWIFT_FONT_WEIGHT[t.fontWeight] ?? ".regular";
       parts.push(`weight: ${w}`);
     }
-    lines.push(`${indent}.font(.system(${parts.join(', ')}))`);
+    lines.push(`${indent}.font(.system(${parts.join(", ")}))`);
+  } else if (t.fontWeight !== undefined) {
+    // Weight alone must not invent a size or call a nonexistent overload.
+    lines.push(
+      `${indent}.fontWeight(${SWIFT_FONT_WEIGHT[t.fontWeight] ?? ".regular"})`,
+    );
   }
 
   // Font style (italic)
-  if (t.fontStyle === 'italic') {
+  if (t.fontStyle === "italic") {
     lines.push(`${indent}.italic()`);
   }
 
   // Text alignment
   if (t.textAlign) {
-    const align = SWIFT_TEXT_ALIGN[t.textAlign] ?? '.leading';
+    const align = SWIFT_TEXT_ALIGN[t.textAlign] ?? ".leading";
     lines.push(`${indent}.multilineTextAlignment(${align})`);
   }
 
@@ -174,9 +188,9 @@ function emitTypography(ir: DotIR, indent: string): string[] {
   }
 
   // Text decoration
-  if (t.textDecoration === 'underline') {
+  if (t.textDecoration === "underline") {
     lines.push(`${indent}.underline()`);
-  } else if (t.textDecoration === 'line-through') {
+  } else if (t.textDecoration === "line-through") {
     lines.push(`${indent}.strikethrough()`);
   }
 
@@ -191,7 +205,15 @@ function emitShadow(shadow: IRShadow, indent: string): string {
 function emitBorderRadius(radius: IRBorderRadius): string | undefined {
   const { topLeft, topRight, bottomLeft, bottomRight } = radius;
   // Uniform
-  if (topLeft === topRight && topRight === bottomLeft && bottomLeft === bottomRight && topLeft !== undefined) {
+  if (
+    topLeft !== undefined &&
+    topRight !== undefined &&
+    bottomLeft !== undefined &&
+    bottomRight !== undefined &&
+    absoluteNumbersEqual(topLeft, topRight) &&
+    absoluteNumbersEqual(topRight, bottomLeft) &&
+    absoluteNumbersEqual(bottomLeft, bottomRight)
+  ) {
     return fmtNum(topLeft);
   }
   return undefined;
@@ -202,14 +224,14 @@ function emitBorderRadius(radius: IRBorderRadius): string | undefined {
 // ---------------------------------------------------------------------------
 
 export class SwiftEmitter implements DotEmitter {
-  readonly target: CodegenTarget = 'swift';
+  readonly target: CodegenTarget = "swift";
   private fragments: string[] = [];
   private collectedColors: Map<string, string> = new Map(); // hex → name
 
   emit(ir: DotIR): string {
     const funcName = swiftFuncName(ir.name);
     const lines: string[] = [];
-    const indent = '            ';
+    const indent = "            ";
 
     // Collect colors for palette
     this.collectColors(ir);
@@ -217,7 +239,7 @@ export class SwiftEmitter implements DotEmitter {
     // Build modifier chain
     lines.push(`    /// dot: "${ir.input}"`);
     lines.push(`    func ${funcName}() -> some View {`);
-    lines.push('        self');
+    lines.push("        self");
 
     // Padding
     if (ir.padding) {
@@ -248,16 +270,24 @@ export class SwiftEmitter implements DotEmitter {
 
       if (radiusStr && side?.width) {
         // Border with radius: use overlay with RoundedRectangle
-        const borderColor = side.color ? swiftColor(side.color) : 'Color.gray';
-        lines.push(`${indent}.clipShape(RoundedRectangle(cornerRadius: ${radiusStr}))`);
-        lines.push(`${indent}.overlay(RoundedRectangle(cornerRadius: ${radiusStr}).stroke(${borderColor}, lineWidth: ${fmtNum(side.width)}))`);
+        const borderColor = side.color ? swiftColor(side.color) : "Color.gray";
+        lines.push(
+          `${indent}.clipShape(RoundedRectangle(cornerRadius: ${radiusStr}))`,
+        );
+        lines.push(
+          `${indent}.overlay(RoundedRectangle(cornerRadius: ${radiusStr}).stroke(${borderColor}, lineWidth: ${fmtNum(side.width)}))`,
+        );
       } else if (radiusStr) {
         // Radius only
-        lines.push(`${indent}.clipShape(RoundedRectangle(cornerRadius: ${radiusStr}))`);
+        lines.push(
+          `${indent}.clipShape(RoundedRectangle(cornerRadius: ${radiusStr}))`,
+        );
       } else if (side?.width) {
         // Border only (no radius)
-        const borderColor = side.color ? swiftColor(side.color) : 'Color.gray';
-        lines.push(`${indent}.overlay(Rectangle().stroke(${borderColor}, lineWidth: ${fmtNum(side.width)}))`);
+        const borderColor = side.color ? swiftColor(side.color) : "Color.gray";
+        lines.push(
+          `${indent}.overlay(Rectangle().stroke(${borderColor}, lineWidth: ${fmtNum(side.width)}))`,
+        );
       }
     }
 
@@ -275,7 +305,9 @@ export class SwiftEmitter implements DotEmitter {
 
     // Aspect ratio
     if (ir.aspectRatio !== undefined) {
-      lines.push(`${indent}.aspectRatio(${fmtNum(ir.aspectRatio)}, contentMode: .fit)`);
+      lines.push(
+        `${indent}.aspectRatio(${fmtNum(ir.aspectRatio)}, contentMode: .fit)`,
+      );
     }
 
     // Z-index
@@ -285,11 +317,16 @@ export class SwiftEmitter implements DotEmitter {
 
     // Transform: rotation
     if (ir.transform?.rotate !== undefined) {
-      lines.push(`${indent}.rotationEffect(.degrees(${fmtNum(ir.transform.rotate)}))`);
+      lines.push(
+        `${indent}.rotationEffect(.degrees(${fmtNum(ir.transform.rotate)}))`,
+      );
     }
 
     // Transform: scale
-    if (ir.transform?.scaleX !== undefined || ir.transform?.scaleY !== undefined) {
+    if (
+      ir.transform?.scaleX !== undefined ||
+      ir.transform?.scaleY !== undefined
+    ) {
       const sx = ir.transform?.scaleX ?? 1;
       const sy = ir.transform?.scaleY ?? 1;
       if (sx === sy) {
@@ -300,15 +337,18 @@ export class SwiftEmitter implements DotEmitter {
     }
 
     // Transform: offset (translate)
-    if (ir.transform?.translateX !== undefined || ir.transform?.translateY !== undefined) {
+    if (
+      ir.transform?.translateX !== undefined ||
+      ir.transform?.translateY !== undefined
+    ) {
       const tx = ir.transform?.translateX ?? 0;
       const ty = ir.transform?.translateY ?? 0;
       lines.push(`${indent}.offset(x: ${fmtNum(tx)}, y: ${fmtNum(ty)})`);
     }
 
-    lines.push('    }');
+    lines.push("    }");
 
-    const fragment = lines.join('\n');
+    const fragment = lines.join("\n");
     this.fragments.push(fragment);
     return fragment;
   }
@@ -318,36 +358,38 @@ export class SwiftEmitter implements DotEmitter {
 
     // Header
     sections.push(`// ${moduleName}.swift — Generated by dot codegen`);
-    sections.push('// Do not edit manually. Regenerate with: dot-codegen --target swift');
-    sections.push('');
-    sections.push('import SwiftUI');
-    sections.push('');
+    sections.push(
+      "// Do not edit manually. Regenerate with: dot-codegen --target swift",
+    );
+    sections.push("");
+    sections.push("import SwiftUI");
+    sections.push("");
 
     // Color hex extension
     sections.push(COLOR_HEX_EXTENSION);
-    sections.push('');
+    sections.push("");
 
     // Color palette (if any colors collected)
     if (this.collectedColors.size > 0) {
-      sections.push('// MARK: - Color Palette');
-      sections.push('');
-      sections.push('extension Color {');
+      sections.push("// MARK: - Color Palette");
+      sections.push("");
+      sections.push("extension Color {");
       for (const [hex, name] of this.collectedColors) {
-        sections.push(`    static let ${name} = Color(hex: "${hex}")`);
+        sections.push(`    static let ${name} = ${swiftColor(hex)}`);
       }
-      sections.push('}');
-      sections.push('');
+      sections.push("}");
+      sections.push("");
     }
 
     // Style modifiers
-    sections.push('// MARK: - Style Modifiers');
-    sections.push('');
-    sections.push('extension View {');
-    sections.push(this.fragments.join('\n\n'));
-    sections.push('}');
-    sections.push('');
+    sections.push("// MARK: - Style Modifiers");
+    sections.push("");
+    sections.push("extension View {");
+    sections.push(this.fragments.join("\n\n"));
+    sections.push("}");
+    sections.push("");
 
-    return sections.join('\n');
+    return sections.join("\n");
   }
 
   // ── Internal ──
@@ -364,9 +406,9 @@ export class SwiftEmitter implements DotEmitter {
 
   private addColor(hex: string): void {
     // Skip non-hex colors and already known
-    if (!hex.startsWith('#') || this.collectedColors.has(hex)) return;
+    if (!hex.startsWith("#") || this.collectedColors.has(hex)) return;
     // Generate a name from hex: #2b6cd6 → dot2b6cd6
-    const cleanHex = hex.replace('#', '');
+    const cleanHex = hex.replace("#", "");
     this.collectedColors.set(hex, `dot${cleanHex}`);
   }
 }

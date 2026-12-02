@@ -25,10 +25,7 @@ import type { Color } from "../../lib/types/common";
  * @property {string} [dot] - dot 스타일 유틸리티 문자열
  * @property {React.CSSProperties} [style] - 인라인 스타일
  */
-export interface SummaryCardProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface SummaryCardProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
   value: string | number;
   subtitle?: string;
@@ -246,7 +243,6 @@ const LOADING_SKELETON: React.CSSProperties = {
   backgroundColor: "#e5e7eb",
   borderRadius: "0.25rem",
   marginBottom: "0.5rem",
-  // animation not expressible in CSSProperties; handled via className fallback below
 };
 
 /**
@@ -317,9 +313,7 @@ export const SummaryCard = React.forwardRef<HTMLDivElement, SummaryCardProps>(
       let base: React.CSSProperties = { ...CARD_BASE };
 
       if (variant === "default") {
-        // Using light gradient; dark mode handled via CSS variable fallback isn't
-        // feasible without className — we pick the light token as default, acceptable
-        // since the design system consumer can override via `style` prop.
+        // Use the light gradient by default. Consumers can override it via style.
         base = {
           ...base,
           background: DEFAULT_BG_LIGHT[color],

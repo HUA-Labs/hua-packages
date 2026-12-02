@@ -9,8 +9,8 @@
  *   KanbanColumn,
  *   KanbanCard,
  *   useKanban,
- *   type KanbanColumn as KanbanColumnType,
- *   type KanbanCard as KanbanCardType,
+ *   type KanbanColumnType,
+ *   type KanbanCardType,
  * } from '@hua-labs/ui/interactive/kanban';
  */
 

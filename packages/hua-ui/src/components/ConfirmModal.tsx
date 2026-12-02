@@ -1,9 +1,16 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import { LoadingMotionStyles, LOADING_SPIN } from "../lib/loading-motion";
+
+import React, { useMemo } from "react";
+import { dot } from "@hua-labs/dot";
+import { useBreakpoint } from "../hooks/useBreakpoint";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
-import { Modal } from "./Modal";
+import { Modal, type ModalProps } from "./Modal";
 import { Button } from "./Button";
+import { Box } from "./Box";
+import { Input } from "./Input";
+import { Text } from "./Text";
 
 /**
  * ConfirmModal 컴포넌트의 props / ConfirmModal component props
@@ -11,6 +18,7 @@ import { Button } from "./Button";
  * @property {boolean} isOpen - 모달 열림/닫힘 상태 / Modal open/close state
  * @property {() => void} onClose - 닫기 콜백 / Close callback
  * @property {() => void} onConfirm - 확인 콜백 / Confirm callback
+ * @property {ModalProps["triggerRef"]} [triggerRef] - Trigger associated with the dialog and returned focus
  * @property {string} title - 모달 제목 / Modal title
  * @property {string} message - 모달 메시지 / Modal message
  * @property {string} [warning] - 경고 메시지 / Warning message
@@ -19,22 +27,26 @@ import { Button } from "./Button";
  * @property {string} [confirmButtonText] - 확인 버튼 커스텀 텍스트 / Custom confirm button text
  * @property {"danger" | "warning" | "info" | "success" | "error"} [type="danger"] - 모달 타입 / Modal type
  * @property {boolean} [loading=false] - 로딩 상태 / Loading state
+ * @property {boolean} [dismissWhileLoading=true] - Allow Escape and backdrop dismissal while loading
  * @property {boolean} [disabled=false] - 비활성화 여부 / Disabled state
  * @property {boolean} [showInput=false] - 입력 필드 표시 여부 / Show input field
  * @property {string} [inputValue=""] - 입력 필드 값 / Input field value
  * @property {(value: string) => void} [onInputChange] - 입력 값 변경 콜백 / Input value change callback
  * @property {string} [inputPlaceholder] - 입력 필드 플레이스홀더 / Input field placeholder
  * @property {string} [inputLabel] - 입력 필드 라벨 / Input field label
+ * @property {React.HTMLAttributes<HTMLInputElement>["inputMode"]} [inputMode] - Native keyboard hint
  * @property {string} [requiredInputValue] - 필수 입력 값 (확인 버튼 활성화 조건) / Required input value (confirm button activation condition)
  * @property {boolean} [showCancel=true] - 취소 버튼 표시 여부 / Show cancel button
  * @property {"sm" | "md" | "lg" | "xl" | "2xl"} [size="md"] - 모달 크기 / Modal size
- * @property {string} [dot] - dot 유틸리티 스트링 (인라인 스타일로 변환) / dot utility string
+ * @property {string} [dot] - 안쪽 콘텐츠 Box의 Dot 유틸리티 / Dot utilities for the inner content Box
  * @property {React.CSSProperties} [style] - 추가 인라인 스타일 / Additional inline styles
  */
 export interface ConfirmModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: () => void;
+  /** Trigger that owns the dialog relationship and receives returned focus. */
+  triggerRef?: ModalProps["triggerRef"];
   title: string;
   message: string;
   warning?: string;
@@ -43,26 +55,27 @@ export interface ConfirmModalProps {
   confirmButtonText?: string;
   type?: "danger" | "warning" | "info" | "success" | "error";
   loading?: boolean;
+  /** Allow Escape and backdrop dismissal while loading. Defaults to true. */
+  dismissWhileLoading?: boolean;
   disabled?: boolean;
   showInput?: boolean;
   inputValue?: string;
   onInputChange?: (value: string) => void;
   inputPlaceholder?: string;
   inputLabel?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
   requiredInputValue?: string;
   showCancel?: boolean;
   size?: "sm" | "md" | "lg" | "xl" | "2xl";
   dot?: string;
   style?: React.CSSProperties;
+  /** Web class applied to the inner confirmation content. */
+  className?: string;
 }
 
 // ──────────────────────────────────────────────
 // Static style constants
 // ──────────────────────────────────────────────
-
-const CONTENT_CENTER: React.CSSProperties = {
-  textAlign: "center",
-};
 
 const ICON_WRAP_BASE: React.CSSProperties = {
   marginLeft: "auto",
@@ -76,65 +89,11 @@ const ICON_WRAP_BASE: React.CSSProperties = {
   ...resolveDot("mb-6"),
 };
 
-const TITLE_STYLE: React.CSSProperties = {
-  fontSize: "1.25rem",
-  fontWeight: 600,
-  color: "var(--color-foreground)",
-  margin: 0,
-  ...resolveDot("mb-4"),
-};
-
-const MESSAGE_WRAP: React.CSSProperties = {
-  ...resolveDot("mb-6"),
-};
-
-const MESSAGE_STYLE: React.CSSProperties = {
-  fontSize: "0.875rem",
-  color: "var(--color-muted-foreground)",
-  margin: 0,
-};
-
 const WARNING_BASE: React.CSSProperties = {
   fontSize: "0.875rem",
   fontWeight: 500,
   margin: 0,
   ...resolveDot("mt-3"),
-};
-
-const INPUT_WRAP: React.CSSProperties = {
-  ...resolveDot("mb-6"),
-};
-
-const INPUT_LABEL_STYLE: React.CSSProperties = {
-  display: "block",
-  fontSize: "0.875rem",
-  fontWeight: 500,
-  color: "var(--color-foreground)",
-  ...resolveDot("mb-3"),
-  textAlign: "left",
-};
-
-const INPUT_BASE_STYLE: React.CSSProperties = {
-  width: "100%",
-  ...resolveDot("px-4 py-3"),
-  border: "1px solid var(--color-input)",
-  borderRadius: "8px",
-  outline: "none",
-  backgroundColor: "var(--color-background)",
-  color: "var(--color-foreground)",
-  transition: "border-color 200ms, box-shadow 200ms",
-  boxSizing: "border-box",
-};
-
-const INPUT_FOCUS_STYLE: React.CSSProperties = {
-  borderColor: "transparent",
-  boxShadow: "0 0 0 1px var(--color-destructive)",
-};
-
-const BUTTON_ROW: React.CSSProperties = {
-  display: "flex",
-  ...resolveDot("gap-3"),
-  justifyContent: "center",
 };
 
 const LOADING_WRAP: React.CSSProperties = {
@@ -143,7 +102,7 @@ const LOADING_WRAP: React.CSSProperties = {
 };
 
 const SPINNER_STYLE: React.CSSProperties = {
-  animation: "spin 1s linear infinite",
+  animation: LOADING_SPIN,
   marginLeft: "-4px",
   ...resolveDot("mr-2 w-4 h-4"),
   color: "white",
@@ -294,43 +253,6 @@ function CrossIcon({ iconColor }: { iconColor: React.CSSProperties }) {
 }
 
 // ──────────────────────────────────────────────
-// Input field with focus state
-// ──────────────────────────────────────────────
-
-function ConfirmInput({
-  id,
-  value,
-  placeholder,
-  onChange,
-}: {
-  id: string;
-  value: string;
-  placeholder?: string;
-  onChange: (value: string) => void;
-}) {
-  const [isFocused, setIsFocused] = useState(false);
-
-  const inputStyle = useMemo(
-    () =>
-      mergeStyles(INPUT_BASE_STYLE, isFocused ? INPUT_FOCUS_STYLE : undefined),
-    [isFocused],
-  );
-
-  return (
-    <input
-      type="text"
-      id={id}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      style={inputStyle}
-      onFocus={() => setIsFocused(true)}
-      onBlur={() => setIsFocused(false)}
-    />
-  );
-}
-
-// ──────────────────────────────────────────────
 // ConfirmButton — variant-colored confirm button
 // ──────────────────────────────────────────────
 
@@ -350,6 +272,7 @@ function ConfirmButton({
       variant="default"
       onClick={onClick}
       disabled={disabled}
+      dot="px-6 py-3"
       style={buttonStyle}
     >
       {children}
@@ -408,6 +331,7 @@ const ConfirmModal = React.forwardRef<HTMLDivElement, ConfirmModalProps>(
       isOpen,
       onClose,
       onConfirm,
+      triggerRef,
       title,
       message,
       warning,
@@ -416,28 +340,37 @@ const ConfirmModal = React.forwardRef<HTMLDivElement, ConfirmModalProps>(
       confirmButtonText,
       type = "danger",
       loading = false,
+      dismissWhileLoading = true,
       disabled = false,
       showInput = false,
       inputValue = "",
       onInputChange,
       inputPlaceholder,
       inputLabel,
+      inputMode,
       requiredInputValue,
       showCancel = true,
       size = "md",
       dot: dotProp,
       style,
+      className,
     },
-    _ref,
+    ref,
   ) => {
+    const instanceId = React.useId();
+    const titleId = `confirm-title-${instanceId}`;
+    const messageId = `confirm-message-${instanceId}`;
+    const warningId = `confirm-warning-${instanceId}`;
+    const inputId = `confirm-input-${instanceId}`;
     const config = TYPE_CONFIG[type] ?? TYPE_CONFIG.danger;
     const isInputValid =
       !showInput || !requiredInputValue || inputValue === requiredInputValue;
     const isDisabled = disabled || loading || !isInputValid;
-
-    const containerStyle = useMemo(
-      () => mergeStyles(CONTENT_CENTER, resolveDot(dotProp), style),
-      [dotProp, style],
+    const canDismiss = !loading || dismissWhileLoading;
+    const breakpoint = useBreakpoint(isOpen && !!dotProp);
+    const contentStyle = mergeStyles(
+      dotProp ? dot(dotProp, { breakpoint }) : undefined,
+      style,
     );
 
     const iconWrapStyle = useMemo(
@@ -468,45 +401,82 @@ const ConfirmModal = React.forwardRef<HTMLDivElement, ConfirmModalProps>(
     })();
 
     return (
-      <Modal isOpen={isOpen} onClose={onClose} closable={false} size={size}>
-        <div style={containerStyle}>
+      <Modal
+        ref={ref}
+        isOpen={isOpen}
+        onClose={onClose}
+        triggerRef={triggerRef}
+        closable={false}
+        closeOnEscape={canDismiss}
+        closeOnOverlayClick={canDismiss}
+        size={size}
+        aria-labelledby={title ? titleId : undefined}
+        aria-label={title ? undefined : confirmButtonText || confirmText}
+        aria-describedby={warning ? `${messageId} ${warningId}` : messageId}
+      >
+        <Box
+          className={className}
+          dot="text-center"
+          style={contentStyle}
+          aria-busy={loading}
+        >
           {/* Icon */}
           <div style={iconWrapStyle}>{icon}</div>
 
           {/* Title */}
-          <h3 style={TITLE_STYLE}>{title}</h3>
+          <Text
+            as="h3"
+            id={titleId}
+            dot="text-xl font-semibold text-foreground m-0 mb-4"
+          >
+            {title}
+          </Text>
 
           {/* Message */}
-          <div style={MESSAGE_WRAP}>
-            <p style={MESSAGE_STYLE}>{message}</p>
+          <Box dot="mb-6">
+            <Text as="p" id={messageId} dot="text-sm text-muted-foreground m-0">
+              {message}
+            </Text>
 
             {/* Warning message */}
-            {warning && <p style={warningStyle}>{warning}</p>}
-          </div>
+            {warning && (
+              <p id={warningId} style={warningStyle}>
+                {warning}
+              </p>
+            )}
+          </Box>
 
           {/* Input field */}
           {showInput && (
-            <div style={INPUT_WRAP}>
-              <label htmlFor="confirmInput" style={INPUT_LABEL_STYLE}>
-                {inputLabel}
-              </label>
-              <ConfirmInput
-                id="confirmInput"
+            <Box dot="mb-6">
+              <Text
+                as="label"
+                htmlFor={inputId}
+                dot="block text-left text-sm font-medium text-foreground mb-3"
+              >
+                {inputLabel || "확인 입력"}
+              </Text>
+              <Input
+                id={inputId}
+                type="text"
+                inputMode={inputMode}
+                size="lg"
+                rounded="lg"
                 value={inputValue}
                 placeholder={inputPlaceholder}
-                onChange={onInputChange ?? (() => {})}
+                onChange={(event) => onInputChange?.(event.target.value)}
               />
-            </div>
+            </Box>
           )}
 
           {/* Buttons */}
-          <div style={BUTTON_ROW}>
+          <Box dot="flex gap-3 justify-center">
             {showCancel && (
               <Button
                 variant="outline"
                 onClick={onClose}
                 disabled={loading}
-                style={resolveDot("px-6 py-3")}
+                dot="px-6 py-3"
               >
                 {cancelText}
               </Button>
@@ -514,14 +484,13 @@ const ConfirmModal = React.forwardRef<HTMLDivElement, ConfirmModalProps>(
             <ConfirmButton
               onClick={onConfirm}
               disabled={isDisabled}
-              buttonStyle={mergeStyles(
-                resolveDot("px-6 py-3"),
-                config.buttonStyle,
-              )}
+              buttonStyle={config.buttonStyle}
             >
               {loading ? (
                 <div style={LOADING_WRAP}>
+                  <LoadingMotionStyles />
                   <svg
+                    data-hua-loading-motion=""
                     style={SPINNER_STYLE}
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
@@ -547,8 +516,8 @@ const ConfirmModal = React.forwardRef<HTMLDivElement, ConfirmModalProps>(
                 confirmButtonText || confirmText
               )}
             </ConfirmButton>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </Modal>
     );
   },

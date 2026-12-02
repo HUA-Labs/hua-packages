@@ -1,15 +1,228 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import {
+  compileDotCSS,
   dotClass,
   dotCSS,
   dotFlush,
   dotReset,
   syncClassConfig,
 } from "../class";
-import { createDotConfig } from "../index";
+import { createDot, createDotConfig } from "../index";
 
 beforeEach(() => {
   dotReset();
+});
+
+describe("pure CSS compilation", () => {
+  it("projects ancestor hover on top of base, dark and responsive Text styles", () => {
+    const input =
+      "dark:md:group-hover:p-8 group-hover:p-6 dark:p-4 hover:p-10 group-hover:focus:p-12 p-2";
+    const { className, css } = compileDotCSS(input, {
+      variantMode: "style-group-hover",
+    });
+    const rules = css.split("\n");
+    expect(rules[0]).toContain(`.${className} { padding: 8px }`);
+    expect(rules[1]).toContain(`:where(.dark) .${className} { padding: 16px }`);
+    expect(rules[2]).toContain(
+      `.${className}:where(.group:hover *) { padding: 24px }`,
+    );
+    expect(css).toContain("@media (min-width: 768px)");
+    expect(css).toContain(
+      `:where(.dark) .${className}:where(.group:hover *) { padding: 32px }`,
+    );
+    expect(css).not.toMatch(/padding: (40|48)px/);
+    expect(compileDotCSS(input, { variantMode: "style" }).css).not.toContain(
+      ".group",
+    );
+  });
+
+  it("keeps the inline interaction precedence when style-map sorting is implicit", () => {
+    const input =
+      "focus-visible:p-8 dark:hover:p-6 focus:p-4 disabled:p-12 p-2";
+    const compiled = compileDotCSS(input, { variantMode: "style-map" });
+    const values = [8, 24, 16, 32, 48].map((size) =>
+      compiled.css.indexOf(`padding: ${size}px`),
+    );
+    expect(values.every((value) => value >= 0)).toBe(true);
+    expect(values).toEqual([...values].sort((a, b) => a - b));
+    expect(compiled.css).toContain(":where(.dark)");
+    expect(compiled.css).toContain(":where([data-dot-disabled])");
+    expect(
+      compileDotCSS(input, { variantMode: "style-map", order: "responsive" }),
+    ).toEqual(compiled);
+  });
+
+  it("keeps inline padding variables scoped and ordered by the existing rules", () => {
+    const input = "md:p-8 md:pl-2 hover:py-4";
+    const ordinary = compileDotCSS(input, { variantMode: "style-map" });
+    const bound = compileDotCSS(input, {
+      variantMode: "style-map",
+      inlinePadding: true,
+    });
+    const [reset, breakpoint, hover] = bound.css.split("\n");
+    expect(bound.className).not.toBe(ordinary.className);
+    expect(ordinary.css).not.toContain("--dot-inline-padding");
+    expect(reset).toContain(`:where(.${bound.className})`);
+    expect(reset).toContain("--dot-inline-padding-left: initial");
+    expect(breakpoint).toContain("@media (min-width: 768px)");
+    expect(breakpoint).toContain("--dot-inline-padding-top: 32px");
+    expect(breakpoint).toContain("--dot-inline-padding-left: 8px");
+    expect(hover).toContain(":hover");
+    expect(hover).toContain("--dot-inline-padding-top: 16px");
+    expect(hover).not.toContain("--dot-inline-padding-left");
+  });
+
+  it("isolates inline host variables from ordinary and legacy padding classes", () => {
+    const input = "p-4 md:p-8 dark:border-gray-900 hover:opacity-50";
+    const regular = compileDotCSS(input, { variantMode: "style-map" });
+    const legacy = compileDotCSS(input, {
+      variantMode: "style-map",
+      inlinePadding: true,
+    });
+    const bound = compileDotCSS(input, { variantMode: "style-map-inline" });
+    const variable = `--hua-inline-${bound.className}`;
+    expect(
+      new Set([regular.className, legacy.className, bound.className]).size,
+    ).toBe(3);
+    expect(regular.css).not.toContain("--hua-inline-");
+    expect(legacy.css).toContain("--dot-inline-padding-left: 32px");
+    expect(bound.css).toContain(`:where(.${bound.className})`);
+    expect(bound.css).toContain(`${variable}-border-color: initial`);
+    expect(bound.css).toContain(`${variable}-padding-left: 32px`);
+    expect(bound.css).toContain(`${variable}-opacity: 0.5`);
+    expect(bound.css).not.toContain("padding: 16px");
+    expect(compileDotCSS(input, { variantMode: "style-map-inline" })).toEqual(
+      bound,
+    );
+  });
+
+  it("composes each style-map ring and shadow with base parts only", () => {
+    const { css } = compileDotCSS(
+      "ring-green-500 shadow-md hover:ring-red-500 hover:shadow-none focus:ring-2",
+      { variantMode: "style-map" },
+    );
+    const rules = css.split("\n");
+    const hover = rules.find((rule) => rule.includes(":hover:"));
+    const focus = rules.find((rule) => rule.includes(":focus:"));
+    expect(hover).toContain("--dot-c-hover-ring-color:");
+    expect(hover).toContain("--dot-c-hover-shadow: 0 0 #0000");
+    expect(focus).toContain("--dot-c-focus-ring-width: 2px");
+    expect(focus).toContain(
+      "var(--dot-c-focus-ring-color, var(--dot-c-ring-color,",
+    );
+    expect(focus).toContain("var(--dot-c-focus-shadow, var(--dot-c-shadow,");
+    expect(focus).not.toContain("--dot-c-hover-");
+    expect(css).toContain("--dot-c-focus-shadow: initial");
+  });
+
+  it("returns the legacy rule bundle without adding CSS to the collector", () => {
+    const compiled = compileDotCSS("grid-cols-2 md:grid-cols-4");
+    expect(compiled.css).toContain("@media (min-width: 768px)");
+    expect(dotFlush()).toBe("");
+    const registered = dotCSS("grid-cols-2 md:grid-cols-4");
+    expect(
+      registered.css.split(registered.className).join(compiled.className),
+    ).toBe(compiled.css);
+    expect(dotFlush()).toBe(registered.css);
+  });
+
+  it("uses late global configuration and keeps captured engines isolated", () => {
+    const input = "rounded-lg tablet:p-8";
+    const original = compileDotCSS(input);
+    const isolated = createDot({ theme: { borderRadius: { lg: "16px" } } });
+    const captured = isolated.compileDotCSS(input);
+
+    try {
+      createDotConfig({
+        theme: {
+          borderRadius: { lg: "var(--radius-lg)" },
+          spacing: { "8": "40px" },
+        },
+        breakpoints: ["tablet"],
+        breakpointWidths: { tablet: "840px" },
+      });
+      const configured = compileDotCSS(input);
+      expect(configured.css).toContain("border-radius: var(--radius-lg)");
+      expect(configured.css).toContain("@media (min-width: 840px)");
+      expect(configured.css).toContain("padding: 40px");
+      expect(configured.className).not.toBe(original.className);
+      expect(compileDotCSS(input)).toBe(configured);
+      expect(isolated.compileDotCSS(input)).toBe(captured);
+      expect(captured.css).toContain("border-radius: 16px");
+      expect(dotFlush()).toBe("");
+    } finally {
+      createDotConfig();
+    }
+    expect(compileDotCSS(input)).toEqual(original);
+  });
+
+  it.each(["hash", "atomic"] as const)(
+    "uses the configured app radius without a manual sync in %s output",
+    (naming) => {
+      const input = "w-full p-2 border border-border rounded-lg";
+      const initial = dotCSS(input, { naming });
+      try {
+        createDotConfig({
+          theme: { borderRadius: { lg: "var(--radius-lg)" } },
+        });
+        const result = dotCSS(input, { naming });
+        expect(result.css).toContain("border-radius: var(--radius-lg)");
+        expect(result.className).not.toBe(initial.className);
+      } finally {
+        createDotConfig();
+      }
+      expect(dotCSS(input, { naming })).toEqual(initial);
+    },
+  );
+
+  it.each(["hash", "atomic"] as const)(
+    "skips entire tokens with unsupported variants in %s output",
+    (naming) => {
+      const engine = createDot({ breakpoints: ["md", "unmapped"] });
+      const input =
+        "block print:hidden md:print:hidden unmapped:hidden constructor:hidden dark:md:p-4";
+      const compiled = engine.compileDotCSS(input, { naming });
+      expect(compiled.className).toBeTruthy();
+      expect(compiled.css).toContain("display: block");
+      expect(compiled.css).not.toContain("display: none");
+      expect(compiled.css).toContain("@media (min-width: 768px)");
+      expect(compiled.css).toContain(".dark");
+      expect(engine.compileDotCSS("print:hidden", { naming })).toEqual({
+        className: "",
+        css: "",
+      });
+    },
+  );
+
+  it("distinguishes consumer scopes, and keeps responsive buckets after base rules", () => {
+    const input = "lg:p-12 dark:p-6 md:p-8 p-4";
+    const compiled = compileDotCSS(input, {
+      scope: "dot",
+      order: "responsive",
+    });
+    expect(compiled.className).not.toBe(compileDotCSS(input).className);
+    expect(compiled.className).not.toBe(
+      compileDotCSS(input, { scope: "dot-compat" }).className,
+    );
+    const offsets = [
+      "padding: 16px",
+      "padding: 32px",
+      "padding: 48px",
+      "padding: 24px",
+    ].map((value) => compiled.css.indexOf(value));
+    expect(offsets.every((position) => position >= 0)).toBe(true);
+    expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
+    expect(dotFlush()).toBe("");
+    dotReset();
+    expect(
+      compileDotCSS(input, {
+        naming: "hash",
+        darkMode: "class",
+        scope: "dot",
+        order: "responsive",
+      }),
+    ).toEqual(compiled);
+  });
 });
 
 // ── Happy Path ──

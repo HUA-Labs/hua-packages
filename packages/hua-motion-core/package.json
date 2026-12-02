@@ -1,6 +1,6 @@
 {
   "name": "@hua-labs/motion-core",
-  "version": "2.4.2",
+  "version": "3.0.0",
   "description": "HUA Motion Core - Essential animation hooks for React developers",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
@@ -11,20 +11,71 @@
         "types": "./dist/native.d.mts",
         "default": "./dist/native.mjs"
       },
-      "types": "./dist/index.d.mts",
+      "types": {
+        "import": "./dist/index.d.mts",
+        "require": "./dist/index.d.ts",
+        "default": "./dist/index.d.mts"
+      },
       "import": "./dist/index.mjs",
       "require": "./dist/index.cjs",
       "default": "./dist/index.mjs"
     },
     "./native": {
-      "types": "./dist/native.d.mts",
+      "types": {
+        "import": "./dist/native.d.mts",
+        "require": "./dist/native.d.ts",
+        "default": "./dist/native.d.mts"
+      },
       "import": "./dist/native.mjs",
       "require": "./dist/native.cjs",
       "default": "./dist/native.mjs"
-    }
+    },
+    "./manifest": {
+      "types": {
+        "import": "./dist/manifest.d.mts",
+        "require": "./dist/manifest.d.ts",
+        "default": "./dist/manifest.d.mts"
+      },
+      "import": "./dist/manifest.mjs",
+      "require": "./dist/manifest.cjs",
+      "default": "./dist/manifest.mjs"
+    },
+    "./preview": {
+      "types": {
+        "import": "./dist/app-motion.d.mts",
+        "require": "./dist/app-motion.d.ts",
+        "default": "./dist/app-motion.d.mts"
+      },
+      "import": "./dist/app-motion.mjs",
+      "require": "./dist/app-motion.cjs",
+      "default": "./dist/app-motion.mjs"
+    },
+    "./preview/web": {
+      "types": {
+        "import": "./dist/app-motion-web.d.mts",
+        "require": "./dist/app-motion-web.d.ts",
+        "default": "./dist/app-motion-web.d.mts"
+      },
+      "import": "./dist/app-motion-web.mjs",
+      "require": "./dist/app-motion-web.cjs",
+      "default": "./dist/app-motion-web.mjs"
+    },
+    "./preview/native": {
+      "types": {
+        "import": "./dist/app-motion-native.d.mts",
+        "require": "./dist/app-motion-native.d.ts",
+        "default": "./dist/app-motion-native.d.mts"
+      },
+      "import": "./dist/app-motion-native.mjs",
+      "require": "./dist/app-motion-native.cjs",
+      "default": "./dist/app-motion-native.mjs"
+    },
+    "./preview/app-motion-recipes.v1.json": "./preview/app-motion-recipes.v1.json"
   },
   "files": [
-    "dist"
+    "DETAILED_GUIDE.md",
+    "dist",
+    "preview/app-motion-recipes.v1.json"
   ],
   "scripts": {
     "build": "tsup",
@@ -51,7 +102,7 @@
   "peerDependencies": {
     "react": ">=19.0.0",
     "react-dom": ">=19.0.0",
-    "react-native": ">=0.73.0"
+    "react-native": ">=0.78.0"
   },
   "peerDependenciesMeta": {
     "react-dom": {
@@ -90,7 +141,7 @@
   "homepage": "https://github.com/HUA-Labs/hua-packages#readme",
   "sideEffects": false,
   "engines": {
-    "node": ">=24.0.0"
+    "node": "^24.22.3 || ^26.13.1"
   },
   "publishConfig": {
     "access": "public",

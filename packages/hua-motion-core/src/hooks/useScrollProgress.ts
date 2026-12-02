@@ -31,6 +31,14 @@ export function useScrollProgress(options: ScrollProgressOptions = {}) {
     const calculateProgress = () => {
       const scrollTop = window.pageYOffset
       const scrollHeight = target || document.documentElement.scrollHeight - window.innerHeight
+      if (scrollHeight <= 0) {
+        if (progressRef.current !== 0) {
+          progressRef.current = 0
+          setProgress(0)
+        }
+        return
+      }
+
       const adjustedScrollTop = Math.max(0, scrollTop - offset)
 
       const next = Math.min(100, Math.max(0, (adjustedScrollTop / scrollHeight) * 100))

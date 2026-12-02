@@ -16,6 +16,9 @@ import { getIconProviderBinding } from "../../lib/icon-catalog";
 import { normalizeIconName } from "../../lib/normalize-icon-name";
 import { useIconContext, type IconSet } from "./IconProvider";
 import { type PhosphorWeight } from "./icon-store";
+import { joinWebClassNames } from "../../lib/web-classname";
+import { hasLayerRollback, useWebDotStyles } from "../DotStyleContext";
+import { webRecipeStyle } from "../web-recipe-style";
 import type { AllIconName } from "../../lib/icon-names";
 
 /**
@@ -26,7 +29,7 @@ export interface IconProps {
   name: AllIconName;
   /** 아이콘 크기 (숫자 또는 문자열) / Icon size (number or string) */
   size?: number | string;
-  /** 추가 CSS 클래스 / Additional CSS classes */
+  /** Wrapper CSS classes, also resolved as legacy Dot utilities. */
   className?: string;
   /** dot 스타일 유틸리티 문자열 / Dot style utility string */
   dot?: string;
@@ -82,7 +85,19 @@ export interface IconProps {
  * <Icon name="loader" spin />
  * ```
  */
-const IconComponent = React.forwardRef<HTMLSpanElement, IconProps>(
+type InternalIconProps = IconProps & { renderStaticFallback?: boolean };
+
+// CSS expressions must keep their original width/height evaluation context.
+export function isIconRecipeSize(size: number | string) {
+  return (
+    typeof size === "number" ||
+    /^(?:0|(?:\d*\.)?\d+(?:px|rem|em|%|vw|vh|vmin|vmax|ch|ex))$/i.test(
+      size.trim(),
+    )
+  );
+}
+
+const IconComponent = React.forwardRef<HTMLSpanElement, InternalIconProps>(
   (
     {
       name,
@@ -102,6 +117,7 @@ const IconComponent = React.forwardRef<HTMLSpanElement, IconProps>(
       variant = "default",
       "aria-label": ariaLabel,
       "aria-hidden": ariaHidden,
+      renderStaticFallback = false,
     },
     ref,
   ) => {
@@ -181,32 +197,93 @@ const IconComponent = React.forwardRef<HTMLSpanElement, IconProps>(
       [classDot],
     );
 
-    // 서버사이드에서는 빈 span 반환
-    if (!isClient) {
-      return (
-        <span
-          style={mergeStyles(
-            dot([variantClasses, className].filter(Boolean).join(" ")),
+    // Keep the legacy className utility resolution alongside the wrapper
+    // class. classDot continues to use the caller's CSS registry.
+    const keepInline =
+      !!className ||
+      !!classDot ||
+      !isIconRecipeSize(iconSize) ||
+      hasLayerRollback(styleProp);
+    const web = useWebDotStyles(
+      keepInline ? undefined : dotProp,
+      undefined,
+      styleProp,
+      "style",
+    );
+
+    const presentation = (tokens: string) => {
+      const base = dot(
+        [tokens, variantClasses, className].filter(Boolean).join(" "),
+      );
+      if (keepInline || !web.enabled) {
+        return {
+          resources: null,
+          className: joinWebClassNames(classDotName, className || undefined),
+          style: mergeStyles(
+            base,
             { width: iconSize, height: iconSize },
             dotStyle,
             styleProp,
-          )}
-          aria-hidden={ariaHidden !== undefined ? ariaHidden : true}
-          aria-label={ariaLabel}
-        />
+          ),
+        };
+      }
+      const sizeStyle = {
+        "--hua-ui-icon-size":
+          typeof iconSize === "number" ? `${iconSize}px` : iconSize,
+      } as React.CSSProperties;
+      const recipe = webRecipeStyle(
+        "icon",
+        mergeStyles(base, {
+          width: "var(--hua-ui-icon-size)",
+          height: "var(--hua-ui-icon-size)",
+        }),
+      );
+      return {
+        resources: (
+          <>
+            {recipe.resource}
+            {web.resources}
+          </>
+        ),
+        className: joinWebClassNames(recipe.id, web.className),
+        style: mergeStyles(sizeStyle, styleProp),
+      };
+    };
+
+    // Keep the same named-image/decorative contract before and after hydration.
+    // An explicit hidden request wins over a label (including status shortcuts).
+    const accessibilityProps = {
+      role: ariaLabel ? ("img" as const) : undefined,
+      "aria-label": ariaLabel,
+      "aria-hidden": ariaHidden ?? !ariaLabel,
+    };
+
+    if (!isClient && (!renderStaticFallback || !icons[iconName as IconName])) {
+      const style = presentation("inline-flex items-center justify-center");
+      return (
+        <>
+          {style.resources}
+          <span
+            ref={ref}
+            className={style.className}
+            style={style.style}
+            {...accessibilityProps}
+          />
+        </>
       );
     }
 
     // Provider에 따라 아이콘 가져오기
+    const renderProvider = isClient ? iconSet : "phosphor";
     type IconComponentType = React.ComponentType<
       | PhosphorIconProps
       | React.SVGProps<SVGSVGElement>
       | Record<string, unknown>
     >;
     let ResolvedIcon: IconComponentType | null;
-    let resolvedProvider = iconSet;
+    let resolvedProvider = renderProvider;
 
-    if (iconSet === "phosphor") {
+    if (renderProvider === "phosphor") {
       // 1. icons.ts에서 먼저 찾기 (Phosphor 아이콘이 기본, 정적 import)
       ResolvedIcon = (icons[iconName as IconName] ||
         null) as IconComponentType | null;
@@ -263,30 +340,35 @@ const IconComponent = React.forwardRef<HTMLSpanElement, IconProps>(
       } else {
         console.warn(`Icon "${iconName}" not found for provider "${iconSet}"`);
       }
+      const style = presentation(
+        "inline-flex items-center justify-center rounded-full border-2 border-dashed border-border",
+      );
+      const hintStyle = dot("text-xs text-muted-foreground");
+      const hint = style.resources
+        ? webRecipeStyle("icon-missing-hint", hintStyle)
+        : null;
       return (
-        <span
-          ref={ref}
-          style={mergeStyles(
-            dot(
-              [
-                "inline-flex items-center justify-center rounded-full border-2 border-dashed border-border",
-                variantClasses,
-                className,
-              ]
-                .filter(Boolean)
-                .join(" "),
-            ),
-            { width: iconSize, height: iconSize },
-            dotStyle,
-            styleProp,
-          )}
-          aria-label={ariaLabel || `아이콘을 찾을 수 없음: ${iconName}`}
-          title={`Icon not found: ${iconName}`}
-        >
-          <span style={dot("text-xs text-muted-foreground")} aria-hidden="true">
-            ?
+        <>
+          {style.resources}
+          {hint?.resource}
+          <span
+            ref={ref}
+            className={style.className}
+            style={style.style}
+            aria-label={ariaLabel || `아이콘을 찾을 수 없음: ${iconName}`}
+            role="img"
+            aria-hidden={ariaHidden ?? false}
+            title={`Icon not found: ${iconName}`}
+          >
+            <span
+              className={hint?.id}
+              style={hint ? undefined : hintStyle}
+              aria-hidden="true"
+            >
+              ?
+            </span>
           </span>
-        </span>
+        </>
       );
     }
 
@@ -325,53 +407,41 @@ const IconComponent = React.forwardRef<HTMLSpanElement, IconProps>(
       .filter(Boolean)
       .join(" ");
 
-    const accessibilityProps: React.AriaAttributes = {};
-
-    if (ariaLabel) {
-      accessibilityProps["aria-label"] = ariaLabel;
-      accessibilityProps["aria-hidden"] = false;
-    } else if (ariaHidden !== undefined) {
-      accessibilityProps["aria-hidden"] = ariaHidden;
-    } else {
-      accessibilityProps["aria-hidden"] = true;
-    }
-
+    const style = presentation(
+      `inline-flex items-center justify-center ${animationClasses}`,
+    );
     return (
-      <span
-        ref={ref}
-        className={classDotName}
-        style={mergeStyles(
-          dot(
-            [
-              "inline-flex items-center justify-center",
-              animationClasses,
-              variantClasses,
-              className,
-            ]
-              .filter(Boolean)
-              .join(" "),
-          ),
-          { width: iconSize, height: iconSize },
-          dotStyle,
-          styleProp,
-        )}
-        {...accessibilityProps}
-      >
-        {ResolvedIcon &&
-          React.createElement(ResolvedIcon, {
-            ...iconProps,
-            className: variantClasses,
-            "aria-hidden": true,
-          } as React.ComponentProps<typeof ResolvedIcon>)}
-      </span>
+      <>
+        {style.resources}
+        <span
+          ref={ref}
+          className={style.className}
+          style={style.style}
+          {...accessibilityProps}
+        >
+          {ResolvedIcon &&
+            React.createElement(ResolvedIcon, {
+              ...iconProps,
+              className: variantClasses,
+              "aria-hidden": true,
+            } as React.ComponentProps<typeof ResolvedIcon>)}
+        </span>
+      </>
     );
   },
 );
 
 IconComponent.displayName = "Icon";
 
-export const Icon = IconComponent;
+export const Icon: React.ForwardRefExoticComponent<
+  IconProps & React.RefAttributes<HTMLSpanElement>
+> = IconComponent;
 Icon.displayName = "Icon";
+
+/** Use a static Phosphor glyph until the configured provider can render. */
+export function IconWithServerFallback(props: IconProps) {
+  return <IconComponent {...props} renderStaticFallback />;
+}
 
 export const EmotionIcon = React.forwardRef<
   HTMLSpanElement,
@@ -386,7 +456,7 @@ export const StatusIcon = React.forwardRef<
 StatusIcon.displayName = "StatusIcon";
 
 export const LoadingIcon = React.forwardRef<
-  HTMLDivElement,
+  HTMLSpanElement,
   Omit<IconProps, "name" | "status">
 >((props, ref) => (
   <Icon
@@ -401,7 +471,7 @@ export const LoadingIcon = React.forwardRef<
 LoadingIcon.displayName = "LoadingIcon";
 
 export const SuccessIcon = React.forwardRef<
-  HTMLDivElement,
+  HTMLSpanElement,
   Omit<IconProps, "name" | "status">
 >((props, ref) => (
   <Icon
@@ -416,7 +486,7 @@ export const SuccessIcon = React.forwardRef<
 SuccessIcon.displayName = "SuccessIcon";
 
 export const ErrorIcon = React.forwardRef<
-  HTMLDivElement,
+  HTMLSpanElement,
   Omit<IconProps, "name" | "status">
 >((props, ref) => (
   <Icon

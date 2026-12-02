@@ -1,10 +1,8 @@
 import React, { useId } from "react";
 import { dot as dotFn } from "@hua-labs/dot";
+import { joinWebClassNames } from "../../lib/web-classname";
 
-export interface ScrollbarProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface ScrollbarProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
   dot?: string;
   variant?: "default" | "glass" | "colorful" | "minimal" | "neon";
@@ -41,6 +39,7 @@ const Scrollbar = React.forwardRef<HTMLDivElement, ScrollbarProps>(
       autoHide = true,
       smooth = true,
       children,
+      className,
       style,
       ...props
     },
@@ -88,7 +87,7 @@ const Scrollbar = React.forwardRef<HTMLDivElement, ScrollbarProps>(
       <>
         <style dangerouslySetInnerHTML={{ __html: cssRules }} />
         <div
-          className={scrollbarId}
+          className={joinWebClassNames(scrollbarId, className)}
           ref={ref}
           style={containerStyle}
           {...props}

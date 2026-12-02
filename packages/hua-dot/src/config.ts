@@ -1,3 +1,4 @@
+import { snapshot } from "./immutable";
 import type { DotUserConfig, DotConfig, ResolvedTokens } from "./types";
 import { SPACING } from "./tokens/spacing";
 import { COLORS, SPECIAL_COLORS, SEMANTIC_COLORS } from "./tokens/colors";
@@ -114,6 +115,7 @@ function normalizeSemanticColors(
  * Resolve user config into final DotConfig by merging with defaults.
  */
 export function resolveConfig(userConfig?: DotUserConfig): DotConfig {
+  userConfig = snapshot(userConfig);
   const theme = userConfig?.theme;
 
   // Normalize semanticColors before deepMerge (handles string[] → Record conversion)
@@ -146,7 +148,7 @@ export function resolveConfig(userConfig?: DotUserConfig): DotConfig {
     ? { ...BREAKPOINT_WIDTHS, ...userConfig.breakpointWidths }
     : { ...BREAKPOINT_WIDTHS };
 
-  return {
+  return snapshot({
     tokens,
     cache: userConfig?.cache ?? true,
     cacheSize: userConfig?.cacheSize ?? 500,
@@ -157,7 +159,7 @@ export function resolveConfig(userConfig?: DotUserConfig): DotConfig {
     breakpointSet,
     breakpointWidths,
     remBase: userConfig?.remBase ?? 16,
-  };
+  });
 }
 
 // ── Global config store (shared across adapters) ──
@@ -171,7 +173,7 @@ export function setGlobalConfig(config: DotConfig): void {
 
 /** Get the current global config, or resolve defaults if none was set. */
 export function getGlobalConfig(): DotConfig {
-  return _globalConfig ?? resolveConfig();
+  return (_globalConfig ??= resolveConfig());
 }
 
 /**

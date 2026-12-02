@@ -90,6 +90,7 @@ export function LandingExperience({
   motion: motionOverride,
   staggerDelay: staggerProp,
   className,
+  sectionProps,
   ...rest
 }: LandingExperienceProps) {
   const theme = useLandingTheme();
@@ -110,7 +111,12 @@ export function LandingExperience({
     title || subtitle ? { title: title ?? "", subtitle } : undefined;
 
   return (
-    <Section header={header} className={className} {...rest}>
+    <Section
+      header={header}
+      dot={className}
+      className={sectionProps?.className}
+      {...rest}
+    >
       <div ref={stagger?.containerRef} style={dot("max-w-3xl mx-auto")}>
         {items.map((item, i) => (
           <ExperienceItem key={i} item={item} style={stagger?.styles[i]} />

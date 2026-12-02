@@ -3,6 +3,7 @@
 import React, { useRef } from 'react'
 import { mergeStyles, resolveDot } from '../../../hooks/useDotMap'
 import { BlogEditorProvider, useBlogEditor } from './BlogEditorContext'
+import { useBlogEditorHostStyle } from './useBlogEditorHostStyle'
 import { BlogEditorHeader, type BlogEditorHeaderProps } from './BlogEditorHeader'
 import { BlogEditorMetadata, type BlogEditorMetadataProps } from './BlogEditorMetadata'
 import { BlogEditorLanguageTabs, type BlogEditorLanguageTabsProps } from './BlogEditorLanguageTabs'
@@ -16,7 +17,7 @@ import type { BlogEditorProps } from './types'
 /**
  * BlogEditorRoot Props (내부 컴포넌트)
  */
-interface BlogEditorRootProps {
+interface BlogEditorRootProps extends Pick<BlogEditorProps, 'className' | 'dot' | 'style'> {
   /** 뒤로가기 콜백 / Back navigation callback */
   onBack?: () => void
   /** 뒤로가기 링크 컴포넌트 / Back link component */
@@ -29,10 +30,6 @@ interface BlogEditorRootProps {
   translateHint?: string
   /** 최대 너비 / Max width */
   maxWidth?: string
-  /** dot 유틸리티 스타일 */
-  dot?: string
-  /** 인라인 스타일 */
-  style?: React.CSSProperties
   /** 자식 요소 / Children */
   children?: React.ReactNode
 }
@@ -48,6 +45,7 @@ function BlogEditorRoot({
   renderMarkdown,
   translateHint,
   maxWidth = 'max-w-4xl',
+  className,
   dot: dotProp,
   style,
   children,
@@ -63,9 +61,10 @@ function BlogEditorRoot({
         }
       : {}
 
-  const containerStyle = mergeStyles(
+  const { resources, ...host } = useBlogEditorHostStyle(
     variant === 'glass' ? containerVariantStyle : variant === 'minimal' ? {} : resolveDot('bg-muted'),
-    resolveDot(dotProp),
+    dotProp,
+    className,
     style
   )
 
@@ -91,7 +90,8 @@ function BlogEditorRoot({
   // 커스텀 자식 요소가 있으면 그걸 렌더링
   if (children) {
     return (
-      <div style={containerStyle}>
+      <div {...host}>
+        {resources}
         <div style={innerStyle}>
           {children}
         </div>
@@ -101,7 +101,8 @@ function BlogEditorRoot({
 
   // 기본 레이아웃
   return (
-    <div style={containerStyle}>
+    <div {...host}>
+      {resources}
       <div style={innerStyle}>
         {/* 헤더 */}
         <BlogEditorHeader onBack={onBack} backLink={backLink} />
@@ -204,6 +205,7 @@ const BlogEditor = React.forwardRef<
       renderMarkdown,
       translateHint,
       maxWidth,
+      className,
       dot,
       style,
       children,
@@ -235,6 +237,7 @@ const BlogEditor = React.forwardRef<
             renderMarkdown={renderMarkdown}
             translateHint={translateHint}
             maxWidth={maxWidth}
+            className={className}
             dot={dot}
             style={style}
           >

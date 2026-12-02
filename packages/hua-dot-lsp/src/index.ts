@@ -25,16 +25,12 @@ import {
   DidChangeConfigurationParams,
 } from "vscode-languageserver/node.js";
 import { TextDocument } from "vscode-languageserver-textdocument";
-import { dot } from "@hua-labs/dot";
+import { createDot, type DotTarget } from "@hua-labs/dot";
+import { createDotAuthoring } from "@hua-labs/dot/authoring";
 import { findDotRegions, type DotRegion } from "./dot-regions.js";
 import { buildDotDiagnostics } from "./diagnostics.js";
 import { readDotLspSettings, type DotLspSettings } from "./settings.js";
 import { DOT_LSP_SERVER_INFO } from "./server-info.js";
-import {
-  getAllCompletions,
-  getCompletionsForPrefix,
-  getCompletionByLabel,
-} from "./completions.js";
 
 // ---------------------------------------------------------------------------
 // LSP connection
@@ -43,15 +39,23 @@ import {
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments(TextDocument);
 let currentSettings: DotLspSettings = {};
+let authoring = createDotAuthoring();
+let engine = createDot<DotTarget>();
+
+function updateSettings(input: unknown) {
+  currentSettings = readDotLspSettings(input);
+  authoring = createDotAuthoring(currentSettings.projectConfig);
+  engine = createDot(currentSettings.projectConfig);
+}
 
 connection.onInitialize((params: InitializeParams): InitializeResult => {
-  currentSettings = readDotLspSettings(params.initializationOptions);
+  updateSettings(params.initializationOptions);
 
   return {
     capabilities: {
       textDocumentSync: TextDocumentSyncKind.Incremental,
       completionProvider: {
-        triggerCharacters: ['"', "'", "`", " ", ":"],
+        triggerCharacters: ['"', "'", "`", " ", ":", "-"],
         resolveProvider: false,
       },
       hoverProvider: true,
@@ -63,11 +67,11 @@ connection.onInitialize((params: InitializeParams): InitializeResult => {
 // Warm up completion cache on idle
 connection.onInitialized(() => {
   // Pre-build the full completion list in the background
-  setImmediate(() => getAllCompletions());
+  setImmediate(() => authoring.getBaseCompletions());
 });
 
 connection.onDidChangeConfiguration((change: DidChangeConfigurationParams) => {
-  currentSettings = readDotLspSettings(change.settings);
+  updateSettings(change.settings);
   for (const document of documents.all()) {
     validateDocument(document);
   }
@@ -75,24 +79,32 @@ connection.onDidChangeConfiguration((change: DidChangeConfigurationParams) => {
 
 /**
  * Given a cursor offset, find the dot region it falls in and return:
- * - the token being typed (last space-separated word before cursor)
- * - the offset within the content
+ * - the prefix being typed and the complete whitespace-delimited token range
  */
 function getCursorContext(
   text: string,
   offset: number,
-): { region: DotRegion; lastToken: string; tokenStart: number } | null {
+): {
+  region: DotRegion;
+  lastToken: string;
+  tokenStart: number;
+  tokenEnd: number;
+} | null {
   const regions = findDotRegions(text);
   for (const region of regions) {
     if (offset >= region.contentStart && offset <= region.contentEnd) {
       const relative = offset - region.contentStart;
-      const before = region.content.slice(0, relative);
-      const lastSpace = before.lastIndexOf(" ");
-      const lastToken = before.slice(lastSpace + 1);
+      let start = relative;
+      let end = relative;
+      while (start > 0 && !/\s/u.test(region.content[start - 1])) start--;
+      while (end < region.content.length && !/\s/u.test(region.content[end]))
+        end++;
+      const lastToken = region.content.slice(start, relative);
       return {
         region,
         lastToken,
-        tokenStart: region.contentStart + lastSpace + 1,
+        tokenStart: region.contentStart + start,
+        tokenEnd: region.contentStart + end,
       };
     }
   }
@@ -125,6 +137,19 @@ function getTokenAtOffset(text: string, offset: number): string | null {
 // Completion
 // ---------------------------------------------------------------------------
 
+const labelCollator = new Intl.Collator("en");
+
+function compareLabelParts(left: string[], right: string[]): number {
+  for (let i = 0; i < Math.min(left.length, right.length); i++) {
+    const comparison =
+      i % 2 === 0
+        ? labelCollator.compare(left[i], right[i])
+        : Number(left[i]) - Number(right[i]);
+    if (comparison) return comparison;
+  }
+  return left.length - right.length;
+}
+
 connection.onCompletion(
   (params: TextDocumentPositionParams): CompletionItem[] => {
     const doc = documents.get(params.textDocument.uri);
@@ -135,20 +160,35 @@ connection.onCompletion(
     const ctx = getCursorContext(text, offset);
     if (!ctx) return [];
 
-    const completions = getCompletionsForPrefix(ctx.lastToken);
+    const completions = authoring.getCompletionsForPrefix(ctx.lastToken);
 
-    return completions.slice(0, 500).map((entry) => ({
+    const ranked = completions
+      .slice(0, 500)
+      .map((entry) => ({
+        entry,
+        parts: entry.label.split(/(\d+(?:\.\d+)?)/u),
+      }))
+      .sort((left, right) => compareLabelParts(left.parts, right.parts));
+
+    return ranked.map(({ entry }, index) => ({
       label: entry.label,
       kind: CompletionItemKind.Value,
       detail: entry.detail,
       documentation: entry.documentation
         ? { kind: MarkupKind.PlainText, value: entry.documentation }
         : undefined,
-      // Insert only the suffix after what's already typed
-      insertText: entry.label.slice(ctx.lastToken.length),
+      // Editors replace a language-defined word when no edit is supplied. Dot
+      // tokens contain ':'/'-', so that default range is not the utility range.
+      textEdit: {
+        range: {
+          start: doc.positionAt(ctx.tokenStart),
+          end: doc.positionAt(ctx.tokenEnd),
+        },
+        newText: entry.label,
+      },
       // filterText so the client can rank properly
       filterText: entry.label,
-      sortText: entry.label,
+      sortText: String(index).padStart(3, "0"),
     }));
   },
 );
@@ -167,7 +207,7 @@ connection.onHover((params: TextDocumentPositionParams): Hover | null => {
   if (!token) return null;
 
   // First check our completion entries for the detail string
-  const entry = getCompletionByLabel(token);
+  const entry = authoring.getCompletionByLabel(token);
   if (entry) {
     const lines: string[] = [`**${token}**`, "", `\`${entry.detail}\``];
     if (entry.documentation) lines.push("", entry.documentation);
@@ -176,7 +216,7 @@ connection.onHover((params: TextDocumentPositionParams): Hover | null => {
 
   // Fall back to resolving via dot() itself
   try {
-    const resolved = dot(token);
+    const resolved = engine.dot(token, { target: currentSettings.target });
     if (Object.keys(resolved).length === 0) return null;
     const cssLines = Object.entries(resolved)
       .map(([k, v]) => `  ${camelToKebab(k)}: ${v};`)
@@ -206,12 +246,16 @@ documents.onDidOpen((event) => {
 
 async function validateDocument(doc: TextDocument): Promise<void> {
   const text = doc.getText();
-  const allCompletions = getAllCompletions();
+  const allCompletions = authoring.getBaseCompletions();
   const diagnostics = buildDotDiagnostics(
     text,
     doc.positionAt.bind(doc),
     allCompletions,
-    currentSettings,
+    {
+      ...currentSettings,
+      hasCompletionForPrefix: (prefix) =>
+        authoring.getCompletionsForPrefix(prefix).length > 0,
+    },
   );
   connection.sendDiagnostics({ uri: doc.uri, diagnostics });
 }

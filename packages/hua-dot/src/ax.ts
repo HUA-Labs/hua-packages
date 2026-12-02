@@ -101,7 +101,9 @@ const FAMILY_CATEGORIES: Record<string, DotAxCategory> = {
   textDecorationDetail: "typography",
   textDecorationStyle: "typography",
   fontSmoothing: "typography",
+  numericTypography: "typography",
   lineClamp: "typography",
+  textOverflow: "typography",
   wordBreak: "typography",
   layout: "layout",
   sizing: "layout",
@@ -138,6 +140,7 @@ const FAMILY_CATEGORIES: Record<string, DotAxCategory> = {
 };
 
 const FAMILY_DESCRIPTIONS: Record<string, string> = {
+  numericTypography: "Tabular numeral spacing for fonts that provide it.",
   spacing: "Spacing, gap, margin, and padding utility family.",
   color: "Color utility family for text, background, and border color output.",
   typography: "Text style utility family for font and text properties.",
@@ -161,6 +164,7 @@ const FAMILY_DESCRIPTIONS: Record<string, string> = {
   backdropFilter: "Backdrop filter utility family.",
   grid: "Grid utility family.",
   lineClamp: "Line clamp utility family.",
+  textOverflow: "Web white-space and text-overflow controls for text hosts.",
   interactivity: "Cursor, selection, and pointer interaction utility family.",
   objectFit: "Object-fit utility family.",
   objectPosition: "Object-position utility family.",
@@ -171,6 +175,7 @@ const FAMILY_EXAMPLES: Record<string, readonly string[]> = {
   spacing: ["p-4", "m-2", "gap-3"],
   color: ["bg-red-500", "text-white", "border-blue-500"],
   typography: ["text-sm", "font-bold", "leading-6"],
+  numericTypography: ["tabular-nums"],
   layout: ["block", "hidden", "overflow-hidden"],
   sizing: ["w-full", "h-12", "max-w-lg"],
   border: ["border-2", "border-solid", "border-red-500"],
@@ -189,6 +194,7 @@ const FAMILY_EXAMPLES: Record<string, readonly string[]> = {
   grid: ["grid", "grid-cols-3"],
   ring: ["ring-2"],
   lineClamp: ["line-clamp-3"],
+  textOverflow: ["truncate", "whitespace-nowrap"],
   interactivity: ["cursor-pointer", "select-none"],
   pointerEvents: ["pointer-events-none"],
   objectFit: ["object-cover"],
@@ -203,6 +209,20 @@ const SUPPORT_NOTES: Partial<Record<CapabilityLevel, string>> = {
   "plugin-backed":
     "Target requires an ecosystem plugin or external renderer support.",
   unsupported: "Target does not support this family through dot output.",
+};
+
+const TEXT_OVERFLOW_NOTES: Partial<Record<DotAxTarget, string>> = {
+  native:
+    "The CSS properties are unsupported in Native styles. The composed truncate utility provides one line with tail ellipsis through dotText or HUA UI Native Text.",
+  flutter:
+    "The CSS properties are unsupported individually. The composed truncate utility emits textStyle.maxLines: 1 and textStyle.overflow: ellipsis in the Flutter recipe. A Flutter Text consumer must apply them as widget props.",
+};
+
+const NUMERIC_TYPOGRAPHY_NOTES: Partial<Record<DotAxTarget, string>> = {
+  native:
+    "Native style-only output drops fontVariantNumeric. dotText and HUA UI Native Text apply fontVariant: ['tabular-nums'] on a Text host.",
+  flutter:
+    "The Flutter recipe emits textStyle.fontFeatures: ['tnum']. A Text consumer must apply FontFeature.tabularFigures() to its TextStyle.",
 };
 
 const AX_SURFACE_SUPPORT: readonly DotAxSurfaceSupport[] = Object.freeze([
@@ -250,7 +270,11 @@ const AX_SURFACE_SUPPORT: readonly DotAxSurfaceSupport[] = Object.freeze([
 const COMPOSED_FAMILY_METADATA: Record<string, DotAxComposition> = {
   ring: Object.freeze({
     kind: "finalized-style",
-    markers: Object.freeze(["__dot_ringLayer"]),
+    markers: Object.freeze([
+      "__dot_ringWidth",
+      "__dot_ringColor",
+      "__dot_ringDefaultColor",
+    ]),
     outputProperties: Object.freeze(["boxShadow"]),
     notes: Object.freeze([
       "Ring tokens resolve to an internal ring layer before final boxShadow composition.",
@@ -316,7 +340,12 @@ const buildTargetSupport = (
   target: DotAxTarget,
 ): DotAxTargetSupport => {
   const level = CAPABILITY_MATRIX[family]?.[target] ?? "unsupported";
-  const note = SUPPORT_NOTES[level];
+  const note =
+    (family === "textOverflow" ? TEXT_OVERFLOW_NOTES[target] : undefined) ??
+    (family === "numericTypography"
+      ? NUMERIC_TYPOGRAPHY_NOTES[target]
+      : undefined) ??
+    SUPPORT_NOTES[level];
   return Object.freeze(
     note ? { target, level, notes: note } : { target, level },
   );

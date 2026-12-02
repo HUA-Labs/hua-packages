@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useRef, useState, useCallback, useEffect } from "react";
+import { useInlineWebDotStyle } from "../useInlineWebDotStyle";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
-import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
+import { resolveDot } from "../../hooks/useDotMap";
+import { composeRefs } from "../../lib/Slot";
 
 /**
  * Carousel 컴포넌트의 props / Carousel component props
@@ -22,7 +24,7 @@ import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
  */
 export interface CarouselProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
-  "children" | "className"
+  "children"
 > {
   children: React.ReactNode[];
   dot?: string;
@@ -76,27 +78,46 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
       onSlideChange,
       showPlayPause = false,
       playPausePosition = "right",
+      onFocusCapture,
+      className,
       style,
       dot: dotProp,
       ...props
     },
     ref,
   ) => {
-    // For slide transition with loop: start at 1 (account for cloned first slide)
-    // For fade/scale: always start at 0 (no cloned slides)
-    const getInitialIndex = () => {
-      if (transition === "slide" && loop) return 1;
-      return 0;
-    };
-    const [currentIndex, setCurrentIndex] = useState(getInitialIndex);
-    const [isPaused, setIsPaused] = useState(!autoPlay);
+    const slideCount = React.Children.count(children);
+    const hasClones = transition === "slide" && loop && slideCount > 1;
+    const [currentIndex, setCurrentIndex] = useState(() => (hasClones ? 1 : 0));
+    const [shape, setShape] = useState({
+      count: slideCount,
+      cloned: hasClones,
+    });
+    const [isHovered, setIsHovered] = useState(false);
     const [isManuallyPaused, setIsManuallyPaused] = useState(false);
+    const pointerPauseIntent = useRef<boolean | null>(null);
     const [isTransitioning, setIsTransitioning] = useState(false);
     const [noTransition, setNoTransition] = useState(false);
     const [touchStart, setTouchStart] = useState<number | null>(null);
     const [touchEnd, setTouchEnd] = useState<number | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
-    const slideCount = React.Children.count(children);
+
+    // Normalize before committing changed children/clone topology. Preserve the
+    // logical position where possible; an empty carousel has no selected slide.
+    if (shape.count !== slideCount || shape.cloned !== hasClones) {
+      const previousActual = shape.cloned
+        ? currentIndex === 0
+          ? shape.count - 1
+          : currentIndex === shape.count + 1
+            ? 0
+            : currentIndex - 1
+        : currentIndex;
+      const nextActual = Math.max(0, Math.min(previousActual, slideCount - 1));
+      setShape({ count: slideCount, cloned: hasClones });
+      setCurrentIndex(nextActual + (hasClones ? 1 : 0));
+      setIsTransitioning(false);
+      setNoTransition(false);
+    }
 
     // Check for reduced motion preference
     const prefersReducedMotion = useReducedMotion();
@@ -104,22 +125,19 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
     // Get actual slide index for display (accounting for cloned slides in loop mode for slide transition)
     const getActualIndex = useCallback(
       (index: number) => {
-        // For fade/scale transitions, currentIndex is the actual index
-        if (transition !== "slide") return index;
-        // For slide transition without loop, index is actual
-        if (!loop) return index;
+        if (!hasClones) return index;
         // For slide transition with loop, account for cloned slides
         if (index === 0) return slideCount - 1;
         if (index === slideCount + 1) return 0;
         return index - 1;
       },
-      [loop, slideCount, transition],
+      [hasClones, slideCount],
     );
 
     // Go to specific slide
     const goToSlide = useCallback(
       (index: number) => {
-        if (isTransitioning) return;
+        if (isTransitioning || slideCount <= 1) return;
 
         let newIndex = index;
         if (!loop) {
@@ -132,20 +150,37 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
             newIndex = 0;
           }
         }
+        if (hasClones && (transitionDuration <= 0 || prefersReducedMotion)) {
+          // An immediate transition needs no clone or delayed loop jump.
+          newIndex =
+            ((((index - 1) % slideCount) + slideCount) % slideCount) + 1;
+        }
 
         if (newIndex !== currentIndex) {
-          setIsTransitioning(true);
+          // A swipe/automatic move must not leave focus in the outgoing inert slide.
+          // Navigation controls keep their own focus; cloned slides never receive it.
+          const container = containerRef.current;
+          const focused = container?.ownerDocument.activeElement;
+          if (
+            container &&
+            focused &&
+            [...container.children].some(
+              (slide) =>
+                slide.hasAttribute("data-carousel-slide") &&
+                slide.contains(focused),
+            )
+          )
+            container.focus({ preventScroll: true });
+          setIsTransitioning(transitionDuration > 0 && !prefersReducedMotion);
           setCurrentIndex(newIndex);
-          const actualIndex =
-            loop && transition === "slide"
-              ? newIndex === 0
-                ? slideCount - 1
-                : newIndex === slideCount + 1
-                  ? 0
-                  : newIndex - 1
-              : newIndex;
+          const actualIndex = hasClones
+            ? newIndex === 0
+              ? slideCount - 1
+              : newIndex === slideCount + 1
+                ? 0
+                : newIndex - 1
+            : newIndex;
           onSlideChange?.(actualIndex);
-          setTimeout(() => setIsTransitioning(false), transitionDuration);
         }
       },
       [
@@ -156,37 +191,44 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
         transitionDuration,
         transition,
         onSlideChange,
+        hasClones,
+        prefersReducedMotion,
       ],
     );
 
-    // Handle infinite loop jump (when reaching cloned slides)
+    // A navigation owns its transition through clone normalization. Releasing
+    // the gate before the jump would admit a second move outside the slide range.
     useEffect(() => {
-      if (!loop || isTransitioning || transition !== "slide") return;
-
-      // Jump to real slide without animation when on cloned slides
-      if (currentIndex === 0) {
-        // At cloned last slide -> jump to real last slide
-        setTimeout(() => {
-          setNoTransition(true);
-          setCurrentIndex(slideCount);
-          setTimeout(() => setNoTransition(false), 50);
-        }, transitionDuration);
-      } else if (currentIndex === slideCount + 1) {
-        // At cloned first slide -> jump to real first slide
-        setTimeout(() => {
-          setNoTransition(true);
-          setCurrentIndex(1);
-          setTimeout(() => setNoTransition(false), 50);
-        }, transitionDuration);
-      }
+      if (!isTransitioning) return;
+      const timer = setTimeout(() => {
+        if (hasClones) {
+          const destination =
+            currentIndex === 0
+              ? slideCount
+              : currentIndex === slideCount + 1
+                ? 1
+                : null;
+          if (destination !== null) {
+            setNoTransition(true);
+            setCurrentIndex(destination);
+          }
+        }
+        setIsTransitioning(false);
+      }, transitionDuration);
+      return () => clearTimeout(timer);
     }, [
-      currentIndex,
-      slideCount,
-      loop,
       isTransitioning,
+      currentIndex,
       transitionDuration,
-      transition,
+      slideCount,
+      hasClones,
     ]);
+
+    useEffect(() => {
+      if (!noTransition) return;
+      const timer = setTimeout(() => setNoTransition(false), 50);
+      return () => clearTimeout(timer);
+    }, [noTransition]);
 
     // Next slide
     const nextSlide = useCallback(() => {
@@ -199,13 +241,25 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
     }, [currentIndex, goToSlide]);
 
     // Toggle play/pause manually
-    const togglePlayPause = useCallback(() => {
-      setIsManuallyPaused((prev) => !prev);
+    const togglePlayPause = useCallback((event: React.MouseEvent) => {
+      // Pointer focus pauses before click. Preserve the action selected on down;
+      // keyboard/AT activation instead uses the current, focus-updated action.
+      const intent = pointerPauseIntent.current;
+      pointerPauseIntent.current = null;
+      setIsManuallyPaused((prev) =>
+        event.detail > 0 && intent !== null ? intent : !prev,
+      );
     }, []);
 
     // Auto play
     useEffect(() => {
-      if (!autoPlay || isPaused || isManuallyPaused || prefersReducedMotion)
+      if (
+        slideCount <= 1 ||
+        !autoPlay ||
+        (pauseOnHover && isHovered) ||
+        isManuallyPaused ||
+        prefersReducedMotion
+      )
         return;
 
       const timer = setInterval(nextSlide, interval);
@@ -213,10 +267,12 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
     }, [
       autoPlay,
       interval,
-      isPaused,
+      isHovered,
+      pauseOnHover,
       isManuallyPaused,
       nextSlide,
       prefersReducedMotion,
+      slideCount,
     ]);
 
     // Touch handlers for swipe
@@ -249,6 +305,8 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
     // Keyboard navigation
     useEffect(() => {
       const handleKeyDown = (e: KeyboardEvent) => {
+        // Descendant text fields and other widgets own their keyboard behavior.
+        if (e.defaultPrevented || e.target !== containerRef.current) return;
         if (e.key === "ArrowLeft") {
           prevSlide();
         } else if (e.key === "ArrowRight") {
@@ -272,8 +330,11 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
           return React.Children.map(children, (child, index) => (
             <div
               key={index}
+              data-carousel-slide=""
+              inert={index !== actualIndex}
+              aria-hidden={index !== actualIndex}
               style={{
-                position: "absolute",
+                position: index === actualIndex ? "relative" : "absolute",
                 inset: 0,
                 width: "100%",
                 height: "100%",
@@ -290,8 +351,11 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
           return React.Children.map(children, (child, index) => (
             <div
               key={index}
+              data-carousel-slide=""
+              inert={index !== actualIndex}
+              aria-hidden={index !== actualIndex}
               style={{
-                position: "absolute",
+                position: index === actualIndex ? "relative" : "absolute",
                 inset: 0,
                 width: "100%",
                 height: "100%",
@@ -309,15 +373,24 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
         default: {
           const childArray = React.Children.toArray(children);
           // For infinite loop: clone last slide at beginning and first slide at end
-          const slides = loop
+          const slides = hasClones
             ? [childArray[childArray.length - 1], ...childArray, childArray[0]]
             : childArray;
 
           return slides.map((child, index) => (
             <div
               key={index}
+              data-carousel-slide=""
+              inert={
+                index !== currentIndex ||
+                (hasClones && (index === 0 || index === slides.length - 1))
+              }
+              aria-hidden={
+                index !== currentIndex ||
+                (hasClones && (index === 0 || index === slides.length - 1))
+              }
               style={{
-                position: "absolute",
+                position: index === currentIndex ? "relative" : "absolute",
                 inset: 0,
                 width: "100%",
                 height: "100%",
@@ -341,6 +414,12 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
       const isInside = indicatorPosition.includes("inside");
       const isTop = indicatorPosition.includes("top");
       const actualIndex = getActualIndex(currentIndex);
+      const activeBackground = isInside
+        ? "white"
+        : "var(--color-foreground, #111827)";
+      const inactiveBackground = isInside
+        ? "rgba(255,255,255,0.5)"
+        : "var(--color-muted-foreground, #6b7280)";
 
       const indicatorContainerStyle: React.CSSProperties = isInside
         ? {
@@ -369,7 +448,7 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
 
       // Handle indicator click - go to the correct index accounting for loop mode
       const handleIndicatorClick = (index: number) => {
-        if (loop && transition === "slide") {
+        if (hasClones) {
           goToSlide(index + 1); // +1 because of cloned first slide (only for slide transition)
         } else {
           goToSlide(index);
@@ -377,7 +456,11 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
       };
 
       return (
-        <div style={indicatorContainerStyle} role="tablist">
+        <div
+          style={indicatorContainerStyle}
+          role="group"
+          aria-label="슬라이드 선택"
+        >
           {Array.from({ length: slideCount }, (_, index) => {
             const isActive = index === actualIndex;
 
@@ -385,6 +468,7 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
               case "bars":
                 return (
                   <button
+                    type="button"
                     key={index}
                     onClick={() => handleIndicatorClick(index)}
                     style={{
@@ -395,11 +479,11 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
                       cursor: "pointer",
                       width: isActive ? "2rem" : "1rem",
                       backgroundColor: isActive
-                        ? "white"
-                        : "rgba(255,255,255,0.5)",
+                        ? activeBackground
+                        : inactiveBackground,
                     }}
-                    role="tab"
-                    aria-selected={isActive}
+                    aria-current={isActive ? "true" : undefined}
+                    aria-disabled={isActive}
                     aria-label={`슬라이드 ${index + 1}`}
                   />
                 );
@@ -407,6 +491,7 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
               case "numbers":
                 return (
                   <button
+                    type="button"
                     key={index}
                     onClick={() => handleIndicatorClick(index)}
                     style={{
@@ -418,12 +503,20 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
                       border: "none",
                       cursor: "pointer",
                       backgroundColor: isActive
-                        ? "white"
-                        : "rgba(255,255,255,0.3)",
-                      color: isActive ? "#111827" : "white",
+                        ? activeBackground
+                        : isInside
+                          ? "rgba(255,255,255,0.3)"
+                          : "var(--color-muted, #e5e7eb)",
+                      color: isInside
+                        ? isActive
+                          ? "#111827"
+                          : "white"
+                        : isActive
+                          ? "var(--color-background, #ffffff)"
+                          : "var(--color-foreground, #111827)",
                     }}
-                    role="tab"
-                    aria-selected={isActive}
+                    aria-current={isActive ? "true" : undefined}
+                    aria-disabled={isActive}
                     aria-label={`슬라이드 ${index + 1}`}
                   >
                     {index + 1}
@@ -434,6 +527,7 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
               default:
                 return (
                   <button
+                    type="button"
                     key={index}
                     onClick={() => handleIndicatorClick(index)}
                     style={{
@@ -444,12 +538,12 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
                       border: "none",
                       cursor: "pointer",
                       backgroundColor: isActive
-                        ? "white"
-                        : "rgba(255,255,255,0.5)",
+                        ? activeBackground
+                        : inactiveBackground,
                       transform: isActive ? "scale(1.25)" : "scale(1)",
                     }}
-                    role="tab"
-                    aria-selected={isActive}
+                    aria-current={isActive ? "true" : undefined}
+                    aria-disabled={isActive}
                     aria-label={`슬라이드 ${index + 1}`}
                   />
                 );
@@ -472,7 +566,15 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
 
       return (
         <button
+          type="button"
           onClick={togglePlayPause}
+          onPointerDown={(event) => {
+            pointerPauseIntent.current =
+              event.button === 0 ? !isManuallyPaused : null;
+          }}
+          onPointerCancel={() => {
+            pointerPauseIntent.current = null;
+          }}
           style={{
             position: "absolute",
             ...resolveDot("bottom-4"),
@@ -504,8 +606,9 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
     const renderArrows = () => {
       if (!showArrows || arrowPosition === "hidden") return null;
 
-      const canGoPrev = loop || currentIndex > 0;
-      const canGoNext = loop || currentIndex < slideCount - 1;
+      const canGoPrev = slideCount > 1 && (loop || currentIndex > 0);
+      const canGoNext =
+        slideCount > 1 && (loop || currentIndex < slideCount - 1);
 
       const arrowBaseStyle: React.CSSProperties = {
         position: "absolute",
@@ -530,6 +633,7 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
       return (
         <>
           <button
+            type="button"
             onClick={prevSlide}
             disabled={!canGoPrev}
             style={{
@@ -543,6 +647,7 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
             <ChevronLeft style={{ ...resolveDot("w-5 h-5") }} />
           </button>
           <button
+            type="button"
             onClick={nextSlide}
             disabled={!canGoNext}
             style={{
@@ -559,24 +664,39 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
       );
     };
 
-    const dotStyle = dotProp ? resolveDot(dotProp) : undefined;
+    const host = useInlineWebDotStyle(
+      {
+        display: "flex",
+        flexDirection: "column",
+        width: "100%",
+        height: "100%",
+        ...(arrowPosition === "outside" ? { padding: "0 4rem" } : {}),
+      },
+      dotProp,
+      className,
+      style,
+      undefined,
+      { gapOwner: true },
+    );
+    const rootRef = React.useMemo(
+      () => composeRefs<HTMLDivElement>(ref, host.ref),
+      [ref, host.ref],
+    );
 
     return (
       <div
-        ref={ref}
-        style={mergeStyles(
-          {
-            display: "flex",
-            flexDirection: "column",
-            width: "100%",
-            height: "100%",
-            ...(arrowPosition === "outside" ? { padding: "0 4rem" } : {}),
-          },
-          dotStyle,
-          style,
-        )}
+        ref={rootRef}
+        className={host.className}
+        style={host.style}
         {...props}
+        onFocusCapture={(event) => {
+          // Keep content stable after focus leaves too; only explicit play
+          // clears this latch. Capture also covers stopped descendant bubbling.
+          setIsManuallyPaused(true);
+          onFocusCapture?.(event);
+        }}
       >
+        {host.resources}
         <div
           ref={containerRef}
           style={{
@@ -584,9 +704,10 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
             overflow: "hidden",
             width: "100%",
             flex: 1,
+            minHeight: 0,
           }}
-          onMouseEnter={() => pauseOnHover && setIsPaused(true)}
-          onMouseLeave={() => pauseOnHover && setIsPaused(false)}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}

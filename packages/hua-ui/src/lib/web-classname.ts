@@ -1,3 +1,16 @@
+/* Match React DOM coercion before combining a caller value with package classes. */
+export function callerClassName(value: unknown) {
+  if (
+    value == null ||
+    typeof value === "boolean" ||
+    typeof value === "function" ||
+    typeof value === "symbol"
+  ) {
+    return undefined;
+  }
+  return String(value);
+}
+
 /**
  * Joins already-authoritative Web className segments without interpreting them.
  *

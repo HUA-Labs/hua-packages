@@ -4,7 +4,17 @@
  * SDUIRenderer에서 추출한 순수 함수 + v2 유틸리티
  */
 
-import type { SDUICondition, SDUIEachBinding } from "./types";
+import type {
+  SDUIAction,
+  SDUIActionV1,
+  SDUICondition,
+  SDUIEachBinding,
+  SDUIEventHandlers,
+  SDUIEventMap,
+  SDUINode,
+  SDUINodeV1,
+  SDUIStyleIntent,
+} from "./types";
 
 /**
  * 데이터 경로로 값 가져오기
@@ -25,7 +35,7 @@ export function getByPath(obj: Record<string, unknown>, path: string): unknown {
 export function setByPath(
   obj: Record<string, unknown>,
   path: string,
-  value: unknown
+  value: unknown,
 ): Record<string, unknown> {
   const keys = path.split(".");
   const result = { ...obj };
@@ -33,7 +43,7 @@ export function setByPath(
 
   for (let i = 0; i < keys.length - 1; i++) {
     const key = keys[i];
-    current[key] = { ...(current[key] as Record<string, unknown> || {}) };
+    current[key] = { ...((current[key] as Record<string, unknown>) || {}) };
     current = current[key] as Record<string, unknown>;
   }
 
@@ -46,7 +56,7 @@ export function setByPath(
  */
 export function evaluateCondition(
   condition: SDUICondition,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): boolean {
   const value = getByPath(data, condition.path);
 
@@ -78,7 +88,7 @@ export function evaluateCondition(
  */
 export function resolveProps(
   props: Record<string, unknown>,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): Record<string, unknown> {
   const resolved: Record<string, unknown> = {};
 
@@ -96,7 +106,7 @@ export function resolveProps(
       resolved[key] = value.map((item) =>
         typeof item === "object" && item !== null
           ? resolveProps(item as Record<string, unknown>, data)
-          : item
+          : item,
       );
     } else if (typeof value === "object" && value !== null) {
       resolved[key] = resolveProps(value as Record<string, unknown>, data);
@@ -113,7 +123,7 @@ export function resolveProps(
  */
 export function resolveTextBindings(
   text: string,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): string {
   return text.replace(/\{\{\s*(.+?)\s*\}\}/g, (_, path) => {
     const val = getByPath(data, path);
@@ -127,9 +137,122 @@ export function resolveTextBindings(
  */
 export function resolveDotString(
   dot: string,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): string {
   return resolveTextBindings(dot, data);
+}
+
+/**
+ * Select the authored Dot expression without resolving its data bindings.
+ *
+ * A nonblank `style.source` wins and retains its original text.
+ * `style.tokens[].raw` is a safe fallback for persisted canonical V1 tokens.
+ */
+export function selectSDUIStyleIntentSource(
+  style: SDUIStyleIntent | undefined,
+): string | undefined {
+  if (style?.source?.trim()) return style.source;
+
+  const tokenSource = style?.tokens
+    ?.map((token) => token.raw)
+    .filter((raw): raw is string => typeof raw === "string" && raw.length > 0)
+    .join(" ")
+    .trim();
+  return tokenSource || undefined;
+}
+
+/** Resolve the selected Dot expression using the current render data. */
+export function resolveSDUIStyleIntentSource(
+  style: SDUIStyleIntent | undefined,
+  data: Record<string, unknown>,
+): string | undefined {
+  const source = selectSDUIStyleIntentSource(style);
+  return source === undefined
+    ? undefined
+    : resolveDotString(source.trim(), data);
+}
+
+/**
+ * Convert a V1 action into the legacy renderer action surface.
+ *
+ * Conditional V1 actions are intentionally skipped until the renderer supports
+ * V1 condition groups. That keeps this ingestion slice fail-closed instead of
+ * silently executing actions whose conditions were not evaluated.
+ */
+export function normalizeV1ActionForRuntime(
+  action: SDUIActionV1,
+): SDUIAction | undefined {
+  if (action.disabled || action.condition) return undefined;
+
+  if (
+    action.type === "navigate" ||
+    action.type === "api" ||
+    action.type === "setState" ||
+    action.type === "custom"
+  ) {
+    return {
+      type: action.type,
+      payload: action.config,
+    };
+  }
+
+  return {
+    type: "custom",
+    payload: {
+      id: action.id,
+      type: action.type,
+      config: action.config,
+    },
+  };
+}
+
+/**
+ * Convert common V1 events into the existing renderer event handlers.
+ */
+export function normalizeV1EventsForRuntime(
+  events: SDUIEventMap | undefined,
+): SDUIEventHandlers | undefined {
+  if (!events) return undefined;
+
+  const runtimeEvents: SDUIEventHandlers = {};
+  const supportedEvents: Array<keyof SDUIEventHandlers> = [
+    "click",
+    "submit",
+    "change",
+  ];
+
+  for (const eventName of supportedEvents) {
+    const action = events[eventName]
+      ?.map(normalizeV1ActionForRuntime)
+      .find(Boolean);
+    if (action) runtimeEvents[eventName] = action;
+  }
+
+  return Object.keys(runtimeEvents).length > 0 ? runtimeEvents : undefined;
+}
+
+export interface SDUIResolvedRuntimeFields {
+  dot?: string;
+  on?: SDUIEventHandlers;
+}
+
+/**
+ * Resolve the renderer-facing fields shared by legacy nodes and canonical V1
+ * nodes.
+ */
+export function resolveSDUINodeRuntimeFields(
+  node: SDUINode | SDUINodeV1,
+  data: Record<string, unknown>,
+): SDUIResolvedRuntimeFields {
+  const legacyNode = node as SDUINode;
+  const v1Node = node as SDUINodeV1;
+
+  return {
+    dot: legacyNode.dot
+      ? resolveDotString(legacyNode.dot, data)
+      : resolveSDUIStyleIntentSource(v1Node.style, data),
+    on: legacyNode.on ?? normalizeV1EventsForRuntime(v1Node.events),
+  };
 }
 
 /**
@@ -150,7 +273,7 @@ export interface EachIterationItem {
  */
 export function iterateEach(
   each: SDUIEachBinding,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): EachIterationItem[] {
   const items = getByPath(data, each.of);
   if (!Array.isArray(items)) {

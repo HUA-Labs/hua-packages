@@ -1,14 +1,17 @@
 "use client"
 
 import React from 'react'
-import { mergeStyles, resolveDot } from '../../../hooks/useDotMap'
+import { resolveDot } from '../../../hooks/useDotMap'
 import { Icon } from '../../Icon'
 import { useBlogEditor } from './BlogEditorContext'
+import { useBlogEditorHostStyle } from './useBlogEditorHostStyle'
 
 /**
  * BlogEditorHeader Props
  */
 export interface BlogEditorHeaderProps {
+  /** CSS classes on the outer header */
+  className?: string
   /** 뒤로가기 콜백 / Back navigation callback */
   onBack?: () => void
   /** 뒤로가기 링크 컴포넌트 / Back link component */
@@ -24,14 +27,19 @@ export interface BlogEditorHeaderProps {
  * 에디터 헤더 (제목 + 미리보기 토글)
  */
 const BlogEditorHeader = React.forwardRef<HTMLElement, BlogEditorHeaderProps>(
-  ({ onBack, backLink, dot, style }, ref) => {
+  ({ onBack, backLink, className, dot, style }, ref) => {
     const { labels, isEditMode, formData } = useBlogEditor()
 
+    const { resources, ...host } = useBlogEditorHostStyle(
+      resolveDot('flex items-center justify-between mb-8'),
+      dot,
+      className,
+      style,
+    )
+
     return (
-      <header
-        ref={ref}
-        style={mergeStyles(resolveDot('flex items-center justify-between mb-8'), resolveDot(dot), style)}
-      >
+      <header ref={ref} {...host}>
+        {resources}
         <div style={resolveDot('flex items-center gap-4')}>
           {backLink || (
             onBack && (

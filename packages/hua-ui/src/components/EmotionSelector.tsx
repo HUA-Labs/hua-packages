@@ -2,6 +2,8 @@
 
 import React from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { composeRefs } from "../lib/Slot";
+import { useInlineWebDotStyle } from "./useToggleWebStyle";
 import { EmotionButton } from "./EmotionButton";
 import { EmotionMeter } from "./EmotionMeter";
 
@@ -23,10 +25,7 @@ import { EmotionMeter } from "./EmotionMeter";
  * @property {"button" | "card" | "chip"} [variant="button"] - 감정 표시 스타일 / Emotion display style
  * @extends {React.HTMLAttributes<HTMLDivElement>}
  */
-interface EmotionSelectorProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+interface EmotionSelectorProps extends React.HTMLAttributes<HTMLDivElement> {
   selectedEmotion?: string;
   onEmotionSelect?: (emotion: string) => void;
   layout?: "grid" | "list" | "compact";
@@ -92,6 +91,7 @@ const EmotionSelector = React.forwardRef<HTMLDivElement, EmotionSelectorProps>(
   (
     {
       dot: dotProp,
+      className,
       style,
       selectedEmotion,
       onEmotionSelect,
@@ -106,6 +106,8 @@ const EmotionSelector = React.forwardRef<HTMLDivElement, EmotionSelectorProps>(
     },
     ref,
   ) => {
+    const intensityId = React.useId();
+
     const handleEmotionClick = (emotionKey: string) => {
       onEmotionSelect?.(emotionKey);
     };
@@ -168,13 +170,20 @@ const EmotionSelector = React.forwardRef<HTMLDivElement, EmotionSelectorProps>(
         );
 
         return (
-          <div
+          <button
+            type="button"
+            aria-pressed={isSelected}
             key={emotion.key}
-            style={cardStyle}
+            style={{
+              ...cardStyle,
+              font: "inherit",
+              color: "inherit",
+              textAlign: "left",
+            }}
             onClick={() => handleEmotionClick(emotion.key)}
           >
-            <div style={mergeStyles(resolveDot("flex items-center gap-3"))}>
-              <div style={iconWrapStyle}>
+            <span style={mergeStyles(resolveDot("flex items-center gap-3"))}>
+              <span aria-hidden="true" style={iconWrapStyle}>
                 {emotion.icon && (
                   <span style={{ fontSize: "1.125rem" }}>
                     {emotion.icon === "smile" && "😊"}
@@ -186,7 +195,7 @@ const EmotionSelector = React.forwardRef<HTMLDivElement, EmotionSelectorProps>(
                     {emotion.icon === "user" && "👤"}
                   </span>
                 )}
-              </div>
+              </span>
               <span
                 style={{
                   fontWeight: 500,
@@ -198,8 +207,8 @@ const EmotionSelector = React.forwardRef<HTMLDivElement, EmotionSelectorProps>(
               >
                 {emotion.label}
               </span>
-            </div>
-          </div>
+            </span>
+          </button>
         );
       }
 
@@ -219,9 +228,11 @@ const EmotionSelector = React.forwardRef<HTMLDivElement, EmotionSelectorProps>(
         );
 
         return (
-          <div
+          <button
+            type="button"
+            aria-pressed={isSelected}
             key={emotion.key}
-            style={chipStyle}
+            style={{ ...chipStyle, border: 0, fontFamily: "inherit" }}
             onClick={() => handleEmotionClick(emotion.key)}
           >
             <span
@@ -235,7 +246,7 @@ const EmotionSelector = React.forwardRef<HTMLDivElement, EmotionSelectorProps>(
             >
               {emotion.label}
             </span>
-          </div>
+          </button>
         );
       }
 
@@ -256,14 +267,20 @@ const EmotionSelector = React.forwardRef<HTMLDivElement, EmotionSelectorProps>(
       compact: { display: "flex", flexWrap: "wrap", ...resolveDot("gap-1") },
     };
 
-    const containerStyle = mergeStyles(
-      { display: "flex", flexDirection: "column", ...resolveDot("gap-4") },
-      resolveDot(dotProp),
+    const host = useInlineWebDotStyle<HTMLDivElement>(
+      [{ display: "flex", flexDirection: "column", ...resolveDot("gap-4") }],
+      dotProp,
+      className,
       style,
+    );
+    const hostRef = React.useMemo(
+      () => composeRefs(ref, host.props.ref),
+      [ref, host.props.ref],
     );
 
     return (
-      <div ref={ref} style={containerStyle} {...props}>
+      <div role="group" {...host.props} ref={hostRef} {...props}>
+        {host.resources}
         <div style={layoutStyles[layout]}>
           {emotions.map(renderEmotionItem)}
         </div>
@@ -281,9 +298,12 @@ const EmotionSelector = React.forwardRef<HTMLDivElement, EmotionSelectorProps>(
                 justifyContent: "space-between",
               })}
             >
-              <span style={{ fontSize: "0.875rem", fontWeight: 500 }}>
+              <label
+                htmlFor={intensityId}
+                style={{ fontSize: "0.875rem", fontWeight: 500 }}
+              >
                 감정 강도
-              </span>
+              </label>
               <span
                 style={{
                   fontSize: "0.875rem",
@@ -294,6 +314,7 @@ const EmotionSelector = React.forwardRef<HTMLDivElement, EmotionSelectorProps>(
               </span>
             </div>
             <input
+              id={intensityId}
               type="range"
               min="0"
               max="100"

@@ -3,9 +3,11 @@
 import React, { useMemo, useState, useCallback } from "react";
 import { useDotMap, mergeStyles } from "../hooks/useDotMap";
 import { dotClass } from "@hua-labs/dot/class";
-import { Slot } from "../lib/Slot";
+import { Slot, composeRefs } from "../lib/Slot";
 import { TRANSITIONS } from "../lib/styles/transition";
 import { joinWebClassNames } from "../lib/web-classname";
+import { useWebStyleRef } from "../hooks/useWebStyleRef";
+import { useWebDotStyles } from "./DotStyleContext";
 
 export interface PressableProps extends Omit<
   React.ButtonHTMLAttributes<HTMLButtonElement>,
@@ -45,6 +47,7 @@ const Pressable = React.forwardRef<HTMLButtonElement, PressableProps>(
       onMouseLeave: onMouseLeaveProp,
       onFocus: onFocusProp,
       onBlur: onBlurProp,
+      onKeyDown: onKeyDownProp,
       onClickCapture,
       onClick,
       ...props
@@ -53,78 +56,112 @@ const Pressable = React.forwardRef<HTMLButtonElement, PressableProps>(
   ) => {
     const [isHovered, setIsHovered] = useState(false);
     const [isPressed, setIsPressed] = useState(false);
+    const childArray = asChild ? React.Children.toArray(children) : [];
+    const slottableChild =
+      childArray.length === 1 && React.isValidElement(childArray[0])
+        ? (childArray[0] as React.ReactElement<{
+            "aria-disabled"?: React.AriaAttributes["aria-disabled"];
+            "data-dot-disabled"?: string;
+            tabIndex?: number;
+            style?: React.CSSProperties;
+          }>)
+        : null;
+    const web = useWebDotStyles(
+      dotProp,
+      classDot,
+      style,
+      "style-map",
+      slottableChild?.props.style,
+    );
 
-    const { style: dotStyle, handlers } = useDotMap(dotProp ?? "", {
-      disabled: !!disabled,
-    });
+    const { style: dotStyle, handlers } = useDotMap(
+      web.enabled ? "" : (dotProp ?? ""),
+      {
+        disabled: !!disabled,
+      },
+    );
+    const legacyHandlers = web.enabled ? undefined : handlers;
 
     /** Responsive touch target: 44px on mobile, natural size on sm+ */
     const touchClassName = useMemo(
       () =>
         disableMinTouch
           ? ""
-          : dotClass("min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"),
-      [disableMinTouch],
+          : web.enabled
+            ? "hua-pressable-touch"
+            : dotClass("min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"),
+      [disableMinTouch, web.enabled],
     );
 
-    const classDotName = useMemo(
-      () => (classDot ? dotClass(classDot) : undefined),
-      [classDot],
+    const combinedClassName = joinWebClassNames(
+      touchClassName,
+      web.enabled && !unstyled ? "hua-pressable" : undefined,
+      web.className,
+      className,
     );
-
-    const combinedClassName = useMemo(() => {
-      return joinWebClassNames(touchClassName, classDotName, className);
-    }, [touchClassName, classDotName, className]);
 
     const handleMouseEnter = useCallback(
       (e: React.MouseEvent<HTMLButtonElement>) => {
-        setIsHovered(true);
-        handlers.onMouseEnter();
+        if (legacyHandlers) {
+          setIsHovered(true);
+          legacyHandlers.onMouseEnter();
+        }
         onMouseEnterProp?.(e);
       },
-      [handlers, onMouseEnterProp],
+      [legacyHandlers, onMouseEnterProp],
     );
 
     const handleMouseLeave = useCallback(
       (e: React.MouseEvent<HTMLButtonElement>) => {
-        setIsHovered(false);
-        setIsPressed(false);
-        handlers.onMouseLeave();
+        if (legacyHandlers) {
+          setIsHovered(false);
+          setIsPressed(false);
+          legacyHandlers.onMouseLeave();
+        }
         onMouseLeaveProp?.(e);
       },
-      [handlers, onMouseLeaveProp],
+      [legacyHandlers, onMouseLeaveProp],
     );
 
     const handleMouseDown = useCallback(
       (e: React.MouseEvent<HTMLButtonElement>) => {
-        if (!disabled) setIsPressed(true);
+        legacyHandlers?.onMouseDown(e);
+        if (legacyHandlers && !disabled) setIsPressed(true);
         onMouseDown?.(e);
       },
-      [disabled, onMouseDown],
+      [legacyHandlers, disabled, onMouseDown],
     );
 
     const handleMouseUp = useCallback(
       (e: React.MouseEvent<HTMLButtonElement>) => {
-        setIsPressed(false);
+        if (!web.enabled) setIsPressed(false);
         onMouseUp?.(e);
       },
-      [onMouseUp],
+      [web.enabled, onMouseUp],
     );
 
     const handleFocus = useCallback(
       (event: React.FocusEvent<HTMLElement>) => {
-        handlers.onFocus();
+        legacyHandlers?.onFocus(event);
         onFocusProp?.(event as React.FocusEvent<HTMLButtonElement>);
       },
-      [handlers, onFocusProp],
+      [legacyHandlers, onFocusProp],
     );
 
     const handleBlur = useCallback(
       (event: React.FocusEvent<HTMLElement>) => {
-        handlers.onBlur();
+        legacyHandlers?.onBlur();
         onBlurProp?.(event as React.FocusEvent<HTMLButtonElement>);
       },
-      [handlers, onBlurProp],
+      [legacyHandlers, onBlurProp],
+    );
+
+    const handleKeyDown = useCallback(
+      (event: React.KeyboardEvent<HTMLElement>) => {
+        legacyHandlers?.onKeyDown(event);
+        onKeyDownProp?.(event as React.KeyboardEvent<HTMLButtonElement>);
+      },
+      [legacyHandlers, onKeyDownProp],
     );
 
     const handleClick = useCallback(
@@ -159,7 +196,7 @@ const Pressable = React.forwardRef<HTMLButtonElement, PressableProps>(
      * This means dot prop and explicit style always win over defaults.
      */
     const defaultStyle = useMemo((): React.CSSProperties => {
-      if (unstyled) return {};
+      if (web.enabled || unstyled) return {};
 
       const base: React.CSSProperties = {
         display: "inline-flex",
@@ -176,74 +213,78 @@ const Pressable = React.forwardRef<HTMLButtonElement, PressableProps>(
       }
 
       return base;
-    }, [disabled, isHovered, isPressed, unstyled]);
+    }, [disabled, isHovered, isPressed, unstyled, web.enabled]);
 
     const computedStyle = useMemo(
       () => mergeStyles(defaultStyle, dotStyle, style),
       [defaultStyle, dotStyle, style],
     );
+    const styleRef = useWebStyleRef<HTMLButtonElement>(computedStyle);
+    const hostRef = useMemo(() => composeRefs(ref, styleRef), [ref, styleRef]);
 
     // Provide combined handlers — dot handlers (focus/blur) are kept via spread
     const combinedHandlers = {
       onFocus: handleFocus,
       onBlur: handleBlur,
+      onKeyDown: handleKeyDown,
       onMouseEnter: handleMouseEnter,
       onMouseLeave: handleMouseLeave,
     };
 
     if (asChild) {
-      const childArray = React.Children.toArray(children);
-      const slottableChild =
-        childArray.length === 1 && React.isValidElement(childArray[0])
-          ? (childArray[0] as React.ReactElement<{
-              "aria-disabled"?: React.AriaAttributes["aria-disabled"];
-              tabIndex?: number;
-            }>)
-          : null;
       const guardedChild =
         disabled && slottableChild
           ? React.cloneElement(slottableChild, {
               "aria-disabled": true,
+              "data-dot-disabled": web.enabled ? "" : undefined,
               tabIndex: -1,
             })
-          : children;
+          : (slottableChild ?? children);
 
       return (
-        <Slot
-          ref={ref}
-          className={combinedClassName}
-          style={computedStyle}
-          aria-disabled={disabled || undefined}
-          tabIndex={disabled ? -1 : undefined}
-          onClick={handleClick}
-          onMouseDown={handleMouseDown as React.MouseEventHandler}
-          onMouseUp={handleMouseUp as React.MouseEventHandler}
-          {...combinedHandlers}
-          {...props}
-          onClickCapture={handleClickCapture}
-        >
-          {guardedChild}
-        </Slot>
+        <>
+          {web.resources}
+          <Slot
+            ref={ref}
+            className={combinedClassName}
+            style={computedStyle}
+            aria-disabled={disabled || undefined}
+            tabIndex={disabled ? -1 : undefined}
+            onClick={handleClick}
+            onMouseDown={handleMouseDown as React.MouseEventHandler}
+            onMouseUp={handleMouseUp as React.MouseEventHandler}
+            {...combinedHandlers}
+            {...props}
+            data-dot-disabled={web.enabled && disabled ? "" : undefined}
+            onClickCapture={handleClickCapture}
+          >
+            {guardedChild}
+          </Slot>
+        </>
       );
     }
 
     return (
-      <button
-        ref={ref}
-        type="button"
-        className={combinedClassName}
-        style={computedStyle}
-        disabled={disabled}
-        onClick={handleClick}
-        onMouseDown={handleMouseDown}
-        onMouseUp={handleMouseUp}
-        {...combinedHandlers}
-        {...props}
-        onClickCapture={handleClickCapture}
-        aria-disabled={disabled ? true : props["aria-disabled"]}
-      >
-        {children}
-      </button>
+      <>
+        {web.resources}
+        <button
+          ref={hostRef}
+          type="button"
+          className={combinedClassName}
+          style={computedStyle}
+          disabled={disabled}
+          onClick={handleClick}
+          onMouseDown={handleMouseDown}
+          onMouseUp={handleMouseUp}
+          {...combinedHandlers}
+          {...props}
+          data-dot-disabled={web.enabled && disabled ? "" : undefined}
+          onClickCapture={handleClickCapture}
+          aria-disabled={disabled ? true : props["aria-disabled"]}
+        >
+          {children}
+        </button>
+      </>
     );
   },
 );

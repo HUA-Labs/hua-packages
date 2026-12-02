@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, useCallback } from "react";
+import { useRef, useState, useEffect } from "react";
 
 /**
  * useInView 훅의 옵션 / useInView hook options
@@ -36,7 +36,7 @@ export interface UseInViewReturn<T extends HTMLElement = HTMLElement> {
  *
  * @example
  * // 기본 사용 / Basic usage
- * const { ref, inView } = useInView();
+ * const { ref, inView } = useInView<HTMLDivElement>();
  *
  * return (
  *   <div ref={ref} className={inView ? "animate-in" : "opacity-0"}>
@@ -46,10 +46,10 @@ export interface UseInViewReturn<T extends HTMLElement = HTMLElement> {
  *
  * @example
  * // 한 번만 트리거 / Trigger once
- * const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.5 });
+ * const { ref, inView } = useInView<HTMLDivElement>({ triggerOnce: true, threshold: 0.5 });
  */
 export function useInView<T extends HTMLElement = HTMLElement>(
-  options: UseInViewOptions = {}
+  options: UseInViewOptions = {},
 ): UseInViewReturn<T> {
   const {
     threshold = 0,
@@ -62,6 +62,17 @@ export function useInView<T extends HTMLElement = HTMLElement>(
   const [inView, setInView] = useState(false);
   const [entry, setEntry] = useState<IntersectionObserverEntry | null>(null);
   const frozenRef = useRef(false);
+  const onChangeRef = useRef(onChange);
+  // Inline callback updates do not replace the native observer or generate
+  // another initial notification. Its next real notification uses the latest
+  // committed callback.
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+  // IntersectionObserver treats thresholds as values, not array identity.
+  const thresholdKey = Array.isArray(threshold)
+    ? threshold.join(",")
+    : threshold;
 
   useEffect(() => {
     const element = ref.current;
@@ -70,28 +81,40 @@ export function useInView<T extends HTMLElement = HTMLElement>(
     // Skip if already triggered once
     if (triggerOnce && frozenRef.current) return;
 
+    let active = true;
     const observer = new IntersectionObserver(
       ([entry]) => {
+        if (!active || !entry || (triggerOnce && frozenRef.current)) return;
         const isInView = entry.isIntersecting;
 
         // Handle triggerOnce
         if (triggerOnce && isInView) {
           frozenRef.current = true;
+          observer.disconnect();
         }
 
         setInView(isInView);
         setEntry(entry);
-        onChange?.(entry);
+        onChangeRef.current?.(entry);
       },
-      { threshold, rootMargin }
+      {
+        threshold:
+          typeof thresholdKey === "number"
+            ? thresholdKey
+            : thresholdKey === ""
+              ? []
+              : thresholdKey.split(",").map(Number),
+        rootMargin,
+      },
     );
 
     observer.observe(element);
 
     return () => {
+      active = false;
       observer.disconnect();
     };
-  }, [threshold, rootMargin, triggerOnce, onChange]);
+  }, [thresholdKey, rootMargin, triggerOnce]);
 
   return { ref, inView, entry };
 }

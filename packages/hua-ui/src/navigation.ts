@@ -45,6 +45,12 @@ export type { PageNavigationProps } from "./components/PageNavigation";
 export { PageTransition } from "./components/PageTransition";
 export type { PageTransitionProps } from "./components/PageTransition";
 
+// Scroll utilities
+export { ScrollIndicator } from "./components/ScrollIndicator";
+export type { ScrollIndicatorProps } from "./components/ScrollIndicator";
+export { ScrollProgress } from "./components/ScrollProgress";
+export type { ScrollProgressProps } from "./components/ScrollProgress";
+
 // Sidebar (promoted from dashboard)
 export { DashboardSidebar as Sidebar } from "./components/dashboard/DashboardSidebar";
 export type {

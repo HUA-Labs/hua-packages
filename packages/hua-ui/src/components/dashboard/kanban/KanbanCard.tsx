@@ -12,6 +12,18 @@ import type { KanbanCardProps, KanbanPriority } from "./types";
 // Keyframes ID for animation
 const KEYFRAMES_ID = "kanban-card-keyframes";
 
+function isNestedControl(event: React.SyntheticEvent<HTMLDivElement>): boolean {
+  return (
+    event.target instanceof Element &&
+    event.target !== event.currentTarget &&
+    Boolean(
+      event.target.closest(
+        "button, input, textarea, select, a[href], [contenteditable='true']",
+      ),
+    )
+  );
+}
+
 function mergeAriaTokens(
   ...values: Array<string | undefined>
 ): string | undefined {
@@ -74,19 +86,27 @@ const priorityBadgeStyles: Record<KanbanPriority, React.CSSProperties> = {
   urgent: { backgroundColor: "#fee2e2", color: "#b91c1c" },
   high: { backgroundColor: "#ffedd5", color: "#c2410c" },
   medium: { backgroundColor: "#e0e7ff", color: "#0e7490" },
-  low: { backgroundColor: "#f3f4f6", color: "#374151" },
+  low: {
+    backgroundColor: "var(--color-muted, #f3f4f6)",
+    color: "var(--color-foreground, #374151)",
+  },
 };
 
 /**
- * Variant base card styles (light mode; dark mode handled via JS theme detection is not done here,
- * so we use a neutral approach)
+ * Variant base card styles: CSS tokens follow the nearest theme without JS detection
  */
 const cardVariantStyles: Record<string, React.CSSProperties> = {
-  default: { backgroundColor: "#ffffff" },
-  gradient: { background: "linear-gradient(135deg, #ffffff, #f9fafb)" },
-  outline: { backgroundColor: "transparent", border: "1px solid #e5e7eb" },
+  default: { backgroundColor: "var(--color-card, #ffffff)" },
+  gradient: {
+    background:
+      "linear-gradient(135deg, var(--color-card, #ffffff), var(--color-muted, #f9fafb))",
+  },
+  outline: {
+    backgroundColor: "transparent",
+    border: "1px solid var(--color-border, #e5e7eb)",
+  },
   elevated: {
-    backgroundColor: "#ffffff",
+    backgroundColor: "var(--color-card, #ffffff)",
     boxShadow: "0 1px 2px 0 rgba(0,0,0,0.05)",
   },
 };
@@ -184,6 +204,10 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
 
     const handleRootKeyDown = useCallback(
       (event: React.KeyboardEvent<HTMLDivElement>) => {
+        if (event.target !== event.currentTarget) {
+          consumerOnKeyDown?.(event);
+          return;
+        }
         sortableListeners?.onKeyDown?.(event);
         const dndOwnedEvent = event.defaultPrevented;
         consumerOnKeyDown?.(event);
@@ -208,7 +232,7 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
 
     const handleRootMouseDown = useCallback(
       (event: React.MouseEvent<HTMLDivElement>) => {
-        sortableListeners?.onMouseDown?.(event);
+        if (!isNestedControl(event)) sortableListeners?.onMouseDown?.(event);
         consumerOnMouseDown?.(event);
       },
       [consumerOnMouseDown, sortableListeners],
@@ -216,7 +240,7 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
 
     const handleRootPointerDown = useCallback(
       (event: React.PointerEvent<HTMLDivElement>) => {
-        sortableListeners?.onPointerDown?.(event);
+        if (!isNestedControl(event)) sortableListeners?.onPointerDown?.(event);
         consumerOnPointerDown?.(event);
       },
       [consumerOnPointerDown, sortableListeners],
@@ -224,7 +248,7 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
 
     const handleRootTouchStart = useCallback(
       (event: React.TouchEvent<HTMLDivElement>) => {
-        sortableListeners?.onTouchStart?.(event);
+        if (!isNestedControl(event)) sortableListeners?.onTouchStart?.(event);
         consumerOnTouchStart?.(event);
       },
       [consumerOnTouchStart, sortableListeners],
@@ -232,18 +256,35 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
 
     // Delete animation state
     const [isDeleting, setIsDeleting] = useState(false);
+    const deleteTimer = React.useRef<ReturnType<typeof setTimeout> | null>(
+      null,
+    );
+    const deleteOwner = React.useRef({ deleteCard, readOnly, id: card.id });
+    deleteOwner.current = { deleteCard, readOnly, id: card.id };
+    useEffect(
+      () => () => {
+        if (deleteTimer.current !== null) clearTimeout(deleteTimer.current);
+      },
+      [],
+    );
 
     const handleDelete = useCallback(
       (e: React.MouseEvent) => {
         e.stopPropagation();
+        if (deleteTimer.current !== null || readOnly) return;
         setIsDeleting(true);
 
         // Wait for animation then delete
-        setTimeout(() => {
-          deleteCard(card.id);
+        const selectedId = card.id;
+        deleteTimer.current = setTimeout(() => {
+          deleteTimer.current = null;
+          setIsDeleting(false);
+          const owner = deleteOwner.current;
+          if (!owner.readOnly && owner.id === selectedId)
+            owner.deleteCard(selectedId);
         }, 200);
       },
-      [card.id, deleteCard],
+      [card.id, readOnly],
     );
 
     // Format due date
@@ -281,7 +322,7 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
         ...resolveDot("rounded-lg p-3 mb-2"),
         cursor: allowCardDrag ? "grab" : "default",
         transition: "all 200ms",
-        outline: isOver ? "1px solid #6366f1" : undefined,
+        outline: isOver ? "1px solid var(--color-primary, #6366f1)" : undefined,
       },
       variantStyle,
       isDragging
@@ -320,7 +361,16 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
         {!readOnly && (
           <button
             type="button"
+            disabled={isDeleting}
             onClick={handleDelete}
+            onFocus={(e) => {
+              e.currentTarget.style.opacity = "1";
+            }}
+            onBlur={(e) => {
+              e.currentTarget.style.opacity = e.currentTarget.matches(":hover")
+                ? "1"
+                : "0";
+            }}
             style={{
               position: "absolute",
               ...resolveDot("top-2 right-2 p-1 rounded"),
@@ -337,12 +387,17 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
                 "#fee2e2";
             }}
             onMouseLeave={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.opacity = "0";
+              (e.currentTarget as HTMLButtonElement).style.opacity =
+                e.currentTarget.matches(":focus") ? "1" : "0";
               (e.currentTarget as HTMLButtonElement).style.backgroundColor =
                 "transparent";
             }}
           >
-            <Icon name="close" size={12} style={{ color: "#9ca3af" }} />
+            <Icon
+              name="close"
+              size={12}
+              style={{ color: "var(--color-muted-foreground, #9ca3af)" }}
+            />
           </button>
         )}
 
@@ -351,7 +406,7 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
           style={{
             fontSize: "0.875rem",
             fontWeight: 500,
-            color: "#1f2937",
+            color: "var(--color-card-foreground, #1f2937)",
             ...resolveDot("pr-6 mb-1"),
           }}
         >
@@ -364,7 +419,7 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
             style={
               {
                 fontSize: "0.75rem",
-                color: "#6b7280",
+                color: "var(--color-muted-foreground, #6b7280)",
                 ...resolveDot("mb-2"),
                 overflow: "hidden",
                 display: "-webkit-box",
@@ -392,15 +447,20 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
                 style={{
                   fontSize: "0.75rem",
                   ...resolveDot("px-1.5 py-0.5 rounded"),
-                  backgroundColor: "#f3f4f6",
-                  color: "#4b5563",
+                  backgroundColor: "var(--color-muted, #f3f4f6)",
+                  color: "var(--color-muted-foreground, #4b5563)",
                 }}
               >
                 {tag}
               </span>
             ))}
             {card.tags.length > 3 && (
-              <span style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
+              <span
+                style={{
+                  fontSize: "0.75rem",
+                  color: "var(--color-muted-foreground, #9ca3af)",
+                }}
+              >
                 +{card.tags.length - 3}
               </span>
             )}
@@ -442,7 +502,7 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
                   <div
                     style={{
                       ...resolveDot("w-5 h-5 rounded-full"),
-                      backgroundColor: "#d1d5db",
+                      backgroundColor: "var(--color-muted, #d1d5db)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -452,14 +512,19 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
                       style={{
                         fontSize: "0.625rem",
                         fontWeight: 500,
-                        color: "#4b5563",
+                        color: "var(--color-muted-foreground, #4b5563)",
                       }}
                     >
                       {card.assignee.name.charAt(0).toUpperCase()}
                     </span>
                   </div>
                 )}
-                <span style={{ fontSize: "0.75rem", color: "#6b7280" }}>
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    color: "var(--color-muted-foreground, #6b7280)",
+                  }}
+                >
                   {card.assignee.name}
                 </span>
               </div>
