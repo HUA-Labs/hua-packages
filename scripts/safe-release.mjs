@@ -341,6 +341,12 @@ export function parseStrictJsonBytes(bytes, options = {}) {
   return new StrictJsonParser(text, label).parse();
 }
 
+export function parseSingleNpmViewResult(output, options) {
+  const result = parseStrictJsonBytes(Buffer.from(output), options);
+  if (!Array.isArray(result)) return result;
+  return result.length === 1 ? result[0] : undefined;
+}
+
 function canonicalValue(value) {
   if (Array.isArray(value)) return value.map(canonicalValue);
   if (isRecord(value)) {
@@ -3037,7 +3043,7 @@ function registryViewObservation({ artifact, execFile, root }) {
   if (typeof output !== "string") return { status: "pending" };
   let value;
   try {
-    value = parseStrictJsonBytes(Buffer.from(output), {
+    value = parseSingleNpmViewResult(output, {
       maxBytes: REGISTRY_OUTPUT_MAX_BYTES,
       label: "publish-registry",
     });

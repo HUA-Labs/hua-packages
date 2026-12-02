@@ -64,8 +64,9 @@ function npmPacklist(packageDir) {
   );
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const parsed = JSON.parse(result.stdout);
-  assert.equal(parsed.length, 1);
-  return parsed[0].files.map((entry) => entry.path);
+  const pack = Array.isArray(parsed) ? parsed[0] : parsed["@hua-labs/example"];
+  assert.equal(pack.name, "@hua-labs/example");
+  return pack.files.map((entry) => entry.path);
 }
 
 after(() => {

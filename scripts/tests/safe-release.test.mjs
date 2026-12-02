@@ -834,9 +834,7 @@ test("workflow keeps versioning token-free and gates exact publish/provenance af
     "Refresh verified empty release snapshot",
   );
   const versionIndex = workflow.indexOf("Create or update version PR");
-  const credentialIndex = workflow.indexOf(
-    "NPM_TOKEN: ${{ secrets.NPM_TOKEN }}",
-  );
+  const credentialIndex = workflow.indexOf("id-token: write");
   const provenanceIndex = workflow.indexOf(
     "Check exact published-set npm provenance",
   );
@@ -856,7 +854,7 @@ test("workflow keeps versioning token-free and gates exact publish/provenance af
   ]);
 });
 
-test("workflow withholds OIDC and npm credentials until an immutable artifact claim", () => {
+test("workflow uses tokenless OIDC after an immutable artifact claim", () => {
   const workflow = readFileSync(
     join(CURRENT_ROOT, ".github/workflows/release.yml"),
     "utf8",
@@ -892,11 +890,20 @@ test("workflow withholds OIDC and npm credentials until an immutable artifact cl
     "${{ needs.prepare.outputs.claim_head }}",
   );
   assert.equal(publishCheckout.with["fetch-depth"], 2);
+  const publishStep = workflowAuthority.jobs.publish.steps.find(
+    (step) => step.name === "Publish immutable verified tarballs",
+  );
   assert.equal(
-    workflowAuthority.jobs.publish.steps.find(
-      (step) => step.name === "Publish immutable verified tarballs",
-    ).env.HUA_RELEASE_CLAIM_HEAD,
+    publishStep.env.HUA_RELEASE_CLAIM_HEAD,
     "${{ needs.prepare.outputs.claim_head }}",
+  );
+  assert.match(publishStep.run, /\$\{ACTIONS_ID_TOKEN_REQUEST_URL:\?/);
+  assert.match(publishStep.run, /\$\{ACTIONS_ID_TOKEN_REQUEST_TOKEN:\?/);
+  assert.match(publishStep.run, /unset NPM_TOKEN NODE_AUTH_TOKEN/);
+  assert.match(publishStep.run, /NPM_CONFIG_GLOBALCONFIG=\/dev\/null/);
+  assert.doesNotMatch(
+    workflow,
+    /secrets\.(?:NPM_TOKEN|NODE_AUTH_TOKEN)\b|:_authToken=/,
   );
   assert.equal(
     workflowAuthority.jobs.prepare.steps.some(
@@ -999,7 +1006,7 @@ test("workflow pairs archived artifacts with strict downloads and the accepted N
   for (const step of uploads) {
     assert.equal(
       step.uses,
-      "actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f",
+      "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
     );
     assert.equal(step.with.archive, true);
     assert.equal(step.with["if-no-files-found"], "error");
@@ -1007,7 +1014,7 @@ test("workflow pairs archived artifacts with strict downloads and the accepted N
   for (const step of downloads) {
     assert.equal(
       step.uses,
-      "actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3",
+      "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
     );
     assert.equal(step.with["skip-decompress"], false);
     assert.equal(step.with["digest-mismatch"], "error");
@@ -2068,9 +2075,7 @@ test("workflow durably claims and closes a published plan without a second publi
     "utf8",
   );
   const claimIndex = workflow.indexOf("Claim exact artifact-bound release");
-  const credentialIndex = workflow.indexOf(
-    "NPM_TOKEN: ${{ secrets.NPM_TOKEN }}",
-  );
+  const credentialIndex = workflow.indexOf("id-token: write");
   const provenanceIndex = workflow.indexOf(
     "Check exact published-set npm provenance",
   );
@@ -3408,13 +3413,15 @@ test("default registry and disposable installed-consumer gates bind immutable by
         error.stderr = "secret-registry-body";
         throw error;
       }
-      return JSON.stringify({
-        name: "@hua-labs/ui",
-        version: "2.3.1",
-        "dist.integrity": integrity,
-        "dist.attestations.provenance.predicateType":
-          "https://slsa.dev/provenance/v1",
-      });
+      return JSON.stringify([
+        {
+          name: "@hua-labs/ui",
+          version: "2.3.1",
+          "dist.integrity": integrity,
+          "dist.attestations.provenance.predicateType":
+            "https://slsa.dev/provenance/v1",
+        },
+      ]);
     }
     if (args[0] === "publish") {
       events.push("publish");
@@ -4421,9 +4428,9 @@ test("provenance queries only the exact published set and queries zero on mismat
     delayMs: 0,
     execFile(file, args, options) {
       calls.push({ file, args, cwd: options.cwd });
-      return JSON.stringify({
-        provenance: { predicateType: "https://slsa.dev/provenance/v1" },
-      });
+      return JSON.stringify([
+        { provenance: { predicateType: "https://slsa.dev/provenance/v1" } },
+      ]);
     },
   });
   assert.deepEqual(result.publishedPackages, [

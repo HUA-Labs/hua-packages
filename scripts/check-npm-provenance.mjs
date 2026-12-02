@@ -19,6 +19,7 @@ import {
   canonicalJson,
   createEmptyReleasePlan,
   loadReleaseState,
+  parseSingleNpmViewResult,
   parseStrictJsonBytes,
   persistProvenanceClosure,
   readRegularFile,
@@ -82,7 +83,7 @@ function npmViewAttestations(spec, execFile, root) {
     },
   ).trim();
   if (!output || output === "undefined") return undefined;
-  return parseStrictJsonBytes(Buffer.from(output), {
+  return parseSingleNpmViewResult(output, {
     maxBytes: 128 * 1024,
     label: "provenance-response",
   });
