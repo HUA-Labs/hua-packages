@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { dotCSS } from "../class";
 import {
   CAPABILITY_MATRIX,
   DOT_AX_CATALOG_SCHEMA_VERSION,
@@ -6,10 +7,22 @@ import {
   DOT_AX_SURFACES,
   DOT_AX_TARGETS,
   PROPERTY_TO_FAMILY,
+  dot,
   getDotAxCatalog,
 } from "../index";
 
 describe("dot AX catalog", () => {
+  it("advertises text overflow examples that emit Web styles", () => {
+    const family = getDotAxCatalog().entries.find(
+      (entry) => entry.id === "textOverflow",
+    );
+    expect(family?.examples).toEqual(["truncate", "whitespace-nowrap"]);
+    for (const example of family?.examples ?? []) {
+      expect(Object.keys(dot(example, { target: "web" }))).not.toHaveLength(0);
+      expect(dotCSS(example).css).not.toBe("");
+    }
+  });
+
   it("exposes stable schema and source package metadata", () => {
     const catalog = getDotAxCatalog();
 
@@ -117,7 +130,7 @@ describe("dot AX catalog", () => {
     expect(ring?.properties).toEqual([]);
     expect(ring?.composition).toEqual({
       kind: "finalized-style",
-      markers: ["__dot_ringLayer"],
+      markers: ["__dot_ringWidth", "__dot_ringColor", "__dot_ringDefaultColor"],
       outputProperties: ["boxShadow"],
       notes: [
         "Ring tokens resolve to an internal ring layer before final boxShadow composition.",

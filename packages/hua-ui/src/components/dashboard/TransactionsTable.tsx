@@ -124,6 +124,7 @@ export interface TransactionsTableProps {
   defaultCurrency?: string;
   style?: React.CSSProperties;
   dot?: string;
+  className?: string;
   footer?: React.ReactNode;
   rowActionLabel?: (row: TransactionRow) => string;
   rowActionHint?: string;
@@ -229,6 +230,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
   defaultCurrency = "KRW",
   style,
   dot: dotProp,
+  className,
   footer,
   rowActionLabel,
   rowActionHint,
@@ -379,6 +381,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
 
   return (
     <div
+      className={className}
       style={mergeStyles(
         {
           ...resolveDot("rounded-xl"),
@@ -477,7 +480,12 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                   const handleRowKeyDown = (
                     event: React.KeyboardEvent<HTMLTableRowElement>,
                   ) => {
-                    if (!onRowClick) return;
+                    if (
+                      !onRowClick ||
+                      event.defaultPrevented ||
+                      event.target !== event.currentTarget
+                    )
+                      return;
                     if (
                       event.key === "Enter" ||
                       event.key === " " ||
@@ -487,6 +495,23 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                       onRowClick(row);
                     }
                   };
+                  const handleRowClick = (
+                    event: React.MouseEvent<HTMLTableRowElement>,
+                  ) => {
+                    if (!onRowClick || event.defaultPrevented) return;
+                    // A cell's native/custom control owns its activation. Plain cell
+                    // content still selects the row, including nested text spans.
+                    const control = (event.target as Element).closest(
+                      'a[href],button,input,select,textarea,label,summary,[tabindex],[contenteditable]:not([contenteditable="false"]),[role="button"],[role="link"]',
+                    );
+                    if (
+                      control &&
+                      control !== event.currentTarget &&
+                      event.currentTarget.contains(control)
+                    )
+                      return;
+                    onRowClick(row);
+                  };
                   const rowLabel = clickable
                     ? getRowActionLabel(row)
                     : undefined;
@@ -494,9 +519,8 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                     <TableRow
                       key={row.id}
                       tabIndex={clickable ? 0 : undefined}
-                      role={clickable ? "button" : undefined}
                       onKeyDown={clickable ? handleRowKeyDown : undefined}
-                      onClick={onRowClick ? () => onRowClick(row) : undefined}
+                      onClick={clickable ? handleRowClick : undefined}
                       aria-label={rowLabel}
                       aria-describedby={
                         clickable && rowActionHintId

@@ -4,9 +4,269 @@ import React from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
+import { createDotConfig } from "@hua-labs/dot";
 import { Button } from "../Button";
+import { ButtonStylesProvider } from "../ButtonStyleContext";
+import { WebStylesProvider } from "../WebStylesProvider";
+
+describe("Button package CSS", () => {
+  it("keeps fixed defaults out of the server HTML after opting in at the app boundary", () => {
+    const html = renderToString(
+      <ButtonStylesProvider>
+        <Button>Save</Button>
+        <Button size="icon" iconOnly aria-label="Add" icon={<svg />} />
+      </ButtonStylesProvider>,
+    );
+    expect(html).not.toContain(" style=");
+    expect(html).not.toContain("<style");
+    expect(html).toContain('data-hua-button-size="icon"');
+    expect(html).toContain('aria-label="Add"');
+  });
+
+  it("emits shared geometry CSS for native and slotted Buttons with caller style intact", () => {
+    const html = renderToString(
+      <WebStylesProvider>
+        <Button dot="w-11 p-2">Native</Button>
+        <Button href="#direct" dot="w-11 p-2">
+          Direct
+        </Button>
+        <Button asChild dot="w-11 p-2" style={{ width: 40 }}>
+          <a href="#child" style={{ width: 36 }}>
+            Slotted
+          </a>
+        </Button>
+      </WebStylesProvider>,
+    );
+    expect(html.match(/<style\b/g)).toHaveLength(1);
+    expect(html).toContain("width: 44px");
+    expect(html).not.toContain('style="width:44px');
+    expect(html).toContain('style="width:36px"');
+    expect(html).toContain('href="#direct"');
+    expect(html).toContain('href="#child"');
+  });
+
+  it("retains inline precedence for opaque classes, disabled hosts and important rules", () => {
+    const html = renderToString(
+      <WebStylesProvider>
+        <Button className="legacy" dot="p-2">
+          Legacy
+        </Button>
+        <Button asChild dot="p-2">
+          <a href="#plain" className="legacy">
+            Child
+          </a>
+        </Button>
+        <Button dot="p-2" disabled>
+          Disabled
+        </Button>
+        <Button dot="!p-2">Important</Button>
+      </WebStylesProvider>,
+    );
+    expect(html).not.toContain("<style");
+    expect(html.match(/style="padding-top:8px;/g)).toHaveLength(3);
+    expect(html).toContain('style="padding:8px !important"');
+  });
+
+  it("keeps Dot geometry inline when caller or child styles roll back the layer", () => {
+    const rollback = { padding: "revert-layer", width: "revert-layer" };
+    const html = renderToString(
+      <WebStylesProvider>
+        <Button dot="p-2 w-11" style={rollback}>
+          Native
+        </Button>
+        <Button asChild dot="p-2 w-11">
+          <a href="#child" style={rollback}>
+            Slotted
+          </a>
+        </Button>
+      </WebStylesProvider>,
+    );
+    expect(html).not.toContain("<style");
+    expect(html.match(/width:revert-layer/g)).toHaveLength(2);
+    expect(html.match(/padding:revert-layer/g)).toHaveLength(2);
+  });
+
+  it("emits project token overrides once for repeated buttons", () => {
+    try {
+      createDotConfig({ theme: { spacing: { "6": "40px" } } });
+      const html = renderToString(
+        <>
+          <ButtonStylesProvider>
+            <Button>One</Button>
+          </ButtonStylesProvider>
+          <ButtonStylesProvider>
+            <Button>Two</Button>
+          </ButtonStylesProvider>
+        </>,
+      );
+      expect(html.match(/<style\b/g)).toHaveLength(1);
+      expect(html).toContain("--hua-button-size-md-padding-left: 40px");
+      expect(html.match(/<button[^>]+data-hua-button-theme=/g)).toHaveLength(2);
+      expect(html).not.toContain(" style=");
+    } finally {
+      createDotConfig();
+    }
+  });
+});
 
 describe("Button", () => {
+  it("restores its component border after caller border shorthand is removed", () => {
+    const { rerender } = render(
+      <Button style={{ border: "3px dashed red" }}>Changing caller</Button>,
+    );
+    const button = screen.getByRole("button", { name: "Changing caller" });
+    for (const border of [undefined, null, ""] as const) {
+      rerender(
+        <Button style={{ border: "3px dashed red" }}>Changing caller</Button>,
+      );
+      expect(button.style.borderWidth).toBe("3px");
+      expect(button.style.borderStyle).toBe("dashed");
+
+      rerender(
+        <Button style={{ border } as React.CSSProperties}>
+          Changing caller
+        </Button>,
+      );
+      expect(button.style.borderWidth).toBe("");
+      expect(button.style.borderStyle).toBe("");
+
+      rerender(<Button style={{}}>Changing caller</Button>);
+      expect(button.style.borderWidth).toBe("0px");
+      expect(button.style.borderStyle).toBe("solid");
+      expect(button.style.borderRadius).toBe("6px");
+      expect(screen.getByRole("button", { name: "Changing caller" })).toBe(
+        button,
+      );
+    }
+  });
+
+  it.each([
+    ["default", "0px"],
+    ["destructive", "0px"],
+    ["secondary", "0px"],
+    ["ghost", "0px"],
+    ["link", "0px"],
+    ["gradient", "0px"],
+    ["outline", "1px"],
+    ["neon", "1px"],
+    ["glass", "1px"],
+  ] as const)(
+    "owns the %s border without an application reset",
+    (variant, width) => {
+      render(<Button variant={variant}>Border owner</Button>);
+      const button = screen.getByRole("button", { name: "Border owner" });
+      expect(button.style.borderWidth).toBe(width);
+      expect(button.style.borderStyle).toBe("solid");
+    },
+  );
+
+  it("retains explicit variant borders while changing glass, outline, and default", () => {
+    const { rerender } = render(<Button variant="glass">Changing</Button>);
+    const button = screen.getByRole("button", { name: "Changing" });
+    for (const variant of ["outline", "default", "neon", "default"] as const) {
+      rerender(<Button variant={variant}>Changing</Button>);
+      expect(button.style.borderWidth).toBe(
+        variant === "outline" || variant === "neon" ? "1px" : "0px",
+      );
+      expect(button.style.borderStyle).toBe("solid");
+    }
+  });
+
+  it("keeps caller dot/style borders above focus and disabled states", () => {
+    const { rerender } = render(
+      <Button dot="border-2 border-dashed">Caller</Button>,
+    );
+    const button = screen.getByRole("button", { name: "Caller" });
+    fireEvent.focus(button);
+    expect(button.style.borderWidth).toBe("2px");
+    expect(button.style.borderStyle).toBe("dashed");
+    rerender(
+      <Button
+        disabled
+        dot="border-2 border-dashed"
+        style={{ borderWidth: 4, borderStyle: "dotted" }}
+      >
+        Caller
+      </Button>,
+    );
+    expect(button).toBeDisabled();
+    expect(button.style.borderWidth).toBe("4px");
+    expect(button.style.borderStyle).toBe("dotted");
+  });
+
+  it("leaves border ownership to the caller in unstyled mode", () => {
+    const { rerender } = render(<Button unstyled>Plain</Button>);
+    const button = screen.getByRole("button", { name: "Plain" });
+    expect(button.style.borderWidth).toBe("");
+    expect(button.style.borderStyle).toBe("");
+    rerender(
+      <Button unstyled dot="border-2 border-dashed">
+        Plain
+      </Button>,
+    );
+    expect(button.style.borderWidth).toBe("2px");
+    expect(button.style.borderStyle).toBe("dashed");
+  });
+
+  it("supports the existing ghost XL API with its current dimensions", () => {
+    render(
+      <Button variant="ghost" size="xl">
+        Ghost XL
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Ghost XL" });
+    expect(button.style.height).toBe("56px");
+    expect(button.style.padding).toBe("16px 40px");
+    expect(button.style.borderRadius).toBe("10px");
+    expect(button.style.borderWidth).toBe("0px");
+  });
+
+  it.each(["default", "destructive", "secondary", "link"] as const)(
+    "retains caller dot/style through %s hover, active and focus states",
+    (variant) => {
+      const { rerender } = render(
+        <Button
+          variant={variant}
+          hover="scale"
+          dot="bg-[#123456]"
+          style={{ color: "rgb(9, 8, 7)" }}
+        >
+          Override
+        </Button>,
+      );
+      const button = screen.getByRole("button", { name: "Override" });
+      for (const event of [
+        fireEvent.mouseEnter,
+        fireEvent.mouseDown,
+        fireEvent.focus,
+      ]) {
+        event(button);
+        expect(button.style.backgroundColor).toBe("rgb(18, 52, 86)");
+        expect(button.style.color).toBe("rgb(9, 8, 7)");
+      }
+      expect(button.style.transform).toBe("scale(0.985)");
+      rerender(
+        <Button
+          variant={variant}
+          hover="scale"
+          dot="bg-[#123456]"
+          style={{ backgroundColor: "rgb(1, 2, 3)" }}
+        >
+          Override
+        </Button>,
+      );
+      expect(button.style.backgroundColor).toBe("rgb(1, 2, 3)");
+      fireEvent.mouseUp(button);
+      fireEvent.mouseLeave(button);
+      fireEvent.blur(button);
+      expect(button.style.backgroundColor).toBe("rgb(1, 2, 3)");
+      expect(button.style.transform).toBe("");
+      rerender(<Button variant={variant}>Override</Button>);
+      expect(button.style.backgroundColor).not.toBe("rgb(1, 2, 3)");
+      expect(button.style.color).not.toBe("rgb(9, 8, 7)");
+    },
+  );
+
   it("should render button element", () => {
     render(<Button>Click me</Button>);
 
@@ -24,6 +284,31 @@ describe("Button", () => {
     await user.click(button);
 
     expect(handleClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves an explicit submit type and submits its owner form", async () => {
+    const handleSubmit = vi.fn((event: React.FormEvent) =>
+      event.preventDefault(),
+    );
+    const user = userEvent.setup();
+
+    render(
+      <form onSubmit={handleSubmit}>
+        <Button type="submit">Submit form</Button>
+      </form>,
+    );
+
+    const button = screen.getByRole("button", { name: "Submit form" });
+    expect(button).toHaveAttribute("type", "submit");
+    await user.click(button);
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("defaults native buttons to a non-submitting button type", () => {
+    render(<Button>Safe default</Button>);
+    expect(
+      screen.getByRole("button", { name: "Safe default" }),
+    ).toHaveAttribute("type", "button");
   });
 
   it("should be disabled when disabled prop is set", () => {
@@ -226,6 +511,17 @@ describe("Button", () => {
     expect(button.style.transform).toBe("scale(1.015)");
   });
 
+  it("keeps default hover and press free of scale and shadow", () => {
+    render(<Button>Default appearance</Button>);
+    const button = screen.getByRole("button", { name: "Default appearance" });
+    expect(button.style.boxShadow).toBe("none");
+    fireEvent.mouseEnter(button);
+    expect(button.style.transform).toBe("");
+    fireEvent.mouseDown(button);
+    expect(button.style.transform).toBe("");
+    expect(button.style.boxShadow).toBe("none");
+  });
+
   it.each(["native", "anchor", "asChild"] as const)(
     "keeps explicit unstyled style final over requested %s hover and clears it when disabled",
     (mode) => {
@@ -416,6 +712,7 @@ describe("Button", () => {
         up: vi.fn(),
       };
       const common = {
+        hover: "springy" as const,
         onFocus: calls.focus,
         onBlur: calls.blur,
         onMouseEnter: calls.enter,

@@ -12,8 +12,8 @@
  */
 
 import { parse } from "@babel/parser";
-import { dot } from "@hua-labs/dot";
-import type { DotOptions } from "@hua-labs/dot";
+import { createDot, type DotOptions, type DotUserConfig } from "@hua-labs/dot";
+import { hasRuntimeConfigImport } from "./runtime-config";
 
 /** A single extraction result */
 export interface ExtractedCall {
@@ -35,6 +35,8 @@ export interface ExtractOptions {
   functionNames?: string[];
   /** Default target for extraction. Default: 'web' */
   target?: "web" | "native" | "flutter";
+  /** Explicit project settings shared with the application's Dot runtime. */
+  projectConfig?: DotUserConfig;
 }
 
 type AstNode = {
@@ -306,11 +308,16 @@ function parseStaticOptionsNode(value: unknown): ParsedStaticOptions {
  * Convert any JS value to a source code literal string.
  * Handles primitives, arrays, and nested objects (RN transforms, Flutter recipes).
  */
+function propertyKeyToLiteral(key: string): string {
+  // __proto__ in an object literal is a prototype setter unless computed.
+  if (key === "__proto__") return `[${JSON.stringify(key)}]`;
+  return /^[a-zA-Z_$][\w$]*$/.test(key) ? key : JSON.stringify(key);
+}
+
 function valueToLiteral(value: unknown): string {
   if (value === null) return "null";
   if (value === undefined) return "undefined";
-  if (typeof value === "string")
-    return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+  if (typeof value === "string") return JSON.stringify(value);
   if (typeof value === "number") return String(value);
   if (typeof value === "boolean") return String(value);
 
@@ -322,7 +329,7 @@ function valueToLiteral(value: unknown): string {
     const entries = Object.entries(value as Record<string, unknown>);
     if (entries.length === 0) return "{}";
     const parts = entries.map(([k, v]) => {
-      const safeKey = /^[a-zA-Z_$][\w$]*$/.test(k) ? k : `"${k}"`;
+      const safeKey = propertyKeyToLiteral(k);
       return `${safeKey}: ${valueToLiteral(v)}`;
     });
     return `{${parts.join(", ")}}`;
@@ -340,7 +347,7 @@ export function styleToObjectLiteral(style: Record<string, unknown>): string {
   if (entries.length === 0) return "({})";
 
   const parts = entries.map(([key, value]) => {
-    const safeKey = /^[a-zA-Z_$][\w$]*$/.test(key) ? key : `"${key}"`;
+    const safeKey = propertyKeyToLiteral(key);
     return `${safeKey}: ${valueToLiteral(value)}`;
   });
 
@@ -362,14 +369,19 @@ export function extractStaticCalls(
   options?: ExtractOptions,
 ): ExtractedCall[] {
   const ast = parseModule(source);
-  if (!ast) return [];
+  if (!ast || hasRuntimeConfigImport(ast)) return [];
 
   const fnNames = new Set(options?.functionNames ?? ["dot"]);
   const authorizedBindings = collectBindingAuthority(ast, fnNames);
   if (authorizedBindings.size === 0) return [];
 
-  const defaultTarget = admitConfiguredTarget(options?.target as unknown);
+  const target =
+    options?.target === undefined
+      ? options?.projectConfig?.runtime
+      : options.target;
+  const defaultTarget = admitConfiguredTarget(target);
   if (defaultTarget === null) return [];
+  const { dot } = createDot(options?.projectConfig);
 
   const results: ExtractedCall[] = [];
   walkAst(ast, (node) => {

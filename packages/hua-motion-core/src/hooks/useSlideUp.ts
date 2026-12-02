@@ -1,4 +1,11 @@
-import { useRef, useState, useEffect, useCallback, useMemo } from "react";
+import {
+  useRef,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  useMemo,
+} from "react";
 import { SlideOptions, EntranceMotionReturn, MotionElement } from "../types";
 import { useMotionProfile } from "../profiles/MotionProfileContext";
 import { observeElement } from "../utils/sharedIntersectionObserver";
@@ -28,6 +35,7 @@ export function useSlideUp<T extends MotionElement = HTMLDivElement>(
   const [progress, setProgress] = useState(0);
   const [nodeReady, setNodeReady] = useState(false);
   const timeoutRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
   const startRef = useRef<() => void>(() => {});
 
   // ref가 DOM에 연결되었는지 polling으로 감지
@@ -64,35 +72,49 @@ export function useSlideUp<T extends MotionElement = HTMLDivElement>(
 
   // 모션 시작 함수
   const start = useCallback(() => {
-    if (isAnimating) return;
+    if (!mountedRef.current || timeoutRef.current !== null) return;
 
     setIsAnimating(true);
     setProgress(0);
-    onStart?.();
-
-    // 지연 시간 적용
-    if (delay > 0) {
-      timeoutRef.current = window.setTimeout(() => {
-        setIsVisible(true);
-        setProgress(1);
-        setIsAnimating(false);
-        onComplete?.();
-      }, delay);
-    } else {
+    const complete = () => {
+      if (!mountedRef.current) return;
       setIsVisible(true);
       setProgress(1);
       setIsAnimating(false);
       onComplete?.();
+    };
+
+    if (delay > 0) {
+      // Claim the delay before onStart, which can call start or stop itself.
+      const timeout = window.setTimeout(() => {
+        timeoutRef.current = null;
+        complete();
+      }, delay);
+      timeoutRef.current = timeout;
+      try {
+        onStart?.();
+      } catch (error) {
+        if (timeoutRef.current === timeout) {
+          window.clearTimeout(timeout);
+          timeoutRef.current = null;
+          setIsAnimating(false);
+        }
+        throw error;
+      }
+      return;
     }
-  }, [delay, isAnimating, onStart, onComplete]);
+
+    onStart?.();
+    complete();
+  }, [delay, onStart, onComplete]);
 
   // startRef 업데이트 (IntersectionObserver에서 안정적인 참조 사용)
   startRef.current = start;
 
   // 모션 중단 함수
   const stop = useCallback(() => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
     }
     setIsAnimating(false);
@@ -126,12 +148,19 @@ export function useSlideUp<T extends MotionElement = HTMLDivElement>(
     );
   }, [autoStart, threshold, triggerOnce, nodeReady]);
 
-  // 컴포넌트 언마운트 시 정리
+  const stopRef = useRef(stop);
+  useLayoutEffect(() => {
+    stopRef.current = stop;
+    mountedRef.current = true;
+  }, [stop]);
+
   useEffect(() => {
     return () => {
-      stop();
+      // Suspense can hide the layout while keeping this passive lifetime.
+      mountedRef.current = false;
+      stopRef.current();
     };
-  }, [stop]);
+  }, []);
 
   // 초기 transform 값 메모이제이션
   const initialTransform = useMemo(

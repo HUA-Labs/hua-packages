@@ -19,11 +19,11 @@ import { mergeStyles, resolveDot } from "../hooks/useDotMap";
  * @property {string} [dateFormat="YYYY-MM-DD"] - 날짜 포맷 / Date format
  * @property {string} [locale="ko-KR"] - 로케일 / Locale
  * @property {"sm" | "md" | "lg"} [size="md"] - 크기 / Size
- * @extends {Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'className'>}
+ * @extends {Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'>}
  */
 export interface DatePickerProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
-  "onChange" | "className"
+  "onChange"
 > {
   value?: Date | null;
   onChange?: (date: Date | null) => void;

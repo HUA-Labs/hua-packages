@@ -198,6 +198,8 @@ export interface BlogEditorProps {
   // Styling
   /** 스타일 변형 / Style variant */
   variant?: 'default' | 'glass' | 'minimal'
+  /** CSS classes on the styled editor container */
+  className?: string
   /** dot 유틸리티 스타일 */
   dot?: string
   /** 인라인 스타일 */

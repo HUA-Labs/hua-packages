@@ -1,6 +1,12 @@
 import type { StyleObject, DotConfig } from '../types';
-import { TEXT_ALIGNS, TEXT_DECORATION_STYLE, TEXT_DECORATION_THICKNESS, UNDERLINE_OFFSET } from '../tokens/typography';
+import {
+  TEXT_ALIGNS,
+  TEXT_DECORATION_STYLE,
+  TEXT_DECORATION_THICKNESS,
+  UNDERLINE_OFFSET,
+} from '../tokens/typography';
 import { resolveColor } from './color';
+import { parseArbitrary } from './utils';
 
 /**
  * Resolve typography tokens.
@@ -15,7 +21,11 @@ import { resolveColor } from './color';
  * resolveTypography('leading', 'tight', config) → { lineHeight: '1.25' }
  * resolveTypography('tracking', 'wide', config) → { letterSpacing: '0.025em' }
  */
-export function resolveTypography(prefix: string, value: string, config: DotConfig): StyleObject {
+export function resolveTypography(
+  prefix: string,
+  value: string,
+  config: DotConfig,
+): StyleObject {
   switch (prefix) {
     case 'text': {
       // Priority: textAlign > fontSize > color (fallthrough to resolver router)
@@ -46,6 +56,8 @@ export function resolveTypography(prefix: string, value: string, config: DotConf
       return {};
     }
     case 'leading': {
+      const arbitrary = parseArbitrary(value);
+      if (arbitrary !== undefined) return { lineHeight: arbitrary };
       if (config.tokens.lineHeight[value]) {
         return { lineHeight: config.tokens.lineHeight[value] };
       }

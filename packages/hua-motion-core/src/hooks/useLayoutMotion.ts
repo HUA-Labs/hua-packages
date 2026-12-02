@@ -65,6 +65,7 @@ export function useLayoutMotion(config: LayoutMotionConfig) {
   });
 
   const motionFrameRef = useRef<number | null>(null);
+  const activeStep = useRef<FrameRequestCallback | null>(null);
   const startTimeRef = useRef<number>(0);
 
   // CSS 값 파싱
@@ -169,10 +170,8 @@ export function useLayoutMotion(config: LayoutMotionConfig) {
 
   // 모션 업데이트
   const updateMotion = useCallback(() => {
-    if (!state.isAnimating) return;
-
     const elapsed = Date.now() - startTimeRef.current;
-    const progress = Math.min(elapsed / duration, 1);
+    const progress = duration <= 0 ? 1 : Math.min(elapsed / duration, 1);
 
     setState((prev) => ({
       ...prev,
@@ -184,49 +183,66 @@ export function useLayoutMotion(config: LayoutMotionConfig) {
       motionFrameRef.current = requestAnimationFrame(updateMotion);
     } else {
       setState((prev) => ({ ...prev, isAnimating: false }));
+      motionFrameRef.current = null;
+      activeStep.current = null;
       onComplete?.();
     }
-  }, [state.isAnimating, duration, calculateStyle, onComplete]);
+  }, [duration, calculateStyle, onComplete]);
 
   // 모션 시작
   const start = useCallback(() => {
+    if (motionFrameRef.current !== null) cancelAnimationFrame(motionFrameRef.current);
     setState((prev) => ({ ...prev, isAnimating: true, progress: 0 }));
+    activeStep.current = updateMotion;
     startTimeRef.current = Date.now();
-    updateMotion();
+    motionFrameRef.current = requestAnimationFrame(updateMotion);
   }, [updateMotion]);
 
   // 모션 정지
   const stop = useCallback(() => {
+    activeStep.current = null;
     setState((prev) => ({ ...prev, isAnimating: false }));
-    if (motionFrameRef.current) {
+    if (motionFrameRef.current !== null) {
       cancelAnimationFrame(motionFrameRef.current);
+      motionFrameRef.current = null;
     }
   }, []);
 
   // 모션 리셋
   const reset = useCallback(() => {
+    activeStep.current = null;
     setState({
       isAnimating: false,
       progress: 0,
       currentStyle: calculateStyle(0),
     });
-    if (motionFrameRef.current) {
+    if (motionFrameRef.current !== null) {
       cancelAnimationFrame(motionFrameRef.current);
+      motionFrameRef.current = null;
     }
   }, [calculateStyle]);
 
-  // 자동 시작
-  useEffect(() => {
-    if (autoStart) {
-      start();
-    }
+  const startRef = useRef(start);
+  useEffect(() => { startRef.current = start; }, [start]);
 
+  // 자동 시작
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStart && !autoStarted.current) startRef.current();
+    autoStarted.current = autoStart;
+  }, [autoStart]);
+
+  useEffect(() => {
+    if (activeStep.current && motionFrameRef.current === null) {
+      motionFrameRef.current = requestAnimationFrame(activeStep.current);
+    }
     return () => {
-      if (motionFrameRef.current) {
+      if (motionFrameRef.current !== null) {
         cancelAnimationFrame(motionFrameRef.current);
+        motionFrameRef.current = null;
       }
     };
-  }, [autoStart, start]);
+  }, []);
 
   return {
     ref,

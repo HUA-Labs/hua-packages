@@ -7,8 +7,9 @@
  *   3. Style modifier extension functions (Modifier.dotCardBase())
  */
 
-import type { DotIR, IREdgeInsets, IRShadow, IRBorderRadius } from './ir';
-import type { DotEmitter, CodegenTarget } from './emitter';
+import type { DotIR, IREdgeInsets, IRShadow, IRBorderRadius } from "./ir";
+import type { DotEmitter, CodegenTarget } from "./emitter";
+import { normalizeCodegenColor, normalizeCodegenRgb } from "./color";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -27,15 +28,16 @@ function dp(n: number): string {
 
 /** Convert hex color to Compose Color() expression */
 function composeColor(hex: string, opacity?: number): string {
+  const normalized = normalizeCodegenColor(hex);
+  if (normalized) {
+    hex = normalized.hex;
+    opacity = normalized.opacity * (opacity ?? 1);
+  }
   // Handle rgb/rgba strings
-  const rgbMatch = hex.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)\s*(?:[,/]\s*([\d.]+))?\s*\)/);
-  if (rgbMatch) {
-    const r = parseInt(rgbMatch[1], 10);
-    const g = parseInt(rgbMatch[2], 10);
-    const b = parseInt(rgbMatch[3], 10);
-    const a = rgbMatch[4] !== undefined ? parseFloat(rgbMatch[4]) : 1;
-    const h = `0xFF${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
-    const effectiveOpacity = opacity !== undefined ? opacity : a;
+  const rgb = normalizeCodegenRgb(hex);
+  if (rgb) {
+    const h = `0xFF${rgb.hex.slice(1)}`;
+    const effectiveOpacity = opacity !== undefined ? opacity : rgb.opacity;
     if (effectiveOpacity < 1) {
       return `Color(${h}).copy(alpha = ${fmtNum(effectiveOpacity)}f)`;
     }
@@ -43,7 +45,7 @@ function composeColor(hex: string, opacity?: number): string {
   }
 
   // Hex string — convert to 0xAARRGGBB format
-  const clean = hex.replace('#', '');
+  const clean = hex.replace("#", "");
   const argb = `0xFF${clean}`;
 
   if (opacity !== undefined && opacity < 1) {
@@ -68,7 +70,12 @@ function kotlinFuncName(name: string): string {
 function emitPadding(p: IREdgeInsets, indent: string): string {
   const { top, right, bottom, left } = p;
   // Uniform
-  if (top === right && right === bottom && bottom === left && top !== undefined) {
+  if (
+    top === right &&
+    right === bottom &&
+    bottom === left &&
+    top !== undefined
+  ) {
     return `${indent}.padding(${dp(top)})`;
   }
   // Per-edge
@@ -77,7 +84,7 @@ function emitPadding(p: IREdgeInsets, indent: string): string {
   if (bottom !== undefined) parts.push(`bottom = ${dp(bottom)}`);
   if (left !== undefined) parts.push(`start = ${dp(left)}`);
   if (right !== undefined) parts.push(`end = ${dp(right)}`);
-  return `${indent}.padding(${parts.join(', ')})`;
+  return `${indent}.padding(${parts.join(", ")})`;
 }
 
 function emitSize(ir: DotIR, indent: string): string[] {
@@ -90,7 +97,7 @@ function emitSize(ir: DotIR, indent: string): string[] {
     const parts: string[] = [];
     if (s.width !== undefined) parts.push(`width = ${dp(s.width)}`);
     if (s.height !== undefined) parts.push(`height = ${dp(s.height)}`);
-    lines.push(`${indent}.size(${parts.join(', ')})`);
+    lines.push(`${indent}.size(${parts.join(", ")})`);
   }
 
   // Expand width/height
@@ -102,10 +109,14 @@ function emitSize(ir: DotIR, indent: string): string[] {
   }
 
   // Constraints
-  if (s.minWidth !== undefined) lines.push(`${indent}.widthIn(min = ${dp(s.minWidth)})`);
-  if (s.maxWidth !== undefined && !s.expandWidth) lines.push(`${indent}.widthIn(max = ${dp(s.maxWidth)})`);
-  if (s.minHeight !== undefined) lines.push(`${indent}.heightIn(min = ${dp(s.minHeight)})`);
-  if (s.maxHeight !== undefined && !s.expandHeight) lines.push(`${indent}.heightIn(max = ${dp(s.maxHeight)})`);
+  if (s.minWidth !== undefined)
+    lines.push(`${indent}.widthIn(min = ${dp(s.minWidth)})`);
+  if (s.maxWidth !== undefined && !s.expandWidth)
+    lines.push(`${indent}.widthIn(max = ${dp(s.maxWidth)})`);
+  if (s.minHeight !== undefined)
+    lines.push(`${indent}.heightIn(min = ${dp(s.minHeight)})`);
+  if (s.maxHeight !== undefined && !s.expandHeight)
+    lines.push(`${indent}.heightIn(max = ${dp(s.maxHeight)})`);
 
   return lines;
 }
@@ -113,8 +124,13 @@ function emitSize(ir: DotIR, indent: string): string[] {
 function emitBorderRadius(radius: IRBorderRadius): string | undefined {
   const { topLeft, topRight, bottomLeft, bottomRight } = radius;
   // Uniform
-  if (topLeft === topRight && topRight === bottomLeft && bottomLeft === bottomRight && topLeft !== undefined) {
-    if (topLeft >= 9999) return 'CircleShape';
+  if (
+    topLeft === topRight &&
+    topRight === bottomLeft &&
+    bottomLeft === bottomRight &&
+    topLeft !== undefined
+  ) {
+    if (topLeft >= 9999) return "CircleShape";
     return `RoundedCornerShape(${dp(topLeft)})`;
   }
   // Per-corner
@@ -123,7 +139,7 @@ function emitBorderRadius(radius: IRBorderRadius): string | undefined {
   if (topRight !== undefined) parts.push(`topEnd = ${dp(topRight)}`);
   if (bottomLeft !== undefined) parts.push(`bottomStart = ${dp(bottomLeft)}`);
   if (bottomRight !== undefined) parts.push(`bottomEnd = ${dp(bottomRight)}`);
-  return `RoundedCornerShape(${parts.join(', ')})`;
+  return `RoundedCornerShape(${parts.join(", ")})`;
 }
 
 function emitShadow(shadow: IRShadow, indent: string): string {
@@ -137,14 +153,14 @@ function emitShadow(shadow: IRShadow, indent: string): string {
 // ---------------------------------------------------------------------------
 
 export class ComposeEmitter implements DotEmitter {
-  readonly target: CodegenTarget = 'compose';
+  readonly target: CodegenTarget = "compose";
   private fragments: string[] = [];
   private collectedColors: Map<string, string> = new Map(); // hex → name
 
   emit(ir: DotIR): string {
     const funcName = kotlinFuncName(ir.name);
     const lines: string[] = [];
-    const indent = '        ';
+    const indent = "        ";
 
     // Collect colors
     this.collectColors(ir);
@@ -178,9 +194,11 @@ export class ComposeEmitter implements DotEmitter {
     if (ir.border?.side?.width) {
       const borderColor = ir.border.side.color
         ? composeColor(ir.border.side.color)
-        : 'Color.Gray';
-      const shape = radiusStr ?? 'RectangleShape';
-      lines.push(`${indent}.border(${dp(ir.border.side.width)}, ${borderColor}, ${shape})`);
+        : "Color.Gray";
+      const shape = radiusStr ?? "RectangleShape";
+      lines.push(
+        `${indent}.border(${dp(ir.border.side.width)}, ${borderColor}, ${shape})`,
+      );
     }
 
     // Clip shape (without border, just radius)
@@ -215,24 +233,32 @@ export class ComposeEmitter implements DotEmitter {
     }
 
     // Transform: scale
-    if (ir.transform?.scaleX !== undefined || ir.transform?.scaleY !== undefined) {
+    if (
+      ir.transform?.scaleX !== undefined ||
+      ir.transform?.scaleY !== undefined
+    ) {
       const sx = ir.transform?.scaleX ?? 1;
       const sy = ir.transform?.scaleY ?? 1;
       if (sx === sy) {
         lines.push(`${indent}.scale(${fmtNum(sx)}f)`);
       } else {
-        lines.push(`${indent}.scale(scaleX = ${fmtNum(sx)}f, scaleY = ${fmtNum(sy)}f)`);
+        lines.push(
+          `${indent}.scale(scaleX = ${fmtNum(sx)}f, scaleY = ${fmtNum(sy)}f)`,
+        );
       }
     }
 
     // Transform: offset (translate)
-    if (ir.transform?.translateX !== undefined || ir.transform?.translateY !== undefined) {
+    if (
+      ir.transform?.translateX !== undefined ||
+      ir.transform?.translateY !== undefined
+    ) {
       const tx = ir.transform?.translateX ?? 0;
       const ty = ir.transform?.translateY ?? 0;
       lines.push(`${indent}.offset(x = ${dp(tx)}, y = ${dp(ty)})`);
     }
 
-    const fragment = lines.join('\n');
+    const fragment = lines.join("\n");
     this.fragments.push(fragment);
     return fragment;
   }
@@ -242,51 +268,54 @@ export class ComposeEmitter implements DotEmitter {
 
     // Header
     sections.push(`// ${moduleName}.kt — Generated by dot codegen`);
-    sections.push('// Do not edit manually. Regenerate with: dot-codegen --target compose');
-    sections.push('');
-    sections.push('package com.hualabs.dot.generated');
-    sections.push('');
+    sections.push(
+      "// Do not edit manually. Regenerate with: dot-codegen --target compose",
+    );
+    sections.push("");
+    sections.push("package com.hualabs.dot.generated");
+    sections.push("");
 
     // Imports
-    sections.push('import androidx.compose.foundation.background');
-    sections.push('import androidx.compose.foundation.border');
-    sections.push('import androidx.compose.foundation.layout.*');
-    sections.push('import androidx.compose.foundation.shape.CircleShape');
-    sections.push('import androidx.compose.foundation.shape.RoundedCornerShape');
-    sections.push('import androidx.compose.runtime.Composable');
-    sections.push('import androidx.compose.ui.Modifier');
-    sections.push('import androidx.compose.ui.draw.alpha');
-    sections.push('import androidx.compose.ui.draw.clip');
-    sections.push('import androidx.compose.ui.draw.rotate');
-    sections.push('import androidx.compose.ui.draw.scale');
-    sections.push('import androidx.compose.ui.draw.shadow');
-    sections.push('import androidx.compose.ui.graphics.Color');
-    sections.push('import androidx.compose.ui.graphics.RectangleShape');
-    sections.push('import androidx.compose.ui.unit.dp');
-    sections.push('import androidx.compose.ui.unit.sp');
-    sections.push('import androidx.compose.ui.zIndex');
-    sections.push('');
+    sections.push("import androidx.compose.foundation.background");
+    sections.push("import androidx.compose.foundation.border");
+    sections.push("import androidx.compose.foundation.layout.*");
+    sections.push("import androidx.compose.foundation.shape.CircleShape");
+    sections.push(
+      "import androidx.compose.foundation.shape.RoundedCornerShape",
+    );
+    sections.push("import androidx.compose.runtime.Composable");
+    sections.push("import androidx.compose.ui.Modifier");
+    sections.push("import androidx.compose.ui.draw.alpha");
+    sections.push("import androidx.compose.ui.draw.clip");
+    sections.push("import androidx.compose.ui.draw.rotate");
+    sections.push("import androidx.compose.ui.draw.scale");
+    sections.push("import androidx.compose.ui.draw.shadow");
+    sections.push("import androidx.compose.ui.graphics.Color");
+    sections.push("import androidx.compose.ui.graphics.RectangleShape");
+    sections.push("import androidx.compose.ui.unit.dp");
+    sections.push("import androidx.compose.ui.unit.sp");
+    sections.push("import androidx.compose.ui.zIndex");
+    sections.push("");
 
     // Color palette
     if (this.collectedColors.size > 0) {
-      sections.push('/** Color palette generated from dot utility styles */');
-      sections.push('object DotColors {');
+      sections.push("/** Color palette generated from dot utility styles */");
+      sections.push("object DotColors {");
       for (const [hex, name] of this.collectedColors) {
-        const clean = hex.replace('#', '');
-        sections.push(`    val ${name} = Color(0xFF${clean})`);
+        sections.push(`    val ${name} = ${composeColor(hex)}`);
       }
-      sections.push('}');
-      sections.push('');
+      sections.push("}");
+      sections.push("");
     }
 
     // Style modifiers
-    sections.push('/** Style modifiers generated from dot utility strings */');
+    sections.push("/** Style modifiers generated from dot utility strings */");
     sections.push(`object ${moduleName} {`);
-    sections.push(this.fragments.join('\n\n'));
-    sections.push('}');
-    sections.push('');
+    sections.push(this.fragments.join("\n\n"));
+    sections.push("}");
+    sections.push("");
 
-    return sections.join('\n');
+    return sections.join("\n");
   }
 
   // ── Internal ──
@@ -302,8 +331,8 @@ export class ComposeEmitter implements DotEmitter {
   }
 
   private addColor(hex: string): void {
-    if (!hex.startsWith('#') || this.collectedColors.has(hex)) return;
-    const cleanHex = hex.replace('#', '');
+    if (!hex.startsWith("#") || this.collectedColors.has(hex)) return;
+    const cleanHex = hex.replace("#", "");
     this.collectedColors.set(hex, `dot${cleanHex}`);
   }
 }

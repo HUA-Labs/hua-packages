@@ -1,9 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { createRef } from "react";
+import { renderToString } from "react-dom/server";
 import { Text } from "../Text";
+import { DotStylesProvider } from "../DotStyleContext";
 
 vi.mock("@hua-labs/dot", () => ({
+  getDotConfigVersion: () => 0,
   dot: (input: string) => {
     const styles: Record<string, Record<string, string>> = {
       "text-lg": { fontSize: "1.125rem" },
@@ -18,6 +21,25 @@ vi.mock("@hua-labs/dot", () => ({
 }));
 
 describe("Text", () => {
+  it("emits group hover on the server with explicit styles still inline", () => {
+    const html = renderToString(
+      <DotStylesProvider>
+        <a href="/blog" className="group">
+          <Text
+            as="h3"
+            dot="text-foreground group-hover:text-primary-600 dark:group-hover:text-primary-400"
+            style={{ color: "purple" }}
+          >
+            Title
+          </Text>
+        </a>
+      </DotStylesProvider>,
+    );
+    expect(html).toMatch(/<h3 class="hua-text dot-[^" ]+" style="color:purple"/);
+    expect(html).toContain(":where(.group:hover *)");
+    expect(html).toContain(":where(.dark)");
+  });
+
   it("should render children", () => {
     render(<Text>Hello Text</Text>);
     expect(screen.getByText("Hello Text")).toBeInTheDocument();

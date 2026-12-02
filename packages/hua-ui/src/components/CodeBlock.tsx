@@ -1,8 +1,92 @@
 "use client";
 
-import React, { useState, useCallback, useMemo } from "react";
+import React, {
+  useState,
+  useCallback,
+  useMemo,
+  useEffect,
+  useRef,
+} from "react";
 import { highlight } from "sugar-high";
+import { css, python, rust } from "sugar-high/presets";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { useWebStyleRef } from "../hooks/useWebStyleRef";
+import { joinWebClassNames } from "../lib/web-classname";
+import { hasLayerRollback, useWebDotStyles } from "./DotStyleContext";
+import { Icon } from "./Icon";
+import compactLayout from "./code-block-compact-layout.json";
+
+function codeCallerClassName(value: unknown): string | undefined {
+  if (
+    value == null ||
+    typeof value === "boolean" ||
+    typeof value === "function" ||
+    typeof value === "symbol"
+  ) {
+    return undefined;
+  }
+  return String(value);
+}
+
+function useCodeHostStyle(
+  base: React.CSSProperties,
+  dot: string | undefined,
+  className: string | undefined,
+  style: React.CSSProperties | undefined,
+) {
+  const web = useWebDotStyles(
+    hasLayerRollback(style) ? undefined : dot,
+    undefined,
+    style,
+    "style-map-inline",
+  );
+  const generated = web.hasDotRules ? web.className : undefined;
+  const inline = mergeStyles(base, resolveDot(dot));
+  if (generated) {
+    for (const [property, value] of Object.entries(inline)) {
+      if (typeof value !== "string" || property.startsWith("--")) continue;
+      const name = property.replace(
+        /[A-Z]/g,
+        (letter) => `-${letter.toLowerCase()}`,
+      );
+      Object.assign(inline, {
+        [property]: `var(--hua-inline-${generated}-${name}, ${value})`,
+      });
+    }
+  }
+  const computed = mergeStyles(inline, style);
+  const ref = useWebStyleRef(generated ? computed : undefined);
+  return {
+    props: {
+      ref,
+      className: generated
+        ? joinWebClassNames(generated, codeCallerClassName(className))
+        : className,
+      style: computed,
+    },
+    resources: generated && web.resources,
+  };
+}
+
+const syntaxPresets = new Map([
+  ["css", css],
+  ["py", python],
+  ["python", python],
+  ["rs", rust],
+  ["rust", rust],
+]);
+
+function highlightCode(code: string, language: string | undefined): string {
+  try {
+    return highlight(code, syntaxPresets.get(language?.toLowerCase() ?? ""));
+  } catch {
+    // Incomplete streamed syntax must remain safe, readable literal text.
+    return code
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+}
 
 /**
  * CodeBlock 컴포넌트 Props
@@ -16,12 +100,26 @@ export interface CodeBlockProps {
   filename?: string;
   /** 줄 번호 표시 여부 */
   showLineNumbers?: boolean;
+  /** First line number when displaying a slice of a file. */
+  startLine?: number;
+  /** Width of the line number column, in digits, across slices of one file. */
+  lineNumberColumns?: number;
+  /** Hide the header when its title and actions are owned by the surrounding UI. */
+  showHeader?: boolean;
+  /** Wrap long source lines while preserving whitespace and source numbering. */
+  wrap?: boolean;
   /** 복사 버튼 표시 여부 */
   showCopyButton?: boolean;
   /** 복사 성공 시 콜백 */
   onCopy?: () => void;
   /** 복사 성공 메시지 */
   copySuccessMessage?: string;
+  /** 복사 버튼의 접근성 이름/툴팁 (기본: Copy code) */
+  copyLabel?: string;
+  /** 기존 프레젠테이션 또는 앱 semantic 토큰을 따르는 간결한 프레젠테이션 */
+  variant?: "default" | "compact";
+  /** CSS classes on the outer code block container */
+  className?: string;
   /** dot 유틸리티 스타일 */
   dot?: string;
   /** 추가 인라인 스타일 */
@@ -69,210 +167,376 @@ export function CodeBlock({
   language,
   filename,
   showLineNumbers = false,
+  startLine = 1,
+  lineNumberColumns,
+  showHeader = true,
+  wrap = false,
   showCopyButton = true,
   onCopy,
-  copySuccessMessage: _copySuccessMessage = "Copied!",
+  copySuccessMessage,
+  copyLabel = "Copy code",
+  variant = "default",
+  className,
   dot: dotProp,
   style,
   maxHeight,
   theme = "dark",
 }: CodeBlockProps) {
-  const [copied, setCopied] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const copied = copiedCode === code;
+  const copyVersion = useRef(0);
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const version = copyVersion.current;
+    setCopiedCode(null);
+    return () => {
+      copyVersion.current = version + 1;
+      if (resetTimer.current !== null) {
+        clearTimeout(resetTimer.current);
+        resetTimer.current = null;
+      }
+    };
+  }, [code]);
 
   const handleCopy = useCallback(async () => {
+    const version = copyVersion.current;
     try {
       await navigator.clipboard.writeText(code);
-      setCopied(true);
+      // Feedback belongs to the displayed code, not an older in-flight write.
+      if (version === copyVersion.current) {
+        setCopiedCode(code);
+        if (resetTimer.current !== null) clearTimeout(resetTimer.current);
+        resetTimer.current = setTimeout(() => {
+          setCopiedCode(null);
+          resetTimer.current = null;
+        }, 2000);
+      }
       onCopy?.();
-
-      // 2초 후 복사 상태 리셋
-      setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error("Failed to copy:", err);
     }
   }, [code, onCopy]);
 
-  const lines = code.split("\n");
+  // HTML token boundaries can turn CR and LF into two rendered newlines. Only
+  // normalize the display; clipboard writes always retain the original bytes.
+  const displayedCode = useMemo(() => code.replace(/\r\n/g, "\n"), [code]);
+  const lines = useMemo(() => displayedCode.split("\n"), [displayedCode]);
 
   // 신택스 하이라이팅
   const highlightedLines = useMemo(() => {
-    return lines.map((line) => highlight(line) || "&nbsp;");
-  }, [lines]);
+    return showLineNumbers
+      ? lines.map((line) => highlightCode(line, language) || "&nbsp;")
+      : [];
+  }, [language, lines, showLineNumbers]);
 
-  const highlightedCode = useMemo(() => highlight(code), [code]);
+  const highlightedCode = useMemo(
+    () => (showLineNumbers ? "" : highlightCode(displayedCode, language)),
+    [displayedCode, language, showLineNumbers],
+  );
 
   const isDark = theme === "dark";
+  const isCompact = variant === "compact";
+  const numberWidth = `${Math.max(
+    lineNumberColumns ?? 0,
+    String(startLine + lines.length - 1).length,
+  )}ch`;
 
-  const outerStyle: React.CSSProperties = isDark
+  const outerStyle: React.CSSProperties = isCompact
     ? {
-        backgroundColor: "#0d1117",
-        border: "1px solid #30363d",
-        borderRadius: "0.5rem",
-        overflow: "hidden",
-        position: "relative",
-      }
-    : {
-        backgroundColor:
-          "color-mix(in srgb, var(--color-muted) 50%, transparent)",
-        border: "1px solid var(--color-border)",
-        borderRadius: "0.5rem",
-        overflow: "hidden",
-        position: "relative",
-      };
-
-  const headerStyle: React.CSSProperties = isDark
-    ? {
-        backgroundColor: "#161b22",
-        borderBottom: "1px solid #30363d",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "0.625rem 1rem",
-      }
-    : {
-        backgroundColor:
-          "color-mix(in srgb, var(--color-muted) 30%, transparent)",
-        borderBottom: "1px solid var(--color-border)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "0.625rem 1rem",
-      };
-
-  const preStyle: React.CSSProperties = isDark
-    ? {
-        padding: "1rem",
-        fontSize: "0.875rem",
-        lineHeight: "1.75",
-        overflowX: "auto",
-        color: "#c9d1d9",
-      }
-    : {
-        padding: "1rem",
-        fontSize: "0.875rem",
-        lineHeight: "1.75",
-        overflowX: "auto",
         color: "var(--color-foreground)",
-      };
-
-  const filenameLabelStyle: React.CSSProperties = isDark
-    ? { fontSize: "0.875rem", fontWeight: 500, color: "#c9d1d9" }
-    : {
-        fontSize: "0.875rem",
-        fontWeight: 500,
-        color: "var(--color-foreground)",
-      };
-
-  const languageLabelStyle: React.CSSProperties = isDark
-    ? {
-        fontSize: "0.75rem",
-        textTransform: "uppercase",
-        letterSpacing: "0.05em",
-        color: "#8b949e",
+        border: "none",
+        ...resolveDot("overflow-hidden relative flex flex-col min-w-0 w-full"),
+        ...resolveDot(compactLayout.roles.surface),
       }
-    : {
-        fontSize: "0.75rem",
-        textTransform: "uppercase",
-        letterSpacing: "0.05em",
-        color: "var(--color-muted-foreground)",
-      };
+    : isDark
+      ? {
+          backgroundColor: "#0d1117",
+          border: "1px solid #30363d",
+          borderRadius: "0.5rem",
+          overflow: "hidden",
+          position: "relative",
+        }
+      : {
+          backgroundColor:
+            "color-mix(in srgb, var(--color-muted) 50%, transparent)",
+          border: "1px solid var(--color-border)",
+          borderRadius: "0.5rem",
+          overflow: "hidden",
+          position: "relative",
+        };
 
-  const lineNumberStyle: React.CSSProperties = isDark
+  const headerStyle: React.CSSProperties = isCompact
+    ? {
+        ...resolveDot("flex items-center justify-between min-h-12"),
+        ...resolveDot(compactLayout.roles.header),
+        boxSizing: "border-box",
+      }
+    : isDark
+      ? {
+          backgroundColor: "#161b22",
+          borderBottom: "1px solid #30363d",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "0.625rem 1rem",
+        }
+      : {
+          backgroundColor:
+            "color-mix(in srgb, var(--color-muted) 30%, transparent)",
+          borderBottom: "1px solid var(--color-border)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "0.625rem 1rem",
+        };
+
+  const preStyle: React.CSSProperties = isCompact
+    ? {
+        ...resolveDot("m-0 min-w-full"),
+        ...resolveDot(compactLayout.roles.codeBody),
+        boxSizing: "border-box",
+        fontSize: "inherit",
+        lineHeight: "inherit",
+        color: "var(--color-foreground)",
+        whiteSpace: "pre",
+        width: "max-content",
+      }
+    : isDark
+      ? {
+          padding: "1rem",
+          fontSize: "0.875rem",
+          lineHeight: "1.75",
+          overflowX: "auto",
+          color: "#c9d1d9",
+        }
+      : {
+          padding: "1rem",
+          fontSize: "0.875rem",
+          lineHeight: "1.75",
+          overflowX: "auto",
+          color: "var(--color-foreground)",
+        };
+
+  const filenameLabelStyle: React.CSSProperties = isCompact
+    ? {
+        ...resolveDot(compactLayout.roles.label),
+        ...resolveDot("font-medium"),
+        color: "var(--color-foreground)",
+        overflowWrap: "anywhere",
+      }
+    : isDark
+      ? { fontSize: "0.875rem", fontWeight: 500, color: "#c9d1d9" }
+      : {
+          fontSize: "0.875rem",
+          fontWeight: 500,
+          color: "var(--color-foreground)",
+        };
+
+  const languageLabelStyle: React.CSSProperties = isCompact
+    ? {
+        ...resolveDot(compactLayout.roles.label),
+        overflowWrap: "anywhere",
+      }
+    : isDark
+      ? {
+          fontSize: "0.75rem",
+          textTransform: "uppercase",
+          letterSpacing: "0.05em",
+          color: "#8b949e",
+        }
+      : {
+          fontSize: "0.75rem",
+          textTransform: "uppercase",
+          letterSpacing: "0.05em",
+          color: "var(--color-muted-foreground)",
+        };
+
+  const lineNumberStyle: React.CSSProperties = wrap
     ? {
         userSelect: "none",
-        ...resolveDot("w-8 mr-4"),
+        flex: `0 0 ${numberWidth}`,
         textAlign: "right",
-        flexShrink: 0,
-        color: "#484f58",
+        marginInlineEnd: "var(--hua-code-gutter-gap, 4px)",
+        fontSize: "var(--hua-code-line-number-size, inherit)",
+        color: "var(--sh-sign, var(--color-muted-foreground))",
       }
-    : {
-        userSelect: "none",
-        ...resolveDot("w-8 mr-4"),
-        textAlign: "right",
-        flexShrink: 0,
-        color: "var(--color-muted-foreground)",
-      };
+    : isCompact
+      ? {
+          userSelect: "none",
+          ...resolveDot("w-6 mr-2"),
+          textAlign: "right",
+          flexShrink: 0,
+          color: "var(--color-muted-foreground)",
+        }
+      : isDark
+        ? {
+            userSelect: "none",
+            ...resolveDot("w-8 mr-4"),
+            textAlign: "right",
+            flexShrink: 0,
+            color: "#484f58",
+          }
+        : {
+            userSelect: "none",
+            ...resolveDot("w-8 mr-4"),
+            textAlign: "right",
+            flexShrink: 0,
+            color: "var(--color-muted-foreground)",
+          };
+
+  const host = useCodeHostStyle(outerStyle, dotProp, className, style);
 
   return (
-    <div style={mergeStyles(outerStyle, resolveDot(dotProp), style)}>
-      {/* 헤더 - 항상 표시 */}
-      <div style={headerStyle}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            ...resolveDot("gap-3"),
-          }}
-        >
-          {/* Traffic lights (macOS 스타일) */}
+    <div
+      data-hua-code-theme={theme}
+      data-hua-code-variant={variant}
+      {...host.props}
+    >
+      {host.resources}
+      {showHeader && (
+        <div data-hua-code-header="" style={headerStyle}>
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              ...resolveDot("gap-1.5"),
+              ...resolveDot(isCompact ? "gap-2" : "gap-3"),
+              ...(isCompact ? resolveDot("min-w-0 flex-1") : undefined),
             }}
           >
-            <span
-              style={{
-                width: "0.75rem",
-                height: "0.75rem",
-                borderRadius: "9999px",
-                backgroundColor: "#ff5f56",
-                display: "block",
-              }}
-            />
-            <span
-              style={{
-                width: "0.75rem",
-                height: "0.75rem",
-                borderRadius: "9999px",
-                backgroundColor: "#ffbd2e",
-                display: "block",
-              }}
-            />
-            <span
-              style={{
-                width: "0.75rem",
-                height: "0.75rem",
-                borderRadius: "9999px",
-                backgroundColor: "#27c93f",
-                display: "block",
-              }}
-            />
+            {/* Traffic lights (macOS 스타일) */}
+            {!isCompact && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  ...resolveDot("gap-1.5"),
+                }}
+              >
+                <span
+                  style={{
+                    width: "0.75rem",
+                    height: "0.75rem",
+                    borderRadius: "9999px",
+                    backgroundColor: "#ff5f56",
+                    display: "block",
+                  }}
+                />
+                <span
+                  style={{
+                    width: "0.75rem",
+                    height: "0.75rem",
+                    borderRadius: "9999px",
+                    backgroundColor: "#ffbd2e",
+                    display: "block",
+                  }}
+                />
+                <span
+                  style={{
+                    width: "0.75rem",
+                    height: "0.75rem",
+                    borderRadius: "9999px",
+                    backgroundColor: "#27c93f",
+                    display: "block",
+                  }}
+                />
+              </div>
+            )}
+            {isCompact && !filename && !language && (
+              <span style={languageLabelStyle}>Code</span>
+            )}
+            {filename && <span style={filenameLabelStyle}>{filename}</span>}
+            {language && !filename && (
+              <span style={languageLabelStyle}>{language}</span>
+            )}
+            {language && filename && (
+              <span
+                style={
+                  isCompact
+                    ? languageLabelStyle
+                    : isDark
+                      ? { fontSize: "0.75rem", color: "#8b949e" }
+                      : {
+                          fontSize: "0.75rem",
+                          color: "var(--color-muted-foreground)",
+                        }
+                }
+              >
+                {language}
+              </span>
+            )}
           </div>
-          {filename && <span style={filenameLabelStyle}>{filename}</span>}
-          {language && !filename && (
-            <span style={languageLabelStyle}>{language}</span>
-          )}
-          {language && filename && (
-            <span
-              style={
-                isDark
-                  ? { fontSize: "0.75rem", color: "#8b949e" }
-                  : {
-                      fontSize: "0.75rem",
-                      color: "var(--color-muted-foreground)",
-                    }
-              }
-            >
-              {language}
-            </span>
+          {showCopyButton && (
+            <CopyButton
+              copied={copied}
+              onClick={handleCopy}
+              theme={theme}
+              copySuccessMessage={copySuccessMessage}
+              copyLabel={copyLabel}
+              compact={isCompact}
+            />
           )}
         </div>
-        {showCopyButton && (
-          <CopyButton copied={copied} onClick={handleCopy} theme={theme} />
-        )}
-      </div>
+      )}
 
       {/* 코드 영역 */}
-      <div style={{ overflow: "auto", maxHeight: maxHeight }}>
-        <pre style={preStyle}>
+      <div
+        data-hua-code-scroll=""
+        role={isCompact ? "region" : undefined}
+        tabIndex={isCompact ? 0 : undefined}
+        aria-label={
+          isCompact
+            ? filename || (language ? `${language} code` : "Code")
+            : undefined
+        }
+        style={{
+          overflow: "auto",
+          maxHeight: maxHeight,
+          ...(isCompact ? resolveDot("min-w-0") : undefined),
+        }}
+      >
+        <pre
+          style={
+            wrap
+              ? {
+                  ...preStyle,
+                  boxSizing: "border-box",
+                  width: "100%",
+                  minWidth: 0,
+                  margin: 0,
+                  padding: "var(--hua-code-padding, 0 1rem 1rem)",
+                  whiteSpace: "pre-wrap",
+                  overflowWrap: "anywhere",
+                  fontFamily:
+                    "var(--hua-code-font-family, ui-monospace, monospace)",
+                }
+              : preStyle
+          }
+        >
           {showLineNumbers ? (
-            <code style={{ display: "block", fontFamily: "monospace" }}>
-              {lines.map((line, i) => (
-                <div key={i} style={{ display: "flex" }}>
-                  <span style={lineNumberStyle}>{i + 1}</span>
+            <code
+              style={{
+                display: "block",
+                fontFamily: wrap ? "inherit" : "monospace",
+              }}
+            >
+              {lines.map((_line, i) => (
+                <div
+                  key={i}
+                  data-hua-code-line={startLine + i}
+                  style={{ display: "flex" }}
+                >
                   <span
+                    style={{
+                      ...lineNumberStyle,
+                      minWidth: numberWidth,
+                    }}
+                    aria-hidden={isCompact || undefined}
+                  >
+                    {startLine + i}
+                  </span>
+                  <span
+                    style={wrap ? { flex: 1, minWidth: 0 } : undefined}
                     dangerouslySetInnerHTML={{ __html: highlightedLines[i] }}
                   />
                 </div>
@@ -280,7 +544,10 @@ export function CodeBlock({
             </code>
           ) : (
             <code
-              style={{ fontFamily: "monospace", whiteSpace: "pre" }}
+              style={{
+                fontFamily: wrap ? "inherit" : "monospace",
+                whiteSpace: wrap ? "pre-wrap" : "pre",
+              }}
               dangerouslySetInnerHTML={{ __html: highlightedCode }}
             />
           )}
@@ -297,10 +564,16 @@ function CopyButton({
   copied,
   onClick,
   theme = "dark",
+  copySuccessMessage,
+  copyLabel,
+  compact,
 }: {
   copied: boolean;
   onClick: () => void;
   theme?: "dark" | "light";
+  copySuccessMessage?: string;
+  copyLabel: string;
+  compact: boolean;
 }) {
   const isDark = theme === "dark";
 
@@ -308,32 +581,49 @@ function CopyButton({
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    ...resolveDot("w-8 h-8 rounded-md"),
+    ...resolveDot(
+      compact ? compactLayout.roles.copyAction : "w-8 h-8 rounded-md",
+    ),
+    ...(compact ? resolveDot("shrink-0") : undefined),
     transition: "all 200ms",
     border: "none",
     cursor: "pointer",
   };
 
-  const colorStyle: React.CSSProperties = copied
-    ? isDark
-      ? { backgroundColor: "rgba(34,197,94,0.2)", color: "#86efac" }
-      : { backgroundColor: "#dcfce7", color: "#15803d" }
-    : isDark
-      ? { backgroundColor: "transparent", color: "#8b949e" }
-      : {
-          backgroundColor: "transparent",
-          color: "var(--color-muted-foreground)",
-        };
+  const colorStyle: React.CSSProperties = compact
+    ? {
+        backgroundColor: "transparent",
+        color: copied
+          ? "var(--color-success)"
+          : "var(--color-muted-foreground)",
+      }
+    : copied
+      ? isDark
+        ? { backgroundColor: "rgba(34,197,94,0.2)", color: "#86efac" }
+        : { backgroundColor: "#dcfce7", color: "#15803d" }
+      : isDark
+        ? { backgroundColor: "transparent", color: "#8b949e" }
+        : {
+            backgroundColor: "transparent",
+            color: "var(--color-muted-foreground)",
+          };
 
   return (
     <button
       type="button"
       onClick={onClick}
       style={mergeStyles(baseStyle, colorStyle)}
-      aria-label={copied ? "Copied" : "Copy code"}
-      title={copied ? "Copied!" : "Copy code"}
+      aria-label={copied ? (copySuccessMessage ?? "Copied") : copyLabel}
+      title={copied ? (copySuccessMessage ?? "Copied!") : copyLabel}
     >
-      {copied ? (
+      {compact ? (
+        <Icon
+          name={copied ? "check" : "copy"}
+          provider="phosphor"
+          size={16}
+          aria-hidden
+        />
+      ) : copied ? (
         <CheckIcon style={{ width: "1rem", height: "1rem" }} />
       ) : (
         <CopyIcon style={{ width: "1rem", height: "1rem" }} />
@@ -389,28 +679,31 @@ function CheckIcon({ style }: { style?: React.CSSProperties }) {
  */
 export function InlineCode({
   children,
+  className,
   dot: dotProp,
   style,
 }: {
   children: React.ReactNode;
+  className?: string;
   dot?: string;
   style?: React.CSSProperties;
 }) {
+  const host = useCodeHostStyle(
+    {
+      ...resolveDot("py-0.5 px-1.5 rounded-md"),
+      backgroundColor: "var(--color-muted)",
+      fontSize: "0.875rem",
+      fontFamily: "monospace",
+      color: "var(--color-foreground)",
+    },
+    dotProp,
+    className,
+    style,
+  );
   return (
-    <code
-      style={mergeStyles(
-        {
-          ...resolveDot("py-0.5 px-1.5 rounded-md"),
-          backgroundColor: "var(--color-muted)",
-          fontSize: "0.875rem",
-          fontFamily: "monospace",
-          color: "var(--color-foreground)",
-        },
-        resolveDot(dotProp),
-        style,
-      )}
-    >
-      {children}
-    </code>
+    <>
+      {host.resources}
+      <code {...host.props}>{children}</code>
+    </>
   );
 }

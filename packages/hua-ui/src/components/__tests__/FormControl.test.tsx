@@ -1,9 +1,159 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  renderHook,
+  act,
+} from "@testing-library/react";
 import { FormControl, useFormValidation } from "../FormControl";
 import React from "react";
 
 describe("FormControl", () => {
+  it("connects a single direct field to stable unique labels and messages", () => {
+    const { rerender } = render(
+      <>
+        <FormControl label="First" description="Hint">
+          <input />
+        </FormControl>
+        <FormControl label="Second" error="Bad second">
+          <input />
+        </FormControl>
+      </>,
+    );
+    const first = screen.getByLabelText("First");
+    const second = screen.getByLabelText("Second");
+    const firstId = first.id;
+    expect(firstId).toBeTruthy();
+    expect(second.id).not.toBe(firstId);
+    expect(first).toHaveAccessibleDescription("Hint");
+    expect(second).toHaveAccessibleDescription("Bad second");
+    rerender(
+      <>
+        <FormControl label="First" description="Hint" error="Bad first">
+          <input />
+        </FormControl>
+        <FormControl label="Second" error="Bad second">
+          <input />
+        </FormControl>
+      </>,
+    );
+    expect(screen.getByLabelText("First").id).toBe(firstId);
+    expect(screen.getByLabelText("First")).toHaveAccessibleDescription(
+      "Bad first",
+    );
+  });
+
+  it("preserves existing IDs and composes caller descriptions through error changes", () => {
+    const field = (
+      <input
+        id="owned"
+        aria-invalid="grammar"
+        aria-describedby="external external"
+      />
+    );
+    const ui = (error?: string) => (
+      <>
+        <p id="external">Outside</p>
+        <FormControl
+          htmlFor="other"
+          label="Name"
+          description="Hint"
+          error={error}
+        >
+          {field}
+        </FormControl>
+      </>
+    );
+    const { rerender } = render(ui());
+    expect(screen.getByLabelText("Name").id).toBe("owned");
+    expect(screen.getByLabelText("Name")).toHaveAccessibleDescription(
+      "Outside Hint",
+    );
+    expect(screen.getByLabelText("Name")).toHaveAttribute(
+      "aria-invalid",
+      "grammar",
+    );
+    rerender(ui("Error"));
+    expect(screen.getByLabelText("Name")).toHaveAccessibleDescription(
+      "Outside Error",
+    );
+    expect(screen.getByLabelText("Name")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    rerender(ui());
+    expect(screen.getByLabelText("Name")).toHaveAttribute(
+      "aria-invalid",
+      "grammar",
+    );
+  });
+
+  it.each([false, "false", true, "true", "grammar", "spelling"] as const)(
+    "retains the child invalid token %s without a wrapper error",
+    (token) => {
+      render(
+        <FormControl>
+          <input aria-invalid={token} />
+        </FormControl>,
+      );
+      expect(screen.getByRole("textbox")).toHaveAttribute(
+        "aria-invalid",
+        String(token),
+      );
+    },
+  );
+
+  it("keeps grouped and nested field identity consumer-owned", () => {
+    const { rerender } = render(
+      <FormControl label="Group" htmlFor="one" error="Group error">
+        <input id="one" />
+        <input id="two" />
+      </FormControl>,
+    );
+    expect(screen.getByLabelText("Group").id).toBe("one");
+    expect(screen.getAllByRole("textbox").map((n) => n.id)).toEqual([
+      "one",
+      "two",
+    ]);
+    rerender(
+      <FormControl label="Nested">
+        <div>
+          <input id="nested" />
+        </div>
+      </FormControl>,
+    );
+    expect(screen.getByRole("textbox").id).toBe("nested");
+    expect(screen.getByText("Nested")).not.toHaveAttribute("for");
+    rerender(
+      <FormControl>
+        <>
+          <input aria-invalid="spelling" />
+        </>
+      </FormControl>,
+    );
+    expect(screen.getByRole("textbox")).toHaveAttribute(
+      "aria-invalid",
+      "spelling",
+    );
+  });
+
+  it("preserves ref and native invalid policy while required stays an indicator", () => {
+    const ref = React.createRef<HTMLInputElement>();
+    const invalid = vi.fn((event: React.FormEvent) =>
+      expect(event.defaultPrevented).toBe(false),
+    );
+    render(
+      <FormControl label="Native" required suppressBrowserValidation={false}>
+        <input ref={ref} onInvalid={invalid} />
+      </FormControl>,
+    );
+    expect(ref.current).toBe(screen.getByRole("textbox", { name: "Native" }));
+    expect(ref.current).not.toBeRequired();
+    fireEvent.invalid(ref.current!);
+    expect(invalid).toHaveBeenCalledTimes(1);
+  });
+
   it("should render children", () => {
     render(
       <FormControl>
@@ -131,6 +281,73 @@ describe("FormControl", () => {
 });
 
 describe("useFormValidation", () => {
+  it("validates zero through required, range and custom rules", () => {
+    const { result } = renderHook(() => useFormValidation());
+    const custom = vi.fn(() => "Custom zero");
+    act(() =>
+      expect(
+        result.current.validate({ count: { value: 0, required: true } }),
+      ).toBe(true),
+    );
+    act(() =>
+      expect(result.current.validate({ count: { value: 0, min: 1 } })).toBe(
+        false,
+      ),
+    );
+    expect(result.current.errors.count).toBe("Must be at least 1");
+    act(() =>
+      expect(result.current.validate({ count: { value: 0, max: -1 } })).toBe(
+        false,
+      ),
+    );
+    act(() =>
+      expect(result.current.validate({ count: { value: 0, custom } })).toBe(
+        false,
+      ),
+    );
+    expect(custom).toHaveBeenCalledWith(0);
+    expect(result.current.errors.count).toBe("Custom zero");
+  });
+
+  it("retains empty text, NaN and unchecked-consent behavior", () => {
+    const { result } = renderHook(() => useFormValidation());
+    const custom = vi.fn();
+    act(() =>
+      expect(
+        result.current.validate({
+          text: { value: " ", required: true },
+          consent: { value: false, required: true },
+          invalidNumber: { value: NaN, required: true },
+          optional: { value: false, custom },
+        }),
+      ).toBe(false),
+    );
+    expect(result.current.errors).toEqual({
+      text: "This field is required",
+      consent: "This field is required",
+      invalidNumber: "This field is required",
+    });
+    expect(custom).not.toHaveBeenCalled();
+  });
+
+  it.each([/^ok$/g, /^ok$/y])(
+    "does not consume matcher state for %s",
+    (pattern) => {
+      const { result } = renderHook(() => useFormValidation());
+      pattern.lastIndex = 1;
+      const rules = { field: { value: "ok", pattern } };
+      act(() => expect(result.current.validate(rules)).toBe(true));
+      act(() => expect(result.current.validate(rules)).toBe(true));
+      expect(pattern.lastIndex).toBe(1);
+      act(() =>
+        expect(
+          result.current.validate({ field: { value: "no", pattern } }),
+        ).toBe(false),
+      );
+      expect(pattern.lastIndex).toBe(1);
+    },
+  );
+
   function TestComponent() {
     const { errors, validate, clearError, clearAllErrors } =
       useFormValidation();

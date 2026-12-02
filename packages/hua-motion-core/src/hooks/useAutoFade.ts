@@ -28,6 +28,7 @@ interface AutoFadeReturn {
   toggle: () => void;
 }
 
+/** @internal */
 export function useAutoFade(options: AutoFadeConfig = {}): AutoFadeReturn {
   const {
     initialOpacity = 0,
@@ -54,6 +55,7 @@ export function useAutoFade(options: AutoFadeConfig = {}): AutoFadeReturn {
   const timeoutRef = useRef<number | null>(null);
   const repeatCountRef = useRef(0);
   const isFadingInRef = useRef(true);
+  const hasAutoStartedRef = useRef(false);
 
   // 하이드레이션 이슈 해결을 위한 mounted 상태 관리
   useEffect(() => {
@@ -223,12 +225,17 @@ export function useAutoFade(options: AutoFadeConfig = {}): AutoFadeReturn {
     }
   }, [fadeIn, fadeOut]);
 
-  // 자동 시작
+  // Start once per enabled interval. A completed run changes start's identity.
   useEffect(() => {
-    if (mounted && autoStart) {
-      start();
+    if (!autoStart) {
+      hasAutoStartedRef.current = false;
+      return;
     }
-  }, [mounted, autoStart, start]);
+    if (!mounted || isAnimating || hasAutoStartedRef.current) return;
+
+    hasAutoStartedRef.current = true;
+    start();
+  }, [mounted, autoStart, isAnimating, start]);
 
   // 클린업
   useEffect(() => {

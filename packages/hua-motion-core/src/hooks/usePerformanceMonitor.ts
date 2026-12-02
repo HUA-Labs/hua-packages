@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, MutableRefObject } from "react";
 
 export interface PerformanceMonitorConfig {
   threshold?: number;
@@ -6,54 +6,63 @@ export interface PerformanceMonitorConfig {
 }
 
 export interface PerformanceMonitorState {
-  fps: number;
+  fps: number | null;
   isLowPerformance: boolean;
   frameCount: number;
 }
 
+const isBrowser =
+  typeof window !== "undefined" &&
+  typeof requestAnimationFrame === "function" &&
+  typeof performance !== "undefined";
+
 export function usePerformanceMonitor(config: PerformanceMonitorConfig = {}) {
   const { threshold = 30, onPerformanceIssue } = config;
 
-  const ref = useRef<HTMLDivElement>(null);
-  const [fps, setFps] = useState(60);
+  const ref = useRef<HTMLDivElement | null>(
+    null,
+  ) as MutableRefObject<HTMLDivElement | null>;
+  const [fps, setFps] = useState<number | null>(isBrowser ? 60 : null);
   const [isLowPerformance, setIsLowPerformance] = useState(false);
   const [frameCount, setFrameCount] = useState(0);
-  const lastTime = useRef(performance.now());
+  const lastTime = useRef(isBrowser ? performance.now() : 0);
   const frameCountRef = useRef(0);
 
-  const measurePerformance = () => {
-    const now = performance.now();
-    frameCountRef.current++;
+  useEffect(() => {
+    if (!isBrowser) return;
 
-    if (now - lastTime.current >= 1000) {
-      const currentFps = Math.round(
-        (frameCountRef.current * 1000) / (now - lastTime.current),
-      );
-      setFps(currentFps);
-      setFrameCount(frameCountRef.current);
+    const measurePerformance = () => {
+      const now = performance.now();
+      frameCountRef.current++;
 
-      const lowPerformance = currentFps < threshold;
-      setIsLowPerformance(lowPerformance);
+      if (now - lastTime.current >= 1000) {
+        const currentFps = Math.round(
+          (frameCountRef.current * 1000) / (now - lastTime.current),
+        );
+        setFps(currentFps);
+        setFrameCount(frameCountRef.current);
 
-      if (lowPerformance && onPerformanceIssue) {
-        onPerformanceIssue(currentFps);
+        const lowPerformance = currentFps < threshold;
+        setIsLowPerformance(lowPerformance);
+
+        if (lowPerformance && onPerformanceIssue) {
+          onPerformanceIssue(currentFps);
+        }
+
+        frameCountRef.current = 0;
+        lastTime.current = now;
       }
 
-      frameCountRef.current = 0;
-      lastTime.current = now;
-    }
+      return requestAnimationFrame(measurePerformance);
+    };
 
-    requestAnimationFrame(measurePerformance);
-  };
-
-  useEffect(() => {
     const motionId = requestAnimationFrame(measurePerformance);
     return () => cancelAnimationFrame(motionId);
-  }, []);
+  }, [threshold, onPerformanceIssue]);
 
   const setRef = (element: HTMLDivElement | null) => {
     if (ref.current !== element) {
-      (ref as any).current = element;
+      ref.current = element;
     }
   };
 

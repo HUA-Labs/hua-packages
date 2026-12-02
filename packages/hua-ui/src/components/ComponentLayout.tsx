@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { useWindowSize } from "../hooks/useWindowSize";
 import { Breadcrumb, BreadcrumbItem } from "./Breadcrumb";
+import { useInlineWebDotStyle } from "./useInlineWebDotStyle";
 
 /**
  * ComponentLayout 컴포넌트의 props / ComponentLayout component props
@@ -23,10 +24,7 @@ import { Breadcrumb, BreadcrumbItem } from "./Breadcrumb";
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  * @property {React.CSSProperties} [style] - 인라인 스타일 / Inline styles
  */
-export interface ComponentLayoutProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface ComponentLayoutProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
   description: string;
   children: React.ReactNode;
@@ -354,6 +352,7 @@ const ComponentLayout = React.forwardRef<HTMLDivElement, ComponentLayoutProps>(
     {
       dot: dotProp,
       style,
+      className,
       title,
       description,
       children,
@@ -366,9 +365,11 @@ const ComponentLayout = React.forwardRef<HTMLDivElement, ComponentLayoutProps>(
   ) => {
     const { isDesktop } = useWindowSize();
 
-    const mainStyle = useMemo(
-      () => mergeStyles(S_MAIN, resolveDot(dotProp), style),
-      [dotProp, style],
+    const { resources, ...host } = useInlineWebDotStyle(
+      S_MAIN,
+      dotProp,
+      className,
+      style,
     );
 
     return (
@@ -403,7 +404,8 @@ const ComponentLayout = React.forwardRef<HTMLDivElement, ComponentLayoutProps>(
         )}
 
         {/* 메인 콘텐츠 */}
-        <div ref={ref} style={mainStyle} {...props}>
+        {resources}
+        <div ref={ref} {...host} {...props}>
           <div style={S_INNER}>
             {/* 브레드크럼 */}
             <Breadcrumb style={S_BREADCRUMB_MARGIN}>

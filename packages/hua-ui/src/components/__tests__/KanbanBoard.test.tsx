@@ -28,7 +28,9 @@ const dnd = vi.hoisted(() => ({
     vi.fn<(event: React.PointerEvent<HTMLElement>) => void>(),
 }));
 
-vi.mock("@dnd-kit/core", async () => {
+vi.mock("@dnd-kit/core", async (importOriginal) => {
+  const { KeyboardCode } =
+    await importOriginal<typeof import("@dnd-kit/core")>();
   const ReactModule = await import("react");
   class KeyboardSensor {}
   class MouseSensor {}
@@ -46,6 +48,7 @@ vi.mock("@dnd-kit/core", async () => {
     },
     DragOverlay: ({ children }: React.PropsWithChildren) =>
       ReactModule.createElement(ReactModule.Fragment, null, children),
+    KeyboardCode,
     KeyboardSensor,
     MouseSensor,
     PointerSensor,
@@ -193,7 +196,7 @@ describe("KanbanBoard DnD transaction", () => {
     expect(latestSensors.map(({ name }) => name)).toEqual([
       "MouseSensor",
       "TouchSensor",
-      "KeyboardSensor",
+      "KanbanKeyboardSensor",
     ]);
     expect(latestSensors[0]?.options).toEqual({
       activationConstraint: { distance: 8 },

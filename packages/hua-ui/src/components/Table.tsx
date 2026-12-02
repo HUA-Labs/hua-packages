@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { webDotLayerCss } from "./DotStyleContext";
+import { useWebRecipeStyle, type WebRecipeRule } from "./web-recipe-style";
 
 // ── Base styles ────────────────────────────────────────────────────────────
 
@@ -87,6 +89,12 @@ const SIZE_PADDING: Record<
   },
 };
 
+const WRAPPER_BASE: React.CSSProperties = { width: "100%", overflowX: "auto" };
+const ROW_HOVER: React.CSSProperties = {
+  backgroundColor: "var(--color-muted)",
+};
+const ROW_HOVER_RULES: readonly WebRecipeRule[] = [[":hover", ROW_HOVER]];
+
 // ── Context ────────────────────────────────────────────────────────────────
 
 interface TableContextValue {
@@ -110,10 +118,7 @@ const TableContext = React.createContext<TableContextValue>({
  * @property {string} [dot] - dot utility string for custom styles
  * @property {React.CSSProperties} [style] - inline style overrides
  */
-export interface TableProps extends Omit<
-  React.HTMLAttributes<HTMLTableElement>,
-  "className"
-> {
+export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
   children: React.ReactNode;
   variant?: "default" | "bordered" | "striped";
   size?: "sm" | "md" | "lg";
@@ -128,10 +133,7 @@ export interface TableProps extends Omit<
  * @property {string} [dot] - dot utility string for custom styles
  * @property {React.CSSProperties} [style] - inline style overrides
  */
-export interface TableHeaderProps extends Omit<
-  React.HTMLAttributes<HTMLTableSectionElement>,
-  "className"
-> {
+export interface TableHeaderProps extends React.HTMLAttributes<HTMLTableSectionElement> {
   children: React.ReactNode;
   dot?: string;
   style?: React.CSSProperties;
@@ -144,10 +146,7 @@ export interface TableHeaderProps extends Omit<
  * @property {string} [dot] - dot utility string for custom styles
  * @property {React.CSSProperties} [style] - inline style overrides
  */
-export interface TableBodyProps extends Omit<
-  React.HTMLAttributes<HTMLTableSectionElement>,
-  "className"
-> {
+export interface TableBodyProps extends React.HTMLAttributes<HTMLTableSectionElement> {
   children: React.ReactNode;
   dot?: string;
   style?: React.CSSProperties;
@@ -160,10 +159,7 @@ export interface TableBodyProps extends Omit<
  * @property {string} [dot] - dot utility string for custom styles
  * @property {React.CSSProperties} [style] - inline style overrides
  */
-export interface TableFooterProps extends Omit<
-  React.HTMLAttributes<HTMLTableSectionElement>,
-  "className"
-> {
+export interface TableFooterProps extends React.HTMLAttributes<HTMLTableSectionElement> {
   children: React.ReactNode;
   dot?: string;
   style?: React.CSSProperties;
@@ -177,10 +173,7 @@ export interface TableFooterProps extends Omit<
  * @property {string} [dot] - dot utility string for custom styles
  * @property {React.CSSProperties} [style] - inline style overrides
  */
-export interface TableRowProps extends Omit<
-  React.HTMLAttributes<HTMLTableRowElement>,
-  "className"
-> {
+export interface TableRowProps extends React.HTMLAttributes<HTMLTableRowElement> {
   children: React.ReactNode;
   variant?: "default" | "hover";
   dot?: string;
@@ -194,10 +187,7 @@ export interface TableRowProps extends Omit<
  * @property {string} [dot] - dot utility string for custom styles
  * @property {React.CSSProperties} [style] - inline style overrides
  */
-export interface TableHeadProps extends Omit<
-  React.ThHTMLAttributes<HTMLTableCellElement>,
-  "className"
-> {
+export interface TableHeadProps extends React.ThHTMLAttributes<HTMLTableCellElement> {
   children?: React.ReactNode;
   dot?: string;
   style?: React.CSSProperties;
@@ -210,10 +200,7 @@ export interface TableHeadProps extends Omit<
  * @property {string} [dot] - dot utility string for custom styles
  * @property {React.CSSProperties} [style] - inline style overrides
  */
-export interface TableCellProps extends Omit<
-  React.TdHTMLAttributes<HTMLTableCellElement>,
-  "className"
-> {
+export interface TableCellProps extends React.TdHTMLAttributes<HTMLTableCellElement> {
   children?: React.ReactNode;
   dot?: string;
   style?: React.CSSProperties;
@@ -279,25 +266,58 @@ export interface TableCellProps extends Omit<
  */
 const Table = React.forwardRef<HTMLTableElement, TableProps>(
   (
-    { dot: dotProp, variant = "default", size = "md", style, ...props },
+    { dot, variant = "default", size = "md", style, className, ...props },
     ref,
   ) => {
-    const computedStyle = useMemo(
+    const base = useMemo(
       () =>
         mergeStyles(
           TABLE_BASE,
           TABLE_VARIANT[variant],
           SIZE_PADDING[size].fontSize,
-          resolveDot(dotProp),
-          style,
         ),
-      [variant, size, dotProp, style],
+      [variant, size],
     );
+    const wrapper = useWebRecipeStyle({
+      part: "table-scroll",
+      base: WRAPPER_BASE,
+    });
+    const web = useWebRecipeStyle({
+      part: "table",
+      base,
+      dot,
+      style,
+      className,
+    });
 
     return (
       <TableContext.Provider value={{ variant, size }}>
-        <div style={{ width: "100%", overflowX: "auto" }}>
-          <table ref={ref} style={computedStyle} {...props} />
+        {wrapper.resources}
+        {web.resources}
+        {variant === "striped" &&
+          (wrapper.enabled ? (
+            <style href="hua-ui-table-web-stripes" precedence="hua-ui">
+              {webDotLayerCss(
+                "dot-defaults",
+                ':where(table[data-hua-table-variant="striped"][data-hua-table-web] > tbody > tr:nth-child(even)) { background-color: var(--color-muted); }',
+              )}
+            </style>
+          ) : (
+            <style href="hua-ui-table-stripes" precedence="hua-ui">
+              {
+                'table[data-hua-table-variant="striped"]:where(:not([data-hua-table-web])) > tbody > tr:nth-child(even) { background-color: var(--color-muted); }'
+              }
+            </style>
+          ))}
+        <div className={wrapper.className} style={wrapper.style}>
+          <table
+            ref={ref}
+            className={web.className}
+            style={web.style}
+            {...props}
+            data-hua-table-variant={variant}
+            data-hua-table-web={wrapper.enabled ? "" : undefined}
+          />
         </div>
       </TableContext.Provider>
     );
@@ -316,13 +336,26 @@ Table.displayName = "Table";
  * @returns {JSX.Element} TableHeader 컴포넌트 / TableHeader component
  */
 const TableHeader = React.forwardRef<HTMLTableSectionElement, TableHeaderProps>(
-  ({ dot: dotProp, style, ...props }, ref) => {
-    const computedStyle = useMemo(
-      () => mergeStyles(THEAD_BASE, resolveDot(dotProp), style),
-      [dotProp, style],
-    );
+  ({ dot, style, className, ...props }, ref) => {
+    const web = useWebRecipeStyle({
+      part: "table-thead",
+      base: THEAD_BASE,
+      dot,
+      style,
+      className,
+    });
 
-    return <thead ref={ref} style={computedStyle} {...props} />;
+    return (
+      <>
+        {web.resources}
+        <thead
+          ref={ref}
+          className={web.className}
+          style={web.style}
+          {...props}
+        />
+      </>
+    );
   },
 );
 TableHeader.displayName = "TableHeader";
@@ -338,13 +371,26 @@ TableHeader.displayName = "TableHeader";
  * @returns {JSX.Element} TableBody 컴포넌트 / TableBody component
  */
 const TableBody = React.forwardRef<HTMLTableSectionElement, TableBodyProps>(
-  ({ dot: dotProp, style, ...props }, ref) => {
-    const computedStyle = useMemo(
-      () => mergeStyles(TBODY_BASE, resolveDot(dotProp), style),
-      [dotProp, style],
-    );
+  ({ dot, style, className, ...props }, ref) => {
+    const web = useWebRecipeStyle({
+      part: "table-tbody",
+      base: TBODY_BASE,
+      dot,
+      style,
+      className,
+    });
 
-    return <tbody ref={ref} style={computedStyle} {...props} />;
+    return (
+      <>
+        {web.resources}
+        <tbody
+          ref={ref}
+          className={web.className}
+          style={web.style}
+          {...props}
+        />
+      </>
+    );
   },
 );
 TableBody.displayName = "TableBody";
@@ -360,13 +406,26 @@ TableBody.displayName = "TableBody";
  * @returns {JSX.Element} TableFooter 컴포넌트 / TableFooter component
  */
 const TableFooter = React.forwardRef<HTMLTableSectionElement, TableFooterProps>(
-  ({ dot: dotProp, style, ...props }, ref) => {
-    const computedStyle = useMemo(
-      () => mergeStyles(TFOOT_BASE, resolveDot(dotProp), style),
-      [dotProp, style],
-    );
+  ({ dot, style, className, ...props }, ref) => {
+    const web = useWebRecipeStyle({
+      part: "table-tfoot",
+      base: TFOOT_BASE,
+      dot,
+      style,
+      className,
+    });
 
-    return <tfoot ref={ref} style={computedStyle} {...props} />;
+    return (
+      <>
+        {web.resources}
+        <tfoot
+          ref={ref}
+          className={web.className}
+          style={web.style}
+          {...props}
+        />
+      </>
+    );
   },
 );
 TableFooter.displayName = "TableFooter";
@@ -384,9 +443,10 @@ TableFooter.displayName = "TableFooter";
 const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(
   (
     {
-      dot: dotProp,
+      dot,
       variant = "default",
       style,
+      className,
       onMouseEnter,
       onMouseLeave,
       ...props
@@ -395,37 +455,39 @@ const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(
   ) => {
     const [isHovered, setIsHovered] = useState(false);
 
-    const computedStyle = useMemo(
-      () =>
-        mergeStyles(
-          TR_BASE,
-          isHovered && variant === "hover"
-            ? { backgroundColor: "var(--color-muted)" }
-            : undefined,
-          resolveDot(dotProp),
-          style,
-        ),
-      [variant, isHovered, dotProp, style],
-    );
+    const hasHover = variant === "hover";
+    const web = useWebRecipeStyle({
+      part: "table-tr",
+      base: TR_BASE,
+      dot,
+      style,
+      className,
+      rules: hasHover ? ROW_HOVER_RULES : undefined,
+      fallbackState: isHovered && hasHover ? ROW_HOVER : undefined,
+    });
 
     const handleMouseEnter = (e: React.MouseEvent<HTMLTableRowElement>) => {
-      if (variant === "hover") setIsHovered(true);
+      if (hasHover) setIsHovered(true);
       onMouseEnter?.(e);
     };
 
     const handleMouseLeave = (e: React.MouseEvent<HTMLTableRowElement>) => {
-      if (variant === "hover") setIsHovered(false);
+      if (hasHover) setIsHovered(false);
       onMouseLeave?.(e);
     };
 
     return (
-      <tr
-        ref={ref}
-        style={computedStyle}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        {...props}
-      />
+      <>
+        {web.resources}
+        <tr
+          ref={ref}
+          className={web.className}
+          style={web.style}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+          {...props}
+        />
+      </>
     );
   },
 );
@@ -442,16 +504,27 @@ TableRow.displayName = "TableRow";
  * @returns {JSX.Element} TableHead 컴포넌트 / TableHead component
  */
 const TableHead = React.forwardRef<HTMLTableCellElement, TableHeadProps>(
-  ({ dot: dotProp, style, ...props }, ref) => {
+  ({ dot, style, className, ...props }, ref) => {
     const { size } = React.useContext(TableContext);
 
-    const computedStyle = useMemo(
-      () =>
-        mergeStyles(TH_BASE, SIZE_PADDING[size].th, resolveDot(dotProp), style),
-      [size, dotProp, style],
+    const base = useMemo(
+      () => mergeStyles(TH_BASE, SIZE_PADDING[size].th),
+      [size],
     );
+    const web = useWebRecipeStyle({
+      part: "table-th",
+      base,
+      dot,
+      style,
+      className,
+    });
 
-    return <th ref={ref} style={computedStyle} {...props} />;
+    return (
+      <>
+        {web.resources}
+        <th ref={ref} className={web.className} style={web.style} {...props} />
+      </>
+    );
   },
 );
 TableHead.displayName = "TableHead";
@@ -467,16 +540,27 @@ TableHead.displayName = "TableHead";
  * @returns {JSX.Element} TableCell 컴포넌트 / TableCell component
  */
 const TableCell = React.forwardRef<HTMLTableCellElement, TableCellProps>(
-  ({ dot: dotProp, style, ...props }, ref) => {
+  ({ dot, style, className, ...props }, ref) => {
     const { size } = React.useContext(TableContext);
 
-    const computedStyle = useMemo(
-      () =>
-        mergeStyles(TD_BASE, SIZE_PADDING[size].td, resolveDot(dotProp), style),
-      [size, dotProp, style],
+    const base = useMemo(
+      () => mergeStyles(TD_BASE, SIZE_PADDING[size].td),
+      [size],
     );
+    const web = useWebRecipeStyle({
+      part: "table-td",
+      base,
+      dot,
+      style,
+      className,
+    });
 
-    return <td ref={ref} style={computedStyle} {...props} />;
+    return (
+      <>
+        {web.resources}
+        <td ref={ref} className={web.className} style={web.style} {...props} />
+      </>
+    );
   },
 );
 TableCell.displayName = "TableCell";
@@ -491,10 +575,7 @@ TableCell.displayName = "TableCell";
  * @param {React.Ref<HTMLTableCaptionElement>} ref - caption 요소 ref / caption element ref
  * @returns {JSX.Element} TableCaption 컴포넌트 / TableCaption component
  */
-export interface TableCaptionProps extends Omit<
-  React.HTMLAttributes<HTMLTableCaptionElement>,
-  "className"
-> {
+export interface TableCaptionProps extends React.HTMLAttributes<HTMLTableCaptionElement> {
   dot?: string;
   style?: React.CSSProperties;
 }
@@ -502,13 +583,26 @@ export interface TableCaptionProps extends Omit<
 const TableCaption = React.forwardRef<
   HTMLTableCaptionElement,
   TableCaptionProps
->(({ dot: dotProp, style, ...props }, ref) => {
-  const computedStyle = useMemo(
-    () => mergeStyles(CAPTION_BASE, resolveDot(dotProp), style),
-    [dotProp, style],
-  );
+>(({ dot, style, className, ...props }, ref) => {
+  const web = useWebRecipeStyle({
+    part: "table-caption",
+    base: CAPTION_BASE,
+    dot,
+    style,
+    className,
+  });
 
-  return <caption ref={ref} style={computedStyle} {...props} />;
+  return (
+    <>
+      {web.resources}
+      <caption
+        ref={ref}
+        className={web.className}
+        style={web.style}
+        {...props}
+      />
+    </>
+  );
 });
 TableCaption.displayName = "TableCaption";
 

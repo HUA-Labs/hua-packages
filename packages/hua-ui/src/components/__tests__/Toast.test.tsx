@@ -57,6 +57,43 @@ afterEach(() => {
 });
 
 describe("ToastProvider", () => {
+  it("keeps action and close buttons out of ancestor form submission", async () => {
+    const onSubmit = vi.fn((event) => event.preventDefault());
+    const onAction = vi.fn();
+    function Inside() {
+      const { addToast } = useToast();
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            addToast({
+              type: "info",
+              message: "Notice",
+              duration: 0,
+              action: { label: "Undo", onClick: onAction },
+            })
+          }
+        >
+          Notify
+        </button>
+      );
+    }
+    render(
+      <form onSubmit={onSubmit}>
+        <ToastProvider>
+          <Inside />
+        </ToastProvider>
+      </form>,
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(screen.getByText("Notify"));
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await user.click(screen.getByRole("button", { name: "닫기" }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTime(300));
+    expect(screen.queryByText("Notice")).not.toBeInTheDocument();
+  });
   it("should render children", () => {
     render(
       <ToastProvider>
@@ -212,6 +249,141 @@ describe("Toast - Adding", () => {
     expect(handleAction).toHaveBeenCalledTimes(1);
   });
 
+  it("exposes the exact styled slot and state hooks without changing defaults", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
+    const { container } = render(
+      <ToastProvider>
+        <ToastTrigger
+          type="success"
+          title="Saved"
+          message="Styled toast"
+          duration={0}
+          action={{ label: "Undo", onClick: vi.fn() }}
+        />
+      </ToastProvider>,
+    );
+
+    await user.click(screen.getByText("Add Toast"));
+
+    const expectedSlots = [
+      "container",
+      "item",
+      "icon",
+      "content",
+      "title",
+      "message",
+      "action",
+      "close",
+    ];
+    expect(
+      Array.from(container.querySelectorAll("[data-slot]")).map((element) =>
+        element.getAttribute("data-slot"),
+      ),
+    ).toEqual(expectedSlots);
+
+    const item = screen.getByRole("status");
+    expect(item).toHaveAttribute("data-type", "success");
+    expect(item).toHaveAttribute("data-state", "open");
+    expect(item.style.padding).toBe("16px");
+    expect(item.style.borderRadius).toBe("12px");
+    expect(item.style.transform).toBe("translateX(0)");
+  });
+
+  it("keeps slot precedence and provider-owned structure in unstyled mode", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
+    const { container } = render(
+      <ToastProvider
+        unstyled
+        slotProps={{
+          container: {
+            className: "consumer-container",
+            style: { position: "static", gap: "7px" },
+          },
+          item: {
+            dot: "p-8",
+            className: "consumer-item",
+            style: {
+              padding: "3px",
+              border: "2px solid purple",
+              backgroundColor: "rgb(1, 2, 3)",
+              transform: "rotate(4deg)",
+            },
+          },
+          icon: { className: "consumer-icon" },
+          content: { className: "consumer-content" },
+          title: { className: "consumer-title" },
+          message: { className: "consumer-message" },
+          action: { className: "consumer-action" },
+          close: {
+            className: "consumer-close",
+            style: { backgroundColor: "rgb(4, 5, 6)" },
+          },
+        }}
+      >
+        <ToastTrigger
+          type="error"
+          title="Custom"
+          message="Unstyled toast"
+          duration={0}
+          action={{ label: "Retry", onClick: vi.fn() }}
+        />
+      </ToastProvider>,
+    );
+
+    await user.click(screen.getByText("Add Toast"));
+
+    const toastContainer = container.querySelector(
+      '[data-slot="container"]',
+    ) as HTMLElement;
+    expect(toastContainer).toHaveClass("consumer-container");
+    expect(toastContainer.style.position).toBe("fixed");
+    expect(toastContainer.style.gap).toBe("7px");
+
+    const item = screen.getByRole("alert");
+    expect(item).toHaveClass("consumer-item");
+    expect(item.style.padding).toBe("3px");
+    expect(item.style.border).toBe("2px solid purple");
+    expect(item.style.backgroundColor).toBe("rgb(1, 2, 3)");
+    expect(item.style.borderRadius).toBe("");
+    expect(item.style.boxShadow).toBe("");
+    expect(item.style.transform).toBe("translateX(0)");
+    expect(item.style.transition).not.toBe("");
+
+    expect(container.querySelector('[data-slot="icon"]')).toHaveClass(
+      "consumer-icon",
+    );
+    expect(container.querySelector('[data-slot="content"]')).toHaveClass(
+      "consumer-content",
+    );
+    expect(container.querySelector('[data-slot="title"]')).toHaveClass(
+      "consumer-title",
+    );
+    expect(container.querySelector('[data-slot="message"]')).toHaveClass(
+      "consumer-message",
+    );
+    expect(container.querySelector('[data-slot="action"]')).toHaveClass(
+      "consumer-action",
+    );
+
+    const close = screen.getByRole("button", { name: "닫기" });
+    expect(close).toHaveClass("consumer-close");
+    expect(close.style.backgroundColor).toBe("rgb(4, 5, 6)");
+    await user.hover(close);
+    expect(close.style.backgroundColor).toBe("rgb(4, 5, 6)");
+
+    await user.click(close);
+    expect(item).toHaveAttribute("data-state", "closing");
+    expect(item.style.backgroundColor).toBe("rgb(1, 2, 3)");
+    expect(item.style.transform).toBe("translateX(100%)");
+
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(screen.queryByText("Unstyled toast")).not.toBeInTheDocument();
+  });
+
   it("should limit toasts to maxToasts", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
@@ -230,6 +402,22 @@ describe("Toast - Adding", () => {
     // Only 2 toasts should be visible (maxToasts=2)
     const messages = screen.getAllByText("Test message");
     expect(messages).toHaveLength(2);
+  });
+
+  it("keeps the queue empty when the caller sets maxToasts to zero", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(
+      <ToastProvider maxToasts={0}>
+        <ToastTrigger duration={0} />
+      </ToastProvider>,
+    );
+    const add = screen.getByText("Add Toast");
+    await user.click(add);
+    await user.click(add);
+    await user.click(add);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByText("Test message")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Remove /)).not.toBeInTheDocument();
   });
 });
 

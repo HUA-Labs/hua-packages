@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { LOADING_PULSE, LoadingMotionStyles } from "../lib/loading-motion";
 import { Icon } from "./Icon";
 import type { IconName } from "../lib/icons";
 
@@ -51,12 +52,9 @@ export interface TimelineItem {
  * @property {React.ReactNode} [emptyState] - 빈 상태 컴포넌트 / Empty state component
  * @property {boolean} [showConnector=true] - 연결선 표시 / Show connector
  * @property {"sm" | "md" | "lg"} [size="md"] - 크기 / Size
- * @extends {Omit<React.HTMLAttributes<HTMLDivElement>, 'className'>}
+ * @extends {React.HTMLAttributes<HTMLDivElement>}
  */
-export interface TimelineProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface TimelineProps extends React.HTMLAttributes<HTMLDivElement> {
   items: TimelineItem[];
   orientation?: "vertical" | "horizontal";
   align?: "left" | "right" | "alternate";
@@ -367,6 +365,7 @@ export const Timeline: React.FC<TimelineProps> = ({
         data-orientation="horizontal"
         {...props}
       >
+        <LoadingMotionStyles />
         <ol style={OL_HORIZONTAL} role="list" aria-label="타임라인">
           {items.map((item, index) => {
             const status = item.status ?? "pending";
@@ -391,7 +390,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                 outlineOffset: "2px",
               }),
               ...(sc.pulse && {
-                animation: "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite",
+                animation: LOADING_PULSE,
               }),
             };
 
@@ -409,6 +408,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                     style={dotStyle}
                     aria-label={sc.label}
                     data-status={status}
+                    data-hua-loading-motion={sc.pulse ? "" : undefined}
                   />
                   <div style={contentStyle}>
                     <p style={TITLE_STYLE}>{item.title}</p>
@@ -468,6 +468,7 @@ export const Timeline: React.FC<TimelineProps> = ({
       data-orientation="vertical"
       {...props}
     >
+      <LoadingMotionStyles />
       <ol style={OL_VERTICAL} role="list" aria-label="타임라인">
         {items.map((item, index) => {
           const status = item.status ?? "pending";
@@ -501,7 +502,7 @@ export const Timeline: React.FC<TimelineProps> = ({
               transform: "scale(1.1)",
             }),
             ...(sc.pulse && {
-              animation: "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite",
+              animation: LOADING_PULSE,
             }),
           };
 
@@ -551,6 +552,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                   style={dotStyle}
                   aria-label={sc.label}
                   data-status={status}
+                  data-hua-loading-motion={sc.pulse ? "" : undefined}
                 />
                 {showLine && (
                   <span

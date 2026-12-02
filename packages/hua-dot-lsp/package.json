@@ -1,6 +1,6 @@
 {
   "name": "@hua-labs/dot-lsp",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "LSP server for the dot style engine — autocomplete, hover, diagnostics",
   "license": "MIT",
   "type": "module",
@@ -21,18 +21,18 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@hua-labs/dot": "workspace:0.3.0",
+    "@hua-labs/dot": "workspace:0.4.0",
     "vscode-languageserver": "^9.0.1",
     "vscode-languageserver-textdocument": "^1.0.15"
   },
   "devDependencies": {
     "tsup": "^9.0.0",
-    "tsx": "^4.23.15",
+    "tsx": "^4.0.0",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.18"
+    "vitest": "^4.1.11"
   },
   "engines": {
-    "node": ">=24.0.0"
+    "node": "^24.22.3 || ^26.13.1"
   },
   "repository": {
     "type": "git",

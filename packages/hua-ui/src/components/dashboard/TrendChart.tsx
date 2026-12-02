@@ -32,10 +32,7 @@ export interface TrendSeries {
  * @property {boolean} [showTooltip=false] - 툴팁 표시 여부 / Show tooltip
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  */
-export interface TrendChartProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface TrendChartProps extends React.HTMLAttributes<HTMLDivElement> {
   series: TrendSeries[];
   categories: string[];
   palette?: TrendSeriesPalette;
@@ -104,13 +101,15 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const safeCategories = categories.length > 0 ? categories : ["—"];
   const denominator = Math.max(safeCategories.length - 1, 1);
 
-  const maxValue = Math.max(...series.flatMap((s) => s.data), 10);
+  const values = series.flatMap((s) => s.data);
+  const maxValue = Math.max(...values, 10);
+  const dataMax = values.length > 0 ? Math.max(...values) : 0;
 
   const _chartId = React.useId();
   const chartLabel =
     series.length > 0
-      ? `트렌드 차트 - ${series.length}개 시리즈, ${safeCategories.length}개 카테고리, 최대값 ${maxValue.toLocaleString()}`
-      : `트렌드 차트 - ${safeCategories.length}개 카테고리`;
+      ? `트렌드 차트 - ${series.length}개 시리즈, ${categories.length}개 카테고리, 최대값 ${dataMax.toLocaleString()}`
+      : `트렌드 차트 - ${categories.length}개 카테고리`;
 
   return (
     <div
@@ -185,9 +184,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                     strokeWidth={0.8}
                   >
                     {showTooltip && (
-                      <title>
-                        {s.label} · {p.label}: {p.value.toLocaleString()}
-                      </title>
+                      <title>{`${s.label} · ${p.label}: ${p.value.toLocaleString()}`}</title>
                     )}
                   </circle>
                 ))}

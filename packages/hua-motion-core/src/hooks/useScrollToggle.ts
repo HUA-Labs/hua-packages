@@ -47,10 +47,51 @@ export function useScrollToggle<T extends MotionElement = HTMLDivElement>(
   const isVisibleRef = useRef(false)
   const lastScrollYRef = useRef(0)
 
-  // keep isVisibleRef in sync with state
+  // Activity disconnects effects while retaining state, so keep the deadline
+  // separately from the timer registered for the current connection.
+  const pendingCompletion = useRef<{ deadline: number; finish: () => void } | null>(null)
+  const completionTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const cancelCompletion = useCallback(() => {
+    if (completionTimer.current !== null) {
+      clearTimeout(completionTimer.current)
+      completionTimer.current = null
+    }
+  }, [])
+
+  const scheduleCompletion = useCallback(() => {
+    cancelCompletion()
+    const pending = pendingCompletion.current
+    if (pending) {
+      const remaining = Math.max(0, Math.ceil(pending.deadline - performance.now()))
+      completionTimer.current = setTimeout(pending.finish, remaining)
+    }
+  }, [cancelCompletion])
+
   useEffect(() => {
-    isVisibleRef.current = isVisible
-  }, [isVisible])
+    scheduleCompletion()
+    return cancelCompletion
+  }, [scheduleCompletion, cancelCompletion])
+
+  const transitionTo = useCallback((visible: boolean) => {
+    if (isVisibleRef.current === visible) return
+    isVisibleRef.current = visible
+    setIsVisible(visible)
+    setIsAnimating(true)
+    setProgress(visible ? 0 : 1)
+
+    pendingCompletion.current = {
+      deadline: performance.now() + duration,
+      finish: () => {
+        pendingCompletion.current = null
+        completionTimer.current = null
+        setIsAnimating(false)
+        setProgress(visible ? 1 : 0)
+        if (visible) onComplete?.()
+      },
+    }
+    scheduleCompletion()
+    if (visible) onStart?.()
+  }, [scheduleCompletion, duration, onStart, onComplete])
 
   // stable callback — depends only on option values (not on isVisible / lastScrollY state)
   const handleScroll = useCallback(() => {
@@ -63,6 +104,8 @@ export function useScrollToggle<T extends MotionElement = HTMLDivElement>(
     const isScrollingDown = currentScrollY > lastScrollYRef.current
     const isScrollingUp = currentScrollY < lastScrollYRef.current
 
+    if (scrollDirection !== 'both' && !isScrollingUp && !isScrollingDown && rect.top <= threshold) return
+
     let shouldToggle = false
 
     if (scrollDirection === 'both') {
@@ -73,55 +116,23 @@ export function useScrollToggle<T extends MotionElement = HTMLDivElement>(
       shouldToggle = rect.top <= threshold
     }
 
-    if (shouldToggle && !isVisibleRef.current) {
-      isVisibleRef.current = true
-      setIsVisible(true)
-      setIsAnimating(true)
-      setProgress(0)
-      onStart?.()
-
-      setTimeout(() => {
-        setIsAnimating(false)
-        setProgress(1)
-        onComplete?.()
-      }, duration)
-    } else if (!shouldToggle && isVisibleRef.current) {
-      isVisibleRef.current = false
-      setIsVisible(false)
-      setIsAnimating(true)
-      setProgress(1)
-
-      setTimeout(() => {
-        setIsAnimating(false)
-        setProgress(0)
-      }, duration)
-    }
-
+    transitionTo(shouldToggle)
     lastScrollYRef.current = currentScrollY
-  }, [scrollDirection, scrollThreshold, duration, onStart, onComplete])
+  }, [scrollDirection, scrollThreshold, transitionTo])
 
-  // subscribe to the shared scroll listener
+  const scrollHandler = useRef(handleScroll)
   useEffect(() => {
-    handleScroll() // 초기 상태 확인
-    return subscribeScroll(handleScroll)
+    scrollHandler.current = handleScroll
   }, [handleScroll])
 
-  // 모션 시작 함수 (프로그래매틱 제어용)
-  const start = useCallback(() => {
-    if (!isVisibleRef.current) {
-      isVisibleRef.current = true
-      setIsVisible(true)
-      setIsAnimating(true)
-      setProgress(0)
-      onStart?.()
+  useEffect(() => {
+    const measure = () => scrollHandler.current()
+    measure()
+    return subscribeScroll(measure)
+  }, [scrollDirection, scrollThreshold])
 
-      setTimeout(() => {
-        setIsAnimating(false)
-        setProgress(1)
-        onComplete?.()
-      }, duration)
-    }
-  }, [duration, onStart, onComplete])
+  // 모션 시작 함수 (프로그래매틱 제어용)
+  const start = useCallback(() => transitionTo(true), [transitionTo])
 
   // 모션 중단 함수
   const stop = useCallback(() => {
@@ -131,12 +142,14 @@ export function useScrollToggle<T extends MotionElement = HTMLDivElement>(
 
   // 모션 리셋 함수
   const reset = useCallback(() => {
+    pendingCompletion.current = null
+    cancelCompletion()
     isVisibleRef.current = false
     setIsVisible(false)
     setIsAnimating(false)
     setProgress(0)
     onReset?.()
-  }, [onReset])
+  }, [cancelCompletion, onReset])
 
   // 모션 일시정지 함수
   const pause = useCallback(() => {

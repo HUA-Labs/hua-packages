@@ -6,6 +6,7 @@ export interface StickyToggleConfig {
   showOnMount?: boolean;
 }
 
+/** @internal */
 export function useStickyToggle(options: StickyToggleConfig = {}) {
   const {
     offset = 0,

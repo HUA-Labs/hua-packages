@@ -1,5 +1,11 @@
 # @hua-labs/motion-core
 
+## 3.0.0
+
+### Major Changes
+
+- 9e4af0b: Upgrade Node to ^24.22.3 or ^26.13.1 and, for Native consumers, React Native to 0.78 or later before upgrading Motion Core. React 19 or later remains required. Web consumers can keep using the root entry. Native consumers can use the react-native root condition or the explicit /native entry with DOM-free declarations. This release includes Web hook lifecycle fixes, a React-free /manifest entry and opt-in Web and Native app motion recipes for fade, stagger and press feedback. The preview timing fields use milliseconds and preview APIs may change.
+
 ## 2.4.2
 
 ### Patch Changes

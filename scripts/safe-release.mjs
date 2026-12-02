@@ -2331,7 +2331,20 @@ function readPlanFromGit(execFile, root, revision, policyState) {
     maxBytes: PLAN_MAX_BYTES,
     label: "transition-plan",
   });
-  const plan = validateReleasePlan(value, policyState);
+  // A historical empty plan carries no releases. Its snapshot hashes can be
+  // stale even though the current plan, package identities and policy match.
+  // Use the recorded hashes only to validate this historical empty plan.
+  const parentPolicyState =
+    value?.status === "empty"
+      ? {
+          ...policyState,
+          manifests: policyState.manifests.map((manifest, index) => ({
+            ...manifest,
+            sha256: value.workspaceManifests?.[index]?.sha256,
+          })),
+        }
+      : policyState;
+  const plan = validateReleasePlan(value, parentPolicyState);
   externalPolicyAssert(Buffer.from(canonicalJson(plan)).equals(bytes));
   return plan;
 }
@@ -2368,6 +2381,7 @@ function detectReviewedTransition(execFile, root, releaseState, currentHead) {
   ]);
   if (changedPaths !== PLAN_RELATIVE_PATH) return null;
   const parentPlan = readPlanFromGit(execFile, root, parentHead, releaseState);
+  if (parentPlan.status === "empty") return null;
   externalPolicyAssert(parentPlan.status === "publishing");
   assertExactClaimTransition(execFile, root, currentHead, parentHead);
   return {

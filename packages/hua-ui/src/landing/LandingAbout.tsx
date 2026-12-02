@@ -9,6 +9,7 @@ import { Section } from "../components/Section";
 import { Container } from "../components/Container";
 import { Avatar } from "../components/Avatar";
 import { Icon } from "../components/Icon/Icon";
+import type { IconName } from "../lib/icons";
 import { useLandingTheme } from "./LandingProvider";
 import type { LandingAboutProps, LandingMotionOverride } from "./types";
 
@@ -103,7 +104,7 @@ export function LandingAbout({
                     style={s("text-muted-foreground")}
                     aria-label={link.label}
                   >
-                    <Icon name={link.icon as any} size={24} />
+                    <Icon name={link.icon as IconName} size={24} />
                   </a>
                 ))}
               </div>

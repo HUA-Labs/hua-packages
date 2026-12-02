@@ -264,9 +264,8 @@ const BASE_LAYOUT: React.CSSProperties = {
 /**
  * QuickActionCard component props
  */
-export interface QuickActionCardProps extends Omit<
-  React.HTMLAttributes<HTMLAnchorElement | HTMLButtonElement>,
-  "className"
+export interface QuickActionCardProps extends React.HTMLAttributes<
+  HTMLAnchorElement | HTMLButtonElement
 > {
   /** Card title */
   title: string;
@@ -476,6 +475,7 @@ export const QuickActionCard = React.forwardRef<
     return (
       <button
         ref={ref as React.Ref<HTMLButtonElement>}
+        type="button"
         onClick={onClick}
         style={computedStyle}
         {...interactionHandlers}

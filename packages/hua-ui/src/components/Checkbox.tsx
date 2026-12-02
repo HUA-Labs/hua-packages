@@ -7,6 +7,7 @@ import { createGlassStyle } from "../lib/styles/glass";
 import { FOCUS_RING_CONTROL_SOFT } from "../lib/styles/focus";
 import { CONTROL_HOVER_BORDER } from "../lib/styles/hover";
 import { TRANSITIONS } from "../lib/styles/transition";
+import { NativeSelectionStyle } from "../lib/styles/native-selection";
 
 /**
  * Checkbox 컴포넌트의 props / Checkbox component props
@@ -18,11 +19,11 @@ import { TRANSITIONS } from "../lib/styles/transition";
  * @property {string} [label] - 체크박스 레이블 텍스트 / Checkbox label text
  * @property {string} [description] - 체크박스 설명 텍스트 / Checkbox description text
  * @property {string} [dot] - dot 스타일 유틸리티 문자열 / Dot style utility string
- * @extends {Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'className'>}
+ * @extends {Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'>}
  */
 export interface CheckboxProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
-  "size" | "className"
+  "size"
 > {
   variant?: "default" | "outline" | "filled" | "glass";
   size?: "sm" | "md" | "lg";
@@ -79,14 +80,6 @@ const VARIANT_BASE: Record<string, React.CSSProperties> = {
     ...createGlassStyle("light"),
     borderColor: "rgba(255,255,255,0.3)",
   },
-};
-
-/** Checked state overrides (all variants use primary color) */
-const CHECKED_STYLE: React.CSSProperties = {
-  backgroundColor: "var(--color-primary)",
-  borderColor: "var(--color-primary)",
-  boxShadow:
-    "0 1px 3px color-mix(in srgb, var(--color-primary) 20%, transparent)",
 };
 
 /** Error border override */
@@ -151,9 +144,12 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
       description,
       id,
       dot: dotProp,
+      className,
       style,
       onFocus,
       onBlur,
+      "aria-describedby": ariaDescribedBy,
+      "aria-invalid": ariaInvalid,
       ...props
     },
     ref,
@@ -162,13 +158,15 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
     const checkboxId = id || generatedId;
     const labelId = label ? `${checkboxId}-label` : undefined;
     const descriptionId = description ? `${checkboxId}-description` : undefined;
+    const describedBy = [descriptionId, ariaDescribedBy]
+      .filter(Boolean)
+      .join(" ");
 
     const [isFocused, setIsFocused] = useState(false);
     const [isHovered, setIsHovered] = useState(false);
 
     // Support both controlled and uncontrolled modes
     const isControlled = props.checked !== undefined;
-    const isChecked = props.checked ?? props.defaultChecked ?? false;
     // Add readOnly if controlled without onChange to suppress React warning
     const needsReadOnly = isControlled && !props.onChange && !props.readOnly;
 
@@ -183,22 +181,15 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
       );
 
       // State overrides: error / success border (unchecked only)
-      const stateBorder: React.CSSProperties | undefined = !isChecked
-        ? error
-          ? ERROR_BORDER
-          : success
-            ? SUCCESS_BORDER
-            : undefined
-        : undefined;
+      const stateBorder = error
+        ? ERROR_BORDER
+        : success
+          ? SUCCESS_BORDER
+          : undefined;
 
       // Hover: only when unchecked and not disabled
       const hoverStyle =
-        isHovered && !isChecked && !isDisabled
-          ? CONTROL_HOVER_BORDER
-          : undefined;
-
-      // Checked fills with primary
-      const checkedStyle = isChecked ? CHECKED_STYLE : undefined;
+        isHovered && !isDisabled ? CONTROL_HOVER_BORDER : undefined;
 
       // Focus ring
       const focusStyle = isFocused ? FOCUS_RING_CONTROL_SOFT : undefined;
@@ -206,24 +197,22 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
       // Disabled
       const disabledStyle = isDisabled ? DISABLED_STYLE : undefined;
 
-      return mergeStyles(
+      const unchecked = mergeStyles(
         base,
         stateBorder,
         hoverStyle,
-        checkedStyle,
-        focusStyle,
         disabledStyle,
       );
-    }, [
-      size,
-      variant,
-      isChecked,
-      error,
-      success,
-      isFocused,
-      isHovered,
-      isDisabled,
-    ]);
+      return mergeStyles(
+        unchecked,
+        {
+          backgroundColor: `var(--hua-checkbox-background, ${unchecked.backgroundColor})`,
+          borderColor: `var(--hua-checkbox-border, ${unchecked.borderColor})`,
+          boxShadow: `var(--hua-checkbox-shadow, ${unchecked.boxShadow ?? "none"})`,
+        },
+        focusStyle,
+      );
+    }, [size, variant, error, success, isFocused, isHovered, isDisabled]);
 
     /** Wrapper row style */
     const wrapperStyle: React.CSSProperties = mergeStyles(
@@ -234,11 +223,13 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
 
     return (
       <div style={wrapperStyle}>
+        <NativeSelectionStyle />
         <div style={{ position: "relative" }}>
           {/* Hidden accessible input — sits on top for click/keyboard interaction */}
           <input
             type="checkbox"
             id={checkboxId}
+            className={className}
             style={{
               position: "absolute",
               width: "100%",
@@ -251,11 +242,10 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
               inset: 0,
             }}
             ref={ref}
-            aria-checked={isChecked}
-            aria-invalid={error}
+            aria-invalid={error || (ariaInvalid ?? false)}
             aria-label={!label ? props["aria-label"] : undefined}
             aria-labelledby={label ? labelId : undefined}
-            aria-describedby={descriptionId}
+            aria-describedby={describedBy || undefined}
             role="checkbox"
             readOnly={needsReadOnly || props.readOnly}
             onFocus={(e) => {
@@ -267,10 +257,12 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
               onBlur?.(e);
             }}
             {...props}
+            data-hua-checkbox-input=""
           />
           {/* Visual checkbox box */}
           <div
             style={boxStyle}
+            data-hua-checkbox-box=""
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             aria-hidden="true"
@@ -280,8 +272,8 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                 display: "inline-flex",
                 color: "white",
                 transition: TRANSITIONS.normal,
-                opacity: isChecked ? 1 : 0,
-                transform: isChecked ? "scale(1)" : "scale(0)",
+                opacity: "var(--hua-native-mark, 0)",
+                transform: "scale(var(--hua-native-mark, 0))",
               }}
             >
               <Icon name="check" size={ICON_SIZES[size]} />

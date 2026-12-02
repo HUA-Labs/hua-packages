@@ -99,6 +99,24 @@ describe("Link", () => {
     expect(handleClick).toHaveBeenCalledTimes(1);
   });
 
+  it("exposes the native event for cancellation while retaining notification-only callbacks", async () => {
+    const observer = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <Link
+        href="#prevented"
+        onClick={(event) => {
+          event.preventDefault();
+          observer(event.defaultPrevented);
+        }}
+      >
+        Canceled
+      </Link>,
+    );
+    await user.click(screen.getByRole("link", { name: "Canceled" }));
+    expect(observer).toHaveBeenCalledWith(true);
+  });
+
   it("should render anchor element", () => {
     render(<Link href="/test">Test Link</Link>);
 

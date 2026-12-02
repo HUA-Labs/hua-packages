@@ -1,0 +1,19 @@
+{
+  "fade": {
+    "schema": "hua.app-motion.preview.v1",
+    "motion": { "intent": "fade", "trigger": "mount", "profile": "neutral", "reducedMotion": "skip" },
+    "durationMs": 240
+  },
+  "stagger": {
+    "schema": "hua.app-motion.preview.v1",
+    "motion": { "intent": "stagger", "trigger": "mount", "profile": "neutral", "reducedMotion": "skip" },
+    "durationMs": 240,
+    "staggerDelayMs": 80
+  },
+  "press": {
+    "schema": "hua.app-motion.preview.v1",
+    "motion": { "intent": "scale", "trigger": "press", "profile": "neutral", "reducedMotion": "skip" },
+    "durationMs": 120,
+    "pressedScale": 0.96
+  }
+}

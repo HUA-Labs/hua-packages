@@ -27,10 +27,7 @@ const s = (input: string) => dotFn(input) as React.CSSProperties;
  * @property {string} [dot] - dot 스타일 유틸리티 문자열 / dot utility string
  * @property {React.CSSProperties} [style] - 인라인 스타일 / Inline style
  */
-export interface ProgressCardProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface ProgressCardProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
   current: number;
   total: number;
@@ -255,6 +252,9 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
     },
     ref,
   ) => {
+    const progressId = React.useId();
+    const titleId = `${progressId}-title`;
+    const descriptionId = `${progressId}-description`;
     const tokens = COLOR_TOKENS[color];
     const sizes = SIZE_TOKENS[size];
     const percentage =
@@ -417,7 +417,12 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
     const iconDot = `w-${size === "sm" ? "4" : size === "md" ? "6" : "8"} h-${size === "sm" ? "4" : size === "md" ? "6" : "8"}`;
 
     return (
-      <div ref={ref} style={computedStyle} {...props}>
+      <div
+        ref={ref}
+        style={computedStyle}
+        aria-busy={loading || undefined}
+        {...props}
+      >
         {/* Header row */}
         <div style={s("flex items-start justify-between mb-4")}>
           {/* Icon */}
@@ -444,8 +449,14 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
               icon ? { marginLeft: "1rem" } : undefined,
             )}
           >
-            <h3 style={titleStyle}>{title}</h3>
-            {description && <p style={descriptionStyle}>{description}</p>}
+            <h3 id={titleId} style={titleStyle}>
+              {title}
+            </h3>
+            {description && (
+              <p id={descriptionId} style={descriptionStyle}>
+                {description}
+              </p>
+            )}
           </div>
         </div>
 
@@ -494,7 +505,17 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
             </div>
 
             {/* Progress bar */}
-            <div style={progressTrackStyle}>
+            <div
+              style={progressTrackStyle}
+              role="progressbar"
+              aria-labelledby={titleId}
+              aria-describedby={description ? descriptionId : undefined}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={
+                Number.isFinite(percentage) ? percentage : undefined
+              }
+            >
               <div style={progressFillStyle} />
             </div>
 

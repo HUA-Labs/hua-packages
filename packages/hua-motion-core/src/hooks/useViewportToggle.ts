@@ -12,6 +12,7 @@ export interface ViewportToggleConfig {
  * IntersectionObserver를 사용해 뷰포트 진입/이탈을 감지하는 훅.
  * (구 hua-pro의 useVisibilityToggle — animation lifecycle 기반의
  * motion-core useVisibilityToggle과 충돌을 피해 이름을 변경함)
+ * @internal
  */
 export function useViewportToggle(options: ViewportToggleConfig = {}) {
   const {

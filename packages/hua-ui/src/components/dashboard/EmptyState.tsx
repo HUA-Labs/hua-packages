@@ -5,6 +5,7 @@ import { dotCSS } from "@hua-labs/dot/class";
 import { resolveDot } from "../../hooks/useDotMap";
 import { Icon } from "../Icon";
 import type { IconName } from "../../lib/icons";
+import { joinWebClassNames } from "../../lib/web-classname";
 
 /**
  * DashboardEmptyState 컴포넌트의 props / DashboardEmptyState component props
@@ -19,10 +20,7 @@ import type { IconName } from "../../lib/icons";
  * @property {"sm" | "md" | "lg"} [size="md"] - 크기 / Size
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  */
-export interface DashboardEmptyStateProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface DashboardEmptyStateProps extends React.HTMLAttributes<HTMLDivElement> {
   icon?: IconName | React.ReactNode;
   title: string;
   description?: string;
@@ -121,6 +119,7 @@ export const DashboardEmptyState = React.forwardRef<
       variant = "default",
       size = "md",
       dot,
+      className,
       style,
       ...props
     },
@@ -159,6 +158,7 @@ export const DashboardEmptyState = React.forwardRef<
           </a>
         ) : (
           <button
+            type="button"
             onClick={actionOnClick}
             aria-label={actionText}
             style={buttonStyle}
@@ -170,7 +170,12 @@ export const DashboardEmptyState = React.forwardRef<
     );
 
     return (
-      <div ref={ref} className={dotCls.className} style={style} {...props}>
+      <div
+        ref={ref}
+        className={joinWebClassNames(dotCls.className, className)}
+        style={style}
+        {...props}
+      >
         {/* 아이콘 */}
         {icon && (
           <div

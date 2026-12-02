@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { Icon } from "./Icon";
 
@@ -13,12 +13,9 @@ import { Icon } from "./Icon";
  * @property {(bookmarked: boolean) => void} [onBookmarkChange] - 북마크 상태 변경 콜백 / Bookmark state change callback
  * @property {'sm' | 'md' | 'lg'} [size='md'] - Bookmark 크기 / Bookmark size
  * @property {'default' | 'filled' | 'outline'} [variant='default'] - Bookmark 스타일 변형 / Bookmark style variant
- * @extends {Omit<React.HTMLAttributes<HTMLButtonElement>, 'className'>}
+ * @extends {React.HTMLAttributes<HTMLButtonElement>}
  */
-export interface BookmarkProps extends Omit<
-  React.HTMLAttributes<HTMLButtonElement>,
-  "className"
-> {
+export interface BookmarkProps extends React.HTMLAttributes<HTMLButtonElement> {
   id: string;
   storageKey?: string;
   defaultBookmarked?: boolean;
@@ -71,15 +68,28 @@ const Bookmark = React.forwardRef<HTMLButtonElement, BookmarkProps>(
     ref,
   ) => {
     const [isBookmarked, setIsBookmarked] = useState(defaultBookmarked);
+    const loadedSelection = useRef<{ id: string; storageKey: string } | null>(
+      null,
+    );
 
     // 로컬 스토리지에서 북마크 상태 불러오기
     useEffect(() => {
+      // A default is a seed for the selected item/list, not a controlled value.
+      if (
+        loadedSelection.current?.id === id &&
+        loadedSelection.current.storageKey === storageKey
+      ) {
+        return;
+      }
       const savedBookmarks = localStorage.getItem(storageKey);
       if (savedBookmarks) {
         const bookmarks = JSON.parse(savedBookmarks);
         setIsBookmarked(bookmarks.includes(id));
+      } else {
+        setIsBookmarked(defaultBookmarked);
       }
-    }, [id, storageKey]);
+      loadedSelection.current = { id, storageKey };
+    }, [id, storageKey, defaultBookmarked]);
 
     // 북마크 토글
     const toggleBookmark = () => {
@@ -120,6 +130,7 @@ const Bookmark = React.forwardRef<HTMLButtonElement, BookmarkProps>(
 
     return (
       <button
+        type="button"
         ref={ref}
         onClick={toggleBookmark}
         style={mergeStyles(

@@ -1,49 +1,32 @@
-"use client"
+"use client";
 
-import React, { useMemo } from "react"
-import { dotVariants, dot as dotFn } from "@hua-labs/dot"
-import { mergeStyles, resolveDot } from "../hooks/useDotMap"
+import React, { useMemo } from "react";
+import { dotVariants, dot as dotFn } from "@hua-labs/dot";
+import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { joinWebClassNames } from "../lib/web-classname";
+import { useLayoutStyles } from "./LayoutStyleContext";
+import { containerRecipe } from "./layout-recipes";
 
-const s = (input: string) => dotFn(input) as React.CSSProperties
+export const containerVariants = dotVariants(containerRecipe);
 
-export const containerVariants = dotVariants({
-  base: "w-full",
-  variants: {
-    size: {
-      sm: "max-w-2xl",
-      md: "max-w-4xl",
-      lg: "max-w-6xl",
-      xl: "max-w-7xl",
-      full: "max-w-full",
-    },
-    padding: {
-      none: "",
-      sm: "px-4 py-8",
-      md: "px-6 py-12",
-      lg: "px-8 py-16",
-      xl: "px-12 py-20",
-    },
-  },
-  defaultVariants: {
-    size: "lg",
-    padding: "md",
-  },
-})
+// Logical dimensions and spacing can target the same physical recipe properties.
+const LOGICAL_CONTAINER_PROPERTY =
+  /^(?:margin|padding)(?:Block|Inline)(?:Start|End)?$|^(?:(?:block|inline)Size|max(?:Block|Inline)Size)$/;
 
 const CENTERED_STYLE: React.CSSProperties = {
-  marginLeft: 'auto',
-  marginRight: 'auto',
-}
+  marginLeft: "auto",
+  marginRight: "auto",
+};
 
 /**
  * Container 컴포넌트의 props
  */
-export interface ContainerProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'className'> {
-  size?: "sm" | "md" | "lg" | "xl" | "full"
-  padding?: "none" | "sm" | "md" | "lg" | "xl"
-  centered?: boolean
-  fluid?: boolean
-  dot?: string
+export interface ContainerProps extends React.HTMLAttributes<HTMLDivElement> {
+  size?: "sm" | "md" | "lg" | "xl" | "full";
+  padding?: "none" | "sm" | "md" | "lg" | "xl";
+  centered?: boolean;
+  fluid?: boolean;
+  dot?: string;
 }
 
 /**
@@ -58,38 +41,68 @@ export interface ContainerProps extends Omit<React.HTMLAttributes<HTMLDivElement
  * <Container fluid padding="xl"><div>전체 너비</div></Container>
  */
 const Container = React.forwardRef<HTMLDivElement, ContainerProps>(
-  ({
-    dot: dotProp,
-    size = "lg",
-    padding = "md",
-    centered = true,
-    fluid = false,
-    style,
-    ...props
-  }, ref) => {
+  (
+    {
+      dot: dotProp,
+      size = containerRecipe.defaultVariants.size,
+      padding = containerRecipe.defaultVariants.padding,
+      centered = true,
+      fluid = false,
+      className,
+      style,
+      ...props
+    },
+    ref,
+  ) => {
+    const layout = useLayoutStyles(
+      style,
+      style &&
+        Object.keys(style).some((key) => LOGICAL_CONTAINER_PROPERTY.test(key)),
+    );
+    const effectiveSize = fluid ? "full" : size;
     const computedStyle = useMemo(() => {
+      if (layout) return mergeStyles(resolveDot(dotProp), style);
       const base = containerVariants({
-        size: fluid ? "full" : size,
+        size: effectiveSize,
         padding,
-      }) as React.CSSProperties
+      }) as React.CSSProperties;
       return mergeStyles(
         base,
-        fluid ? s("max-w-full") : undefined,
+        fluid ? (dotFn("max-w-full") as React.CSSProperties) : undefined,
         centered ? CENTERED_STYLE : undefined,
         resolveDot(dotProp),
         style,
-      )
-    }, [size, padding, centered, fluid, dotProp, style])
+      );
+    }, [layout, effectiveSize, padding, centered, fluid, dotProp, style]);
+
+    if (!layout) {
+      return (
+        <div ref={ref} className={className} style={computedStyle} {...props} />
+      );
+    }
 
     return (
       <div
-        ref={ref}
-        style={computedStyle}
         {...props}
+        ref={ref}
+        className={joinWebClassNames("hua-container", className)}
+        style={computedStyle}
+        data-hua-container-size={
+          effectiveSize === containerRecipe.defaultVariants.size
+            ? undefined
+            : effectiveSize
+        }
+        data-hua-container-padding={
+          padding === containerRecipe.defaultVariants.padding
+            ? undefined
+            : padding
+        }
+        data-hua-container-uncentered={centered ? undefined : ""}
+        data-hua-layout-theme={layout.themeId}
       />
-    )
-  }
-)
-Container.displayName = "Container"
+    );
+  },
+);
+Container.displayName = "Container";
 
-export { Container }
+export { Container };

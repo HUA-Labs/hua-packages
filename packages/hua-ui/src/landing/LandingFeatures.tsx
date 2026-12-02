@@ -106,13 +106,10 @@ export function LandingFeatures({
   const columns =
     columnsProp ??
     ((items.length <= 2 ? 2 : items.length <= 3 ? 3 : 4) as 2 | 3 | 4);
+  const grid = dotCSS(`grid gap-6 ${gridColsMap[columns]} lg:gap-8`);
 
   const header =
     title || subtitle ? { title: title ?? "", subtitle, decorator } : undefined;
-  const gridCls = dotCSS(`grid gap-6 lg:gap-8 ${gridColsMap[columns]}`);
-  const sectionClassName =
-    [sectionProps?.className, className].filter(Boolean).join(" ") ||
-    undefined;
 
   // useStagger if available
   const stagger = useStagger?.({
@@ -128,18 +125,15 @@ export function LandingFeatures({
       header={header}
       spacing="lg"
       {...sectionProps}
-      className={sectionClassName}
+      dot={className}
       {...rest}
     >
-      <div
-        ref={stagger?.containerRef}
-        className={gridCls.className}
-      >
+      <div ref={stagger?.containerRef} className={grid.className}>
         {items.map((item, i) => (
           <div key={i}>{renderCard(item, cardType, stagger?.styles[i])}</div>
         ))}
       </div>
-      <style dangerouslySetInnerHTML={{ __html: gridCls.css }} />
+      <style dangerouslySetInnerHTML={{ __html: grid.css }} />
     </Section>
   );
 }

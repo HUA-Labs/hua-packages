@@ -21,7 +21,10 @@ export type LogoSize = "sm" | "md" | "lg" | number;
 /**
  * Logo 컴포넌트 Props
  */
-export interface LogoProps extends Omit<React.HTMLAttributes<HTMLElement>, "width" | "height" | "className"> {
+export interface LogoProps extends Omit<
+  React.HTMLAttributes<HTMLElement>,
+  "width" | "height"
+> {
   /**
    * 로고 변형
    * @default "symbol"
@@ -104,6 +107,7 @@ export function Logo({
   animated = false,
   dot: dotProp,
   style,
+  className,
   ...props
 }: LogoProps) {
   const sizeInRem = getSizeInRem(size);
@@ -166,7 +170,12 @@ export function Logo({
         viewBox="0 0 40 40"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        style={mergeStyles(resolveDot("text-foreground"), resolveDot(dotProp), style)}
+        className={className}
+        style={mergeStyles(
+          resolveDot("text-foreground"),
+          resolveDot(dotProp),
+          style,
+        )}
       >
         <path
           d={EMBLEM_PATH}
@@ -187,7 +196,12 @@ export function Logo({
 
   return (
     <div
-      style={mergeStyles(resolveDot("inline-flex items-center gap-1 flex-shrink-0 min-w-max"), resolveDot(dotProp), style)}
+      className={className}
+      style={mergeStyles(
+        resolveDot("inline-flex items-center gap-1 flex-shrink-0 min-w-max"),
+        resolveDot(dotProp),
+        style,
+      )}
       {...(props as React.HTMLAttributes<HTMLDivElement>)}
     >
       {/* 엠블럼 */}

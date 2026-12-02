@@ -9,6 +9,7 @@ import * as LineIcons from "../icons";
 import * as BoldIcons from "../icons-bold";
 import { dot as dotFn } from "@hua-labs/dot";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
+import { useInlineWebDotStyle } from "../useInlineWebDotStyle";
 
 // Iconsax icon names (331 icons)
 export const ICONSAX_ICON_NAMES = [
@@ -360,6 +361,8 @@ export interface IconsaxGalleryProps {
   showSearch?: boolean;
   /** Show icon count */
   showCount?: boolean;
+  /** CSS classes on the gallery container */
+  className?: string;
   /** dot utility styles */
   dot?: string;
   /** Additional inline style */
@@ -397,6 +400,7 @@ function IconCell({ name, index, variant, isCopied, onClick }: IconCellProps) {
 
   return (
     <button
+      type="button"
       onClick={onClick}
       style={mergeStyles(
         dotFn(
@@ -514,6 +518,7 @@ export function IconsaxGallery({
   showVariantToggle = true,
   showSearch = true,
   showCount = true,
+  className,
   dot,
   style,
   columns,
@@ -555,13 +560,16 @@ export function IconsaxGallery({
       }
     : undefined;
 
-  const containerStyle = mergeStyles(
-    dot ? (dotFn(dot) as React.CSSProperties) : {},
+  const { resources, ...host } = useInlineWebDotStyle(
+    {},
+    dot,
+    className,
     style,
   );
 
   return (
-    <div style={containerStyle}>
+    <div {...host}>
+      {resources}
       {/* Search & Variant Toggle */}
       {(showSearch || showVariantToggle) && (
         <div style={dotFn("mb-6") as React.CSSProperties}>

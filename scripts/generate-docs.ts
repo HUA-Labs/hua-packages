@@ -36,6 +36,7 @@ import {
 interface DocYaml {
   overview: string;
   features: string[];
+  installation?: string;
   quickStart: string;
   codeBlockLang?: string;
   readme?: {
@@ -85,10 +86,10 @@ interface PublicCoreProfileEntry {
 }
 
 interface PublicCoreProfileProjection {
-  schema: "hua-ui-public-core-profile.v1";
+  schema: "hua-ui-public-core-profile.v1" | "hua-ui-public-web-28.v1";
   digest: string;
   installedEngineRange: string;
-  futureMajorEngineStop: string;
+  futureMajorEngineStop?: string;
   releaseSelection: null;
   retained: string[];
   deferred: string[];
@@ -125,6 +126,7 @@ interface PackageData {
   // from doc.yaml
   overview: string;
   features: string[];
+  installation?: string;
   quickStart: string;
   codeBlockLang: string;
   docsUrl?: string;
@@ -132,6 +134,7 @@ interface PackageData {
   sections?: Array<{ title: string; content: string }>;
   subpathExports?: Array<{ path: string; description: string }>;
   publicCoreProfile?: PublicCoreProfileProjection;
+  projectedReadme?: string;
 }
 
 // ─── Constants ───────────────────────────────────────────────────────
@@ -144,6 +147,7 @@ const AI_DOCS_DIR = join(ROOT, "ai-docs");
 const TEMPLATES_DIR = join(ROOT, "scripts", "templates");
 const SAFE_PACKAGE_DIR = /^[a-z0-9][a-z0-9-]{0,127}$/;
 const DOC_YAML_KEYS = new Set([
+  "installation",
   "overview",
   "features",
   "quickStart",
@@ -301,11 +305,91 @@ function collectManifestTargetStrings(
   return targets;
 }
 
+const UI_WEB_PROFILE = "public-web-28";
+const UI_WEB_ENGINE = "^24.22.3 || ^26.13.1";
+const UI_WEB_STYLE: PublicCoreProfileEntry = {
+  subpath: "./styles/web.css",
+  disposition: "retained",
+  kind: "asset",
+  manifestTarget: "./src/styles/web.css",
+  tsup: null,
+};
+const UI_WEB_README =
+  "# HUA UI public candidate\n\nFor this candidate, start with the [installed public guide](./PUBLIC_GUIDE.md).\n";
+
+function loadUiWebProfile(
+  packageDir: string,
+  manifest: Record<string, unknown>,
+) {
+  const path = join(ROOT, "config", "ui-public-web-28.json");
+  assertRegularFile(path, "UI 28-entry profile");
+  const bytes = readFileSync(path);
+  if (bytes.length === 0 || bytes.length > 256 * 1024) {
+    throw new Error("UI 28-entry profile must be bounded and non-empty");
+  }
+  const profile = JSON.parse(bytes.toString("utf8"));
+  assertExactKeys(
+    profile,
+    new Set(["manifest", "assets"]),
+    "UI 28-entry profile",
+  );
+  const expected = profile.manifest as typeof manifest;
+  if (
+    expected?.name !== "@hua-labs/ui" ||
+    expected.huaUiProfile !== UI_WEB_PROFILE ||
+    (expected.engines as { node?: unknown } | undefined)?.node !== UI_WEB_ENGINE
+  ) {
+    throw new Error(
+      "UI 28-entry profile has invalid package or Node authority",
+    );
+  }
+  const manifestDependencies = manifest.dependencies as Record<string, unknown>;
+  if (manifestDependencies?.["@hua-labs/dot"] !== "workspace:*") {
+    throw new Error(
+      "UI 28-entry profile requires the workspace Dot dependency",
+    );
+  }
+  const packedManifest = {
+    ...manifest,
+    dependencies: {
+      ...manifestDependencies,
+      "@hua-labs/dot": (expected.dependencies as Record<string, unknown>)?.[
+        "@hua-labs/dot"
+      ],
+    },
+  };
+  if (
+    canonicalJson(packedManifest) !== canonicalJson(expected) ||
+    JSON.stringify(manifest.exports) !== JSON.stringify(expected.exports)
+  ) {
+    throw new Error("UI 28-entry profile does not match package.json");
+  }
+  const assets = profile.assets as Record<string, unknown>;
+  for (const file of ["PUBLIC_GUIDE.md", "DETAILED_GUIDE.md", "AI_GUIDE.md"]) {
+    const path = join(packageDir, file);
+    assertRegularFile(path, `UI 28-entry ${file}`);
+    if (
+      createHash("sha256").update(readFileSync(path)).digest("hex") !==
+      assets?.[`package/${file}`]
+    ) {
+      throw new Error(`UI 28-entry profile guide differs: ${file}`);
+    }
+  }
+  if (
+    createHash("sha256").update(UI_WEB_README).digest("hex") !==
+    assets?.["package/README.md"]
+  ) {
+    throw new Error("UI 28-entry profile README projection differs");
+  }
+  return bytes;
+}
+
 function loadPublicCoreProfile(options: {
   packageDir: string;
   packageName: string;
   packageEngine: unknown;
   manifestExports: unknown;
+  webProfile?: Buffer;
 }): {
   projection: PublicCoreProfileProjection;
   entries: PublicCoreProfileEntry[];
@@ -334,8 +418,9 @@ function loadPublicCoreProfile(options: {
     );
   }
   if (
-    typeof raw.installedEngineRange !== "string" ||
-    raw.installedEngineRange !== options.packageEngine
+    raw.installedEngineRange !== ">=20.16.0" ||
+    options.packageEngine !==
+      (options.webProfile ? UI_WEB_ENGINE : raw.installedEngineRange)
   ) {
     throw new Error(
       "public-core-profile.json engine does not match package.json",
@@ -481,6 +566,19 @@ function loadPublicCoreProfile(options: {
       "public-core-profile.json must remain exact 37=27/10 and 30/7",
     );
   }
+  if (options.webProfile) {
+    if (
+      seen.has(UI_WEB_STYLE.subpath) ||
+      manifestExports[UI_WEB_STYLE.subpath] !== UI_WEB_STYLE.manifestTarget
+    ) {
+      throw new Error(
+        "UI 28-entry profile requires the additional web.css export",
+      );
+    }
+    entries.push(UI_WEB_STYLE);
+    retainedEntries.push(UI_WEB_STYLE);
+    seen.add(UI_WEB_STYLE.subpath);
+  }
   if (
     Object.keys(manifestExports).length !== retainedEntries.length ||
     Object.keys(manifestExports).some((subpath) => !seen.has(subpath))
@@ -503,15 +601,22 @@ function loadPublicCoreProfile(options: {
   return {
     entries,
     projection: {
-      schema: raw.schema,
-      digest: createHash("sha256").update(profileBytes).digest("hex"),
-      installedEngineRange: raw.installedEngineRange,
-      futureMajorEngineStop: raw.futureMajorEngineStop,
+      schema: options.webProfile ? "hua-ui-public-web-28.v1" : raw.schema,
+      digest: createHash("sha256")
+        .update(profileBytes)
+        .update(options.webProfile ?? "")
+        .digest("hex"),
+      installedEngineRange: options.webProfile
+        ? UI_WEB_ENGINE
+        : raw.installedEngineRange,
+      futureMajorEngineStop: options.webProfile
+        ? undefined
+        : raw.futureMajorEngineStop,
       releaseSelection: null,
       retained,
       deferred,
       javascriptCount: 30,
-      assetCount: 7,
+      assetCount: options.webProfile ? 8 : 7,
     },
   };
 }
@@ -520,6 +625,7 @@ function buildProfileDocumentationProjection(options: {
   detailedGuide: DocYaml["detailedGuide"];
   packageDir: string;
   packageFiles: unknown;
+  webProfile?: Buffer;
 }): NonNullable<PackageData["detailedGuide"]> {
   const guide = options.detailedGuide;
   if (
@@ -527,20 +633,24 @@ function buildProfileDocumentationProjection(options: {
     guide.path !== "./DETAILED_GUIDE.md" ||
     guide.distribution !== "packed" ||
     guide.description !==
-      "Complete usage, API, styling, accessibility, and public-surface guidance"
+      (options.webProfile
+        ? "Usage, API, styling, accessibility, and public-surface guidance"
+        : "Complete usage, API, styling, accessibility, and public-surface guidance")
   ) {
     throw new Error("profile-aware detailed guide authority must stay exact");
   }
   if (
     !Array.isArray(options.packageFiles) ||
     !options.packageFiles.includes("DETAILED_GUIDE.md") ||
-    options.packageFiles.includes("public-core-profile.json")
+    options.packageFiles.includes("public-core-profile.json") ||
+    (options.webProfile && !options.packageFiles.includes("PUBLIC_GUIDE.md"))
   ) {
     throw new Error(
       "profile-aware package files must ship only the guide authority",
     );
   }
-  const guidePath = join(options.packageDir, "DETAILED_GUIDE.md");
+  const publicPath = options.webProfile ? "./PUBLIC_GUIDE.md" : guide.path;
+  const guidePath = join(options.packageDir, publicPath);
   assertRegularFile(guidePath, "profile-aware detailed guide");
   const packageRoot = realpathSync(options.packageDir);
   const realGuide = realpathSync(guidePath);
@@ -551,11 +661,11 @@ function buildProfileDocumentationProjection(options: {
   }
   return {
     state: "shipped",
-    path: guide.path,
+    path: publicPath,
     distribution: guide.distribution,
     description: guide.description,
     packed: true,
-    link: guide.path,
+    link: publicPath,
   };
 }
 
@@ -564,6 +674,39 @@ function assertWriterRoots(): void {
   assertContainedDirectory(ROOT, AI_DOCS_DIR, "AI output root");
   assertContainedDirectory(ROOT, TEMPLATES_DIR, "template root");
 }
+
+function escapeYamlDoubleQuotedString(value: string): string {
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, "\\n")
+    .replace(/\r/g, "\\r")
+    .replace(/\t/g, "\\t");
+}
+
+function quoteYamlString(value: string): string {
+  if (/["]/.test(value) && !/[\n\r\t\\]/.test(value)) {
+    return `'${value.replace(/'/g, "''")}'`;
+  }
+
+  return `"${escapeYamlDoubleQuotedString(value)}"`;
+}
+
+Handlebars.registerHelper(
+  "isMotionIntent",
+  (summary: PackageData["axSummary"]) =>
+    summary?.catalogKind === "motion-intent",
+);
+
+Handlebars.registerHelper("yamlQuoted", (value: unknown) => {
+  return new Handlebars.SafeString(quoteYamlString(String(value ?? "")));
+});
+
+Handlebars.registerHelper("yamlDouble", (value: unknown) => {
+  return new Handlebars.SafeString(
+    escapeYamlDoubleQuotedString(String(value ?? "")),
+  );
+});
 
 // ─── Export Parser ───────────────────────────────────────────────────
 
@@ -691,6 +834,12 @@ async function loadPackageData(dirName: string): Promise<PackageData | null> {
   // Parse doc.yaml
   const docYaml: DocYaml = parseYaml(readFileSync(docYamlPath, "utf-8"));
   assertExactKeys(docYaml, DOC_YAML_KEYS, `${dirName}: doc.yaml`);
+  if (
+    docYaml.installation !== undefined &&
+    typeof docYaml.installation !== "string"
+  ) {
+    throw new Error(`${dirName}: installation must be a string`);
+  }
   if (docYaml.readme !== undefined) {
     assertExactKeys(docYaml.readme, README_KEYS, `${dirName}: readme`);
   }
@@ -732,11 +881,23 @@ async function loadPackageData(dirName: string): Promise<PackageData | null> {
       ? (docYaml.features ?? []).slice(0, readmeFeatureLimit)
       : (docYaml.features ?? []));
 
+  if (
+    fullName === "@hua-labs/ui" &&
+    pkgJson.huaUiProfile !== undefined &&
+    pkgJson.huaUiProfile !== UI_WEB_PROFILE
+  ) {
+    throw new Error("hua-ui has an unsupported public profile");
+  }
+  const webProfile =
+    fullName === "@hua-labs/ui" && pkgJson.huaUiProfile === UI_WEB_PROFILE
+      ? loadUiWebProfile(pkgDir, pkgJson)
+      : undefined;
   const publicCoreProfile = loadPublicCoreProfile({
     packageDir: pkgDir,
     packageName: fullName,
     packageEngine: pkgJson.engines?.node,
     manifestExports: pkgJson.exports,
+    webProfile,
   });
   if (fullName === "@hua-labs/ui" && !publicCoreProfile) {
     throw new Error("hua-ui requires public-core-profile.json authority");
@@ -746,6 +907,7 @@ async function loadPackageData(dirName: string): Promise<PackageData | null> {
         detailedGuide: docYaml.detailedGuide,
         packageDir: pkgDir,
         packageFiles: pkgJson.files,
+        webProfile,
       })
     : (buildDocumentationAxProjection({
         detailedGuide: docYaml.detailedGuide,
@@ -784,11 +946,17 @@ async function loadPackageData(dirName: string): Promise<PackageData | null> {
     }
   }
 
-  const axCatalog = await buildPackageAxCatalog({
-    packageDirName: dirName,
-    packageFullName: fullName,
-    packageVersion: pkgJson.version,
-  });
+  // Older public Motion manifests predate the package-owned catalog.
+  const motionWithoutManifest =
+    dirName === "hua-motion-core" &&
+    !Object.hasOwn(pkgJson.exports ?? {}, "./manifest");
+  const axCatalog = motionWithoutManifest
+    ? null
+    : await buildPackageAxCatalog({
+        packageDirName: dirName,
+        packageFullName: fullName,
+        packageVersion: pkgJson.version,
+      });
 
   return {
     dirName,
@@ -814,6 +982,7 @@ async function loadPackageData(dirName: string): Promise<PackageData | null> {
     aiGuide: docYaml.readme?.aiGuide,
     overview: docYaml.overview,
     features: docYaml.features ?? [],
+    installation: docYaml.installation,
     quickStart: docYaml.readme?.quickStart ?? docYaml.quickStart ?? "",
     codeBlockLang:
       docYaml.readme?.codeBlockLang ?? docYaml.codeBlockLang ?? "tsx",
@@ -832,6 +1001,7 @@ async function loadPackageData(dirName: string): Promise<PackageData | null> {
           }))
       : docYaml.subpathExports,
     publicCoreProfile: publicCoreProfile?.projection,
+    projectedReadme: webProfile ? UI_WEB_README : undefined,
   };
 }
 
@@ -846,6 +1016,7 @@ function compileTemplate(name: string): HandlebarsTemplateDelegate {
 }
 
 function generateReadme(data: PackageData): string {
+  if (data.projectedReadme) return data.projectedReadme;
   const template = compileTemplate("readme.hbs");
   // Normalize CRLF→LF first so \n{3,} collapse works correctly on Windows
   return (
@@ -865,13 +1036,17 @@ function generateAiYaml(data: PackageData): string {
       .trim() + "\n";
   const yamlString = (value: string) => JSON.stringify(value);
   let result = generated.trimEnd();
-  if (data.detailedGuide) {
+  if (data.detailedGuide && data.axSummary?.catalogKind !== "motion-intent") {
     const guide = data.detailedGuide;
     result += `\n\ndocumentation:\n  detailedGuide:\n    state: ${yamlString(guide.state)}\n    path: ${yamlString(guide.path)}\n    distribution: ${yamlString(guide.distribution)}\n    description: ${yamlString(guide.description)}\n    link: ${yamlString(guide.link)}`;
   }
   if (data.publicCoreProfile) {
     const profile = data.publicCoreProfile;
-    result += `\n\npublic_core_profile:\n  schema: ${yamlString(profile.schema)}\n  digest: ${yamlString(profile.digest)}\n  installed_engine_range: ${yamlString(profile.installedEngineRange)}\n  future_major_engine_stop: ${yamlString(profile.futureMajorEngineStop)}\n  release_selection: null\n  entry_count: ${profile.retained.length + profile.deferred.length}\n  retained_count: ${profile.retained.length}\n  deferred_count: ${profile.deferred.length}\n  javascript_count: ${profile.javascriptCount}\n  asset_count: ${profile.assetCount}\n  retained:\n${profile.retained.map((entry) => `    - ${yamlString(entry)}`).join("\n")}\n  deferred:\n${profile.deferred.map((entry) => `    - ${yamlString(entry)}`).join("\n")}`;
+    const futureMajor =
+      profile.futureMajorEngineStop === undefined
+        ? ""
+        : `\n  future_major_engine_stop: ${yamlString(profile.futureMajorEngineStop)}`;
+    result += `\n\npublic_core_profile:\n  schema: ${yamlString(profile.schema)}\n  digest: ${yamlString(profile.digest)}\n  installed_engine_range: ${yamlString(profile.installedEngineRange)}${futureMajor}\n  release_selection: null\n  entry_count: ${profile.retained.length + profile.deferred.length}\n  retained_count: ${profile.retained.length}\n  deferred_count: ${profile.deferred.length}\n  javascript_count: ${profile.javascriptCount}\n  asset_count: ${profile.assetCount}\n  retained:\n${profile.retained.map((entry) => `    - ${yamlString(entry)}`).join("\n")}\n  deferred:\n${profile.deferred.map((entry) => `    - ${yamlString(entry)}`).join("\n")}`;
   }
   return `${result}\n`;
 }

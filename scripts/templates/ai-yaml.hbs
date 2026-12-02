@@ -40,6 +40,40 @@ related_packages:
 {{/each}}
 {{/if}}
 
+{{#if (isMotionIntent axSummary)}}
+
+ax:
+  schemaVersion: "{{yamlDouble axSummary.schemaVersion}}"
+  catalogKind: "{{yamlDouble axSummary.catalogKind}}"
+  sourcePackage: "{{yamlDouble axSummary.sourcePackage}}"
+  sourceExport: "{{yamlDouble axSummary.sourceExport}}"
+  entryCount: {{axSummary.entryCount}}
+  targetRowCount: {{axSummary.targetRowCount}}
+  surfaceRowCount: {{axSummary.surfaceRowCount}}
+  targets:
+{{#each axSummary.targets}}
+    - "{{yamlDouble this}}"
+{{/each}}
+  surfaces:
+{{#each axSummary.surfaces}}
+    - "{{yamlDouble this}}"
+{{/each}}
+  supportSummary:
+{{#each axSummary.supportSummary}}
+    {{key}}: {{count}}
+{{/each}}
+  executionSummary:
+{{#each axSummary.executionSummary}}
+    {{key}}: {{count}}
+{{/each}}
+{{#if axSummary.caveatSummary}}
+  caveatSummary:
+{{#each axSummary.caveatSummary}}
+    - {{yamlQuoted this}}
+{{/each}}
+{{/if}}
+{{/if}}
+
 compatibility:
 {{#if peerDeps.react}}
   react: "{{peerDeps.react}}"

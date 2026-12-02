@@ -1828,6 +1828,31 @@ test("credential-free preflight admits only bounded empty manifest drift before 
   }
 });
 
+test("a committed empty snapshot repair does not require release closure authority", (t) => {
+  const fixture = makeFixture();
+  initializeGitFixture(t, fixture, "seed empty release snapshot");
+  mutateJson(join(fixture.root, "packages/hua/package.json"), (manifest) => {
+    manifest.devDependencies = { tsup: "^9.0.0" };
+  });
+  git(fixture.root, ["add", "packages/hua/package.json"]);
+  git(fixture.root, ["commit", "-m", "update held package build tooling"]);
+
+  const options = { root: fixture.root, execFile: execFileSync };
+  assertCode(() => runPreflight(options), "refresh-ineligible-workspace");
+  const repaired = createEmptyReleasePlan(loadPolicy(fixture.root));
+  const planPath = "config/release-plan.json";
+  writeFileSync(join(fixture.root, planPath), canonicalJson(repaired));
+  git(fixture.root, ["add", planPath]);
+  git(fixture.root, ["commit", "-m", "repair empty release snapshot"]);
+
+  const preflight = runPreflight(options);
+  assert.equal(preflight.authorityRequired, false);
+  assert.equal(preflight.refreshRequired, false);
+  assert.equal(preflight.plan.claim, null);
+  assert.deepEqual(preflight.plan.releases, []);
+  assertCode(() => runPublish(options), "plan-empty");
+});
+
 test("empty-plan refresh admits exact public no-publish manifest drift without creating release authority", () => {
   const fixture = makeFixture();
   try {

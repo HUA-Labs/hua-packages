@@ -239,15 +239,6 @@ export interface InViewOptions {
   initialInView?: boolean;
 }
 
-export interface InViewReturn<T extends HTMLElement = HTMLDivElement> {
-  /** DOM 요소 참조 */
-  ref: RefObject<T | null>;
-  /** 요소가 화면에 보이는지 여부 */
-  inView: boolean;
-  /** IntersectionObserver 엔트리 */
-  entry: IntersectionObserverEntry | null;
-}
-
 // ========================================
 // useMouse 타입
 // ========================================

@@ -72,6 +72,7 @@ export const KanbanAddCard = React.forwardRef<
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.nativeEvent.isComposing || e.keyCode === 229 || e.repeat) return;
       if (e.key === "Enter") {
         e.preventDefault();
         handleSubmit();
@@ -88,9 +89,9 @@ export const KanbanAddCard = React.forwardRef<
           style={mergeStyles(
             {
               ...resolveDot("rounded-lg p-2"),
-              backgroundColor: "#ffffff",
+              backgroundColor: "var(--color-card, #ffffff)",
               boxShadow: "0 1px 2px 0 rgba(0,0,0,0.05)",
-              border: "1px solid #e5e7eb",
+              border: "1px solid var(--color-border, #e5e7eb)",
             },
             resolveDot(dot),
             style,
@@ -100,6 +101,7 @@ export const KanbanAddCard = React.forwardRef<
           <input
             ref={inputRef}
             type="text"
+            aria-label={placeholder}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -119,7 +121,7 @@ export const KanbanAddCard = React.forwardRef<
               backgroundColor: "transparent",
               border: "none",
               outline: "none",
-              color: "#1f2937",
+              color: "var(--color-card-foreground, #1f2937)",
             }}
           />
           <div
@@ -136,7 +138,7 @@ export const KanbanAddCard = React.forwardRef<
               style={{
                 ...resolveDot("px-2 py-1"),
                 fontSize: "0.75rem",
-                color: "#6b7280",
+                color: "var(--color-muted-foreground, #6b7280)",
                 background: "none",
                 border: "none",
                 cursor: "pointer",
@@ -154,8 +156,8 @@ export const KanbanAddCard = React.forwardRef<
                       ...resolveDot("px-3 py-1 rounded"),
                       fontSize: "0.75rem",
                       fontWeight: 500,
-                      backgroundColor: "#6366f1",
-                      color: "#ffffff",
+                      backgroundColor: "var(--color-primary, #6366f1)",
+                      color: "var(--color-primary-foreground, #ffffff)",
                       border: "none",
                       cursor: "pointer",
                       transition: "background-color 150ms",
@@ -164,8 +166,8 @@ export const KanbanAddCard = React.forwardRef<
                       ...resolveDot("px-3 py-1 rounded"),
                       fontSize: "0.75rem",
                       fontWeight: 500,
-                      backgroundColor: "#e5e7eb",
-                      color: "#9ca3af",
+                      backgroundColor: "var(--color-muted, #e5e7eb)",
+                      color: "var(--color-muted-foreground, #9ca3af)",
                       border: "none",
                       cursor: "not-allowed",
                     }
@@ -191,7 +193,7 @@ export const KanbanAddCard = React.forwardRef<
             alignItems: "center",
             ...resolveDot("gap-2 px-3 py-2 rounded-lg"),
             fontSize: "0.875rem",
-            color: "#6b7280",
+            color: "var(--color-muted-foreground, #6b7280)",
             background: "none",
             border: "none",
             cursor: "pointer",

@@ -1,39 +1,21 @@
-import { useState, useMemo, useCallback } from "react"
-import { dot, dotMap } from "@hua-labs/dot/native"
-
-/** RN style object — mirrors @hua-labs/dot's RNStyleObject */
-type RNStyleObject = Record<string, string | number | Array<Record<string, string | number>> | { width: number; height: number }>
-
-/** State-aware style map — mirrors @hua-labs/dot's DotStyleMap */
-interface DotStyleMap {
-  base: RNStyleObject
-  hover?: RNStyleObject
-  focus?: RNStyleObject
-  active?: RNStyleObject
-  "focus-visible"?: RNStyleObject
-  "focus-within"?: RNStyleObject
-  disabled?: RNStyleObject
-}
+import { useEffect, useMemo, useState } from "react";
+import { dot, dotMap } from "@hua-labs/dot/native";
+import type { DotStyleMap, RNStyleObject } from "@hua-labs/dot/native";
+import type { StyleProp } from "react-native";
 
 /**
  * Resolve a dot utility string to an RN style object.
  */
-export function resolveDot(input?: string): RNStyleObject {
-  if (!input) return {}
-  return dot(input)
+export function resolveDot(input?: string): ReturnType<typeof dot> {
+  if (!input) return {};
+  return dot(input);
 }
 
 /**
  * Merge multiple RN style sources. Later sources override earlier ones.
  */
-export function mergeStyles(
-  ...sources: (RNStyleObject | Record<string, unknown> | undefined)[]
-): RNStyleObject {
-  const result: Record<string, unknown> = {}
-  for (const source of sources) {
-    if (source) Object.assign(result, source)
-  }
-  return result as RNStyleObject
+export function mergeStyles<T>(...sources: StyleProp<T>[]): StyleProp<T> {
+  return sources;
 }
 
 /**
@@ -53,62 +35,75 @@ export function useDotMap(
   input: string,
   options?: { disabled?: boolean },
 ): {
-  style: RNStyleObject
+  style: ReturnType<typeof dot>;
   handlers: {
-    onHoverIn: () => void
-    onHoverOut: () => void
-    onPressIn: () => void
-    onPressOut: () => void
-    onFocus: () => void
-    onBlur: () => void
-  }
+    onHoverIn: () => void;
+    onHoverOut: () => void;
+    onPressIn: () => void;
+    onPressOut: () => void;
+    onFocus: () => void;
+    onBlur: () => void;
+  };
 } {
-  const [isHovered, setIsHovered] = useState(false)
-  const [isPressed, setIsPressed] = useState(false)
-  const [isFocused, setIsFocused] = useState(false)
+  const [isHovered, setIsHovered] = useState(false);
+  const [isPressed, setIsPressed] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
 
-  const styleMap = useMemo((): DotStyleMap => {
-    if (!input) return { base: {} }
-    return dotMap(input)
-  }, [input])
+  useEffect(() => {
+    if (!options?.disabled) return;
+    setIsHovered(false);
+    setIsPressed(false);
+    setIsFocused(false);
+  }, [options?.disabled]);
 
-  const style = useMemo((): RNStyleObject => {
-    const result: RNStyleObject = { ...(styleMap.base as RNStyleObject) }
+  const styleMap = useMemo((): ReturnType<typeof dotMap> => {
+    if (!input) return { base: {} };
+    return dotMap(input);
+  }, [input]);
+
+  const style = useMemo((): ReturnType<typeof dot> => {
+    const result = { ...styleMap.base };
 
     if (options?.disabled && styleMap.disabled) {
-      Object.assign(result, styleMap.disabled as RNStyleObject)
+      Object.assign(result, styleMap.disabled);
     } else {
       if (isPressed && styleMap.active) {
-        Object.assign(result, styleMap.active as RNStyleObject)
+        Object.assign(result, styleMap.active);
       }
       if (isHovered && styleMap.hover) {
-        Object.assign(result, styleMap.hover as RNStyleObject)
+        Object.assign(result, styleMap.hover);
       }
       if (isFocused) {
         if (styleMap["focus-visible"]) {
-          Object.assign(result, styleMap["focus-visible"] as RNStyleObject)
+          Object.assign(result, styleMap["focus-visible"]);
         } else if (styleMap.focus) {
-          Object.assign(result, styleMap.focus as RNStyleObject)
+          Object.assign(result, styleMap.focus);
         }
       }
     }
 
-    return result
-  }, [styleMap, isHovered, isPressed, isFocused, options?.disabled])
+    return result;
+  }, [styleMap, isHovered, isPressed, isFocused, options?.disabled]);
 
   const handlers = useMemo(
     () => ({
-      onHoverIn: () => setIsHovered(true),
+      onHoverIn: () => {
+        if (!options?.disabled) setIsHovered(true);
+      },
       onHoverOut: () => setIsHovered(false),
-      onPressIn: () => setIsPressed(true),
+      onPressIn: () => {
+        if (!options?.disabled) setIsPressed(true);
+      },
       onPressOut: () => setIsPressed(false),
-      onFocus: () => setIsFocused(true),
+      onFocus: () => {
+        if (!options?.disabled) setIsFocused(true);
+      },
       onBlur: () => setIsFocused(false),
     }),
-    [],
-  )
+    [options?.disabled],
+  );
 
-  return { style, handlers }
+  return { style, handlers };
 }
 
-export type { DotStyleMap, RNStyleObject }
+export type { DotStyleMap, RNStyleObject };

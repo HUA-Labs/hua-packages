@@ -7,8 +7,8 @@ import { getButtonFocusRing } from "../lib/styles/focus";
 /** Spring easing — HUA 시그니처 "쫀득한" 느낌 (from motion presets) */
 const SPRING = EASING_FUNCTIONS.springy;
 
-export const buttonVariantStyles = dotVariants({
-  base: "inline-flex items-center justify-center whitespace-nowrap font-medium min-w-fit",
+export const buttonVariantRecipe = Object.freeze({
+  base: "inline-flex items-center justify-center whitespace-nowrap font-medium min-w-fit border-0 border-solid",
   variants: {
     variant: {
       default:
@@ -16,7 +16,7 @@ export const buttonVariantStyles = dotVariants({
       destructive:
         "bg-[var(--color-destructive)] text-[var(--color-destructive-foreground)]",
       outline:
-        "border-2 border-[var(--color-border)] bg-transparent text-[var(--color-foreground)]",
+        "border border-solid border-border bg-transparent text-[var(--color-foreground)]",
       secondary:
         "bg-[var(--color-secondary)] text-[var(--color-secondary-foreground)]",
       ghost: "bg-transparent text-[var(--color-foreground)]",
@@ -50,14 +50,53 @@ export const buttonVariantStyles = dotVariants({
       false: "",
     },
   },
-  defaultVariants: {
+  defaultVariants: Object.freeze({
     variant: "default",
     size: "md",
     rounded: "md",
-    shadow: "md",
+    shadow: "none",
     fullWidth: false,
-  },
-});
+  } as const),
+} as const);
+
+export const buttonVariantStyles = dotVariants(buttonVariantRecipe);
+
+export const BUTTON_SIZE_RADIUS = { sm: 4, md: 6, lg: 8, xl: 10, icon: 6 };
+
+export const BUTTON_LINK_STYLE: CSSProperties = {
+  minWidth: 0,
+  margin: 0,
+  borderWidth: 0,
+  verticalAlign: "baseline",
+  whiteSpace: "normal",
+  fontFamily: "inherit",
+  fontWeight: "inherit",
+  letterSpacing: "inherit",
+};
+
+export const BUTTON_LINK_AUTO_SIZE: CSSProperties = {
+  height: "auto",
+  padding: 0,
+  fontSize: "inherit",
+  lineHeight: "inherit",
+};
+
+export const SR_ONLY: CSSProperties = {
+  position: "absolute",
+  width: "1px",
+  height: "1px",
+  padding: 0,
+  margin: "-1px",
+  overflow: "hidden",
+  clip: "rect(0, 0, 0, 0)",
+  whiteSpace: "nowrap",
+  borderWidth: 0,
+};
+
+// Keep component-owned borders longhand so switching variants cannot clear
+// the base border style through React's shorthand/longhand update collision.
+const { border: _heavyGlassBorder, ...heavyGlassStyle } =
+  createGlassStyle("heavy");
 
 /** Extra base styles per variant (can't be expressed as dot utilities) */
 export const VARIANT_EXTRAS: Partial<Record<string, CSSProperties>> = {
@@ -65,35 +104,48 @@ export const VARIANT_EXTRAS: Partial<Record<string, CSSProperties>> = {
   neon: {
     backgroundColor: "#0f172a",
     color: "#2dd4bf",
-    border: "1px solid rgba(20, 184, 166, 0.5)",
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: "rgba(20, 184, 166, 0.5)",
     boxShadow: "0 10px 15px -3px rgba(20, 184, 166, 0.2)",
   },
   glass: {
-    ...createGlassStyle("heavy"),
+    ...heavyGlassStyle,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: "rgba(226, 232, 240, 0.5)",
     color: "var(--color-foreground)",
   },
 };
 
 /** Variant-specific hover overrides */
 export const VARIANT_HOVER: Record<string, CSSProperties> = {
-  default: { opacity: 0.9 },
-  destructive: { opacity: 0.9 },
+  default: {
+    backgroundColor:
+      "var(--hua-button-primary-hover, color-mix(in srgb, var(--color-primary) 88%, black))",
+  },
+  destructive: {
+    backgroundColor:
+      "var(--hua-button-destructive-hover, color-mix(in srgb, var(--color-destructive) 88%, black))",
+  },
   outline: {
     backgroundColor: "var(--color-accent)",
     color: "var(--color-accent-foreground)",
   },
-  secondary: { opacity: 0.8 },
+  secondary: {
+    backgroundColor:
+      "var(--hua-button-secondary-hover, color-mix(in srgb, var(--color-secondary) 88%, var(--color-foreground)))",
+  },
   ghost: {
     backgroundColor: "var(--color-accent)",
     color: "var(--color-accent-foreground)",
   },
-  link: { opacity: 0.8 },
-  gradient: {
-    boxShadow:
-      "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)",
+  link: {
+    color:
+      "var(--hua-button-link-hover, color-mix(in srgb, var(--color-primary) 80%, var(--color-foreground)))",
   },
+  gradient: { filter: "brightness(0.94)" },
   neon: {
-    boxShadow: "0 10px 15px -3px rgba(20, 184, 166, 0.4)",
     borderColor: "#2dd4bf",
   },
   glass: { backgroundColor: "rgba(255, 255, 255, 0.7)" },
@@ -108,7 +160,7 @@ export const HOVER_TRANSITIONS: Record<HoverEffect, string> = {
     "transform 150ms ease-out, box-shadow 200ms ease-out, opacity 200ms ease-out, background-color 200ms ease-out, color 200ms ease-out",
   glow: "box-shadow 200ms ease-out, opacity 200ms ease-out, background-color 200ms ease-out, color 200ms ease-out",
   slide: `transform 180ms ${SPRING}, box-shadow 200ms ease-out, opacity 200ms ease-out, background-color 200ms ease-out, color 200ms ease-out, border-color 200ms ease-out`,
-  none: "opacity 200ms ease-out, background-color 200ms ease-out, color 200ms ease-out",
+  none: "background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out",
 };
 
 /** Transform applied on hover */

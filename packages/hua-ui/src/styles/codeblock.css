@@ -2,7 +2,7 @@
  * CodeBlock 신택스 하이라이팅 테마
  *
  * Sugar-high 라이브러리용 CSS 변수 (GitHub Dark 스타일)
- * CodeBlock은 항상 다크 배경을 사용하므로 다크 테마만 제공
+ * 기본 dark 팔레트와 light prop의 앱 semantic 팔레트를 각 CodeBlock에 적용합니다.
  *
  * @example
  * // globals.css 또는 layout.tsx에서 import
@@ -12,7 +12,8 @@
  * @import '@hua-labs/ui/styles/codeblock.css';
  */
 
-:root {
+:root,
+[data-hua-code-theme="dark"] {
   --sh-class: #fbbf24;
   --sh-identifier: #c9d1d9;
   --sh-sign: #94a3b8;
@@ -22,4 +23,36 @@
   --sh-string: #a5d6ff;
   --sh-keyword: #ff7b72;
   --sh-comment: #8b949e;
+}
+
+/* The light prop uses the same application semantic colors as its container. */
+[data-hua-code-theme="light"] {
+  --sh-class: var(--color-warning, #9a6700);
+  --sh-identifier: var(--color-foreground, #24292f);
+  --sh-sign: var(--color-muted-foreground, #57606a);
+  --sh-property: var(--color-primary, #0969da);
+  --sh-entity: var(--color-success, #1a7f37);
+  --sh-jsxliterals: var(--color-foreground, #24292f);
+  --sh-string: var(--color-info, #0a3069);
+  --sh-keyword: var(--color-destructive, #cf222e);
+  --sh-comment: var(--color-muted-foreground, #6e7781);
+}
+
+/* Opt-in compact blocks inherit the application's semantic palette in either theme. */
+[data-hua-code-variant="compact"] {
+  --sh-class: var(--color-warning);
+  --sh-identifier: var(--color-foreground);
+  --sh-sign: var(--color-muted-foreground);
+  --sh-property: var(--color-primary);
+  --sh-entity: var(--color-success);
+  --sh-jsxliterals: var(--color-foreground);
+  --sh-string: var(--color-info);
+  --sh-keyword: var(--color-primary);
+  --sh-comment: var(--color-muted-foreground);
+}
+
+[data-hua-code-variant="compact"]
+  :is(button, [data-hua-code-scroll]):focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: -4px;
 }

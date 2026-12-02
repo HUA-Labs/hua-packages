@@ -1,27 +1,35 @@
-"use client"
+"use client";
 
-import React, { useMemo } from 'react'
-import { useScrollReveal } from '../hooks/useScrollReveal'
-import { useUnifiedMotion } from '../hooks/useUnifiedMotion'
-import type { EntranceType, ScrollRevealOptions } from '../types'
-import type { MotionEffects } from '../hooks/useUnifiedMotion'
+import React, { useMemo } from "react";
+import { useScrollReveal } from "../hooks/useScrollReveal";
+import { useUnifiedMotion } from "../hooks/useUnifiedMotion";
+import type { EntranceType, ScrollRevealOptions } from "../types";
+import type { MotionEffects } from "../hooks/useUnifiedMotion";
 
-type MotionAs = 'div' | 'span' | 'section' | 'article' | 'header' | 'footer' | 'main' | 'nav'
+type MotionAs =
+  | "div"
+  | "span"
+  | "section"
+  | "article"
+  | "header"
+  | "footer"
+  | "main"
+  | "nav";
 
 export interface MotionProps extends React.HTMLAttributes<HTMLElement> {
   /** HTML 요소 타입 @default 'div' */
-  as?: MotionAs
+  as?: MotionAs;
   /** 모션 타입 */
-  type?: EntranceType
+  type?: EntranceType;
   /** 멀티이펙트 */
-  effects?: MotionEffects
+  effects?: MotionEffects;
   /** 스크롤 기반 reveal 모드 */
-  scroll?: boolean | ScrollRevealOptions
+  scroll?: boolean | ScrollRevealOptions;
   /** 딜레이 (ms) */
-  delay?: number
+  delay?: number;
   /** 지속시간 (ms) */
-  duration?: number
-  children: React.ReactNode
+  duration?: number;
+  children: React.ReactNode;
 }
 
 /**
@@ -40,7 +48,7 @@ export interface MotionProps extends React.HTMLAttributes<HTMLElement> {
  * <Motion as="section" type="slideUp" duration={800}>...</Motion>
  */
 export function Motion({
-  as: Component = 'div',
+  as: Component = "div",
   type,
   effects,
   scroll,
@@ -53,43 +61,43 @@ export function Motion({
 }: MotionProps) {
   // scroll 모드: useScrollReveal
   const scrollOptions = useMemo<ScrollRevealOptions | null>(() => {
-    if (!scroll) return null
-    const base = typeof scroll === 'object' ? scroll : {}
+    if (!scroll) return null;
+    const base = typeof scroll === "object" ? scroll : {};
     return {
       ...base,
       ...(delay != null && { delay }),
       ...(duration != null && { duration }),
       ...(type != null && { motionType: type }),
-    }
-  }, [scroll, delay, duration, type])
+    };
+  }, [scroll, delay, duration, type]);
 
-  const scrollMotion = useScrollReveal(scrollOptions ?? { delay: 0 })
+  const scrollMotion = useScrollReveal(scrollOptions ?? { delay: 0 });
 
   // unified 모드: useUnifiedMotion
   const unifiedMotion = useUnifiedMotion({
-    type: type ?? 'fadeIn',
+    type: type ?? "fadeIn",
     effects,
     delay,
     duration,
     autoStart: true,
-  })
+  });
 
-  const isScroll = scroll != null && scroll !== false
-  const motion = isScroll ? scrollMotion : unifiedMotion
+  const isScroll = scroll != null && scroll !== false;
+  const motion = isScroll ? scrollMotion : unifiedMotion;
 
   const mergedStyle = useMemo(() => {
-    if (!userStyle) return motion.style
-    return { ...motion.style, ...userStyle }
-  }, [motion.style, userStyle])
+    if (!userStyle) return motion.style;
+    return { ...motion.style, ...userStyle };
+  }, [motion.style, userStyle]);
 
   return (
     <Component
-      ref={motion.ref as React.Ref<any>}
+      ref={motion.ref as React.Ref<HTMLDivElement>}
       className={className}
       style={mergedStyle}
       {...rest}
     >
       {children}
     </Component>
-  )
+  );
 }

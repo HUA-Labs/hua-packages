@@ -1,9 +1,16 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { dot as dotFn } from "@hua-labs/dot";
+import { dot as dotFn, getDotConfigVersion } from "@hua-labs/dot";
 import { useDotEnv } from "../hooks/useDotEnv";
 import { mergeStyles } from "../hooks/useDotMap";
+import {
+  canUseWebDotRules,
+  hasLayerRollback,
+  useDotStylesEnabled,
+} from "./DotStyleContext";
+import { resolveProseStateStyle } from "./prose-style";
+import { joinWebClassNames } from "../lib/web-classname";
 
 type ProseElement =
   | "div"
@@ -15,10 +22,7 @@ type ProseElement =
   | "header"
   | "footer";
 
-export interface ProseProps extends Omit<
-  React.HTMLAttributes<HTMLElement>,
-  "className"
-> {
+export interface ProseProps extends React.HTMLAttributes<HTMLElement> {
   /** Semantic HTML element to render */
   as?: ProseElement;
   /** Typography size scale */
@@ -74,37 +78,43 @@ const Prose = React.forwardRef<HTMLElement, ProseProps>(
       dot: dotProp,
       style,
       children,
+      className,
       ...props
     },
     ref,
   ) => {
     const env = useDotEnv();
-    const computedStyle = useMemo(
-      () =>
-        mergeStyles(
-          dotProp ? (dotFn(dotProp, env) as React.CSSProperties) : {},
-          style,
-        ),
-      [dotProp, env, style],
-    );
-
-    // Destructure className from props to prevent it from overriding hua-prose
-    const { className: _className, ...safeProps } = props as Record<
-      string,
-      unknown
-    >;
+    const provider = useDotStylesEnabled();
+    const configVersion = getDotConfigVersion();
+    const eligible =
+      provider &&
+      canUseWebDotRules(dotProp, undefined, style) &&
+      !hasLayerRollback(style);
+    const { inline, sheet } = useMemo(() => {
+      if (dotProp && eligible) {
+        return resolveProseStateStyle(dotProp, env);
+      }
+      return { inline: dotProp ? dotFn(dotProp, env) : {}, sheet: undefined };
+    }, [dotProp, env, eligible, configVersion]);
 
     return (
-      <Tag
-        ref={ref as React.Ref<never>}
-        {...safeProps}
-        className="hua-prose"
-        data-prose-size={size !== "base" ? size : undefined}
-        data-prose-color={color !== "default" ? color : undefined}
-        style={computedStyle}
-      >
-        {children}
-      </Tag>
+      <>
+        {sheet?.resource}
+        <Tag
+          ref={ref as React.Ref<never>}
+          {...props}
+          className={joinWebClassNames(
+            "hua-prose",
+            sheet?.id,
+            typeof className === "string" ? className : undefined,
+          )}
+          data-prose-size={size !== "base" ? size : undefined}
+          data-prose-color={color !== "default" ? color : undefined}
+          style={mergeStyles(inline, style)}
+        >
+          {children}
+        </Tag>
+      </>
     );
   },
 );

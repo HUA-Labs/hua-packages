@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Bookmark } from "../Bookmark";
 import { Icon } from "../Icon";
@@ -59,6 +59,51 @@ describe("Bookmark", () => {
 
     expect(localStorage.getItem("favorites")).toBeTruthy();
     expect(localStorage.getItem("bookmarks")).toBeNull();
+  });
+
+  it.each([
+    ["item", "second-item", "bookmarks"],
+    ["list", "first-item", "favorites"],
+  ])(
+    "reseeds a missing selected %s before its first toggle",
+    (_kind, id, storageKey) => {
+      const changed = vi.fn();
+      const { rerender } = render(
+        <Bookmark
+          id="first-item"
+          defaultBookmarked
+          onBookmarkChange={changed}
+        />,
+      );
+
+      rerender(
+        <Bookmark
+          id={id}
+          storageKey={storageKey}
+          defaultBookmarked={false}
+          onBookmarkChange={changed}
+        />,
+      );
+      expect(localStorage.getItem(storageKey)).toBeNull();
+      expect(changed).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button"));
+      expect(changed).toHaveBeenCalledExactlyOnceWith(true);
+      expect(JSON.parse(localStorage.getItem(storageKey) || "[]")).toContain(
+        id,
+      );
+    },
+  );
+
+  it("keeps defaultBookmarked uncontrolled within the same selection", () => {
+    const changed = vi.fn();
+    const { rerender } = render(
+      <Bookmark id="same-item" onBookmarkChange={changed} />,
+    );
+    rerender(
+      <Bookmark id="same-item" defaultBookmarked onBookmarkChange={changed} />,
+    );
+    fireEvent.click(screen.getByRole("button"));
+    expect(changed).toHaveBeenCalledExactlyOnceWith(true);
   });
 
   it("should load initial state from localStorage", () => {
@@ -162,5 +207,32 @@ describe("Bookmark", () => {
     expect(bookmarkGlyph).not.toBe(
       bookmarkIcon.container.querySelector("svg")?.innerHTML,
     );
+  });
+});
+
+describe("Bookmark form ownership", () => {
+  it("changes the bookmark without submitting its ancestor form", () => {
+    const submit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const changed = vi.fn();
+    render(
+      <form onSubmit={submit}>
+        <Bookmark id="form-bookmark" onBookmarkChange={changed} />
+      </form>,
+    );
+    fireEvent.click(screen.getByRole("button"));
+    expect(changed).toHaveBeenCalledWith(true);
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("preserves an existing JavaScript rest-prop submit override", () => {
+    const submit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const legacyProps: Record<string, unknown> = { type: "submit" };
+    render(
+      <form onSubmit={submit}>
+        <Bookmark id="legacy-submit" {...legacyProps} />
+      </form>,
+    );
+    fireEvent.click(screen.getByRole("button"));
+    expect(submit).toHaveBeenCalledTimes(1);
   });
 });

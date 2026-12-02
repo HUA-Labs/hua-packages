@@ -161,9 +161,14 @@ export interface TransactionEvent {
  * @property {React.ReactNode} [emptyState] - 빈 상태 컴포넌트 / Empty state component
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  */
-export interface TransactionDetailDrawerProps {
+export interface TransactionDetailDrawerProps extends Pick<
+  React.AriaAttributes,
+  "aria-label" | "aria-labelledby" | "aria-describedby"
+> {
   open: boolean;
   onClose: () => void;
+  /** Visible title, used as the dialog name unless an explicit ARIA name is supplied. */
+  title?: string;
   transaction?: TransactionDetail;
   metadata?: TransactionMetadataItem[];
   settlement?: SettlementInfo;
@@ -176,6 +181,7 @@ export interface TransactionDetailDrawerProps {
   defaultCurrency?: string;
   emptyState?: React.ReactNode;
   dot?: string;
+  className?: string;
 }
 
 const formatAmount = (amount?: number, currency?: string, locale = "ko-KR") => {
@@ -287,6 +293,10 @@ export const TransactionDetailDrawer: React.FC<
 > = ({
   open,
   onClose,
+  title = "거래 상세",
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
   transaction,
   metadata = [],
   settlement,
@@ -299,7 +309,9 @@ export const TransactionDetailDrawer: React.FC<
   defaultCurrency = "KRW",
   emptyState,
   dot: dotProp,
+  className,
 }) => {
+  const titleId = `transaction-detail-title-${React.useId()}`;
   const statusStyle = transaction && STATUS_STYLES[transaction.status];
 
   const sectionStyle: React.CSSProperties = {
@@ -309,8 +321,18 @@ export const TransactionDetailDrawer: React.FC<
   };
 
   return (
-    <Drawer isOpen={open} onClose={onClose} dot={dotProp}>
-      <DrawerHeader onClose={onClose}>
+    <Drawer
+      isOpen={open}
+      onClose={onClose}
+      className={className}
+      dot={`flex flex-col max-w-full ${dotProp ?? ""}`}
+      aria-label={ariaLabel}
+      aria-labelledby={
+        ariaLabelledBy ?? (ariaLabel !== undefined ? undefined : titleId)
+      }
+      aria-describedby={ariaDescribedBy}
+    >
+      <DrawerHeader onClose={onClose} style={{ flexShrink: 0 }}>
         <div
           style={{
             display: "flex",
@@ -329,7 +351,7 @@ export const TransactionDetailDrawer: React.FC<
               color: "#94a3b8",
             }}
           >
-            <span>거래 상세</span>
+            <span id={titleId}>{title}</span>
             {transaction?.reference && (
               <span
                 style={{
@@ -386,6 +408,7 @@ export const TransactionDetailDrawer: React.FC<
         style={{
           display: "flex",
           flexDirection: "column",
+          minHeight: 0,
           ...resolveDot("gap-6"),
         }}
       >
@@ -847,7 +870,9 @@ export const TransactionDetailDrawer: React.FC<
         )}
       </DrawerContent>
 
-      {actions && <DrawerFooter>{actions}</DrawerFooter>}
+      {actions && (
+        <DrawerFooter style={{ flexShrink: 0 }}>{actions}</DrawerFooter>
+      )}
     </Drawer>
   );
 };

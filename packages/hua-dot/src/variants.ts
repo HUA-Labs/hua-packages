@@ -1,8 +1,10 @@
-import type { StyleObject, DotOptions } from './types';
+import { immutable, snapshot } from "./immutable";
+import type { DeepReadonly } from "./immutable";
+import type { StyleObject, DotOptions } from "./types";
 
 // ─── Types ──────────────────────────────────────────────────────
 
-type StringToBoolean<T> = T extends 'true' | 'false' ? boolean : T;
+type StringToBoolean<T> = T extends "true" | "false" ? boolean : T;
 
 /** Variant definition: each key maps to named style strings */
 type VariantShape = Record<string, Record<string, string>>;
@@ -37,8 +39,8 @@ type VariantProps<V extends VariantShape> = {
 };
 
 /** Return type of dotVariants: a callable function with a variants type helper */
-interface DotVariantsFn<V extends VariantShape> {
-  (props?: VariantProps<V>): StyleObject;
+interface DotVariantsFn<V extends VariantShape, Result = StyleObject> {
+  (props?: VariantProps<V>): DeepReadonly<Result>;
 }
 
 // ─── Core ───────────────────────────────────────────────────────
@@ -47,7 +49,9 @@ interface DotVariantsFn<V extends VariantShape> {
 let dotFn: ((input: string, options?: DotOptions) => StyleObject) | null = null;
 
 /** @internal Used by index.ts to inject the dot function, avoiding circular import */
-export function _setDotFn(fn: (input: string, options?: DotOptions) => StyleObject): void {
+export function _setDotFn(
+  fn: (input: string, options?: DotOptions) => StyleObject,
+): void {
   dotFn = fn;
 }
 
@@ -61,12 +65,14 @@ export function _setGetRuntime(fn: () => string): void {
 
 function resolveDot(input: string): StyleObject {
   if (!dotFn) {
-    throw new Error('[dotVariants] dot function not initialized. Import from @hua-labs/dot root.');
-  }
-  if (getRuntimeFn?.() === 'flutter') {
     throw new Error(
-      '[dotVariants] Flutter target is not supported. FlutterRecipe uses nested objects ' +
-      'that are incompatible with dotVariants\' shallow merge. Use dot(input, { target: "flutter" }) directly.',
+      "[dotVariants] dot function not initialized. Import from @hua-labs/dot root.",
+    );
+  }
+  if (getRuntimeFn?.() === "flutter") {
+    throw new Error(
+      "[dotVariants] Flutter target is not supported. FlutterRecipe uses nested objects " +
+        'that are incompatible with dotVariants\' shallow merge. Use dot(input, { target: "flutter" }) directly.',
     );
   }
   return dotFn(input) as StyleObject;
@@ -100,32 +106,45 @@ function resolveDot(input: string): StyleObject {
 export function dotVariants<V extends VariantShape>(
   config: DotVariantsConfig<V>,
 ): DotVariantsFn<V> {
-  const { base, variants, defaultVariants, compoundVariants } = config;
+  return _createDotVariants(config, resolveDot);
+}
+
+/** @internal Entry-bound resolution without changing the global runtime target. */
+export function _createDotVariants<
+  V extends VariantShape,
+  Result extends object,
+>(
+  config: DotVariantsConfig<V>,
+  resolve: (input: string) => Result,
+): DotVariantsFn<V, Result> {
+  const { base, variants, defaultVariants, compoundVariants } =
+    snapshot(config);
 
   // Pre-compute base styles (immutable)
-  const baseStyles: StyleObject = base ? resolveDot(base) : {};
+  const baseStyles = base ? resolve(base) : ({} as Result);
 
   // Cache variant style resolutions
-  const variantCache = new Map<string, StyleObject>();
+  const variantCache = new Map<string, Result>();
 
-  function resolveVariantCached(key: string): StyleObject {
+  function resolveVariantCached(key: string): Result {
     const cached = variantCache.get(key);
     if (cached) return cached;
-    const result = resolveDot(key);
+    const result = resolve(key);
     variantCache.set(key, result);
     return result;
   }
 
-  return function variantFn(props?: VariantProps<V>): StyleObject {
-    const result: StyleObject = { ...baseStyles };
+  return function variantFn(props?: VariantProps<V>): DeepReadonly<Result> {
+    const result = { ...baseStyles };
 
-    if (!variants) return result;
+    if (!variants) return immutable(result);
 
     // Resolve each variant axis
     for (const variantKey of Object.keys(variants)) {
       const variantDef = variants[variantKey];
       // Get the selected value: props > defaultVariants > skip
-      const selectedRaw = props?.[variantKey] ?? defaultVariants?.[variantKey as keyof V];
+      const selectedRaw =
+        props?.[variantKey] ?? defaultVariants?.[variantKey as keyof V];
       if (selectedRaw === undefined || selectedRaw === null) continue;
 
       const selected = String(selectedRaw);
@@ -139,10 +158,12 @@ export function dotVariants<V extends VariantShape>(
     // Resolve compound variants
     if (compoundVariants) {
       for (const compound of compoundVariants) {
-        const matches = Object.entries(compound.conditions).every(([key, condValue]) => {
-          const actual = props?.[key] ?? defaultVariants?.[key as keyof V];
-          return String(actual) === String(condValue);
-        });
+        const matches = Object.entries(compound.conditions).every(
+          ([key, condValue]) => {
+            const actual = props?.[key] ?? defaultVariants?.[key as keyof V];
+            return String(actual) === String(condValue);
+          },
+        );
 
         if (matches) {
           const resolved = resolveVariantCached(compound.dot);
@@ -151,9 +172,15 @@ export function dotVariants<V extends VariantShape>(
       }
     }
 
-    return result;
+    return immutable(result);
   };
 }
 
 // Re-export types for consumers
-export type { VariantProps, DotVariantsConfig, DotVariantsFn, CompoundVariant, VariantShape };
+export type {
+  VariantProps,
+  DotVariantsConfig,
+  DotVariantsFn,
+  CompoundVariant,
+  VariantShape,
+};

@@ -6,6 +6,7 @@ export default defineConfig({
     native: "src/native.ts",
     flutter: "src/flutter.ts",
     class: "src/class.ts",
+    authoring: "src/authoring.ts",
     "codegen/index": "src/codegen/index.ts",
     "codegen/cli": "src/codegen/cli.ts",
   },

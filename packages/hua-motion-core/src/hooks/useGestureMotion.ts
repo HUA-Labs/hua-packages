@@ -45,7 +45,8 @@ export function useGestureMotion(options: GestureMotionOptions) {
 
   // 제스처 시작점 저장
   const startPoint = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
-  const isDragging = useRef(false)
+  // A card owns one mouse gesture until its matching release or cancellation.
+  const activeMouse = useRef<number | 'hover' | null>(null)
 
   // 모션 스타일 업데이트
   const updateMotionStyle = useCallback(() => {
@@ -94,17 +95,17 @@ export function useGestureMotion(options: GestureMotionOptions) {
 
   // 마우스 이벤트 핸들러
   const handleMouseDown = useCallback((e: MouseEvent) => {
-    if (!enabled || gestureType !== 'drag') return
+    if (!enabled || gestureType !== 'drag' || activeMouse.current !== null) return
     
-    isDragging.current = true
+    activeMouse.current = e.button
     startPoint.current = { x: e.clientX, y: e.clientY }
     
-    setGestureState(prev => ({ ...prev, isActive: true }))
+    setGestureState(prev => ({ ...prev, isActive: true, x: e.clientX, y: e.clientY, deltaX: 0, deltaY: 0 }))
     onGestureStart?.()
   }, [enabled, gestureType, onGestureStart])
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (!enabled || !isDragging.current) return
+    if (!enabled || typeof activeMouse.current !== 'number') return
 
     const deltaX = e.clientX - startPoint.current.x
     const deltaY = e.clientY - startPoint.current.y
@@ -118,28 +119,30 @@ export function useGestureMotion(options: GestureMotionOptions) {
     }))
   }, [enabled])
 
-  const handleMouseUp = useCallback(() => {
-    if (!enabled) return
+  const finishMouseDrag = useCallback((e: MouseEvent) => {
+    if (!enabled || activeMouse.current !== e.button) return
     
-    isDragging.current = false
+    activeMouse.current = null
     setGestureState(prev => ({ ...prev, isActive: false }))
     onGestureEnd?.()
   }, [enabled, onGestureEnd])
 
   // 호버 이벤트 핸들러
   const handleMouseEnter = useCallback(() => {
-    if (!enabled || gestureType !== 'hover') return
-    
+    if (!enabled || gestureType !== 'hover' || activeMouse.current !== null) return
+
+    activeMouse.current = 'hover'
     setGestureState(prev => ({ ...prev, isActive: true }))
     onGestureStart?.()
   }, [enabled, gestureType, onGestureStart])
 
   const handleMouseLeave = useCallback(() => {
-    if (!enabled || gestureType !== 'hover') return
-    
+    if (!enabled || activeMouse.current !== 'hover') return
+
+    activeMouse.current = null
     setGestureState(prev => ({ ...prev, isActive: false }))
     onGestureEnd?.()
-  }, [enabled, gestureType, onGestureEnd])
+  }, [enabled, onGestureEnd])
 
   // 터치 이벤트 핸들러 (모바일 지원)
   const handleTouchStart = useCallback((e: TouchEvent) => {
@@ -177,6 +180,13 @@ export function useGestureMotion(options: GestureMotionOptions) {
 
   // 이벤트 리스너 등록
   useEffect(() => {
+    const owner = activeMouse.current
+    const mouseMode = owner === 'hover' ? 'hover' : 'drag'
+    if (owner !== null && (!enabled || gestureType !== mouseMode)) {
+      activeMouse.current = null
+      setGestureState(prev => ({ ...prev, isActive: false }))
+      if (!enabled) setMotionStyle({})
+    }
     if (!elementRef.current) return
 
     const element = elementRef.current
@@ -187,8 +197,10 @@ export function useGestureMotion(options: GestureMotionOptions) {
       element.addEventListener('mouseleave', handleMouseLeave)
     } else if (gestureType === 'drag') {
       element.addEventListener('mousedown', handleMouseDown)
+      // A native drag ends on its source even when the document receives no mouseup.
+      element.addEventListener('dragend', finishMouseDrag)
       document.addEventListener('mousemove', handleMouseMove)
-      document.addEventListener('mouseup', handleMouseUp)
+      document.addEventListener('mouseup', finishMouseDrag)
     }
 
     // 터치 이벤트
@@ -200,13 +212,14 @@ export function useGestureMotion(options: GestureMotionOptions) {
       element.removeEventListener('mouseenter', handleMouseEnter)
       element.removeEventListener('mouseleave', handleMouseLeave)
       element.removeEventListener('mousedown', handleMouseDown)
+      element.removeEventListener('dragend', finishMouseDrag)
       document.removeEventListener('mousemove', handleMouseMove)
-      document.removeEventListener('mouseup', handleMouseUp)
+      document.removeEventListener('mouseup', finishMouseDrag)
       element.removeEventListener('touchstart', handleTouchStart)
       element.removeEventListener('touchmove', handleTouchMove)
       element.removeEventListener('touchend', handleTouchEnd)
     }
-  }, [gestureType, handleMouseEnter, handleMouseLeave, handleMouseDown, handleMouseMove, handleMouseUp, handleTouchStart, handleTouchMove, handleTouchEnd])
+  }, [enabled, gestureType, handleMouseEnter, handleMouseLeave, handleMouseDown, handleMouseMove, finishMouseDrag, handleTouchStart, handleTouchMove, handleTouchEnd])
 
   // 모션 스타일 업데이트
   useEffect(() => {

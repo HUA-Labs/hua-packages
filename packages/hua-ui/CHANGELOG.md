@@ -1,5 +1,16 @@
 # @hua-labs/ui
 
+## 3.0.0
+
+### Major Changes
+
+- ebbf138: Adopt the public UI 3.0.0 major release alongside the matching Dot family.
+
+### Patch Changes
+
+- Updated dependencies [6c7fbd8]
+  - @hua-labs/dot@0.4.0
+
 ## 2.4.1
 
 ### Patch Changes

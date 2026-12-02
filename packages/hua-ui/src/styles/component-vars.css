@@ -2,10 +2,12 @@
  * HUA UI Component CSS Variables
  * 컴포넌트 배경색/테두리 등 CSS 변수 정의
  *
- * 사용법: 앱의 globals.css에서 import
- * @import "@hua-labs/ui/styles/component-vars.css";
- *
- * 커스터마이징: import 후 동일 변수 재정의
+ * Internal legacy palette reference, not a public package CSS entry.
+ * Do not import @hua-labs/ui/styles/component-vars.css (not exported).
+ * Public consumers define semantic --color-* tokens as shown in DETAILED_GUIDE.
+ * Modal uses those tokens by default; optional --modal-bg/--modal-border
+ * overrides belong on the document root/body or Modal's fullscreen root.
+ * This file is neither a reset nor a complete semantic theme.
  */
 
 :root {

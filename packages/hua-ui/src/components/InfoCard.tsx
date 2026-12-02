@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { Icon } from "./Icon";
+import { mergeCallerBorderStyle } from "../lib/styles/caller-border";
 import type { IconName } from "../lib/icons";
 
 /**
@@ -98,10 +99,7 @@ const TONE_VARS: Record<
  * @property {string} [dot] - dot 스타일 유틸리티 문자열 / Dot style utility string
  * @property {React.CSSProperties} [style] - 인라인 스타일 / Inline style
  */
-export interface InfoCardProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface InfoCardProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
   icon: IconName;
   tone?: "blue" | "purple" | "green" | "orange";
@@ -153,13 +151,17 @@ export const InfoCard = React.forwardRef<HTMLDivElement, InfoCardProps>(
 
     const containerStyle = useMemo<React.CSSProperties>(
       () =>
-        mergeStyles(
-          {
-            background: vars.bg,
-            border: `1px solid ${vars.border}`,
-            ...resolveDot("rounded-lg p-4"),
-          },
-          resolveDot(dotProp),
+        mergeCallerBorderStyle(
+          mergeStyles(
+            {
+              background: vars.bg,
+              borderWidth: 1,
+              borderStyle: "solid",
+              borderColor: vars.border,
+              ...resolveDot("rounded-lg p-4"),
+            },
+            resolveDot(dotProp),
+          ),
           style,
         ),
       [vars, dotProp, style],

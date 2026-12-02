@@ -305,10 +305,7 @@ export interface HeroSlide {
 /**
  * HeroSection 컴포넌트의 props
  */
-export interface HeroSectionProps extends Omit<
-  React.HTMLAttributes<HTMLElement>,
-  "className"
-> {
+export interface HeroSectionProps extends React.HTMLAttributes<HTMLElement> {
   // 단일 모드 props
   title?: string;
   subtitle?: string;
@@ -487,6 +484,7 @@ const HeroSection = React.forwardRef<HTMLElement, HeroSectionProps>(
             <div style={DOTS_ROW}>
               {slides.map((_, index) => (
                 <button
+                  type="button"
                   key={index}
                   onClick={() => goToSlide(index)}
                   style={mergeStyles(
@@ -504,6 +502,7 @@ const HeroSection = React.forwardRef<HTMLElement, HeroSectionProps>(
             <div style={LINE_ROW}>
               {slides.map((_, index) => (
                 <button
+                  type="button"
                   key={index}
                   onClick={() => goToSlide(index)}
                   style={LINE_TRACK}
@@ -607,6 +606,7 @@ const HeroSection = React.forwardRef<HTMLElement, HeroSectionProps>(
         {isSlideMode && showControls && slideCount > 1 && (
           <>
             <button
+              type="button"
               onClick={prevSlide}
               style={mergeStyles(CTRL_BTN_BASE, CTRL_PREV)}
               aria-label="Previous slide"
@@ -626,6 +626,7 @@ const HeroSection = React.forwardRef<HTMLElement, HeroSectionProps>(
               </svg>
             </button>
             <button
+              type="button"
               onClick={nextSlide}
               style={mergeStyles(CTRL_BTN_BASE, CTRL_NEXT)}
               aria-label="Next slide"

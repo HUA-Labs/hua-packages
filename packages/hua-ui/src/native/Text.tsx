@@ -1,42 +1,38 @@
-import React, { useMemo } from "react"
-import { Text as RNText } from "react-native"
-import type { TextProps as RNTextProps } from "react-native"
-import { resolveDot, mergeStyles } from "./useDotMap"
-import type { RNStyleObject } from "./useDotMap"
+import React, { useMemo } from "react";
+import { Text as RNText } from "react-native";
+import { dotText } from "@hua-labs/dot/native";
+import type {
+  StyleProp,
+  TextProps as RNTextProps,
+  TextStyle,
+} from "react-native";
+import { mergeStyles } from "./useDotMap";
 
 export interface TextProps extends Omit<RNTextProps, "style"> {
-  dot?: string
-  style?: RNStyleObject | Record<string, unknown>
+  dot?: string;
+  style?: StyleProp<TextStyle>;
 }
 
 const Text = React.forwardRef<RNText, TextProps>(
-  ({ dot: dotProp, style, ...props }, ref) => {
-    const resolved = useMemo(() => resolveDot(dotProp), [dotProp])
-
-    // adaptNative converts WebkitLineClamp → numberOfLines
-    // Extract it from style since it's a prop, not a style property in RN
-    const numberOfLines =
-      props.numberOfLines ??
-      (resolved.numberOfLines as number | undefined)
-
-    const computedStyle = useMemo(() => {
-      if (resolved.numberOfLines != null) {
-        const { numberOfLines: _, ...rest } = resolved
-        return mergeStyles(rest, style)
-      }
-      return mergeStyles(resolved, style)
-    }, [resolved, style])
+  ({ dot: dotProp, style, numberOfLines, ellipsizeMode, ...props }, ref) => {
+    const resolved = useMemo(() => dotText(dotProp ?? ""), [dotProp]);
+    const computedStyle = useMemo(
+      () =>
+        mergeStyles<TextStyle>(resolved.style as unknown as TextStyle, style),
+      [resolved, style],
+    );
 
     return (
       <RNText
         ref={ref}
         style={computedStyle}
-        numberOfLines={numberOfLines}
+        numberOfLines={numberOfLines ?? resolved.numberOfLines}
+        ellipsizeMode={ellipsizeMode ?? resolved.ellipsizeMode}
         {...props}
       />
-    )
+    );
   },
-)
-Text.displayName = "Text"
+);
+Text.displayName = "Text";
 
-export { Text }
+export { Text };

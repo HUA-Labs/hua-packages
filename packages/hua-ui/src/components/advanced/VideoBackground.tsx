@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useRef, useEffect, useState, useMemo } from "react";
-import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
+import React, { useRef, useEffect, useState } from "react";
+import { useInlineWebDotStyle } from "../useInlineWebDotStyle";
+import { mergeStyles } from "../../hooks/useDotMap";
 
 /**
  * VideoBackground 컴포넌트의 props / VideoBackground component props
@@ -21,7 +22,7 @@ import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
  * @property {boolean} [fadeIn=true] - 페이드 인 효과 / Fade in effect
  * @property {string} [dot] - dot 스타일 유틸리티 문자열 / dot utility string
  */
-export interface VideoBackgroundProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'className'> {
+export interface VideoBackgroundProps extends React.HTMLAttributes<HTMLDivElement> {
   src: string;
   type?: "native" | "youtube" | "vimeo";
   poster?: string;
@@ -113,6 +114,7 @@ const VideoBackground = React.forwardRef<HTMLDivElement, VideoBackgroundProps>(
       fadeIn = true,
       children,
       dot: dotProp,
+      className,
       style,
       ...props
     },
@@ -273,22 +275,13 @@ const VideoBackground = React.forwardRef<HTMLDivElement, VideoBackgroundProps>(
       return <>{gradients}</>;
     };
 
-    const containerStyle = useMemo(
-      () =>
-        mergeStyles(
-          { overflow: "hidden", position: "relative" },
-          resolveDot(dotProp),
-          style,
-        ),
-      [dotProp, style]
+    const { resources, ...host } = useInlineWebDotStyle(
+      { overflow: "hidden", position: "relative" }, dotProp, className, style,
     );
 
     return (
-      <div
-        ref={ref}
-        style={containerStyle}
-        {...props}
-      >
+      <div ref={ref} {...host} {...props}>
+        {resources}
         {/* Poster image (shows until video loads) */}
         {poster && fadeIn && !isLoaded && !isPlaying && (
           <div

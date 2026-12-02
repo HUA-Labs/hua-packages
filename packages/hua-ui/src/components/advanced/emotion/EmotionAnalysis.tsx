@@ -10,6 +10,8 @@ import {
 } from "../../Card";
 import { Badge } from "../../Badge";
 import { mergeStyles, resolveDot } from "../../../hooks/useDotMap";
+import { composeRefs } from "../../../lib/Slot";
+import { useInlineWebDotStyle } from "../../useToggleWebStyle";
 import { EmotionMeter } from "./EmotionMeter";
 
 /**
@@ -34,10 +36,7 @@ import { EmotionMeter } from "./EmotionMeter";
  * @property {"compact" | "detailed" | "card"} [layout="detailed"] - 레이아웃 타입 / Layout type
  * @extends {React.HTMLAttributes<HTMLDivElement>}
  */
-interface EmotionAnalysisProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+interface EmotionAnalysisProps extends React.HTMLAttributes<HTMLDivElement> {
   primaryEmotion?: {
     name: string;
     intensity: number;
@@ -117,6 +116,7 @@ const EmotionAnalysis = React.forwardRef<HTMLDivElement, EmotionAnalysisProps>(
   (
     {
       dot: dotProp,
+      className,
       style,
       primaryEmotion,
       emotionDistribution = [],
@@ -192,13 +192,29 @@ const EmotionAnalysis = React.forwardRef<HTMLDivElement, EmotionAnalysisProps>(
       transition: "all 300ms ease",
     };
 
+    const host = useInlineWebDotStyle<HTMLDivElement>(
+      [
+        layout === "compact"
+          ? spaceY3
+          : {
+              display: "flex",
+              flexDirection: "column",
+              ...resolveDot("gap-6"),
+            },
+      ],
+      layout === "card" ? undefined : dotProp,
+      className,
+      style,
+    );
+    const hostRef = React.useMemo(
+      () => composeRefs(ref, host.props.ref),
+      [ref, host.props.ref],
+    );
+
     if (layout === "compact") {
       return (
-        <div
-          ref={ref}
-          style={mergeStyles(spaceY3, resolveDot(dotProp), style)}
-          {...props}
-        >
+        <div {...host.props} ref={hostRef} {...props}>
+          {host.resources}
           {primaryEmotion && (
             <div style={flexBetween}>
               <span style={textSmMedium}>주요 감정:</span>
@@ -267,7 +283,13 @@ const EmotionAnalysis = React.forwardRef<HTMLDivElement, EmotionAnalysisProps>(
 
     if (layout === "card") {
       return (
-        <Card ref={ref} dot={dotProp} style={style} {...props}>
+        <Card
+          ref={ref}
+          dot={dotProp}
+          className={className}
+          style={style}
+          {...props}
+        >
           <CardHeader>
             <CardTitle dot="flex items-center">
               <span style={{ fontSize: "1.5rem", ...resolveDot("mr-2") }}>
@@ -347,15 +369,8 @@ const EmotionAnalysis = React.forwardRef<HTMLDivElement, EmotionAnalysisProps>(
 
     // detailed layout (default)
     return (
-      <div
-        ref={ref}
-        style={mergeStyles(
-          { display: "flex", flexDirection: "column", ...resolveDot("gap-6") },
-          resolveDot(dotProp),
-          style,
-        )}
-        {...props}
-      >
+      <div {...host.props} ref={hostRef} {...props}>
+        {host.resources}
         {primaryEmotion && (
           <div style={spaceY4}>
             <h3 style={{ fontSize: "1.125rem", fontWeight: 600, margin: 0 }}>

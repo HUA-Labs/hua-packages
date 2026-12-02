@@ -4,6 +4,7 @@ import React, { useMemo } from "react";
 import { dot } from "@hua-labs/dot";
 import { dotCSS } from "@hua-labs/dot/class";
 import { mergeStyles } from "../hooks/useDotMap";
+import { joinWebClassNames } from "../lib/web-classname";
 import { Container } from "../components/Container";
 import { AnimatedGradient } from "../components/advanced/AnimatedGradient";
 import { useLandingTheme } from "./LandingProvider";
@@ -46,6 +47,7 @@ export function LandingHero({
   scrollIndicator = false,
   motion: motionOverride,
   dot: dotProp,
+  className,
   ...rest
 }: LandingHeroProps) {
   const theme = useLandingTheme();
@@ -77,7 +79,10 @@ export function LandingHero({
   );
 
   return (
-    <section className={sectionCls.className} {...rest}>
+    <section
+      {...rest}
+      className={joinWebClassNames(sectionCls.className, className)}
+    >
       {/* Background layer */}
       {bg === "gradient" && (
         <div

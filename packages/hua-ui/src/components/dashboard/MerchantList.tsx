@@ -17,7 +17,7 @@ export type MerchantHealth = "normal" | "warning" | "critical";
  * @property {string} name - 가맹점 이름 / Merchant name
  * @property {string} [status] - 상태 / Status
  * @property {MerchantHealth} [health] - 건강 상태 / Health status
- * @property {number} [approvalRate] - 승인률 (0-1) / Approval rate (0-1)
+ * @property {number} [approvalRate] - 승인률 퍼센트 (0-100) / Percentage value (0-100)
  * @property {number} [volume] - 거래량 / Transaction volume
  * @property {string} [currency] - 통화 / Currency
  * @property {string} [category] - 카테고리 / Category
@@ -57,7 +57,7 @@ export interface MerchantListItem {
  */
 export interface MerchantListProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
-  "onSelect" | "className"
+  "onSelect"
 > {
   items: MerchantListItem[];
   isLoading?: boolean;
@@ -118,7 +118,7 @@ const formatVolume = (value?: number, currency?: string, locale = "ko-KR") => {
  *       id: "1",
  *       name: "가맹점 A",
  *       health: "normal",
- *       approvalRate: 0.985,
+ *       approvalRate: 98.5,
  *       volume: 1000000,
  *       currency: "KRW"
  *     }
@@ -225,164 +225,170 @@ export const MerchantList: React.FC<MerchantListProps> = ({
               const merchantLabel = `${merchant.name}${merchant.status ? `, 상태: ${merchant.status}` : ""}${merchant.health ? `, 건강 상태: ${healthLabel}` : ""}${volume ? `, 거래량: ${volume}` : ""}${approval ? `, 승인률: ${approval}` : ""}`;
 
               return (
-                <button
-                  key={merchant.id}
-                  type="button"
-                  role="button"
-                  onClick={
-                    onMerchantSelect
-                      ? () => onMerchantSelect(merchant)
-                      : undefined
-                  }
-                  disabled={!onMerchantSelect}
-                  aria-label={
-                    onMerchantSelect
-                      ? `${merchantLabel} - 클릭하여 상세 정보 보기`
-                      : merchantLabel
-                  }
-                  style={{
-                    width: "100%",
-                    ...resolveDot("rounded-xl p-4"),
-                    border: "1px solid var(--color-border, #f1f5f9)",
-                    backgroundColor: "var(--color-card, rgba(255,255,255,0.9))",
-                    textAlign: "left",
-                    boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-                    transition: "border-color 150ms",
-                    cursor: onMerchantSelect ? "pointer" : "default",
-                    opacity: onMerchantSelect ? 1 : 0.6,
-                  }}
-                >
-                  <div
+                <div key={merchant.id} role="listitem">
+                  <button
+                    type="button"
+                    role="button"
+                    onClick={
+                      onMerchantSelect
+                        ? () => onMerchantSelect(merchant)
+                        : undefined
+                    }
+                    disabled={!onMerchantSelect}
+                    aria-label={
+                      onMerchantSelect
+                        ? `${merchantLabel} - 클릭하여 상세 정보 보기`
+                        : merchantLabel
+                    }
                     style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      ...resolveDot("gap-3"),
+                      width: "100%",
+                      ...resolveDot("rounded-xl p-4"),
+                      border: "1px solid var(--color-border, #f1f5f9)",
+                      backgroundColor:
+                        "var(--color-card, rgba(255,255,255,0.9))",
+                      textAlign: "left",
+                      boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+                      transition: "border-color 150ms",
+                      cursor: onMerchantSelect ? "pointer" : "default",
+                      opacity: onMerchantSelect ? 1 : 0.6,
                     }}
                   >
-                    {merchant.icon && (
-                      <div
-                        style={{
-                          ...resolveDot("rounded-xl p-2"),
-                          backgroundColor: "var(--color-muted, #f1f5f9)",
-                          color: "#64748b",
-                        }}
-                      >
-                        {typeof merchant.icon === "string" ? (
-                          <Icon
-                            name={merchant.icon as IconName}
-                            dot="w-5 h-5"
-                          />
-                        ) : (
-                          merchant.icon
-                        )}
-                      </div>
-                    )}
-                    <div style={{ flex: 1 }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          alignItems: "center",
-                          ...resolveDot("gap-2"),
-                        }}
-                      >
-                        <p
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        ...resolveDot("gap-3"),
+                      }}
+                    >
+                      {merchant.icon && (
+                        <div
                           style={{
-                            fontSize: "0.875rem",
-                            fontWeight: 600,
-                            color: "var(--color-foreground, #0f172a)",
+                            ...resolveDot("rounded-xl p-2"),
+                            backgroundColor: "var(--color-muted, #f1f5f9)",
+                            color: "#64748b",
                           }}
                         >
-                          {merchant.name}
-                        </p>
-                        {merchant.status && (
-                          <Badge dot="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-100">
-                            {merchant.status}
-                          </Badge>
-                        )}
-                        {merchant.tag && (
-                          <span
-                            style={{
-                              borderRadius: "9999px",
-                              backgroundColor: "var(--color-muted, #f8fafc)",
-                              padding: "0.125rem 0.5rem",
-                              fontSize: "0.6875rem",
-                              color: "#64748b",
-                            }}
-                          >
-                            {merchant.tag}
-                          </span>
-                        )}
-                        {healthBadgeStyle && (
-                          <span
-                            style={{
-                              borderRadius: "9999px",
-                              padding: "0.125rem 0.5rem",
-                              fontSize: "0.6875rem",
-                              fontWeight: 500,
-                              ...healthBadgeStyle,
-                            }}
-                          >
-                            {healthLabel}
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
-                        {merchant.category ?? "카테고리 미정"} ·{" "}
-                        {merchant.region ?? "지역 정보 없음"}
-                      </div>
-                    </div>
-                    <div
-                      style={{
-                        textAlign: "right",
-                        fontSize: "0.875rem",
-                        color: "var(--color-foreground, #0f172a)",
-                      }}
-                    >
-                      {volume && (
-                        <div style={{ fontWeight: 600 }}>{volume}</div>
-                      )}
-                      {approval && (
-                        <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
-                          승인률 {approval}
+                          {typeof merchant.icon === "string" ? (
+                            <Icon
+                              name={merchant.icon as IconName}
+                              dot="w-5 h-5"
+                            />
+                          ) : (
+                            merchant.icon
+                          )}
                         </div>
                       )}
-                    </div>
-                  </div>
-
-                  {merchant.metadata && merchant.metadata.length > 0 && (
-                    <div
-                      style={{
-                        ...resolveDot("mt-3 gap-3"),
-                        display: "grid",
-                        fontSize: "0.75rem",
-                        color: "#64748b",
-                        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                      }}
-                    >
-                      {merchant.metadata.map((meta) => (
+                      <div style={{ flex: 1 }}>
                         <div
-                          key={meta.label}
                           style={{
                             display: "flex",
+                            flexWrap: "wrap",
                             alignItems: "center",
                             ...resolveDot("gap-2"),
                           }}
                         >
-                          <span style={{ color: "#94a3b8" }}>{meta.label}</span>
-                          <span
+                          <p
                             style={{
-                              color: "var(--color-foreground, #334155)",
+                              fontSize: "0.875rem",
+                              fontWeight: 600,
+                              color: "var(--color-foreground, #0f172a)",
                             }}
                           >
-                            {meta.value}
-                          </span>
+                            {merchant.name}
+                          </p>
+                          {merchant.status && (
+                            <Badge dot="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-100">
+                              {merchant.status}
+                            </Badge>
+                          )}
+                          {merchant.tag && (
+                            <span
+                              style={{
+                                borderRadius: "9999px",
+                                backgroundColor: "var(--color-muted, #f8fafc)",
+                                padding: "0.125rem 0.5rem",
+                                fontSize: "0.6875rem",
+                                color: "#64748b",
+                              }}
+                            >
+                              {merchant.tag}
+                            </span>
+                          )}
+                          {healthBadgeStyle && (
+                            <span
+                              style={{
+                                borderRadius: "9999px",
+                                padding: "0.125rem 0.5rem",
+                                fontSize: "0.6875rem",
+                                fontWeight: 500,
+                                ...healthBadgeStyle,
+                              }}
+                            >
+                              {healthLabel}
+                            </span>
+                          )}
                         </div>
-                      ))}
+                        <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
+                          {merchant.category ?? "카테고리 미정"} ·{" "}
+                          {merchant.region ?? "지역 정보 없음"}
+                        </div>
+                      </div>
+                      <div
+                        style={{
+                          textAlign: "right",
+                          fontSize: "0.875rem",
+                          color: "var(--color-foreground, #0f172a)",
+                        }}
+                      >
+                        {volume && (
+                          <div style={{ fontWeight: 600 }}>{volume}</div>
+                        )}
+                        {approval && (
+                          <div
+                            style={{ fontSize: "0.75rem", color: "#64748b" }}
+                          >
+                            승인률 {approval}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  )}
-                </button>
+
+                    {merchant.metadata && merchant.metadata.length > 0 && (
+                      <div
+                        style={{
+                          ...resolveDot("mt-3 gap-3"),
+                          display: "grid",
+                          fontSize: "0.75rem",
+                          color: "#64748b",
+                          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                        }}
+                      >
+                        {merchant.metadata.map((meta) => (
+                          <div
+                            key={meta.label}
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              ...resolveDot("gap-2"),
+                            }}
+                          >
+                            <span style={{ color: "#94a3b8" }}>
+                              {meta.label}
+                            </span>
+                            <span
+                              style={{
+                                color: "var(--color-foreground, #334155)",
+                              }}
+                            >
+                              {meta.value}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </button>
+                </div>
               );
             })}
           </div>

@@ -10,6 +10,7 @@ export interface ScrollPositionToggleConfig {
  * window.pageYOffset 기준 스크롤 위치 임계값에 따라 가시성을 토글하는 훅.
  * (구 hua-pro의 useScrollToggle — animation lifecycle 기반의
  * motion-core useScrollToggle과 충돌을 피해 이름을 변경함)
+ * @internal
  */
 export function useScrollPositionToggle(
   options: ScrollPositionToggleConfig = {},

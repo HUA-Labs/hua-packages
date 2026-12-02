@@ -74,14 +74,53 @@ function FormControl({
   children,
 }: FormControlProps) {
   const hasError = !!error;
+  const generatedId = React.useId();
+  const elements = React.Children.toArray(children).filter(
+    (child): child is React.ReactElement<Record<string, unknown>> =>
+      React.isValidElement<Record<string, unknown>>(child) &&
+      child.type !== React.Fragment,
+  );
+  // Only a single direct element can own an inferred field identity.
+  // Groups/fragments retain consumer-owned labels and child IDs.
+  const element = elements.length === 1 ? elements[0] : undefined;
+  const singleChild =
+    element &&
+    (typeof element.type !== "string" ||
+      ["input", "select", "textarea"].includes(element.type))
+      ? element
+      : undefined;
+  const childId = singleChild?.props.id;
+  const controlId =
+    typeof childId === "string" && childId
+      ? childId
+      : htmlFor || `form-control-${generatedId}`;
+  const errorId = `${htmlFor || generatedId}-error`;
+  const descriptionId = `${generatedId}-description`;
+  const messageId = hasError
+    ? errorId
+    : description
+      ? descriptionId
+      : undefined;
 
-  // Clone children to add aria-invalid and suppress browser validation
+  // Preserve caller semantics; wrapper errors add, rather than replace, context.
   const enhancedChildren = React.Children.map(children, (child) => {
-    if (React.isValidElement(child)) {
+    if (
+      React.isValidElement<Record<string, unknown>>(child) &&
+      child.type !== React.Fragment
+    ) {
+      const describedBy = [
+        ...(typeof child.props["aria-describedby"] === "string"
+          ? child.props["aria-describedby"].split(/\s+/).filter(Boolean)
+          : []),
+        ...(messageId ? [messageId] : []),
+      ];
       const childProps: Record<string, unknown> = {
-        "aria-invalid": hasError || undefined,
-        "aria-describedby": hasError ? `${htmlFor}-error` : undefined,
+        "aria-invalid": hasError ? true : child.props["aria-invalid"],
+        "aria-describedby": describedBy.length
+          ? [...new Set(describedBy)].join(" ")
+          : undefined,
       };
+      if (singleChild) childProps.id = controlId;
 
       // Suppress browser validation tooltip by handling onInvalid
       if (suppressBrowserValidation) {
@@ -113,7 +152,7 @@ function FormControl({
       {/* Label */}
       {label && (
         <label
-          htmlFor={htmlFor}
+          htmlFor={singleChild ? controlId : htmlFor}
           style={mergeStyles(
             resolveDot(
               "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
@@ -135,7 +174,12 @@ function FormControl({
 
       {/* Description */}
       {description && !hasError && (
-        <p style={resolveDot("text-sm text-muted-foreground")}>{description}</p>
+        <p
+          id={descriptionId}
+          style={resolveDot("text-sm text-muted-foreground")}
+        >
+          {description}
+        </p>
       )}
 
       {/* Input - with :invalid styling support */}
@@ -150,7 +194,7 @@ function FormControl({
       {/* Error Message */}
       {hasError && (
         <div
-          id={htmlFor ? `${htmlFor}-error` : undefined}
+          id={errorId}
           style={resolveDot("flex items-start gap-2 text-sm text-destructive")}
           role="alert"
           aria-live="polite"
@@ -169,10 +213,10 @@ function FormControl({
  * useFormValidation 훅 / useFormValidation hook
  *
  * 폼 유효성 검사를 위한 훅입니다.
- * 브라우저 기본 유효성 검사를 비활성화하고 커스텀 에러 메시지를 사용합니다.
+ * 검증 결과만 관리하며 브라우저 유효성 검사 정책은 폼이 소유합니다.
  *
  * Hook for form validation.
- * Disables browser default validation and uses custom error messages.
+ * Manages validation results; the form owns native validation policy.
  *
  * @example
  * const { errors, validate, clearError } = useFormValidation();
@@ -265,15 +309,21 @@ function useFormValidation(initialErrors: ValidationErrors = {}) {
         messages = {},
       } = rule;
       const stringValue = String(value);
+      // False retains the existing unchecked-consent semantics; numeric zero
+      // is a supplied value and must reach range/custom validation.
+      const empty =
+        value === false ||
+        (typeof value === "number" && Number.isNaN(value)) ||
+        stringValue.trim() === "";
 
       // Required check
-      if (required && (!value || stringValue.trim() === "")) {
+      if (required && empty) {
         newErrors[field] = messages.required || "This field is required";
         continue;
       }
 
       // Skip other validations if empty and not required
-      if (!value || stringValue.trim() === "") continue;
+      if (empty) continue;
 
       // Type preset check (email, phone, url, alphanumeric, password)
       if (type) {
@@ -310,8 +360,12 @@ function useFormValidation(initialErrors: ValidationErrors = {}) {
         continue;
       }
 
-      // Pattern check (for custom patterns, overrides type preset)
-      if (pattern && !pattern.test(stringValue)) {
+      // A custom pattern is an additional check after the type preset. A fresh
+      // matcher makes global/sticky rules repeatable without mutating callers.
+      if (
+        pattern &&
+        !new RegExp(pattern.source, pattern.flags).test(stringValue)
+      ) {
         newErrors[field] = messages.pattern || "Invalid format";
         continue;
       }

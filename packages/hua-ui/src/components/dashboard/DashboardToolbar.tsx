@@ -72,7 +72,7 @@ export interface DateRangeConfig {
  */
 export interface DashboardToolbarProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
-  "title" | "className"
+  "title"
 > {
   title?: React.ReactNode;
   description?: React.ReactNode;
@@ -141,7 +141,12 @@ const ToolbarButton: React.FC<ToolbarAction> = ({
   }
 
   return (
-    <button style={baseStyle} onClick={onClick} disabled={loading}>
+    <button
+      type="button"
+      style={baseStyle}
+      onClick={onClick}
+      disabled={loading}
+    >
       {content}
     </button>
   );

@@ -19,7 +19,11 @@
 ## Installation
 
 ```bash
+{{#if installation}}
+{{{installation}}}
+{{else}}
 pnpm add @hua-labs/{{shortName}}
+{{/if}}
 ```
 
 {{#if peerDepsList}}
@@ -43,6 +47,14 @@ pnpm add @hua-labs/{{shortName}}
 {{/if}}
 
 {{#if detailedGuide}}
+{{#if (isMotionIntent axSummary)}}
+{{#if docsUrl}}
+## Documentation
+
+[Full Documentation]({{{docsUrl}}})
+
+{{/if}}
+{{/if}}
 ## Detailed Guide
 
 [Detailed Guide]({{{detailedGuide.link}}}) — {{detailedGuide.description}}.
@@ -53,10 +65,12 @@ The Detailed Guide is included in the package tarball.
 
 The Detailed Guide is hosted in the public source repository and is not included in the package tarball.
 {{/if}}
+{{#unless (isMotionIntent axSummary)}}
 {{#if docsUrl}}
 
 - [Full Documentation]({{{docsUrl}}})
 {{/if}}
+{{/unless}}
 {{else}}
 {{#if legacyDetailedGuide}}
 ## Documentation

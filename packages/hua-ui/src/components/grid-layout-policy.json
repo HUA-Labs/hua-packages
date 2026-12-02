@@ -1,0 +1,7 @@
+{
+  "schema": "hua-ui-grid-layout-policy.v1",
+  "maxColumns": 12,
+  "breakpoints": { "medium": 768, "large": 1024 },
+  "gapRem": { "none": 0, "sm": 1, "md": 1.5, "lg": 2, "xl": 3 },
+  "mediumMaxColumns": 2
+}

@@ -1,332 +1,235 @@
-# 고급 페이지 전환 컴포넌트 (Advanced Page Transitions)
+# Advanced page transitions
 
-이 패키지는 React 애플리케이션에서 부드럽고 세련된 페이지 전환 애니메이션을 구현하기 위한 고급 컴포넌트들을 제공합니다.
+These client-side React components and hooks come from
+`@hua-labs/ui/advanced/motion`, **not** the root `@hua-labs/ui` export.
+Install `@hua-labs/ui` and its React 19 peer; rendering a Web application also
+needs React DOM. The [Detailed Guide](../../../DETAILED_GUIDE.md) describes
+public subpaths, optional feature peers and theme setup. A workspace directory
+is not an independently installable package.
 
-## 🚀 주요 기능
-
-### 1. 다양한 전환 타입
-- **fade**: 페이드 인/아웃
-- **slide**: 좌우 슬라이드
-- **slide-up/down**: 상하 슬라이드
-- **slide-left/right**: 좌우 슬라이드 (방향별)
-- **scale**: 크기 변화
-- **flip**: 3D 플립 효과
-- **morph**: 형태 변화
-- **cube**: 3D 큐브 회전
-- **zoom**: 줌 인/아웃
-
-### 2. 고급 이징 함수
-- **linear**: 선형
-- **ease-in**: 천천히 시작
-- **ease-out**: 천천히 끝남
-- **ease-in-out**: 천천히 시작하고 끝남
-- **bounce**: 바운스 효과
-- **elastic**: 탄성 효과
-- **smooth**: 부드러운 전환 (기본값)
-
-### 3. 전환 관리 기능
-- 진행률 추적
-- 전환 일시정지/재개
-- 전환 취소
-- 전환 히스토리
-- 통계 정보
-
-## 📦 설치 및 사용
-
-### 기본 사용법
+## Component: rendering an entrance
 
 ```tsx
-import { 
-  AdvancedPageTransition, 
-  usePageTransition,
-  usePageTransitionManager 
-} from '@hua-labs/ui'
+"use client";
 
-// 기본 페이지 전환
-function MyPage() {
+import { useCallback, useState } from "react";
+import { AdvancedPageTransition } from "@hua-labs/ui/advanced/motion";
+
+export function EntranceExample() {
+  const [started, setStarted] = useState(false);
+  const [completed, setCompleted] = useState(0);
+  const onComplete = useCallback(() => setCompleted((n) => n + 1), []);
   return (
-    <AdvancedPageTransition type="fade" duration={500}>
-      <div>페이지 내용</div>
-    </AdvancedPageTransition>
-  )
+    <section>
+      <button onClick={() => setStarted(true)}>Show content</button>
+      <AdvancedPageTransition
+        type="slide-up"
+        duration={400}
+        easing="smooth"
+        autoStart={started}
+        onComplete={onComplete}
+        showProgress
+        progressStyle={{ position: "static" }}
+      >
+        <p>Page content</p>
+      </AdvancedPageTransition>
+      <output>Completed: {completed}</output>
+    </section>
+  );
 }
 ```
 
-### 훅을 사용한 고급 제어
+`autoStart` defaults to `true`; `false` leaves the initial entrance hidden.
+It is a start trigger, **not** a controlled presence/open state: changing it
+back to false does not implement an exit transition or modal dismissal. The
+component does not provide dialog roles, a focus trap, router navigation or
+reduced-motion preference handling. Consumers own those policies. Content is
+initially hidden during SSR and animates only after client hydration.
+
+Keep `onStart`/`onComplete` callback identities stable when they update parent
+state: the current start effect depends on those callbacks. The forwarded ref
+targets the animated inner div; progress is a separate sibling.
+
+### Supported component properties
+
+- `type`: `fade` (default), `slide`, `slide-up`, `slide-down`, `slide-left`,
+  `slide-right`, `scale`, `flip`, `morph`, `cube`, `zoom`.
+- `duration`: milliseconds, default 500; `delay`: milliseconds, default 0.
+  Examples use finite positive duration; non-finite/zero timing is not covered.
+- `easing`: `linear`, `ease-in`, `ease-out`, `ease-in-out`, `bounce`, `elastic`,
+  `smooth` (default). There is no `custom` easing or `customEasing` prop.
+- `onStart`, `onComplete`: component lifecycle callbacks. There is no component
+  `onReverse` callback or `direction` prop.
+- `dot`, `style`: animated element overrides, after its transition styles.
+- `showProgress`, `progressDot`, `progressStyle`: the visual progress sibling.
+  `progressClassName` is not supported. Progress text is not an ARIA progressbar.
+
+The `FadePageTransition`, `SlidePageTransition`, `ScalePageTransition`,
+`FlipPageTransition`, `MorphPageTransition`, `CubePageTransition` and
+`ZoomPageTransition` wrappers fix `type`; do not pass a different `type` to a
+wrapper. For `slide-up`, use `AdvancedPageTransition type="slide-up"`.
+
+## Hook: consumer-owned presentation
 
 ```tsx
-import { usePageTransition } from '@hua-labs/ui'
+"use client";
 
-function MyComponent() {
+import { useState } from "react";
+import { usePageTransition } from "@hua-labs/ui/advanced/motion";
+
+export function HookExample() {
+  const [completed, setCompleted] = useState(0);
   const [state, controls] = usePageTransition({
-    type: 'slide',
-    duration: 600,
-    easing: 'bounce'
-  })
-
-  const handleClick = async () => {
-    await controls.start()
-    // 전환 완료 후 실행할 코드
+    duration: 400,
+    easing: "smooth",
+  });
+  async function start() {
+    try {
+      await controls.start({ direction: "forward" });
+      setCompleted((n) => n + 1);
+    } catch (error) {
+      if (!(error instanceof Error && error.name === "AbortError")) {
+        console.error(error);
+      }
+    }
   }
-
   return (
-    <div>
-      <button onClick={handleClick}>전환 시작</button>
-      <div style={{ opacity: state.isVisible ? 1 : 0 }}>
-        애니메이션 요소
-      </div>
-    </div>
-  )
-}
-```
-
-### 전환 매니저를 사용한 복잡한 전환
-
-```tsx
-import { usePageTransitionManager } from '@hua-labs/ui'
-
-function App() {
-  const [state, manager] = usePageTransitionManager({
-    defaultType: 'fade',
-    enableHistory: true,
-    enableDebug: true
-  })
-
-  const startComplexTransition = async () => {
-    const id = await manager.startTransition({
-      type: 'morph',
-      duration: 800,
-      easing: 'elastic'
-    })
-    
-    // 전환 ID로 개별 제어 가능
-    // manager.cancelTransition(id)
-  }
-
-  return (
-    <div>
-      <button onClick={startComplexTransition}>
-        복잡한 전환 시작
+    <section>
+      <button disabled={state.isTransitioning} onClick={start}>
+        Start
       </button>
-      
-      {state.isTransitioning && (
-        <div>전환 중... ({state.currentTransition?.type})</div>
-      )}
-      
-      <div>
-        총 전환: {state.totalTransitions}
-        평균 시간: {Math.round(state.averageDuration)}ms
-      </div>
-    </div>
-  )
+      <p style={{ opacity: state.isVisible ? 1 : 0 }}>
+        Consumer-styled content
+      </p>
+      <output>Completed: {completed}</output>
+    </section>
+  );
 }
 ```
 
-## 🎨 전환 타입별 예시
+The hook returns `[state, controls]`; state contains `isTransitioning`,
+`isVisible`, `currentStep`, `progress`. Controls expose `start`, `reverse`,
+`pause`, `resume`, `reset`. Unlike the component, the hook does not apply a
+transform or opacity to a DOM node; selecting `type` alone does not animate an
+element. Initial config is captured on first render. Pass a partial config to
+`start` to change it later.
 
-### Fade 전환
+### Completion and cancellation
+
+`start()` and `reverse()` resolve when their own run completes. The configured
+`onComplete` runs once before resolution; reverse also invokes `onReverse` and
+ends hidden at progress 0. Reset, replacement and unmount reject the cancelled
+run with an error named `AbortError`, without calling its completion callback.
+Handle cancellation as shown above. Callback exceptions also reject the run.
+
+Pause preserves remaining delay and elapsed animation time; resume continues
+that run. Timing must be finite and non-negative; invalid timing rejects with
+`RangeError` without replacing the active run. After reverse, pass
+`direction: "forward"` for the next forward entrance. See the
+[hook lifecycle contract](../../../DETAILED_GUIDE.md#page-transition-run-lifecycle)
+for the current contract. This does not change the independent component or
+manager. Every easing variant and physical animation quality remain outside
+the basic example's acceptance.
+
+## Manager: timer bookkeeping, not a renderer
+
 ```tsx
-<FadePageTransition duration={400} easing="smooth">
-  <div>페이드 효과</div>
-</FadePageTransition>
-```
+"use client";
 
-### Slide 전환
-```tsx
-<SlidePageTransition 
-  type="slide-up" 
-  duration={600} 
-  easing="bounce"
-  direction="forward"
->
-  <div>슬라이드 업 효과</div>
-</SlidePageTransition>
-```
+import { usePageTransitionManager } from "@hua-labs/ui/advanced/motion";
 
-### 3D 효과
-```tsx
-<CubePageTransition 
-  duration={1000} 
-  easing="elastic"
-  showProgress={true}
->
-  <div>3D 큐브 회전 효과</div>
-</CubePageTransition>
-```
-
-## ⚙️ 고급 설정
-
-### 커스텀 이징 함수
-```tsx
-const customEasing = (t: number) => {
-  // 커스텀 이징 로직
-  return t * t * (3 - 2 * t)
-}
-
-<AdvancedPageTransition 
-  easing="custom"
-  customEasing={customEasing}
->
-  <div>커스텀 이징</div>
-</AdvancedPageTransition>
-```
-
-### 진행률 표시
-```tsx
-<AdvancedPageTransition 
-  showProgress={true}
-  progressClassName="custom-progress"
->
-  <div>진행률이 표시되는 전환</div>
-</AdvancedPageTransition>
-```
-
-### 이벤트 핸들링
-```tsx
-<AdvancedPageTransition
-  onStart={() => console.log('전환 시작')}
-  onComplete={() => console.log('전환 완료')}
-  onReverse={() => console.log('전환 역방향')}
->
-  <div>이벤트가 처리되는 전환</div>
-</AdvancedPageTransition>
-```
-
-## 🔧 성능 최적화
-
-### 1. CSS 하드웨어 가속
-- `transform`과 `opacity` 속성 사용
-- `will-change` CSS 속성 자동 적용
-- GPU 가속 활용
-
-### 2. 메모리 관리
-- 자동 타이머 정리
-- 컴포넌트 언마운트 시 리소스 해제
-- 효율적인 상태 업데이트
-
-### 3. 트리 쉐이킹 지원
-- 사용하지 않는 전환 타입은 번들에서 제외
-- 필요한 기능만 import하여 번들 크기 최적화
-
-## 🎯 사용 사례
-
-### 1. SPA 페이지 전환
-```tsx
-import { useRouter } from 'next/router'
-import { usePageTransition } from '@hua-labs/ui'
-
-function App() {
-  const router = useRouter()
-  const [state, controls] = usePageTransition()
-
-  const handleNavigation = async (path: string) => {
-    await controls.start()
-    router.push(path)
-  }
-
-  return (
-    <div>
-      <nav>
-        <button onClick={() => handleNavigation('/home')}>홈</button>
-        <button onClick={() => handleNavigation('/about')}>소개</button>
-      </nav>
-      
-      <main>
-        {state.isVisible && <PageContent />}
-      </main>
-    </div>
-  )
-}
-```
-
-### 2. 모달/드로어 전환
-```tsx
-import { MorphPageTransition } from '@hua-labs/ui'
-
-function Modal({ isOpen, onClose, children }) {
-  return (
-    <MorphPageTransition
-      type="morph"
-      duration={300}
-      easing="smooth"
-      autoStart={isOpen}
-    >
-      <div className="modal">
-        {children}
-        <button onClick={onClose}>닫기</button>
-      </div>
-    </MorphPageTransition>
-  )
-}
-```
-
-### 3. 리스트 아이템 애니메이션
-```tsx
-import { usePageTransitionManager } from '@hua-labs/ui'
-
-function List({ items }) {
+export function HistoryExample() {
   const [state, manager] = usePageTransitionManager({
-    defaultType: 'slide-up',
-    defaultDuration: 300
-  })
-
-  useEffect(() => {
-    items.forEach((_, index) => {
-      setTimeout(() => {
-        manager.startTransition({
-          delay: index * 100, // 스태거 효과
-          duration: 300
-        })
-      }, index * 100)
-    })
-  }, [items, manager])
-
+    defaultDuration: 400,
+    enableHistory: true,
+  });
   return (
-    <ul>
-      {items.map((item, index) => (
-        <li key={item.id}>
-          <AdvancedPageTransition
-            type="slide-up"
-            delay={index * 100}
-            duration={300}
-          >
-            {item.content}
-          </AdvancedPageTransition>
-        </li>
-      ))}
-    </ul>
-  )
+    <section>
+      <button onClick={() => void manager.startTransition({ type: "fade" })}>
+        Record transition
+      </button>
+      <output>Completed records: {state.totalTransitions}</output>
+    </section>
+  );
 }
 ```
 
-## 🐛 문제 해결
+`startTransition` returns an ID after scheduling, **not** after completion.
+The current manager records a timeout and history; it does not connect to
+`usePageTransition`, a DOM element, a router or a component automatically.
+The basic enabled-history record is exercised. Concurrent transitions,
+pause/resume, history-disabled statistics and cancellation are not established
+by that evidence. `enableProgress` is currently unused. Do not treat the
+manager as a queue or as proof that a screen transition finished.
 
-### 전환이 부드럽지 않은 경우
-1. **CSS 전환 확인**: `transition` 속성이 올바르게 설정되었는지 확인
-2. **하드웨어 가속**: `transform`과 `opacity` 속성 사용 확인
-3. **성능 모니터링**: 개발자 도구의 Performance 탭에서 프레임 드롭 확인
+## Evidence and boundaries
 
-### 전환이 실행되지 않는 경우
-1. **상태 확인**: `isTransitioning` 상태 로그 확인
-2. **이벤트 핸들러**: `onStart`, `onComplete` 콜백 확인
-3. **타이머 정리**: 컴포넌트 언마운트 시 타이머 정리 확인
+The public packed ESM consumer `test/packed-advanced-docs.tsx` covers actual
+SSR/hydration, explicit component entrance, keyboard-started hook completion,
+the historical callback/reverse defects, one manager record, and representative
+`@hua-labs/ui/data` dashboard layout and dynamic text. Chromium at 390/800/1200
+CSS pixels is not physical-device or assistive-technology certification.
+Those callback/reverse defects were subsequently corrected in PR2592; its
+separate packed lifecycle proof covers completion and cancellation. The earlier
+fixture remains historical evidence, not a rerun against the successor.
+There is no measured GPU-acceleration or per-transition tree-shaking guarantee.
+Visual effects, emotion and blog-editor exports are separate surfaces; this
+page does not certify them or replace their component types.
 
-## 📚 API 레퍼런스
+## BlogEditor native field labels
 
-자세한 API 문서는 각 컴포넌트의 TypeScript 정의를 참조하세요:
+Content and metadata visible labels target their native fields with stable
+per-component React IDs. Existing label translations and active-language suffixes
+provide names across SSR/hydration and multiple editor instances. See the
+Detailed Guide for the exact eight-field scope; tab/toolbar behavior, validation,
+upload sequencing and physical AT remain separate boundaries.
 
-- `usePageTransition`: 기본 페이지 전환 훅
-- `usePageTransitionManager`: 고급 전환 관리 훅
-- `AdvancedPageTransition`: 메인 전환 컴포넌트
-- `FadePageTransition`, `SlidePageTransition` 등: 편의 컴포넌트들
+## BlogEditor draft ownership
 
-## 🤝 기여하기
+`BlogEditorProvider` and `useBlogEditor` are public `@hua-labs/ui/advanced`
+exports, also used by the compound `BlogEditor`. Untouched initial data stays
+unpersisted across development StrictMode Effect replay; restoration and edits
+retain the existing debounce. A successful `onSave` clears
+only its still-current draft snapshot and cancels its queued auto-save. Edits
+made while the callback is pending stay recoverable; callback failure preserves
+the draft. See the Detailed Guide's BlogEditor section for key selection,
+mount-only create-mode restoration and storage limits. The packed
+`test/packed-blog-autosave-consumer.tsx` witness covers this save/draft boundary
+with the public content/actions, not the editor's complete feature surface.
 
-이 패키지에 기여하고 싶으시다면:
+Stored draft JSON is checked against the existing data shape before restoration.
+Invalid roots, partial records and wrong field types retain initial data without
+deleting the stored value. Optional expiry may be absent for older complete
+drafts. This does not migrate partial drafts or validate date/URL semantics.
 
-1. 이슈 등록
-2. 기능 제안
-3. 버그 리포트
-4. 풀 리퀘스트
+BlogEditor language and format controls use named native button groups, with
+aria-pressed for the current language. Tab/Shift+Tab and Enter/Space are the
+supported keyboard path; there are no fabricated tabpanel IDs or built-in Ctrl
+format shortcuts. See the Detailed Guide for selector compatibility and limits.
 
-모든 기여를 환영합니다! 🎉
+## Emotion selection controls
+
+`@hua-labs/ui/advanced/emotion` exposes native non-submit option buttons for all
+EmotionSelector variants. Native Tab/Shift+Tab and Enter/Space, `aria-pressed`,
+caller-controlled selection and instance-bound intensity labels are described
+in the Detailed Guide. Card/chip div selectors must follow the button contract.
+Standalone EmotionButton uses children or its emotion fallback; explicit native
+button props retain caller authority. This does not establish a radio roving
+controller, localized intensity API or physical AT acceptance.
+
+## EmotionMeter numeric display
+
+`@hua-labs/ui/advanced/emotion` exposes EmotionMeter as a non-interactive meter
+with its current bounded value and zero-to-max range. Existing ARIA props name
+or describe it, and `aria-hidden` can mark a decorative duplicate. The default
+name, caller authority and valid-range limits are documented in the Detailed
+Guide. This adds no input focus/keyboard behavior or physical AT certification.
+
+## Marquee measured loop
+
+`@hua-labs/ui/advanced/motion` Marquee uses the measured strip plus gap as one
+period, with speed expressed in pixels per second and per-instance gap keyframes.
+The Detailed Guide describes the validated sizing range and separate interaction
+limits. Existing duplicated aria-hidden content can still receive focus through
+interactive children; the geometric correction does not resolve that finding or
+add an automatic reduced-motion/keyboard policy.

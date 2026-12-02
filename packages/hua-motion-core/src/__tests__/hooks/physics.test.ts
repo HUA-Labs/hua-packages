@@ -3,7 +3,8 @@
 // ========================================
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
+import { createElement } from 'react'
+import { renderHook, act, fireEvent, render } from '@testing-library/react'
 import { useSpringMotion } from '../../hooks/useSpringMotion'
 import { useGesture } from '../../hooks/useGesture'
 import { useGestureMotion } from '../../hooks/useGestureMotion'
@@ -537,6 +538,128 @@ describe('useGesture', () => {
     })
   })
 
+  it.each(['stop', 'reset'] as const)('ignores the rest of a drag after %s', (control) => {
+    const onMove = vi.fn()
+    const onEnd = vi.fn()
+    const onSwipe = vi.fn()
+    const { result } = renderHook(() => useGesture({ onMove, onEnd, onSwipe, swipeThreshold: 80 }))
+    const event = (x: number) => new MouseEvent('mouse', { clientX: x })
+    act(() => {
+      result.current.onMouseDown(event(20))
+      result.current.onMouseMove(event(50))
+      result.current[control]()
+      result.current.onMouseMove(event(150))
+      result.current.onMouseUp(event(150))
+    })
+    expect(result.current.isActive).toBe(false)
+    expect(result.current.gesture).toBeNull()
+    expect(result.current.deltaX).toBe(control === 'stop' ? 30 : 0)
+    expect(onMove).toHaveBeenCalledTimes(1)
+    expect(onSwipe).not.toHaveBeenCalled()
+    expect(onEnd).not.toHaveBeenCalled()
+
+    act(() => {
+      result.current.onMouseDown(event(20))
+      result.current.onMouseMove(event(150))
+      result.current.onMouseUp(event(150))
+    })
+    expect(onSwipe).toHaveBeenCalledTimes(1)
+    expect(onEnd).toHaveBeenCalledTimes(1)
+  })
+
+  it('cancels a long press when onStart stops the drag', () => {
+    vi.useFakeTimers()
+    try {
+      const onLongPress = vi.fn()
+      const stopOnStart = vi.fn()
+      const { result } = renderHook(() => useGesture({ onStart: stopOnStart, onLongPress }))
+      stopOnStart.mockImplementation(() => result.current.stop())
+      act(() => {
+        result.current.onMouseDown(new MouseEvent('mousedown'))
+        vi.advanceTimersByTime(500)
+      })
+      expect(onLongPress).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  describe('consecutive inputs', () => {
+    beforeEach(() => { vi.useFakeTimers() })
+    afterEach(() => { vi.useRealTimers() })
+
+    it('clears a released drag after 100ms unless a new drag owns the measurements', () => {
+      const { result } = renderHook(() => useGesture())
+      const event = (x: number) => new MouseEvent('mouse', { clientX: x })
+      const drag = () => {
+        result.current.onMouseDown(event(20))
+        result.current.onMouseMove(event(50))
+      }
+      act(() => { drag(); result.current.onMouseUp(event(50)) })
+      expect(result.current.distance).toBe(30)
+      act(() => vi.advanceTimersByTime(100))
+      expect(result.current.distance).toBe(0)
+      act(() => {
+        drag()
+        result.current.onMouseUp(event(50))
+        drag()
+        result.current.stop()
+        vi.advanceTimersByTime(150)
+      })
+      expect(result.current.distance).toBe(30)
+      expect(result.current.deltaX).toBe(30)
+    })
+
+    const contact = (identifier: number, clientX: number) => ({ identifier, clientX, clientY: 40 }) as Touch
+    const event = (touches: Touch[], changedTouches: Touch[]) =>
+      new TouchEvent('touch', { touches, changedTouches })
+
+    it('cancels both long presses when the second touch start calls stop', () => {
+      const onLongPress = vi.fn()
+      const onStart = vi.fn()
+      const { result } = renderHook(() => useGesture({ onStart, onLongPress }))
+      const a = contact(1, 20)
+      const b = contact(2, 120)
+      onStart.mockImplementationOnce(() => {}).mockImplementationOnce(() => result.current.stop())
+      act(() => {
+        result.current.onTouchStart(event([a], [a]))
+        result.current.onTouchStart(event([a, b], [b]))
+        vi.advanceTimersByTime(600)
+      })
+      expect(onStart.mock.calls).toEqual([[20, 40], [120, 40]])
+      expect(onLongPress).not.toHaveBeenCalled()
+      expect(result.current.isActive).toBe(false)
+    })
+
+    it('ignores a canceled finger while the next finger moves and ends', () => {
+      const onEnd = vi.fn()
+      const onMove = vi.fn()
+      const onSwipe = vi.fn()
+      const { result } = renderHook(() => useGesture({ onEnd, onMove, onSwipe, swipeThreshold: 80 }))
+      const a = contact(1, 20)
+      const b = contact(2, 120)
+      const moved = contact(2, 250)
+      act(() => {
+        result.current.onTouchStart(event([a], [a]))
+        result.current.reset()
+        result.current.onTouchStart(event([a, b], [b]))
+        result.current.onTouchMove(event([a, b], [a]))
+        result.current.onTouchEnd(event([b], [a]))
+      })
+      expect(result.current.isActive).toBe(true)
+      expect(onEnd).not.toHaveBeenCalled()
+      expect(onMove).not.toHaveBeenCalled()
+      act(() => {
+        vi.advanceTimersByTime(25)
+        result.current.onTouchMove(event([moved], [moved]))
+        result.current.onTouchEnd(event([], [moved]))
+      })
+      expect(result.current.distance).toBe(130)
+      expect(onSwipe.mock.calls).toEqual([['right', 130, expect.any(Number)]])
+      expect(onEnd.mock.calls).toEqual([[250, 40]])
+    })
+  })
+
   describe('event handlers', () => {
     it('should be functions', () => {
       const { result } = renderHook(() => useGesture())
@@ -651,6 +774,94 @@ describe('useGestureMotion', () => {
   })
 
   describe('gestureType=drag', () => {
+    it('ends a document mouse release only for the card that started dragging', () => {
+      const starts = vi.fn()
+      const ends = vi.fn()
+      function Card({ name }: { name: string }) {
+        const { ref } = useGestureMotion({
+          gestureType: 'drag',
+          sensitivity: 1.5,
+          onGestureStart: () => starts(name),
+          onGestureEnd: () => ends(name),
+        })
+        return createElement('article', { ref }, name)
+      }
+      const view = render(createElement('main', null,
+        createElement(Card, { name: 'A' }),
+        createElement(Card, { name: 'B' }),
+        createElement('button', null, 'outside'),
+      ))
+      const outside = view.getByRole('button')
+      fireEvent.mouseDown(outside)
+      fireEvent.mouseUp(outside)
+      expect(starts).not.toHaveBeenCalled()
+      expect(ends).not.toHaveBeenCalled()
+
+      for (const name of ['A', 'B']) {
+        fireEvent.mouseDown(view.getByText(name), { clientX: 20 })
+        fireEvent.mouseMove(outside, { clientX: 120 })
+        fireEvent.mouseUp(outside)
+      }
+      fireEvent.mouseUp(outside)
+      expect(starts.mock.calls).toEqual([['A'], ['B']])
+      expect(ends.mock.calls).toEqual([['A'], ['B']])
+
+      starts.mockClear()
+      ends.mockClear()
+      fireEvent.mouseDown(view.getByText('A'), { button: 0, buttons: 1 })
+      fireEvent.mouseDown(view.getByText('B'), { button: 2, buttons: 3 })
+      fireEvent.mouseUp(outside, { button: 2, buttons: 1 })
+      expect(ends.mock.calls).toEqual([['B']])
+      fireEvent.mouseUp(outside, { button: 0, buttons: 0 })
+      expect(starts.mock.calls).toEqual([['A'], ['B']])
+      expect(ends.mock.calls).toEqual([['B'], ['A']])
+
+      starts.mockClear()
+      ends.mockClear()
+      const card = view.getByText('A')
+      const source = card.appendChild(document.createElement('span'))
+      source.draggable = true
+      fireEvent.mouseDown(source)
+      fireEvent(source, new MouseEvent('dragend', { bubbles: true, button: 0 }))
+      fireEvent.mouseDown(card)
+      fireEvent.mouseUp(outside)
+      fireEvent.mouseUp(outside)
+      expect(starts.mock.calls).toEqual([['A'], ['A']])
+      expect(ends.mock.calls).toEqual([['A'], ['A']])
+    })
+
+    it('clears a disabled drag style and ends only an entered hover', () => {
+      const onGestureEnd = vi.fn()
+      function Card({ enabled, gestureType }: { enabled: boolean; gestureType: 'drag' | 'hover' }) {
+        const { ref, isActive, motionStyle } = useGestureMotion({
+          enabled, gestureType, onGestureEnd, sensitivity: 1.5,
+        })
+        return createElement('article', { ref, style: motionStyle, 'data-active': isActive })
+      }
+      const view = render(createElement(Card, { enabled: true, gestureType: 'drag' }))
+      const card = view.getByRole('article')
+      fireEvent.mouseDown(card, { clientX: 10 })
+      fireEvent.mouseMove(document, { clientX: 20 })
+      expect(card.style.transform).toBe('translate(15px, 0px)')
+      view.rerender(createElement(Card, { enabled: false, gestureType: 'drag' }))
+      expect(card.dataset.active).toBe('false')
+      expect(card.style.transform).toBe('')
+      expect(card.style.cursor).toBe('')
+      fireEvent.mouseUp(document)
+
+      view.rerender(createElement(Card, { enabled: true, gestureType: 'drag' }))
+      fireEvent.mouseDown(card, { clientX: 50 })
+      expect(card.style.transform).toBe('translate(0px, 0px)')
+      fireEvent.mouseMove(document, { clientX: 53 })
+      expect(card.style.transform).toBe('translate(4.5px, 0px)')
+      view.rerender(createElement(Card, { enabled: true, gestureType: 'hover' }))
+      fireEvent.mouseLeave(card)
+      expect(onGestureEnd).not.toHaveBeenCalled()
+      fireEvent.mouseEnter(card)
+      fireEvent.mouseLeave(card)
+      expect(onGestureEnd).toHaveBeenCalledTimes(1)
+    })
+
     it('should return correct gestureState', () => {
       const { result } = renderHook(() => useGestureMotion({ gestureType: 'drag' }))
 

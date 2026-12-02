@@ -111,7 +111,7 @@ export interface KanbanColumnMoveEvent {
 /**
  * KanbanBoard Props 인터페이스
  */
-export interface KanbanBoardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "onChange" | "className"> {
+export interface KanbanBoardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "onChange"> {
   /** 컬럼 목록 (controlled) */
   columns?: KanbanColumn[];
   /** 카드 목록 (controlled) */
@@ -179,7 +179,7 @@ export interface KanbanBoardProps extends Omit<React.HTMLAttributes<HTMLDivEleme
 /**
  * KanbanColumn Props 인터페이스
  */
-export interface KanbanColumnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "id" | "className"> {
+export interface KanbanColumnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "id"> {
   /** 컬럼 데이터 */
   column: KanbanColumn;
   /** 컬럼 내 카드 목록 */
@@ -193,7 +193,7 @@ export interface KanbanColumnProps extends Omit<React.HTMLAttributes<HTMLDivElem
 /**
  * KanbanColumnHeader Props 인터페이스
  */
-export interface KanbanColumnHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "className"> {
+export interface KanbanColumnHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
   /** 컬럼 데이터 */
   column: KanbanColumn;
   /** 카드 수 */
@@ -213,7 +213,7 @@ export interface KanbanColumnHeaderProps extends Omit<React.HTMLAttributes<HTMLD
 /**
  * KanbanCard Props 인터페이스
  */
-export interface KanbanCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "id" | "className"> {
+export interface KanbanCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "id"> {
   /** 카드 데이터 */
   card: KanbanCard;
   /** 카드 인덱스 */
@@ -229,7 +229,7 @@ export interface KanbanCardProps extends Omit<React.HTMLAttributes<HTMLDivElemen
 /**
  * KanbanAddCard Props 인터페이스
  */
-export interface KanbanAddCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "onSubmit" | "className"> {
+export interface KanbanAddCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "onSubmit"> {
   /** 컬럼 ID */
   columnId: string;
   /** 카드 추가 콜백 */
@@ -245,7 +245,7 @@ export interface KanbanAddCardProps extends Omit<React.HTMLAttributes<HTMLDivEle
 /**
  * KanbanAddColumn Props 인터페이스
  */
-export interface KanbanAddColumnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "onSubmit" | "className"> {
+export interface KanbanAddColumnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "onSubmit"> {
   /** 컬럼 추가 콜백 */
   onAdd?: (column: Partial<KanbanColumn>) => void;
   /** 취소 콜백 */
@@ -259,7 +259,7 @@ export interface KanbanAddColumnProps extends Omit<React.HTMLAttributes<HTMLDivE
 /**
  * KanbanDropIndicator Props 인터페이스
  */
-export interface KanbanDropIndicatorProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "className"> {
+export interface KanbanDropIndicatorProps extends React.HTMLAttributes<HTMLDivElement> {
   /** 표시 여부 */
   visible: boolean;
   /** 방향 */

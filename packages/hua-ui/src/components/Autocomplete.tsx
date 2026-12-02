@@ -3,6 +3,8 @@
 import React from "react";
 import { Icon } from "./Icon";
 import { Input } from "./Input";
+import { composeRefs } from "../lib/Slot";
+import { useAccessibleOverlay } from "../lib/accessible-overlay";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 
 /**
@@ -38,12 +40,16 @@ export interface AutocompleteOption {
  * @property {(query: string) => AutocompleteOption[] | Promise<AutocompleteOption[]>} [onSearch] - 검색 핸들러 (비동기 지원) / Search handler (async support)
  * @property {React.ReactNode} [emptyText="결과가 없습니다"] - 빈 결과 텍스트 / Empty result text
  * @property {"sm" | "md" | "lg"} [size="md"] - 크기 / Size
- * @extends {Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'className'>}
+ * @extends {Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'>}
  */
 export interface AutocompleteProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
-  "onChange" | "className"
+  "onChange"
 > {
+  /** ID for an external label targeting the actual input; id still targets the wrapper. */
+  inputId?: string;
+  /** Actual input attachment; the forwarded ref still targets the wrapper. */
+  inputRef?: React.Ref<HTMLInputElement>;
   options: AutocompleteOption[];
   value?: string;
   onChange?: (value: string, option?: AutocompleteOption) => void;
@@ -109,6 +115,8 @@ export const Autocomplete = React.forwardRef<HTMLDivElement, AutocompleteProps>(
   (
     {
       options,
+      inputId,
+      inputRef: forwardedInputRef,
       value,
       onChange,
       placeholder = "검색하거나 선택하세요",
@@ -134,8 +142,28 @@ export const Autocomplete = React.forwardRef<HTMLDivElement, AutocompleteProps>(
     const [selectedIndex, setSelectedIndex] = React.useState(-1);
     const [isSearching, setIsSearching] = React.useState(false);
 
+    const instanceId = React.useId();
+    const listId = `${instanceId}-listbox`;
     const inputRef = React.useRef<HTMLInputElement>(null);
+    const composedInputRef = React.useMemo(
+      () => composeRefs(inputRef, forwardedInputRef),
+      [forwardedInputRef],
+    );
     const dropdownRef = React.useRef<HTMLDivElement>(null);
+
+    useAccessibleOverlay({
+      active: isOpen,
+      modal: false,
+      manageFocus: false,
+      closeOnEscape: true,
+      panelId: listId,
+      rootRef: dropdownRef,
+      panelRef: dropdownRef,
+      onClose: () => {
+        setIsOpen(false);
+        inputRef.current?.blur();
+      },
+    });
 
     const selectedOption = React.useMemo(() => {
       return options.find((opt) => opt.value === value);
@@ -152,19 +180,29 @@ export const Autocomplete = React.forwardRef<HTMLDivElement, AutocompleteProps>(
 
     // 옵션 필터링
     React.useEffect(() => {
+      let active = true;
       if (onSearch) {
         setIsSearching(true);
         const result = onSearch(inputValue);
         if (result instanceof Promise) {
-          result.then((filtered) => {
-            setFilteredOptions(filtered);
-            setIsSearching(false);
-          });
+          result.then(
+            (filtered) => {
+              if (!active) return;
+              setFilteredOptions(filtered);
+              setIsSearching(false);
+            },
+            () => {
+              if (!active) return;
+              setFilteredOptions([]);
+              setIsSearching(false);
+            },
+          );
         } else {
           setFilteredOptions(result);
           setIsSearching(false);
         }
       } else if (filterable) {
+        setIsSearching(false);
         if (!inputValue.trim()) {
           setFilteredOptions(options);
         } else {
@@ -179,8 +217,12 @@ export const Autocomplete = React.forwardRef<HTMLDivElement, AutocompleteProps>(
           setFilteredOptions(filtered);
         }
       } else {
+        setIsSearching(false);
         setFilteredOptions(options);
       }
+      return () => {
+        active = false;
+      };
     }, [inputValue, options, filterable, onSearch]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -250,10 +292,6 @@ export const Autocomplete = React.forwardRef<HTMLDivElement, AutocompleteProps>(
             handleOptionSelect(filteredOptions[selectedIndex]);
           }
           break;
-        case "Escape":
-          setIsOpen(false);
-          inputRef.current?.blur();
-          break;
       }
     };
 
@@ -269,7 +307,9 @@ export const Autocomplete = React.forwardRef<HTMLDivElement, AutocompleteProps>(
       >
         <div style={resolveDot("relative")}>
           <Input
-            ref={inputRef}
+            ref={composedInputRef}
+            id={inputId ?? `${instanceId}-input`}
+            role="combobox"
             type="text"
             value={inputValue}
             onChange={handleInputChange}
@@ -281,7 +321,12 @@ export const Autocomplete = React.forwardRef<HTMLDivElement, AutocompleteProps>(
             aria-invalid={error}
             aria-autocomplete="list"
             aria-expanded={isOpen}
-            aria-controls="autocomplete-list"
+            aria-controls={isOpen ? listId : undefined}
+            aria-activedescendant={
+              isOpen && selectedIndex >= 0 && filteredOptions[selectedIndex]
+                ? `${listId}-option-${selectedIndex}`
+                : undefined
+            }
             dot={`${sizeClasses[size]} pr-10`}
           />
 
@@ -303,7 +348,9 @@ export const Autocomplete = React.forwardRef<HTMLDivElement, AutocompleteProps>(
               <button
                 type="button"
                 onClick={handleClear}
-                style={resolveDot("rounded p-1")}
+                style={resolveDot(
+                  "inline-flex items-center justify-center rounded p-1",
+                )}
                 onMouseEnter={(e) => {
                   (e.currentTarget as HTMLElement).style.backgroundColor =
                     "var(--color-muted)";
@@ -325,13 +372,15 @@ export const Autocomplete = React.forwardRef<HTMLDivElement, AutocompleteProps>(
         {isOpen && (
           <div
             ref={dropdownRef}
-            id="autocomplete-list"
+            id={listId}
             role="listbox"
             style={mergeStyles(
               resolveDot(
                 "absolute z-50 w-full mt-1 rounded-lg border overflow-hidden",
               ),
               {
+                display: "flex",
+                flexDirection: "column",
                 backgroundColor: "var(--color-popover)",
                 color: "var(--color-popover-foreground)",
                 borderColor: "var(--color-border)",
@@ -341,7 +390,7 @@ export const Autocomplete = React.forwardRef<HTMLDivElement, AutocompleteProps>(
               },
             )}
           >
-            <div style={{ overflowY: "auto", maxHeight: `${maxHeight}px` }}>
+            <div style={{ overflowY: "auto", minHeight: 0 }}>
               {filteredOptions.length === 0 ? (
                 <div
                   style={mergeStyles(
@@ -359,8 +408,13 @@ export const Autocomplete = React.forwardRef<HTMLDivElement, AutocompleteProps>(
                   return (
                     <div
                       key={option.value}
+                      id={`${listId}-option-${index}`}
                       role="option"
                       aria-selected={isValueSelected}
+                      onMouseDown={(event) => {
+                        // Keep blur from removing this option before its click.
+                        if (event.button === 0) event.preventDefault();
+                      }}
                       onClick={() => handleOptionSelect(option)}
                       onMouseEnter={() => setSelectedIndex(index)}
                       style={mergeStyles(

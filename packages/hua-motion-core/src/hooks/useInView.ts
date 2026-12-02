@@ -1,6 +1,15 @@
-import { useRef, useState, useEffect, useCallback } from 'react'
-import { InViewOptions, InViewReturn } from '../types'
+import { useRef, useState, useEffect, useCallback, type RefObject } from 'react'
+import type { InViewOptions } from '../types'
 import { observeElement } from '../utils/sharedIntersectionObserver'
+
+export interface InViewReturn<T extends HTMLElement = HTMLDivElement> {
+  /** DOM 요소 참조 */
+  ref: RefObject<T | null>;
+  /** 요소가 화면에 보이는지 여부 */
+  inView: boolean;
+  /** IntersectionObserver 엔트리 */
+  entry: IntersectionObserverEntry | null;
+}
 
 /**
  * useInView - 요소의 뷰포트 가시성 감지 훅

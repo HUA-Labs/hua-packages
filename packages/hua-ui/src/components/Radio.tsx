@@ -1,4 +1,5 @@
 "use client";
+import { NativeSelectionStyle } from "../lib/styles/native-selection";
 
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
@@ -101,11 +102,11 @@ const VARIANT_BASE: Record<Variant, React.CSSProperties> = {
  * @property {string} [description] - Radio button description text
  * @property {string} [dot] - Dot utility string for additional styles on the wrapper
  * @property {React.CSSProperties} [style] - Inline styles for the wrapper
- * @extends {Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'className'>}
+ * @extends {Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'>}
  */
 export interface RadioProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
-  "size" | "className"
+  "size"
 > {
   variant?: Variant;
   size?: Size;
@@ -148,6 +149,7 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
       description,
       id,
       dot: dotProp,
+      className,
       style,
       disabled,
       onFocus,
@@ -166,7 +168,6 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
 
     // Support both controlled and uncontrolled modes
     const isControlled = props.checked !== undefined;
-    const isChecked = props.checked ?? props.defaultChecked ?? false;
     const needsReadOnly = isControlled && !props.onChange && !props.readOnly;
 
     // Resolve which focus shadow to use
@@ -175,48 +176,47 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
       RADIO_FOCUS_SHADOW[focusShadowKey] ?? RADIO_FOCUS_SHADOW["default"];
 
     // State border color overrides
-    const stateBorderColor: React.CSSProperties | undefined = error
-      ? { borderColor: "var(--color-destructive)" }
+    const stateBorderColor = error
+      ? "var(--color-destructive)"
       : success
-        ? { borderColor: "var(--color-success)" }
-        : isChecked
-          ? { borderColor: "var(--color-primary)" }
-          : undefined;
+        ? "var(--color-success)"
+        : undefined;
 
     // Computed circle (outer) style
-    const circleStyle = useMemo(
-      (): React.CSSProperties =>
-        mergeStyles(
-          {
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: "50%",
-            border: "1px solid",
-            transition: TRANSITIONS.normal,
-            cursor: disabled ? "not-allowed" : "pointer",
-            opacity: disabled ? 0.5 : 1,
-            outline: "none",
-          },
-          CIRCLE_SIZE[size],
-          VARIANT_BASE[variant],
-          stateBorderColor,
-          isHovered && !isChecked && !disabled
-            ? CONTROL_HOVER_BORDER
-            : undefined,
-          isFocused ? { boxShadow: focusShadow } : undefined,
-        ),
-      [
-        size,
-        variant,
-        isFocused,
-        isHovered,
-        isChecked,
-        disabled,
-        focusShadow,
-        stateBorderColor,
-      ],
-    );
+    const circleStyle = useMemo((): React.CSSProperties => {
+      const unchecked = mergeStyles(
+        {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: "50%",
+          border: "1px solid",
+          transition: TRANSITIONS.normal,
+          cursor: disabled ? "not-allowed" : "pointer",
+          opacity: disabled ? 0.5 : 1,
+          outline: "none",
+        },
+        CIRCLE_SIZE[size],
+        VARIANT_BASE[variant],
+        stateBorderColor ? { borderColor: stateBorderColor } : undefined,
+        isHovered && !disabled ? CONTROL_HOVER_BORDER : undefined,
+        isFocused ? { boxShadow: focusShadow } : undefined,
+      );
+      return {
+        ...unchecked,
+        "--hua-radio-selected-color":
+          stateBorderColor ?? "var(--color-primary)",
+        borderColor: `var(--hua-radio-border, ${unchecked.borderColor})`,
+      } as React.CSSProperties;
+    }, [
+      size,
+      variant,
+      isFocused,
+      isHovered,
+      disabled,
+      focusShadow,
+      stateBorderColor,
+    ]);
 
     // Computed inner dot style
     const innerDotStyle = useMemo(
@@ -226,12 +226,12 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
             borderRadius: "50%",
             backgroundColor: "var(--color-primary)",
             transition: TRANSITIONS.normal,
-            opacity: isChecked ? 1 : 0,
-            transform: isChecked ? "scale(1)" : "scale(0)",
+            opacity: "var(--hua-native-mark, 0)",
+            transform: "scale(var(--hua-native-mark, 0))",
           },
           DOT_SIZE[size],
         ),
-      [size, isChecked],
+      [size],
     );
 
     // Computed wrapper style (supports dot prop + style override)
@@ -243,13 +243,14 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
 
     return (
       <div style={wrapperStyle}>
+        <NativeSelectionStyle />
         <div style={{ position: "relative" }}>
           <input
             type="radio"
             id={radioId}
+            className={className}
             style={SR_ONLY_STYLE}
             ref={ref}
-            aria-checked={isChecked}
             aria-invalid={error}
             aria-label={!label ? props["aria-label"] : undefined}
             aria-labelledby={label ? labelId : undefined}
@@ -266,9 +267,12 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
               onBlur?.(e);
             }}
             {...props}
+            data-hua-radio-input=""
           />
           <div
             style={circleStyle}
+            data-hua-radio-circle=""
+            aria-hidden="true"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
           >

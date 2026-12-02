@@ -55,10 +55,7 @@ const FORM_ERROR: React.CSSProperties = {
 /**
  * Form component props
  */
-export interface FormProps extends Omit<
-  React.FormHTMLAttributes<HTMLFormElement>,
-  "className"
-> {
+export interface FormProps extends React.FormHTMLAttributes<HTMLFormElement> {
   onSubmit?: (e: React.FormEvent<HTMLFormElement>) => void;
   variant?: "default" | "glass";
   dot?: string;
@@ -68,10 +65,7 @@ export interface FormProps extends Omit<
 /**
  * FormField component props
  */
-export interface FormFieldProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface FormFieldProps extends React.HTMLAttributes<HTMLDivElement> {
   error?: string;
   required?: boolean;
   dot?: string;
@@ -81,10 +75,7 @@ export interface FormFieldProps extends Omit<
 /**
  * FormGroup component props
  */
-export interface FormGroupProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface FormGroupProps extends React.HTMLAttributes<HTMLDivElement> {
   inline?: boolean;
   dot?: string;
   style?: React.CSSProperties;

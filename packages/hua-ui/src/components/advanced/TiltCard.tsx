@@ -1,9 +1,51 @@
 "use client";
 
 import React, { useRef, useState, useCallback, useMemo } from "react";
-import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
+import { mergeStyles } from "../../hooks/useDotMap";
+import { dotClass } from "@hua-labs/dot/class";
+import { useInlineWebDotStyle } from "../useInlineWebDotStyle";
+import { composeRefs } from "../../lib/Slot";
+import { joinWebClassNames } from "../../lib/web-classname";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useMotionConfig } from "../../context/MotionConfigContext";
+
+const gapNames = {
+  gap: "gap",
+  gridGap: "gap",
+  rowGap: "rowGap",
+  gridRowGap: "rowGap",
+  columnGap: "columnGap",
+  gridColumnGap: "columnGap",
+} as const;
+type GapProperty = (typeof gapNames)[keyof typeof gapNames];
+const gapProperties = ["gap", "rowGap", "columnGap"] as const;
+
+// Keep the Dot fallback and the caller's CSS declarations in cascade order.
+// Missing values emit no declaration. The browser expands opaque shorthands.
+function mergeCardStyle(
+  base: React.CSSProperties,
+  caller?: React.CSSProperties,
+) {
+  const gaps: React.CSSProperties = {};
+  const otherLayers = [base, caller].map((layer) => {
+    const other = { ...layer };
+    for (const key of Object.keys(other) as (keyof React.CSSProperties)[]) {
+      if (key === "all" && other.all) {
+        for (const gap of gapProperties) delete gaps[gap];
+      }
+      if (!Object.prototype.hasOwnProperty.call(gapNames, key)) continue;
+      const name = key as keyof typeof gapNames;
+      const property = gapNames[name];
+      const value = other[name];
+      delete other[name];
+      if (value == null || value === "") continue;
+      delete gaps[property];
+      gaps[property] = value;
+    }
+    return other;
+  });
+  return { ...mergeStyles(...otherLayers), ...mergeStyles(gaps) };
+}
 
 /**
  * TiltCard 컴포넌트의 props / TiltCard component props
@@ -17,7 +59,7 @@ import { useMotionConfig } from "../../context/MotionConfigContext";
  * @property {string} [dot] - dot utility string for additional styles
  * @property {React.CSSProperties} [style] - inline styles
  */
-export interface TiltCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'className'> {
+export interface TiltCardProps extends React.HTMLAttributes<HTMLDivElement> {
   maxTilt?: number;
   perspective?: number;
   scale?: number;
@@ -26,6 +68,8 @@ export interface TiltCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   maxGlare?: number;
   reset?: boolean;
   dot?: string;
+  /** CSS-rule features: responsive (sm:, md:), state (hover:, focus:), pseudo-elements */
+  classDot?: string;
   style?: React.CSSProperties;
 }
 
@@ -50,6 +94,8 @@ const TiltCard = React.forwardRef<HTMLDivElement, TiltCardProps>(
     {
       children,
       dot: dotProp,
+      classDot,
+      className,
       maxTilt = 15,
       perspective = 1000,
       scale = 1.02,
@@ -60,9 +106,10 @@ const TiltCard = React.forwardRef<HTMLDivElement, TiltCardProps>(
       style,
       ...props
     },
-    ref
+    ref,
   ) => {
     const cardRef = useRef<HTMLDivElement>(null);
+    const combinedRef = useMemo(() => composeRefs(ref, cardRef), [ref]);
     const [transform, setTransform] = useState({
       rotateX: 0,
       rotateY: 0,
@@ -101,7 +148,7 @@ const TiltCard = React.forwardRef<HTMLDivElement, TiltCardProps>(
         const glareY = ((e.clientY - rect.top) / rect.height) * 100;
         setGlarePosition({ x: glareX, y: glareY });
       },
-      [maxTilt, scale, motionDisabled]
+      [maxTilt, scale, motionDisabled],
     );
 
     const handleMouseEnter = () => {
@@ -119,11 +166,48 @@ const TiltCard = React.forwardRef<HTMLDivElement, TiltCardProps>(
       }
     };
 
-    const cardStyle = useMemo((): React.CSSProperties => mergeStyles(
+    const classDotName = useMemo(
+      () => (classDot ? dotClass(classDot) : undefined),
+      [classDot],
+    );
+
+    const host = useInlineWebDotStyle(
       { position: "relative", perspective: `${perspective}px` },
-      resolveDot(dotProp),
+      dotProp,
+      joinWebClassNames(classDotName, className),
       style,
-    ), [perspective, dotProp, style]);
+      mergeCardStyle,
+    );
+
+    // React diffs individual style keys. Keep its initial SSR/hydration group
+    // stable and update this one shorthand family together after each change.
+    const rootStyle = { ...host.style };
+    const gaps = Object.entries(rootStyle).filter(([key]) =>
+      gapProperties.includes(key as GapProperty),
+    );
+    for (const key of gapProperties) delete rootStyle[key];
+    const [initialGaps] = useState(() => Object.fromEntries(gaps));
+    const applied = useRef({ gaps, reset: style?.all });
+    React.useLayoutEffect(() => {
+      const node = cardRef.current;
+      const previous = applied.current;
+      if (
+        !node ||
+        (previous.reset === style?.all &&
+          gaps.length === previous.gaps.length &&
+          gaps.every(
+            ([key, value], i) =>
+              key === previous.gaps[i][0] && value === previous.gaps[i][1],
+          ))
+      )
+        return;
+      node.style.removeProperty("gap");
+      for (const [key, value] of gaps) {
+        node.style[key as GapProperty] =
+          typeof value === "number" ? `${value}px` : String(value);
+      }
+      applied.current = { gaps, reset: style?.all };
+    });
 
     const innerStyle: React.CSSProperties = {
       position: "relative",
@@ -144,15 +228,18 @@ const TiltCard = React.forwardRef<HTMLDivElement, TiltCardProps>(
         rgba(255, 255, 255, ${isHovered ? maxGlare : 0}) 0%,
         transparent 80%
       )`,
-      transition: isHovered ? "opacity 0.1s ease-out" : `opacity ${speed}ms ease-out`,
+      transition: isHovered
+        ? "opacity 0.1s ease-out"
+        : `opacity ${speed}ms ease-out`,
       pointerEvents: "none",
       opacity: isHovered ? 1 : 0,
     };
 
     return (
       <div
-        ref={mergeRefs(ref, cardRef)}
-        style={cardStyle}
+        ref={combinedRef}
+        className={host.className}
+        style={{ ...rootStyle, ...initialGaps }}
         onMouseMove={handleMouseMove}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
@@ -164,24 +251,12 @@ const TiltCard = React.forwardRef<HTMLDivElement, TiltCardProps>(
           {/* Glare effect */}
           {glare && <div style={glareStyle} aria-hidden="true" />}
         </div>
+        {host.resources}
       </div>
     );
-  }
+  },
 );
 
 TiltCard.displayName = "TiltCard";
-
-// Utility to merge refs
-function mergeRefs<T>(...refs: (React.Ref<T> | undefined)[]): React.RefCallback<T> {
-  return (value) => {
-    refs.forEach((ref) => {
-      if (typeof ref === "function") {
-        ref(value);
-      } else if (ref && typeof ref === "object") {
-        (ref as React.MutableRefObject<T | null>).current = value;
-      }
-    });
-  };
-}
 
 export { TiltCard };

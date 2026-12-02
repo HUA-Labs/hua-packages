@@ -145,11 +145,11 @@ const FLEX_SHRINK_ZERO: React.CSSProperties = { flexShrink: 0 };
  * @property {React.ReactNode} [icon] - 아이콘 / Icon
  * @property {"left" | "right"} [iconPosition="left"] - 아이콘 위치 / Icon position
  * @property {string} [dot] - dot 유틸리티 문자열 / dot utility string
- * @extends {Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'size'>}
+ * @extends {Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'size'>}
  */
 export interface ToggleProps extends Omit<
   React.ButtonHTMLAttributes<HTMLButtonElement>,
-  "className" | "size"
+  "size"
 > {
   variant?: "default" | "outline" | "filled" | "ghost" | "glass";
   size?: "sm" | "md" | "lg";
@@ -214,8 +214,13 @@ const Toggle = React.forwardRef<HTMLButtonElement, ToggleProps>(
       iconPosition = "left",
       onClick,
       disabled,
+      className,
       dot: dotProp,
       style,
+      onMouseEnter,
+      onMouseLeave,
+      onFocus,
+      onBlur,
       ...props
     },
     ref,
@@ -291,17 +296,28 @@ const Toggle = React.forwardRef<HTMLButtonElement, ToggleProps>(
       <div style={wrapperStyle}>
         <button
           type="button"
+          className={className}
           ref={ref}
           style={computedStyle}
           onClick={handleClick}
           aria-pressed={pressed}
           disabled={disabled}
-          onMouseEnter={() => {
+          onMouseEnter={(event) => {
             if (!disabled) setIsHovered(true);
+            onMouseEnter?.(event);
           }}
-          onMouseLeave={() => setIsHovered(false)}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          onMouseLeave={(event) => {
+            setIsHovered(false);
+            onMouseLeave?.(event);
+          }}
+          onFocus={(event) => {
+            setIsFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setIsFocused(false);
+            onBlur?.(event);
+          }}
           {...props}
         >
           {icon && iconPosition === "left" && (

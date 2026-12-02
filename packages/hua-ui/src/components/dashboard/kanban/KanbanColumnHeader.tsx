@@ -33,7 +33,10 @@ const colorBadgeStyleMap: Record<Color, React.CSSProperties> = {
   red: { backgroundColor: "rgba(254,242,242,0.3)", color: "#b91c1c" },
   indigo: { backgroundColor: "rgba(238,242,255,0.3)", color: "#4338ca" },
   pink: { backgroundColor: "rgba(253,242,248,0.3)", color: "#be185d" },
-  gray: { backgroundColor: "rgba(249,250,251,0.3)", color: "#374151" },
+  gray: {
+    backgroundColor: "var(--color-muted, rgba(249,250,251,0.3))",
+    color: "var(--color-muted-foreground, #374151)",
+  },
   cyan: { backgroundColor: "rgba(236,254,255,0.3)", color: "#0e7490" },
   primary: {
     backgroundColor: "rgba(var(--color-primary-rgb, 6,182,212),0.1)",
@@ -68,6 +71,9 @@ export const KanbanColumnHeader = React.forwardRef<
     const [isEditing, setIsEditing] = useState(false);
     const [editTitle, setEditTitle] = useState(column.title);
     const inputRef = useRef<HTMLInputElement>(null);
+    const titleButtonRef = useRef<HTMLButtonElement>(null);
+    const editingRef = useRef(false);
+    const returnTitleFocus = useRef(false);
 
     const color: Color = column.color || "gray";
     const dotStyle = colorDotStyleMap[color];
@@ -82,17 +88,23 @@ export const KanbanColumnHeader = React.forwardRef<
       if (isEditing && inputRef.current) {
         inputRef.current.focus();
         inputRef.current.select();
+      } else if (!isEditing && returnTitleFocus.current) {
+        returnTitleFocus.current = false;
+        titleButtonRef.current?.focus();
       }
     }, [isEditing]);
 
     const handleTitleClick = () => {
       if (onTitleChange) {
+        editingRef.current = true;
         setIsEditing(true);
         setEditTitle(column.title);
       }
     };
 
     const handleTitleSubmit = () => {
+      if (!editingRef.current) return;
+      editingRef.current = false;
       if (editTitle.trim() && editTitle !== column.title) {
         onTitleChange?.(editTitle.trim());
       } else {
@@ -102,9 +114,17 @@ export const KanbanColumnHeader = React.forwardRef<
     };
 
     const handleTitleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.nativeEvent.isComposing || e.keyCode === 229 || e.repeat) return;
       if (e.key === "Enter") {
+        returnTitleFocus.current = true;
+        e.preventDefault();
+        e.stopPropagation();
         handleTitleSubmit();
       } else if (e.key === "Escape") {
+        returnTitleFocus.current = true;
+        e.preventDefault();
+        e.stopPropagation();
+        editingRef.current = false;
         setEditTitle(column.title);
         setIsEditing(false);
       }
@@ -153,19 +173,23 @@ export const KanbanColumnHeader = React.forwardRef<
             }}
             onMouseEnter={(e) => {
               (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                "rgba(229,231,235,0.5)";
+                "var(--color-muted, rgba(229,231,235,0.5))";
             }}
             onMouseLeave={(e) => {
               (e.currentTarget as HTMLButtonElement).style.backgroundColor =
                 "transparent";
             }}
           >
-            <Icon name="chevronRight" size={16} style={{ color: "#9ca3af" }} />
+            <Icon
+              name="chevronRight"
+              size={16}
+              style={{ color: "var(--color-muted-foreground, #9ca3af)" }}
+            />
             <span
               style={{
                 fontSize: "0.875rem",
                 fontWeight: 600,
-                color: "#374151",
+                color: "var(--color-foreground, #374151)",
                 letterSpacing: "0.05em",
                 writingMode: "vertical-rl",
                 textOrientation: "mixed",
@@ -197,7 +221,7 @@ export const KanbanColumnHeader = React.forwardRef<
             alignItems: "center",
             justifyContent: "space-between",
             ...resolveDot("gap-2 p-3"),
-            borderBottom: "1px solid #e5e7eb",
+            borderBottom: "1px solid var(--color-border, #e5e7eb)",
           },
           resolveDot(dot),
           style,
@@ -228,7 +252,7 @@ export const KanbanColumnHeader = React.forwardRef<
               title="드래그하여 컬럼 이동"
               onMouseEnter={(e) => {
                 (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                  "#e5e7eb";
+                  "var(--color-muted, #e5e7eb)";
               }}
               onMouseLeave={(e) => {
                 (e.currentTarget as HTMLDivElement).style.backgroundColor =
@@ -238,7 +262,7 @@ export const KanbanColumnHeader = React.forwardRef<
               <Icon
                 name="moreVertical"
                 size={16}
-                style={{ color: "#9ca3af" }}
+                style={{ color: "var(--color-muted-foreground, #9ca3af)" }}
               />
             </div>
           )}
@@ -257,6 +281,7 @@ export const KanbanColumnHeader = React.forwardRef<
             <input
               ref={inputRef}
               type="text"
+              aria-label="컬럼 제목"
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
               onBlur={handleTitleSubmit}
@@ -268,9 +293,9 @@ export const KanbanColumnHeader = React.forwardRef<
                 fontSize: "0.875rem",
                 fontWeight: 600,
                 backgroundColor: "transparent",
-                border: "1px solid #6366f1",
+                border: "1px solid var(--color-primary, #6366f1)",
                 outline: "none",
-                color: "#1f2937",
+                color: "var(--color-card-foreground, #1f2937)",
               }}
             />
           ) : (
@@ -280,25 +305,48 @@ export const KanbanColumnHeader = React.forwardRef<
                 minWidth: 0,
                 fontSize: "0.875rem",
                 fontWeight: 600,
-                color: "#1f2937",
+                color: "var(--color-card-foreground, #1f2937)",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
                 cursor: onTitleChange ? "pointer" : "default",
                 transition: "color 150ms",
               }}
-              onClick={handleTitleClick}
               onMouseEnter={(e) => {
                 if (onTitleChange) {
                   (e.currentTarget as HTMLHeadingElement).style.color =
-                    "#4f46e5";
+                    "var(--color-primary, #4f46e5)";
                 }
               }}
               onMouseLeave={(e) => {
-                (e.currentTarget as HTMLHeadingElement).style.color = "#1f2937";
+                (e.currentTarget as HTMLHeadingElement).style.color =
+                  "var(--color-card-foreground, #1f2937)";
               }}
             >
-              {column.title}
+              {onTitleChange ? (
+                <button
+                  ref={titleButtonRef}
+                  type="button"
+                  onClick={handleTitleClick}
+                  style={{
+                    font: "inherit",
+                    color: "inherit",
+                    textAlign: "inherit",
+                    background: "none",
+                    border: 0,
+                    padding: 0,
+                    cursor: "pointer",
+                    width: "100%",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {column.title}
+                </button>
+              ) : (
+                column.title
+              )}
             </h3>
           )}
 
@@ -347,14 +395,18 @@ export const KanbanColumnHeader = React.forwardRef<
               aria-label="컬럼 접기"
               onMouseEnter={(e) => {
                 (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                  "#e5e7eb";
+                  "var(--color-muted, #e5e7eb)";
               }}
               onMouseLeave={(e) => {
                 (e.currentTarget as HTMLButtonElement).style.backgroundColor =
                   "transparent";
               }}
             >
-              <Icon name="chevronLeft" size={14} style={{ color: "#9ca3af" }} />
+              <Icon
+                name="chevronLeft"
+                size={14}
+                style={{ color: "var(--color-muted-foreground, #9ca3af)" }}
+              />
             </button>
           )}
 
@@ -390,13 +442,18 @@ export const KanbanColumnHeader = React.forwardRef<
                 const icon = (
                   e.currentTarget as HTMLButtonElement
                 ).querySelector("[data-icon]");
-                if (icon) (icon as HTMLElement).style.color = "#9ca3af";
+                if (icon)
+                  (icon as HTMLElement).style.color =
+                    "var(--color-muted-foreground, #9ca3af)";
               }}
             >
               <Icon
                 name="delete"
                 size={14}
-                style={{ color: "#9ca3af", transition: "color 150ms" }}
+                style={{
+                  color: "var(--color-muted-foreground, #9ca3af)",
+                  transition: "color 150ms",
+                }}
               />
             </button>
           )}

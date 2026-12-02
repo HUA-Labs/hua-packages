@@ -1,7 +1,30 @@
-import { useRef, useState, useEffect, useCallback, useMemo } from "react";
+import {
+  useRef,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  useMemo,
+} from "react";
 import { BounceOptions, EntranceMotionReturn, MotionElement } from "../types";
 import { useMotionProfile } from "../profiles/MotionProfileContext";
 import { observeElement } from "../utils/sharedIntersectionObserver";
+
+interface ResetFrame {
+  id: number;
+  element: MotionElement;
+  transition: string;
+  priority: string;
+}
+
+function restoreResetTransition({ element, transition, priority }: ResetFrame) {
+  if (
+    element.style.transition === "none" &&
+    element.style.getPropertyPriority("transition") === ""
+  ) {
+    element.style.setProperty("transition", transition, priority);
+  }
+}
 
 export function useBounceIn<T extends MotionElement = HTMLDivElement>(
   options: BounceOptions = {},
@@ -29,48 +52,56 @@ export function useBounceIn<T extends MotionElement = HTMLDivElement>(
   const [progress, setProgress] = useState(autoStart ? 0 : 1);
 
   const timeoutRef = useRef<number | null>(null);
-  const bounceTimeoutRef = useRef<number | null>(null);
+  const resetFrameRef = useRef<ResetFrame | null>(null);
+  const mountedRef = useRef(true);
   const startRef = useRef<() => void>(() => {});
 
   // 모션 시작 함수
   const start = useCallback(() => {
-    if (isAnimating) return;
+    if (!mountedRef.current || timeoutRef.current !== null) return;
 
     setIsAnimating(true);
     setScale(0);
     setOpacity(0);
     setProgress(0);
-    onStart?.();
 
-    // delay 후 바운스 시작
-    timeoutRef.current = window.setTimeout(() => {
-      setProgress(0.5);
-      setScale(1 + intensity);
-      setOpacity(1);
-
-      // 바운스 후 안정화
-      bounceTimeoutRef.current = window.setTimeout(() => {
+    // The pending timer moves from the entrance delay to the settle phase.
+    const timeout = window.setTimeout(() => {
+      timeoutRef.current = window.setTimeout(() => {
+        timeoutRef.current = null;
+        if (!mountedRef.current) return;
         setProgress(1);
         setScale(1);
         setIsVisible(true);
         setIsAnimating(false);
         onComplete?.();
-      }, duration * 0.3); // 바운스 지속시간
+      }, duration * 0.3);
+
+      setProgress(0.5);
+      setScale(1 + intensity);
+      setOpacity(1);
     }, delay);
-  }, [delay, intensity, duration, isAnimating, onStart, onComplete]);
+    timeoutRef.current = timeout;
+    try {
+      onStart?.();
+    } catch (error) {
+      if (timeoutRef.current === timeout) {
+        window.clearTimeout(timeout);
+        timeoutRef.current = null;
+        setIsAnimating(false);
+      }
+      throw error;
+    }
+  }, [delay, intensity, duration, onStart, onComplete]);
 
   // startRef 업데이트 (IntersectionObserver에서 안정적인 참조 사용)
   startRef.current = start;
 
   // 모션 중단 함수
   const stop = useCallback(() => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
-    }
-    if (bounceTimeoutRef.current) {
-      clearTimeout(bounceTimeoutRef.current);
-      bounceTimeoutRef.current = null;
     }
     setIsAnimating(false);
     onStop?.();
@@ -84,17 +115,26 @@ export function useBounceIn<T extends MotionElement = HTMLDivElement>(
     setProgress(0);
     setIsVisible(false);
 
-    // DOM 요소가 있다면 즉시 스타일 적용
-    if (ref.current) {
-      const element = ref.current;
-      element.style.transition = "none";
+    const element = ref.current;
+    if (element) {
+      const previous = resetFrameRef.current;
+      if (previous) {
+        cancelAnimationFrame(previous.id);
+        restoreResetTransition(previous);
+      }
+
+      const transition = element.style.transition;
+      const priority = element.style.getPropertyPriority("transition");
+      element.style.setProperty("transition", "none");
       element.style.opacity = "0";
       element.style.transform = "scale(0)";
 
-      // 다음 프레임에서 transition 복원
-      requestAnimationFrame(() => {
-        element.style.transition = "";
+      const id = requestAnimationFrame(() => {
+        resetFrameRef.current = null;
+        restoreResetTransition(frame);
       });
+      const frame = { id, element, transition, priority };
+      resetFrameRef.current = frame;
     }
     onReset?.();
   }, [stop, onReset]);
@@ -118,12 +158,25 @@ export function useBounceIn<T extends MotionElement = HTMLDivElement>(
     );
   }, [autoStart, threshold, triggerOnce]);
 
-  // 컴포넌트 언마운트 시 정리
+  const stopRef = useRef(stop);
+  useLayoutEffect(() => {
+    stopRef.current = stop;
+    mountedRef.current = true;
+  }, [stop]);
+
   useEffect(() => {
     return () => {
-      stop();
+      // Suspense can hide the layout while keeping this passive lifetime.
+      mountedRef.current = false;
+      const resetFrame = resetFrameRef.current;
+      if (resetFrame) {
+        cancelAnimationFrame(resetFrame.id);
+        resetFrameRef.current = null;
+        restoreResetTransition(resetFrame);
+      }
+      stopRef.current();
     };
-  }, [stop]);
+  }, []);
 
   // 스타일 계산 - 메모이제이션으로 불필요한 리렌더링 방지
   const style = useMemo(

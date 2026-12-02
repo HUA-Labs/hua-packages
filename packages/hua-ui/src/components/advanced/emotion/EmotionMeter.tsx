@@ -2,6 +2,8 @@
 
 import React from "react";
 import { mergeStyles, resolveDot } from "../../../hooks/useDotMap";
+import { composeRefs } from "../../../lib/Slot";
+import { useInlineWebDotStyle } from "../../useToggleWebStyle";
 import type { Color } from "../../../lib/types/common";
 
 /**
@@ -13,10 +15,7 @@ import type { Color } from "../../../lib/types/common";
  * @property {"blue" | "green" | "yellow" | "red"} [color="blue"] - 미터 색상 / Meter color
  * @extends {React.HTMLAttributes<HTMLDivElement>}
  */
-export interface EmotionMeterProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface EmotionMeterProps extends React.HTMLAttributes<HTMLDivElement> {
   value: number;
   max?: number;
   size?: "sm" | "md" | "lg";
@@ -55,6 +54,7 @@ const EmotionMeter = React.forwardRef<HTMLDivElement, EmotionMeterProps>(
   (
     {
       dot: dotProp,
+      className,
       style,
       value,
       max = 100,
@@ -84,13 +84,21 @@ const EmotionMeter = React.forwardRef<HTMLDivElement, EmotionMeterProps>(
     };
 
     const percentage = Math.min(Math.max((value / max) * 100, 0), 100);
+    const boundedValue = Math.min(Math.max(value, 0), max);
 
-    const containerStyle = mergeStyles(
-      resolveDot("w-full rounded-full"),
-      sizeStyles[size],
-      { backgroundColor: "var(--color-muted, rgb(229 231 235))" },
-      resolveDot(dotProp),
+    const host = useInlineWebDotStyle<HTMLDivElement>(
+      [
+        resolveDot("w-full rounded-full"),
+        sizeStyles[size],
+        { backgroundColor: "var(--color-muted, rgb(229 231 235))" },
+      ],
+      dotProp,
+      className,
       style,
+    );
+    const hostRef = React.useMemo(
+      () => composeRefs(ref, host.props.ref),
+      [ref, host.props.ref],
     );
 
     const fillStyle = mergeStyles(
@@ -100,7 +108,17 @@ const EmotionMeter = React.forwardRef<HTMLDivElement, EmotionMeterProps>(
     );
 
     return (
-      <div ref={ref} style={containerStyle} {...props}>
+      <div
+        {...host.props}
+        ref={hostRef}
+        role="meter"
+        aria-label="Emotion intensity"
+        aria-valuemin={0}
+        aria-valuemax={max}
+        aria-valuenow={boundedValue}
+        {...props}
+      >
+        {host.resources}
         <div style={fillStyle} />
       </div>
     );

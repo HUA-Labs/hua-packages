@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState, useMemo, useId } from "react";
-import { dotVariants, dot as dotFn } from "@hua-labs/dot";
+import { dotVariants } from "@hua-labs/dot";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { createGlassStyle } from "../lib/styles/glass";
+import { mergeCallerBorderStyle } from "../lib/styles/caller-border";
 import {
   FORM_FOCUS_BASE,
   FORM_FOCUS_ERROR,
@@ -15,15 +16,17 @@ import {
 import { FORM_HOVER } from "../lib/styles/hover";
 import { TRANSITIONS } from "../lib/styles/transition";
 import type { CSSProperties } from "react";
-
-const s = (input: string) => dotFn(input) as CSSProperties;
+import { Box } from "./Box";
+import { useWebDotStyles } from "./DotStyleContext";
+import { formWebStyle } from "./form-web-style";
+import { joinWebClassNames } from "../lib/web-classname";
 
 export const inputVariantStyles = dotVariants({
-  base: "flex w-full border",
+  base: "flex w-full border border-solid",
   variants: {
     variant: {
-      default: "border-[var(--color-input)] bg-[var(--color-background)]",
-      outline: "border-2 border-[var(--color-input)] bg-transparent",
+      default: "border-input bg-[var(--color-background)]",
+      outline: "border border-input bg-transparent",
       filled: "border-transparent bg-[var(--color-secondary)]/50",
       glass: "",
     },
@@ -48,22 +51,28 @@ export const inputVariantStyles = dotVariants({
   },
 });
 
+// Use longhand borders alongside the base so React can change variants without
+// a removed glass shorthand clearing the component-owned width/style.
+const { border: _lightGlassBorder, ...lightGlassStyle } =
+  createGlassStyle("light");
+
 /** Extra base styles per variant (can't be expressed as dot utilities) */
 const VARIANT_EXTRAS: Record<string, CSSProperties> = {
   glass: {
     color: "white",
-    ...createGlassStyle("light"),
+    ...lightGlassStyle,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: "rgba(255, 255, 255, 0.2)",
   },
 };
-
-/** All Input variants share the same focus ring (FORM_FOCUS_BASE) */
 
 /**
  * Input 컴포넌트의 props / Input component props
  */
 export interface InputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
-  "className" | "size"
+  "size"
 > {
   variant?: "default" | "outline" | "filled" | "glass";
   rounded?: "none" | "sm" | "md" | "lg" | "xl" | "full";
@@ -88,6 +97,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
   (
     {
       dot: dotProp,
+      className,
       type,
       variant = "default",
       rounded = "md",
@@ -97,6 +107,11 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       style,
       leftIcon,
       id: idProp,
+      "aria-invalid": ariaInvalid,
+      onFocus,
+      onBlur,
+      onMouseEnter,
+      onMouseLeave,
       ...props
     },
     ref,
@@ -107,28 +122,44 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const [isHovered, setIsHovered] = useState(false);
     const [isFocused, setIsFocused] = useState(false);
 
-    const ariaInvalid = props["aria-invalid" as keyof typeof props] as
-      | boolean
-      | undefined;
     const isInvalid =
-      error || (ariaInvalid !== undefined ? ariaInvalid : false);
+      error === true ||
+      ariaInvalid === true ||
+      ariaInvalid === "true" ||
+      ariaInvalid === "grammar" ||
+      ariaInvalid === "spelling";
+    const emittedAriaInvalid = error ? true : ariaInvalid;
     const isDisabled = props.disabled ?? false;
+    const web = useWebDotStyles(dotProp, undefined, style, "style");
+    const hasIcon = !!leftIcon;
+
+    const base = useMemo(
+      () =>
+        mergeStyles(
+          { transition: TRANSITIONS.normal },
+          inputVariantStyles({ variant, rounded, size }) as CSSProperties,
+          VARIANT_EXTRAS[variant],
+          hasIcon
+            ? {
+                paddingLeft:
+                  size === "sm" ? "32px" : size === "lg" ? "44px" : "40px",
+              }
+            : undefined,
+        ),
+      [variant, rounded, size, hasIcon, web.configVersion],
+    );
+    const shared = useMemo(
+      () => (web.enabled ? formWebStyle("input", base) : null),
+      [base, web.enabled],
+    );
 
     const computedStyle = useMemo(() => {
-      const base = mergeStyles(
-        { transition: TRANSITIONS.normal },
-        inputVariantStyles({ variant, rounded, size }) as CSSProperties,
-        VARIANT_EXTRAS[variant],
-        leftIcon
-          ? {
-              paddingLeft:
-                size === "sm" ? "32px" : size === "lg" ? "44px" : "40px",
-            }
-          : undefined,
-      );
-
+      if (shared) return mergeCallerBorderStyle({}, style);
       if (isDisabled) {
-        return mergeStyles(base, FORM_DISABLED, resolveDot(dotProp), style);
+        return mergeCallerBorderStyle(
+          mergeStyles(base, FORM_DISABLED, resolveDot(dotProp)),
+          style,
+        );
       }
 
       let stateStyles: CSSProperties = {};
@@ -156,11 +187,13 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         }
       }
 
-      return mergeStyles(base, stateStyles, resolveDot(dotProp), style);
+      return mergeCallerBorderStyle(
+        mergeStyles(base, stateStyles, resolveDot(dotProp)),
+        style,
+      );
     }, [
-      variant,
-      rounded,
-      size,
+      base,
+      shared,
       isHovered,
       isFocused,
       isDisabled,
@@ -168,48 +201,58 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       success,
       dotProp,
       style,
-      leftIcon,
     ]);
 
     const inputElement = (
-      <input
-        type={type}
-        id={id}
-        style={computedStyle}
-        ref={ref}
-        aria-invalid={isInvalid || undefined}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        onFocus={(e) => {
-          setIsFocused(true);
-          props.onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setIsFocused(false);
-          props.onBlur?.(e);
-        }}
-        {...props}
-      />
+      <>
+        {shared?.resource}
+        {web.resources}
+        <input
+          type={type}
+          id={id}
+          style={computedStyle}
+          ref={ref}
+          aria-invalid={emittedAriaInvalid}
+          className={joinWebClassNames(shared?.id, web.className, className)}
+          data-hua-web-field={shared ? "input" : undefined}
+          data-hua-form-tone={
+            shared
+              ? isInvalid
+                ? "error"
+                : success
+                  ? "success"
+                  : undefined
+              : undefined
+          }
+          onMouseEnter={(e) => {
+            if (!shared) setIsHovered(true);
+            onMouseEnter?.(e);
+          }}
+          onMouseLeave={(e) => {
+            if (!shared) setIsHovered(false);
+            onMouseLeave?.(e);
+          }}
+          onFocus={(e) => {
+            if (!shared) setIsFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            if (!shared) setIsFocused(false);
+            onBlur?.(e);
+          }}
+          {...props}
+        />
+      </>
     );
 
     if (leftIcon) {
       return (
-        <div style={{ position: "relative" }}>
-          <div
-            style={{
-              position: "absolute",
-              left: "12px",
-              top: "50%",
-              transform: "translateY(-50%)",
-              color: "var(--color-muted-foreground)",
-              pointerEvents: "none",
-              zIndex: 10,
-            }}
-          >
+        <Box dot="relative">
+          <Box dot="absolute left-[12px] top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none z-10">
             {leftIcon}
-          </div>
+          </Box>
           {inputElement}
-        </div>
+        </Box>
       );
     }
 

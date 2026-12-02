@@ -16,4 +16,5 @@ export {
   styleToObjectLiteral,
   type ExtractedCall,
   type ExtractOptions,
-} from './extract';
+} from "./extract";
+export { compileWebStyles, type DotWebStyleEntry } from "./web";

@@ -1,6 +1,24 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import {
+  useFloating,
+  autoUpdate,
+  offset as floatingOffset,
+  flip,
+  shift,
+  useDismiss,
+  useRole,
+  useInteractions,
+  FloatingPortal,
+  FloatingFocusManager,
+  FloatingList,
+  useListItem,
+  useListNavigation,
+  useTypeahead,
+  useMergeRefs,
+  type Placement,
+} from "@floating-ui/react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { createGlassStyle } from "../lib/styles/glass";
 
@@ -19,11 +37,15 @@ const TRIGGER_WRAPPER_STYLE: React.CSSProperties = {
 const PANEL_BASE_STYLE: React.CSSProperties = {
   position: "fixed",
   zIndex: 50,
-  minWidth: "200px",
+  minWidth: "min(200px, calc(100vw - 16px))",
+  maxWidth: "calc(100vw - 16px)",
+  maxHeight: "calc(100dvh - 16px)",
+  width: "max-content",
+  overflowY: "auto",
   ...resolveDot("py-2 rounded-lg"),
   ...createGlassStyle("light"),
-  backgroundColor: "var(--context-menu-bg, #fff)",
-  color: "var(--context-menu-foreground)",
+  backgroundColor: "var(--context-menu-bg, var(--color-popover, #fff))",
+  color: "var(--context-menu-foreground, var(--color-popover-foreground))",
   boxShadow:
     "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
 };
@@ -41,28 +63,31 @@ const ITEM_BASE_STYLE: React.CSSProperties = {
   textAlign: "left" as const,
   cursor: "pointer",
   outline: "none",
-  color: "var(--context-menu-item-default-color)",
+  color: "var(--context-menu-item-default-color, var(--color-foreground))",
 };
 
 const ITEM_VARIANT_STYLE: Record<string, React.CSSProperties> = {
   default: {
-    color: "var(--context-menu-item-default-color)",
+    color: "var(--context-menu-item-default-color, var(--color-foreground))",
   },
   destructive: {
-    color: "var(--context-menu-item-destructive-color)",
+    color:
+      "var(--context-menu-item-destructive-color, var(--color-destructive))",
   },
   disabled: {
-    color: "var(--context-menu-item-muted-color)",
+    color:
+      "var(--context-menu-item-muted-color, var(--color-muted-foreground))",
     cursor: "not-allowed",
   },
 };
 
 const ITEM_HOVER_STYLE: Record<string, React.CSSProperties> = {
   default: {
-    backgroundColor: "var(--context-menu-item-hover-bg)",
+    backgroundColor: "var(--context-menu-item-hover-bg, var(--color-muted))",
   },
   destructive: {
-    backgroundColor: "var(--context-menu-item-destructive-hover-bg)",
+    backgroundColor:
+      "var(--context-menu-item-destructive-hover-bg, var(--color-muted))",
   },
   disabled: {},
 };
@@ -78,12 +103,14 @@ const ITEM_ICON_WRAPPER_STYLE: React.CSSProperties = {
 
 const ITEM_LABEL_STYLE: React.CSSProperties = {
   flex: 1,
+  minWidth: 0,
+  overflowWrap: "anywhere",
   textAlign: "left" as const,
 };
 
 const SEPARATOR_STYLE: React.CSSProperties = {
   height: "1px",
-  backgroundColor: "var(--context-menu-separator-color)",
+  backgroundColor: "var(--context-menu-separator-color, var(--color-border))",
   ...resolveDot("my-2"),
 };
 
@@ -91,7 +118,7 @@ const LABEL_STYLE: React.CSSProperties = {
   ...resolveDot("px-4 py-2"),
   fontSize: "0.75rem",
   fontWeight: 600,
-  color: "var(--context-menu-label-color)",
+  color: "var(--context-menu-label-color, var(--color-muted-foreground))",
   textTransform: "uppercase" as const,
   letterSpacing: "0.05em",
 };
@@ -116,10 +143,7 @@ const GROUP_STYLE: React.CSSProperties = {
  * @property {number} [offset=8] - Spacing between trigger and context menu (px)
  * @property {boolean} [disabled=false] - Disable context menu
  */
-export interface ContextMenuProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface ContextMenuProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -158,6 +182,16 @@ export interface ContextMenuProps extends Omit<
  *   <ContextMenuItem>Delete</ContextMenuItem>
  * </ContextMenu>
  */
+
+const ContextMenuContext = React.createContext<{
+  activeIndex: number | null;
+  setActiveIndex: (index: number | null) => void;
+  getItemProps: (
+    props?: React.HTMLProps<HTMLElement>,
+  ) => Record<string, unknown>;
+  close: () => void;
+} | null>(null);
+
 const ContextMenu = React.forwardRef<HTMLDivElement, ContextMenuProps>(
   (
     {
@@ -167,130 +201,196 @@ const ContextMenu = React.forwardRef<HTMLDivElement, ContextMenuProps>(
       open: controlledOpen,
       onOpenChange,
       trigger,
-      placement: _placement = "bottom",
-      align: _align = "start",
-      offset: _offset = 8,
+      placement = "bottom",
+      align = "start",
+      offset = 8,
       disabled = false,
+      "aria-label": ariaLabel,
+      "aria-labelledby": ariaLabelledBy,
       ...props
     },
     ref,
   ) => {
     const [internalOpen, setInternalOpen] = useState(false);
-    const [coords, setCoords] = React.useState({ x: 0, y: 0 });
-    const triggerRef = React.useRef<HTMLDivElement>(null);
-    const menuRef = React.useRef<HTMLDivElement>(null);
-    const isControlled = controlledOpen !== undefined;
-    const isOpen = isControlled ? controlledOpen : internalOpen;
-
+    const [activeIndex, setActiveIndex] = useState<number | null>(null);
+    const listRef = React.useRef<Array<HTMLElement | null>>([]);
+    const labelsRef = React.useRef<Array<string | null>>([]);
+    const triggerElement =
+      React.isValidElement<React.HTMLProps<HTMLElement>>(trigger) &&
+      trigger.type !== React.Fragment
+        ? trigger
+        : null;
+    const isDisabled = disabled || Boolean(triggerElement?.props.disabled);
+    const isOpen = (controlledOpen ?? internalOpen) && !isDisabled;
+    const handleOpenChange = React.useCallback(
+      (next: boolean) => {
+        if (isDisabled && next) return;
+        if (controlledOpen === undefined) setInternalOpen(next);
+        onOpenChange?.(next);
+      },
+      [controlledOpen, isDisabled, onOpenChange],
+    );
+    const {
+      refs,
+      floatingStyles,
+      context,
+      placement: actualPlacement,
+    } = useFloating({
+      open: isOpen,
+      onOpenChange: handleOpenChange,
+      strategy: "fixed",
+      placement: (align === "center"
+        ? placement
+        : `${placement}-${align}`) as Placement,
+      middleware: [floatingOffset(offset), flip(), shift({ padding: 8 })],
+      whileElementsMounted: autoUpdate,
+    });
+    const unavailable = (index: number) => {
+      const item = listRef.current[index];
+      return (
+        !item ||
+        item.hasAttribute("disabled") ||
+        item.getAttribute("aria-disabled") === "true" ||
+        Boolean(item.closest("[hidden]"))
+      );
+    };
+    const dismiss = useDismiss(context);
+    const role = useRole(context, { role: "menu" });
+    const navigation = useListNavigation(context, {
+      listRef,
+      activeIndex,
+      onNavigate: setActiveIndex,
+      loop: true,
+      enabled: !isDisabled,
+      focusItemOnOpen: true,
+      disabledIndices: unavailable,
+    });
+    const typeahead = useTypeahead(context, {
+      listRef: labelsRef,
+      activeIndex,
+      enabled: isOpen && !isDisabled,
+      onMatch: (index) => {
+        if (index !== null && !unavailable(index)) setActiveIndex(index);
+      },
+    });
+    const { getReferenceProps, getFloatingProps, getItemProps } =
+      useInteractions([dismiss, role, navigation, typeahead]);
+    const triggerRef = useMergeRefs([
+      refs.setReference,
+      triggerElement?.props.ref,
+    ]);
+    const internal = getReferenceProps();
+    const nativeButton = triggerElement?.type === "button";
+    const referenceProps = getReferenceProps({
+      ...triggerElement?.props,
+      role: triggerElement?.props.role ?? (nativeButton ? undefined : "button"),
+      tabIndex: isDisabled ? -1 : (triggerElement?.props.tabIndex ?? 0),
+      "aria-disabled": isDisabled || undefined,
+    });
+    referenceProps.onContextMenu = (event: React.MouseEvent<HTMLElement>) => {
+      triggerElement?.props.onContextMenu?.(event);
+      if (isDisabled || event.defaultPrevented) return;
+      event.preventDefault();
+      const { clientX: x, clientY: y, currentTarget: element } = event;
+      refs.setPositionReference({
+        getBoundingClientRect: () => ({
+          x,
+          y,
+          left: x,
+          top: y,
+          right: x,
+          bottom: y,
+          width: 0,
+          height: 0,
+        }),
+        contextElement: element,
+      });
+      handleOpenChange(true);
+    };
+    referenceProps.onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+      triggerElement?.props.onKeyDown?.(event);
+      if (
+        isDisabled ||
+        event.defaultPrevented ||
+        event.repeat ||
+        event.nativeEvent.isComposing
+      )
+        return;
+      if (
+        event.key === "ContextMenu" ||
+        (event.shiftKey && event.key === "F10")
+      ) {
+        event.preventDefault();
+        refs.setPositionReference(refs.domReference.current);
+        handleOpenChange(true);
+      } else {
+        if (!isOpen && (event.key === "ArrowDown" || event.key === "ArrowUp"))
+          refs.setPositionReference(refs.domReference.current);
+        (
+          internal.onKeyDown as
+            | React.KeyboardEventHandler<HTMLElement>
+            | undefined
+        )?.(event);
+      }
+    };
+    if (nativeButton) {
+      referenceProps.type = triggerElement?.props.type ?? "button";
+      referenceProps.disabled = isDisabled;
+    }
     const wrapperStyle = useMemo(
       () => mergeStyles(WRAPPER_STYLE, resolveDot(dotProp), style),
       [dotProp, style],
     );
-
-    const handleOpenChange = React.useCallback(
-      (newOpen: boolean) => {
-        if (disabled) return;
-
-        if (!isControlled) {
-          setInternalOpen(newOpen);
-        }
-        onOpenChange?.(newOpen);
-      },
-      [disabled, isControlled, onOpenChange],
-    );
-
-    const handleContextMenu = (event: React.MouseEvent) => {
-      event.preventDefault();
-      if (disabled) return;
-
-      const x = event.clientX;
-      const y = event.clientY;
-
-      setCoords({ x, y });
-      handleOpenChange(true);
-    };
-
-    const updatePosition = React.useCallback(() => {
-      if (!menuRef.current) return;
-
-      const menuRect = menuRef.current.getBoundingClientRect();
-      const viewportWidth = window.innerWidth;
-      const viewportHeight = window.innerHeight;
-
-      let x = coords.x;
-      let y = coords.y;
-
-      if (x + menuRect.width > viewportWidth - 8) {
-        x = viewportWidth - menuRect.width - 8;
-      }
-      if (y + menuRect.height > viewportHeight - 8) {
-        y = viewportHeight - menuRect.height - 8;
-      }
-      if (x < 8) x = 8;
-      if (y < 8) y = 8;
-
-      setCoords({ x, y });
-    }, [coords.x, coords.y]);
-
-    React.useEffect(() => {
-      if (isOpen) {
-        updatePosition();
-        window.addEventListener("resize", updatePosition);
-        window.addEventListener("scroll", updatePosition);
-
-        return () => {
-          window.removeEventListener("resize", updatePosition);
-          window.removeEventListener("scroll", updatePosition);
-        };
-      }
-    }, [isOpen, updatePosition]);
-
-    React.useEffect(() => {
-      const handleClickOutside = (event: MouseEvent) => {
-        if (
-          triggerRef.current &&
-          menuRef.current &&
-          !triggerRef.current.contains(event.target as Node) &&
-          !menuRef.current.contains(event.target as Node)
-        ) {
-          handleOpenChange(false);
-        }
-      };
-
-      if (isOpen) {
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => {
-          document.removeEventListener("mousedown", handleClickOutside);
-        };
-      }
-    }, [isOpen, handleOpenChange]);
-
     return (
       <div ref={ref} style={wrapperStyle} {...props}>
-        {/* Trigger */}
-        {trigger && (
+        {triggerElement ? (
+          React.cloneElement(triggerElement, {
+            ...referenceProps,
+            ref: triggerRef,
+          })
+        ) : trigger != null ? (
           <div
-            ref={triggerRef}
-            onContextMenu={handleContextMenu}
+            ref={refs.setReference}
             style={TRIGGER_WRAPPER_STYLE}
+            {...referenceProps}
           >
             {trigger}
           </div>
-        )}
-
-        {/* Context menu panel */}
+        ) : null}
         {isOpen && (
-          <div
-            ref={menuRef}
-            data-testid="context-menu-panel"
-            style={{
-              ...PANEL_BASE_STYLE,
-              left: coords.x,
-              top: coords.y,
-            }}
-          >
-            {children}
-          </div>
+          <FloatingPortal>
+            <FloatingFocusManager
+              context={context}
+              modal={false}
+              initialFocus={-1}
+            >
+              <div
+                ref={refs.setFloating}
+                data-testid="context-menu-panel"
+                data-placement={actualPlacement}
+                style={mergeStyles(PANEL_BASE_STYLE, floatingStyles)}
+                {...getFloatingProps({
+                  "aria-label": ariaLabelledBy
+                    ? undefined
+                    : (ariaLabel ?? "Context menu"),
+                  "aria-labelledby": ariaLabelledBy,
+                })}
+              >
+                <ContextMenuContext.Provider
+                  value={{
+                    activeIndex,
+                    setActiveIndex,
+                    getItemProps,
+                    close: () => handleOpenChange(false),
+                  }}
+                >
+                  <FloatingList elementsRef={listRef} labelsRef={labelsRef}>
+                    {children}
+                  </FloatingList>
+                </ContextMenuContext.Provider>
+              </div>
+            </FloatingFocusManager>
+          </FloatingPortal>
         )}
       </div>
     );
@@ -302,10 +402,7 @@ ContextMenu.displayName = "ContextMenu";
 // ContextMenuItem
 // ---------------------------------------------------------------------------
 
-export interface ContextMenuItemProps extends Omit<
-  React.ButtonHTMLAttributes<HTMLButtonElement>,
-  "className"
-> {
+export interface ContextMenuItemProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: React.ReactNode;
   variant?: "default" | "destructive" | "disabled";
   dot?: string;
@@ -324,6 +421,8 @@ const ContextMenuItem = React.forwardRef<
       variant = "default",
       children,
       disabled,
+      type = "button",
+      onClick,
       onMouseEnter,
       onMouseLeave,
       onFocus,
@@ -335,6 +434,35 @@ const ContextMenuItem = React.forwardRef<
     const [isHovered, setIsHovered] = useState(false);
     const [isFocused, setIsFocused] = useState(false);
     const isDisabled = disabled || variant === "disabled";
+    const menu = React.useContext(ContextMenuContext);
+    const item = useListItem({
+      label: isDisabled || props.hidden ? null : undefined,
+    });
+    const itemRef = useMergeRefs([ref, item.ref]);
+    const interactionProps = {
+      ...props,
+      onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+        onClick?.(event);
+        if (!event.defaultPrevented && !isDisabled) menu?.close();
+      },
+      onMouseEnter: (event: React.MouseEvent<HTMLButtonElement>) => {
+        setIsHovered(true);
+        onMouseEnter?.(event);
+      },
+      onMouseLeave: (event: React.MouseEvent<HTMLButtonElement>) => {
+        setIsHovered(false);
+        onMouseLeave?.(event);
+      },
+      onFocus: (event: React.FocusEvent<HTMLButtonElement>) => {
+        setIsFocused(true);
+        menu?.setActiveIndex(item.index);
+        onFocus?.(event);
+      },
+      onBlur: (event: React.FocusEvent<HTMLButtonElement>) => {
+        setIsFocused(false);
+        onBlur?.(event);
+      },
+    };
 
     const computedStyle = useMemo(() => {
       return mergeStyles(
@@ -346,33 +474,32 @@ const ContextMenuItem = React.forwardRef<
         !isDisabled && isFocused
           ? (ITEM_HOVER_STYLE[variant] ?? ITEM_HOVER_STYLE.default)
           : undefined,
+        isDisabled ? ITEM_VARIANT_STYLE.disabled : undefined,
         resolveDot(dotProp),
         style,
+        props.hidden ? { display: "none" } : undefined,
       );
-    }, [variant, isHovered, isFocused, isDisabled, dotProp, style]);
+    }, [
+      variant,
+      isHovered,
+      isFocused,
+      isDisabled,
+      dotProp,
+      style,
+      props.hidden,
+    ]);
 
     return (
       <button
-        ref={ref}
+        {...(menu ? menu.getItemProps(interactionProps) : interactionProps)}
+        ref={itemRef}
+        type={type}
+        role={menu ? "menuitem" : props.role}
+        tabIndex={
+          menu ? (menu.activeIndex === item.index ? 0 : -1) : props.tabIndex
+        }
         style={computedStyle}
         disabled={isDisabled}
-        onMouseEnter={(e) => {
-          setIsHovered(true);
-          onMouseEnter?.(e);
-        }}
-        onMouseLeave={(e) => {
-          setIsHovered(false);
-          onMouseLeave?.(e);
-        }}
-        onFocus={(e) => {
-          setIsFocused(true);
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setIsFocused(false);
-          onBlur?.(e);
-        }}
-        {...props}
       >
         {icon && <span style={ITEM_ICON_WRAPPER_STYLE}>{icon}</span>}
         <span style={ITEM_LABEL_STYLE}>{children}</span>
@@ -386,10 +513,7 @@ ContextMenuItem.displayName = "ContextMenuItem";
 // ContextMenuSeparator
 // ---------------------------------------------------------------------------
 
-export interface ContextMenuSeparatorProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface ContextMenuSeparatorProps extends React.HTMLAttributes<HTMLDivElement> {
   dot?: string;
   style?: React.CSSProperties;
 }
@@ -411,10 +535,7 @@ ContextMenuSeparator.displayName = "ContextMenuSeparator";
 // ContextMenuLabel
 // ---------------------------------------------------------------------------
 
-export interface ContextMenuLabelProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface ContextMenuLabelProps extends React.HTMLAttributes<HTMLDivElement> {
   dot?: string;
   style?: React.CSSProperties;
 }
@@ -440,10 +561,7 @@ ContextMenuLabel.displayName = "ContextMenuLabel";
 // ContextMenuGroup
 // ---------------------------------------------------------------------------
 
-export interface ContextMenuGroupProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface ContextMenuGroupProps extends React.HTMLAttributes<HTMLDivElement> {
   dot?: string;
   style?: React.CSSProperties;
 }

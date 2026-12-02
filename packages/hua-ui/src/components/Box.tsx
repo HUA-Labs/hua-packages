@@ -2,10 +2,12 @@
 
 import React, { useMemo } from "react";
 import { dot as dotFn } from "@hua-labs/dot";
-import { dotClass } from "@hua-labs/dot/class";
 import { useDotEnv } from "../hooks/useDotEnv";
 import { mergeStyles } from "../hooks/useDotMap";
 import { joinWebClassNames } from "../lib/web-classname";
+import { composeRefs } from "../lib/Slot";
+import { useWebStyleRef } from "../hooks/useWebStyleRef";
+import { useWebDotStyles } from "./DotStyleContext";
 
 type BoxElement =
   | "div"
@@ -43,31 +45,31 @@ const Box = React.forwardRef<HTMLElement, BoxProps>(
     { as: Tag = "div", dot: dotProp, classDot, className, style, ...props },
     ref,
   ) => {
-    const env = useDotEnv();
+    const web = useWebDotStyles(dotProp, classDot, style);
+    const env = useDotEnv(!web.enabled && !!dotProp);
     const computedStyle = useMemo(
       () =>
-        mergeStyles(
-          dotProp ? (dotFn(dotProp, env) as React.CSSProperties) : {},
-          style,
-        ),
-      [dotProp, env, style],
+        web.enabled
+          ? mergeStyles(style)
+          : mergeStyles(
+              dotProp ? (dotFn(dotProp, env) as React.CSSProperties) : {},
+              style,
+            ),
+      [web.enabled, dotProp, env, style, web.configVersion],
     );
-    const classDotName = useMemo(
-      () => (classDot ? dotClass(classDot) : undefined),
-      [classDot],
-    );
-    const composedClassName = useMemo(
-      () => joinWebClassNames(classDotName, className),
-      [classDotName, className],
-    );
+    const styleRef = useWebStyleRef(computedStyle);
+    const hostRef = useMemo(() => composeRefs(ref, styleRef), [ref, styleRef]);
 
     return (
-      <Tag
-        ref={ref as React.Ref<never>}
-        className={composedClassName}
-        style={computedStyle}
-        {...props}
-      />
+      <>
+        {web.resources}
+        <Tag
+          ref={hostRef as React.Ref<never>}
+          className={joinWebClassNames(web.className, className)}
+          style={computedStyle}
+          {...props}
+        />
+      </>
     );
   },
 );

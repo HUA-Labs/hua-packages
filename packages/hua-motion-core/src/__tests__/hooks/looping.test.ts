@@ -74,7 +74,96 @@ describe('usePulse', () => {
     })
   })
 
+  it.each(['stop', 'unmount'] as const)(
+    'cancels both same-event starts on %s',
+    (cancel) => {
+      const { result, unmount } = renderHook(() =>
+        usePulse({
+          autoStart: false,
+          duration: 80,
+          repeatCount: 1,
+          repeatDelay: 40,
+        }),
+      )
+      const element = document.createElement('div')
+      result.current.ref.current = element
+
+      act(() => {
+        result.current.start()
+        result.current.start()
+        if (cancel === 'stop') result.current.stop()
+        else unmount()
+      })
+      act(() => {
+        vi.advanceTimersByTime(300)
+      })
+
+      expect(element.style.opacity).toBe('')
+      expect(result.current.progress).toBe(0)
+      expect(vi.getTimerCount()).toBe(0)
+    },
+  )
+
+  it('cancels the next half-cycle when stopped during the repeat delay', () => {
+    const { result } = renderHook(() =>
+      usePulse({
+        autoStart: false,
+        duration: 80,
+        repeatCount: 1,
+        repeatDelay: 40,
+      }),
+    )
+    const element = document.createElement('div')
+    result.current.ref.current = element
+
+    act(() => result.current.start())
+    act(() => {
+      vi.advanceTimersByTime(96)
+    })
+    expect(result.current.progress).toBe(1)
+    expect(result.current.isAnimating).toBe(true)
+
+    act(() => result.current.stop())
+    act(() => {
+      vi.advanceTimersByTime(200)
+    })
+    expect(element.style.opacity).toBe('1')
+    expect(result.current.isAnimating).toBe(false)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   describe('reset() method', () => {
+    it('restores the original inline transition and cancels its frame on unmount', () => {
+      const { result, unmount } = renderHook(() => usePulse())
+      const element = document.createElement('div')
+      element.style.setProperty('transition', 'transform 2s linear', 'important')
+      result.current.ref.current = element
+
+      act(() => {
+        result.current.reset()
+        expect(element.style.transition).toBe('none')
+        unmount()
+      })
+      expect(vi.getTimerCount()).toBe(0)
+      expect(element.style.transition).toBe('transform 2s linear')
+      expect(element.style.getPropertyPriority('transition')).toBe('important')
+    })
+
+    it('preserves a caller transition that changes before the restore frame', () => {
+      const { result } = renderHook(() => usePulse())
+      const element = document.createElement('div')
+      result.current.ref.current = element
+
+      act(() => result.current.reset())
+      element.style.transition = 'opacity 2s ease'
+      act(() => {
+        vi.advanceTimersByTime(32)
+      })
+
+      expect(element.style.transition).toBe('opacity 2s ease')
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
     it('should reset progress to 0 and restore opacity to 1', () => {
       const { result } = renderHook(() => usePulse())
 
@@ -232,6 +321,25 @@ describe('useRepeat', () => {
       expect(result.current.style.opacity).toBe(1)
     })
   })
+
+  it.each([['pulse', 2], ['wave', 3]] as const)(
+    'clears only the pending timers after five %s cycles',
+    (type, pendingCount) => {
+      const { result } = renderHook(() => useRepeat({ type, duration: 120 }))
+      const clear = vi.spyOn(window, 'clearTimeout')
+
+      act(() => vi.advanceTimersByTime(600))
+      expect(vi.getTimerCount()).toBe(pendingCount)
+
+      act(() => result.current.stop())
+      expect(clear).toHaveBeenCalledTimes(pendingCount)
+      expect(vi.getTimerCount()).toBe(0)
+
+      act(() => vi.advanceTimersByTime(240))
+      expect(result.current.isAnimating).toBe(false)
+      expect(result.current.style.transform).toBe('scale(1)')
+    }
+  )
 
   describe('reset() method', () => {
     it('should behave same as stop', () => {

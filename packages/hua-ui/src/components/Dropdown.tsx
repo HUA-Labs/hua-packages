@@ -14,11 +14,18 @@ import {
   useInteractions,
   FloatingPortal,
   FloatingArrow,
+  FloatingFocusManager,
+  FloatingList,
+  useListItem,
+  useListNavigation,
+  useTypeahead,
+  useMergeRefs,
   type Placement,
 } from "@floating-ui/react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { EASING_FUNCTIONS, DURATIONS } from "../lib/motion/presets";
 import { TRANSITIONS } from "../lib/styles/transition";
+import { useAccessibleOverlay } from "../lib/accessible-overlay";
 
 // ---------------------------------------------------------------------------
 // Static style objects
@@ -157,14 +164,19 @@ function resolveFloatingPlacement(
 
 const ARROW_SIZE = 8;
 
+const DropdownContext = React.createContext<{
+  activeIndex: number | null;
+  setActiveIndex: (index: number | null) => void;
+  getItemProps: (
+    props?: React.HTMLProps<HTMLElement>,
+  ) => Record<string, unknown>;
+} | null>(null);
+
 // ---------------------------------------------------------------------------
 // Dropdown (root)
 // ---------------------------------------------------------------------------
 
-export interface DropdownProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface DropdownProps extends React.HTMLAttributes<HTMLDivElement> {
   trigger: React.ReactNode;
   children: React.ReactNode;
   open?: boolean;
@@ -178,6 +190,8 @@ export interface DropdownProps extends Omit<
   shadow?: "none" | "sm" | "md" | "lg" | "xl" | "2xl";
   dot?: string;
   style?: React.CSSProperties;
+  /** Styles/tokens for the portaled menu, independent of its trigger wrapper. */
+  portalStyle?: React.CSSProperties;
 }
 
 const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
@@ -196,12 +210,16 @@ const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
       rounded = "lg",
       shadow = "md",
       style,
+      portalStyle,
       ...props
     },
     ref,
   ) => {
     const [internalOpen, setInternalOpen] = React.useState(false);
     const arrowRef = React.useRef<SVGSVGElement>(null);
+    const listRef = React.useRef<Array<HTMLElement | null>>([]);
+    const labelsRef = React.useRef<Array<string | null>>([]);
+    const [activeIndex, setActiveIndex] = React.useState<number | null>(null);
 
     const isControlled = controlledOpen !== undefined;
     const isOpen = isControlled ? controlledOpen : internalOpen;
@@ -228,7 +246,7 @@ const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
       middleware.push(arrowMiddleware({ element: arrowRef, padding: 8 }));
     }
 
-    const { refs, floatingStyles, context } = useFloating({
+    const { refs, elements, floatingStyles, context } = useFloating({
       open: isOpen,
       onOpenChange: handleOpenChange,
       placement: floatingPlacement,
@@ -236,15 +254,93 @@ const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
       whileElementsMounted: autoUpdate,
     });
 
-    const click = useClick(context);
-    const dismiss = useDismiss(context);
+    const click = useClick(context, { enabled: !disabled });
+    // Escape is admitted after leaf and caller handlers by the shared stack.
+    // Floating UI retains pointer dismissal, list navigation and focus lifetime.
+    const dismiss = useDismiss(context, { escapeKey: false });
+    const overlayRootRef = React.useRef<HTMLElement | null>(null);
+    const panelId = React.useId();
+    const setFloatingRef = refs.setFloating;
+    const setFloating = React.useCallback(
+      (node: HTMLDivElement | null) => {
+        setFloatingRef(node);
+        let root: HTMLElement | null = node;
+        while (
+          root?.parentElement &&
+          root.parentElement !== root.ownerDocument.body
+        )
+          root = root.parentElement;
+        overlayRootRef.current = root;
+      },
+      [setFloatingRef],
+    );
+    useAccessibleOverlay({
+      active: isOpen && elements.floating !== null,
+      modal: false,
+      manageFocus: false,
+      closeOnEscape: true,
+      panelId,
+      rootRef: overlayRootRef,
+      panelRef: refs.floating,
+      onClose: () => handleOpenChange(false),
+    });
     const role = useRole(context, { role: "menu" });
+    const navigation = useListNavigation(context, {
+      listRef,
+      activeIndex,
+      onNavigate: setActiveIndex,
+      loop: true,
+      enabled: !disabled,
+    });
+    const typeahead = useTypeahead(context, {
+      listRef: labelsRef,
+      activeIndex,
+      onMatch: setActiveIndex,
+      enabled: isOpen && !disabled,
+    });
 
-    const { getReferenceProps, getFloatingProps } = useInteractions([
-      click,
-      dismiss,
-      role,
+    const { getReferenceProps, getFloatingProps, getItemProps } =
+      useInteractions([click, dismiss, role, navigation, typeahead]);
+    const triggerElement =
+      React.isValidElement<React.HTMLProps<HTMLElement>>(trigger) &&
+      trigger.type !== React.Fragment
+        ? trigger
+        : null;
+    const triggerRef = useMergeRefs([
+      refs.setReference,
+      triggerElement?.props.ref,
     ]);
+    const referenceProps = getReferenceProps(triggerElement?.props);
+    const internalReferenceProps = getReferenceProps();
+    if (triggerElement) {
+      referenceProps.onClick = (event: React.MouseEvent<HTMLElement>) => {
+        triggerElement.props.onClick?.(event);
+        if (!event.defaultPrevented)
+          (
+            internalReferenceProps.onClick as
+              | React.MouseEventHandler<HTMLElement>
+              | undefined
+          )?.(event);
+      };
+      referenceProps.onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+        triggerElement.props.onKeyDown?.(event);
+        if (!event.defaultPrevented)
+          (
+            internalReferenceProps.onKeyDown as
+              | React.KeyboardEventHandler<HTMLElement>
+              | undefined
+          )?.(event);
+      };
+      referenceProps.onKeyUp = (event: React.KeyboardEvent<HTMLElement>) => {
+        triggerElement.props.onKeyUp?.(event);
+        if (!event.defaultPrevented)
+          (
+            internalReferenceProps.onKeyUp as
+              | React.KeyboardEventHandler<HTMLElement>
+              | undefined
+          )?.(event);
+      };
+    }
 
     const rootStyle = useMemo(
       () =>
@@ -267,42 +363,61 @@ const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
             transformOrigin: "top",
           },
           floatingStyles,
+          portalStyle,
         ),
-      [rounded, shadow, floatingStyles],
+      [rounded, shadow, floatingStyles, portalStyle],
     );
 
     return (
       <div ref={ref} style={rootStyle} {...props}>
         {/* Trigger */}
-        <div
-          ref={refs.setReference}
-          style={TRIGGER_WRAPPER_STYLE}
-          {...getReferenceProps()}
-        >
-          {trigger}
-        </div>
+        {triggerElement ? (
+          React.cloneElement(triggerElement, {
+            ...referenceProps,
+            ref: triggerRef,
+          })
+        ) : (
+          <div
+            ref={refs.setReference}
+            style={TRIGGER_WRAPPER_STYLE}
+            role="button"
+            tabIndex={disabled ? -1 : 0}
+            aria-disabled={disabled || undefined}
+            {...getReferenceProps()}
+          >
+            {trigger}
+          </div>
+        )}
 
         {/* Dropdown via Portal */}
         {isOpen && (
           <FloatingPortal>
-            <div
-              ref={refs.setFloating}
-              style={panelStyle}
-              {...getFloatingProps()}
+            <FloatingFocusManager
+              context={context}
+              modal={false}
+              initialFocus={-1}
             >
-              {showArrow && (
-                <FloatingArrow
-                  ref={arrowRef}
-                  context={context}
-                  width={ARROW_SIZE * 2}
-                  height={ARROW_SIZE}
-                  style={{
-                    fill: "var(--color-popover, var(--dropdown-bg, #fff))",
-                  }}
-                />
-              )}
-              {children}
-            </div>
+              <div ref={setFloating} style={panelStyle} {...getFloatingProps()}>
+                {showArrow && (
+                  <FloatingArrow
+                    ref={arrowRef}
+                    context={context}
+                    width={ARROW_SIZE * 2}
+                    height={ARROW_SIZE}
+                    style={{
+                      fill: "var(--color-popover, var(--dropdown-bg, #fff))",
+                    }}
+                  />
+                )}
+                <DropdownContext.Provider
+                  value={{ activeIndex, setActiveIndex, getItemProps }}
+                >
+                  <FloatingList elementsRef={listRef} labelsRef={labelsRef}>
+                    {children}
+                  </FloatingList>
+                </DropdownContext.Provider>
+              </div>
+            </FloatingFocusManager>
           </FloatingPortal>
         )}
       </div>
@@ -315,10 +430,7 @@ Dropdown.displayName = "Dropdown";
 // DropdownItem
 // ---------------------------------------------------------------------------
 
-export interface DropdownItemProps extends Omit<
-  React.ButtonHTMLAttributes<HTMLButtonElement>,
-  "className"
-> {
+export interface DropdownItemProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: React.ReactNode;
   variant?: "default" | "destructive" | "disabled";
   dot?: string;
@@ -334,6 +446,11 @@ const DropdownItem = React.forwardRef<HTMLButtonElement, DropdownItemProps>(
       children,
       disabled,
       style,
+      type = "button",
+      onFocus,
+      onBlur,
+      onMouseEnter,
+      onMouseLeave,
       ...props
     },
     ref,
@@ -342,6 +459,29 @@ const DropdownItem = React.forwardRef<HTMLButtonElement, DropdownItemProps>(
     const [isFocused, setIsFocused] = useState(false);
 
     const isDisabled = disabled || variant === "disabled";
+    const menu = React.useContext(DropdownContext);
+    const item = useListItem({ label: isDisabled ? null : undefined });
+    const itemRef = useMergeRefs([ref, item.ref]);
+    const interactionProps = {
+      ...props,
+      onMouseEnter: (event: React.MouseEvent<HTMLButtonElement>) => {
+        setIsHovered(true);
+        onMouseEnter?.(event);
+      },
+      onMouseLeave: (event: React.MouseEvent<HTMLButtonElement>) => {
+        setIsHovered(false);
+        onMouseLeave?.(event);
+      },
+      onFocus: (event: React.FocusEvent<HTMLButtonElement>) => {
+        setIsFocused(true);
+        menu?.setActiveIndex(item.index);
+        onFocus?.(event);
+      },
+      onBlur: (event: React.FocusEvent<HTMLButtonElement>) => {
+        setIsFocused(false);
+        onBlur?.(event);
+      },
+    };
 
     const computedStyle = useMemo(() => {
       const variantStyle =
@@ -364,14 +504,13 @@ const DropdownItem = React.forwardRef<HTMLButtonElement, DropdownItemProps>(
 
     return (
       <button
-        ref={ref}
+        ref={itemRef}
+        type={type}
+        role={menu ? "menuitem" : undefined}
+        tabIndex={menu ? (menu.activeIndex === item.index ? 0 : -1) : undefined}
         style={computedStyle}
         disabled={isDisabled}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        {...props}
+        {...(menu ? menu.getItemProps(interactionProps) : interactionProps)}
       >
         {icon && <div style={ITEM_ICON_STYLE}>{icon}</div>}
         <span style={ITEM_LABEL_STYLE}>{children}</span>
@@ -385,10 +524,7 @@ DropdownItem.displayName = "DropdownItem";
 // DropdownSeparator
 // ---------------------------------------------------------------------------
 
-export interface DropdownSeparatorProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface DropdownSeparatorProps extends React.HTMLAttributes<HTMLDivElement> {
   dot?: string;
   style?: React.CSSProperties;
 }
@@ -409,10 +545,7 @@ DropdownSeparator.displayName = "DropdownSeparator";
 // DropdownLabel
 // ---------------------------------------------------------------------------
 
-export interface DropdownLabelProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface DropdownLabelProps extends React.HTMLAttributes<HTMLDivElement> {
   dot?: string;
   style?: React.CSSProperties;
 }
@@ -436,10 +569,7 @@ DropdownLabel.displayName = "DropdownLabel";
 // DropdownMenu
 // ---------------------------------------------------------------------------
 
-export interface DropdownMenuProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface DropdownMenuProps extends React.HTMLAttributes<HTMLDivElement> {
   dot?: string;
   style?: React.CSSProperties;
 }
@@ -463,10 +593,7 @@ DropdownMenu.displayName = "DropdownMenu";
 // DropdownGroup
 // ---------------------------------------------------------------------------
 
-export interface DropdownGroupProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface DropdownGroupProps extends React.HTMLAttributes<HTMLDivElement> {
   dot?: string;
   style?: React.CSSProperties;
 }

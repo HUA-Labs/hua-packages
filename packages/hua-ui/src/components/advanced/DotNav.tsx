@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useInlineWebDotStyle } from "../useInlineWebDotStyle";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
 
 export interface DotNavItem {
@@ -10,10 +11,7 @@ export interface DotNavItem {
   label?: string;
 }
 
-export interface DotNavProps extends Omit<
-  React.HTMLAttributes<HTMLElement>,
-  "className"
-> {
+export interface DotNavProps extends React.HTMLAttributes<HTMLElement> {
   /** 섹션 목록 */
   items: DotNavItem[];
   /** 위치 @default 'right' */
@@ -33,7 +31,7 @@ const NAV_BASE_STYLE: React.CSSProperties = {
   position: "fixed",
   top: "50%",
   transform: "translateY(-50%)",
-  zIndex: 40,
+  zIndex: "40",
   display: "flex",
   flexDirection: "column",
   ...resolveDot("gap-3"),
@@ -124,6 +122,7 @@ const DotButton = React.memo<DotButtonProps>(
 
     return (
       <button
+        type="button"
         style={dotStyle}
         onClick={() => onClick(item.id)}
         onMouseEnter={() => setIsHovered(true)}
@@ -158,6 +157,7 @@ const DotNav = React.forwardRef<HTMLElement, DotNavProps>(
       activeDotStyle,
       inactiveDotStyle,
       dot: dotProp,
+      className,
       style,
       ...props
     },
@@ -197,24 +197,18 @@ const DotNav = React.forwardRef<HTMLElement, DotNavProps>(
       }
     }, []);
 
-    const navStyle = useMemo<React.CSSProperties>(
-      () =>
-        mergeStyles(
-          NAV_BASE_STYLE,
-          NAV_POSITION[position],
-          resolveDot(dotProp),
-          style,
-        ),
-      [position, dotProp, style],
+    const { resources, ...host } = useInlineWebDotStyle(
+      mergeStyles(NAV_BASE_STYLE, NAV_POSITION[position]), dotProp, className, style,
     );
 
     return (
       <nav
         ref={ref}
-        style={navStyle}
+        {...host}
         aria-label="Section navigation"
         {...props}
       >
+        {resources}
         {items.map((item, i) => (
           <DotButton
             key={item.id}

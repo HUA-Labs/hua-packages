@@ -1,8 +1,15 @@
 "use client";
 
-import React, { useRef, useEffect, useState, useCallback, useMemo } from "react";
+import React, {
+  useRef,
+  useEffect,
+  useState,
+  useCallback,
+  useMemo,
+} from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { composeRefs } from "../../lib/Slot";
 
 /**
  * ImageReveal 컴포넌트의 props / ImageReveal component props
@@ -15,7 +22,7 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
  * @property {string} [dot] - dot utility string for additional styles
  * @property {React.CSSProperties} [style] - inline style overrides
  */
-export interface ImageRevealProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'className'> {
+export interface ImageRevealProps extends React.HTMLAttributes<HTMLDivElement> {
   /** 이미지 src */
   src: string;
   /** 이미지 alt */
@@ -60,10 +67,11 @@ const ImageReveal = React.forwardRef<HTMLDivElement, ImageRevealProps>(
       style,
       ...props
     },
-    ref
+    ref,
   ) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [progress, setProgress] = useState(0);
+    const mergedRef = useMemo(() => composeRefs(ref, containerRef), [ref]);
 
     const prefersReducedMotion = useReducedMotion();
 
@@ -76,6 +84,13 @@ const ImageReveal = React.forwardRef<HTMLDivElement, ImageRevealProps>(
       const start = vh * (1 - threshold);
       const end = vh * threshold;
       const elementCenter = rect.top + rect.height / 2;
+
+      // At threshold0.5 the reveal window collapses to the viewport center.
+      // Treat its boundary as revealed instead of producing0/0 and invalid CSS.
+      if (start === end) {
+        setProgress(elementCenter <= end ? 1 : 0);
+        return;
+      }
 
       let p = 0;
       if (elementCenter <= start && elementCenter >= end) {
@@ -94,12 +109,23 @@ const ImageReveal = React.forwardRef<HTMLDivElement, ImageRevealProps>(
       }
 
       updateProgress();
-      const handleScroll = () => requestAnimationFrame(updateProgress);
+      let frame = 0;
+      const handleScroll = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(updateProgress);
+      };
+      const observer =
+        typeof ResizeObserver === "undefined"
+          ? undefined
+          : new ResizeObserver(handleScroll);
+      if (containerRef.current) observer?.observe(containerRef.current);
 
       window.addEventListener("scroll", handleScroll, { passive: true });
       window.addEventListener("resize", handleScroll, { passive: true });
 
       return () => {
+        cancelAnimationFrame(frame);
+        observer?.disconnect();
         window.removeEventListener("scroll", handleScroll);
         window.removeEventListener("resize", handleScroll);
       };
@@ -107,55 +133,52 @@ const ImageReveal = React.forwardRef<HTMLDivElement, ImageRevealProps>(
 
     const clipPath = getClipPath(direction, progress);
 
-    const containerStyle = useMemo(() => mergeStyles(
-      {
-        position: "relative",
-        overflow: "hidden",
-        height,
-      },
-      resolveDot(dotProp),
-      style,
-    ), [height, dotProp, style]);
+    const containerStyle = useMemo(
+      () =>
+        mergeStyles(
+          {
+            position: "relative",
+            overflow: "hidden",
+            height,
+          },
+          resolveDot(dotProp),
+          style,
+        ),
+      [height, dotProp, style],
+    );
 
-    const imgStyle = useMemo<React.CSSProperties>(() => ({
-      position: "absolute",
-      inset: 0,
-      width: "100%",
-      height: "100%",
-      objectFit: "cover",
-      clipPath,
-      transition: "clip-path 0.1s ease-out",
-    }), [clipPath]);
+    const imgStyle = useMemo<React.CSSProperties>(
+      () => ({
+        position: "absolute",
+        inset: 0,
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+        clipPath,
+        transition: prefersReducedMotion ? "none" : "clip-path 0.1s ease-out",
+      }),
+      [clipPath, prefersReducedMotion],
+    );
 
-    const overlayStyle = useMemo<React.CSSProperties>(() => ({
-      position: "absolute",
-      inset: 0,
-      pointerEvents: "none",
-      background: overlayColor,
-      opacity: 1 - progress,
-      transition: "opacity 0.3s ease-out",
-    }), [overlayColor, progress]);
+    const overlayStyle = useMemo<React.CSSProperties>(
+      () => ({
+        position: "absolute",
+        inset: 0,
+        pointerEvents: "none",
+        background: overlayColor,
+        opacity: 1 - progress,
+        transition: prefersReducedMotion ? "none" : "opacity 0.3s ease-out",
+      }),
+      [overlayColor, progress, prefersReducedMotion],
+    );
 
     return (
-      <div
-        ref={mergeRefs(ref, containerRef)}
-        style={containerStyle}
-        {...props}
-      >
-        <img
-          src={src}
-          alt={alt}
-          style={imgStyle}
-        />
-        {overlayColor && (
-          <div
-            style={overlayStyle}
-            aria-hidden="true"
-          />
-        )}
+      <div ref={mergedRef} style={containerStyle} {...props}>
+        <img src={src} alt={alt} style={imgStyle} />
+        {overlayColor && <div style={overlayStyle} aria-hidden="true" />}
       </div>
     );
-  }
+  },
 );
 
 ImageReveal.displayName = "ImageReveal";
@@ -173,18 +196,6 @@ function getClipPath(direction: string, progress: number): string {
     default:
       return `inset(0 ${100 - progress * 100}% 0 0)`;
   }
-}
-
-function mergeRefs<T>(
-  ...refs: (React.Ref<T> | undefined)[]
-): React.RefCallback<T> {
-  return (value) => {
-    refs.forEach((r) => {
-      if (typeof r === "function") r(value);
-      else if (r && typeof r === "object")
-        (r as React.MutableRefObject<T | null>).current = value;
-    });
-  };
 }
 
 export { ImageReveal };

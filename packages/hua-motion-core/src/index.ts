@@ -77,13 +77,39 @@ export { useToggleMotion } from "./hooks/useToggleMotion";
 export { useSlideDown } from "./hooks/useSlideDown";
 
 // 유틸리티 훅들 (신규 export)
-export { useInView } from "./hooks/useInView";
+export { useInView, type InViewReturn } from "./hooks/useInView";
 export { useMouse } from "./hooks/useMouse";
 export {
   useReducedMotion,
   useReducedMotionObject,
 } from "./hooks/useReducedMotion";
 export { useWindowSize } from "./hooks/useWindowSize";
+
+// AX-facing static motion intent metadata
+export {
+  getMotionIntentManifest,
+  getNativeMotionParityTable,
+  getMotionIntentProjectionCatalog,
+  MOTION_INTENT_PROJECTION_SCHEMA_VERSION,
+  MOTION_INTENT_PROJECTION_SOURCE_PACKAGE,
+  motionIntentManifest,
+  nativeMotionParityTable,
+  motionIntentProjectionCatalog,
+} from "./manifest";
+
+export type {
+  MotionIntentCategory,
+  MotionIntentId,
+  MotionIntentManifestEntry,
+  MotionIntentProjectionCatalog,
+  MotionIntentProjectionEntry,
+  MotionIntentProjectionSupport,
+  MotionIntentProjectionSupportMap,
+  MotionSupportLevel,
+  MotionTarget,
+  MotionTargetSupport,
+  NativeMotionParityRow,
+} from "./manifest";
 
 // 기본 제스처 훅들 (Core 패키지 범위)
 // ========================================
@@ -245,9 +271,24 @@ export type { AutoSlideConfig } from "./hooks/useAutoSlide";
 // Orchestration — 모션 오케스트레이션
 export { useMotionOrchestra } from "./hooks/useMotionOrchestra";
 export { useOrchestration } from "./hooks/useOrchestration";
-export type { OrchestrationConfig as UseOrchestrationConfig } from "./hooks/useOrchestration";
+export type {
+  MotionStep,
+  OrchestrationConfig as UseOrchestrationConfig,
+} from "./hooks/useOrchestration";
 export { useSequence } from "./hooks/useSequence";
 export type { SequenceConfig } from "./hooks/useSequence";
+export {
+  createParallelTimeline,
+  createSequenceTimeline,
+  createStaggerTimeline,
+} from "./utils/timelineRecipes";
+export type {
+  SequenceTimelineOptions,
+  StaggerTimelineOptions,
+  TimelineRecipeItem,
+  TimelineRecipeOptions,
+} from "./utils/timelineRecipes";
+export type { OrchestrationConfig, SequenceOrchestrationConfig } from "./types";
 
 // Interaction — 인터랙션 훅들
 export {
@@ -354,8 +395,6 @@ export type {
   // 고급 모션 타입들
   SpringConfig,
   GestureConfig,
-  OrchestrationConfig, // deprecated alias
-  SequenceOrchestrationConfig,
 
   // 훅별 확장 옵션 타입들
   FadeInOptions,
@@ -382,7 +421,6 @@ export type {
 
   // 유틸리티 훅 타입들
   InViewOptions,
-  InViewReturn,
   MouseOptions,
   MouseReturn,
   ReducedMotionReturn,

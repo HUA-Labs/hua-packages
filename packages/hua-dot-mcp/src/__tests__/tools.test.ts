@@ -203,7 +203,7 @@ function explainHandler(args: {
     if (droppedCount > 0 || approximatedCount > 0) {
       output.summary = `${droppedCount} properties dropped, ${approximatedCount} approximated`;
     } else {
-      output.summary = "All properties supported on this target";
+      output.summary = "No target exclusions reported for resolved properties";
     }
 
     return {
@@ -417,9 +417,11 @@ function validateHandler(args: {
 
     output.report = explain.report;
     output.summary =
-      droppedCount > 0 || approximatedCount > 0
-        ? `${droppedCount} properties dropped, ${approximatedCount} approximated`
-        : "All properties supported on this target";
+      errors.length > 0
+        ? "Input validation failed. See errors and the target report."
+        : droppedCount > 0 || approximatedCount > 0
+          ? `${droppedCount} properties dropped, ${approximatedCount} approximated`
+          : "No target exclusions reported for resolved properties";
   }
 
   return {
@@ -1397,13 +1399,15 @@ describe("dot_explain", () => {
     expect(output).toHaveProperty("summary");
   });
 
-  it('reports "All properties supported" for web target', () => {
+  it("reports target exclusions only for resolved web properties", () => {
     const response = explainHandler({
       input: "p-4 flex items-center",
       target: "web",
     });
     const output = JSON.parse(response.content[0].text);
-    expect(output.summary).toBe("All properties supported on this target");
+    expect(output.summary).toBe(
+      "No target exclusions reported for resolved properties",
+    );
   });
 
   it("reports dropped properties when filter is used on native target", () => {
@@ -1464,7 +1468,9 @@ describe("dot_explain", () => {
         `${droppedCount} properties dropped, ${approximatedCount} approximated`,
       );
     } else {
-      expect(output.summary).toBe("All properties supported on this target");
+      expect(output.summary).toBe(
+        "No target exclusions reported for resolved properties",
+      );
     }
   });
 });
@@ -1589,7 +1595,9 @@ describe("dot_capabilities", () => {
       id: "ring",
       composition: {
         kind: "finalized-style",
-        markers: ["__dot_ringLayer"],
+        markers: getDotAxCatalog().entries.find(
+          (family) => family.id === "ring",
+        )?.composition?.markers,
         outputProperties: ["boxShadow"],
       },
     });
@@ -1795,7 +1803,9 @@ describe("dot_validate", () => {
     expect(data.errors).toEqual([]);
     expect(data.report).toEqual(core.report);
     expect(data.report._capabilities.position).toBe("recipe-only");
-    expect(data.summary).toBe("All properties supported on this target");
+    expect(data.summary).toBe(
+      "No target exclusions reported for resolved properties",
+    );
   });
 
   it("includes plugin-backed backdrop filter caveats for flutter validation", () => {
@@ -1921,7 +1931,9 @@ describe("dot_validate", () => {
     expect(data.errors).toEqual([]);
     expect(data.report).toEqual(core.report);
     expect(data.report).toEqual({});
-    expect(data.summary).toBe("All properties supported on this target");
+    expect(data.summary).toBe(
+      "No target exclusions reported for resolved properties",
+    );
   });
 
   it.each(["native", "flutter"] as const)(
@@ -1954,7 +1966,9 @@ describe("dot_validate", () => {
     expect(data.errors).toEqual([]);
     expect(data.report).toEqual(core.report);
     expect(data.report).toEqual({});
-    expect(data.summary).toBe("All properties supported on this target");
+    expect(data.summary).toBe(
+      "No target exclusions reported for resolved properties",
+    );
   });
 
   it.each(["native", "flutter"] as const)(
@@ -1994,7 +2008,9 @@ describe("dot_validate", () => {
     expect(data.errors).toEqual([]);
     expect(data.report).toEqual(core.report);
     expect(data.report).toEqual({});
-    expect(data.summary).toBe("All properties supported on this target");
+    expect(data.summary).toBe(
+      "No target exclusions reported for resolved properties",
+    );
   });
 
   it.each(["native", "flutter"] as const)(
@@ -2032,7 +2048,9 @@ describe("dot_validate", () => {
     expect(data.errors).toEqual([]);
     expect(data.report).toEqual(core.report);
     expect(data.report).toEqual({});
-    expect(data.summary).toBe("All properties supported on this target");
+    expect(data.summary).toBe(
+      "No target exclusions reported for resolved properties",
+    );
   });
 
   it.each(["native", "flutter"] as const)(
@@ -2064,7 +2082,9 @@ describe("dot_validate", () => {
     expect(data.errors).toEqual([]);
     expect(data.report).toEqual(core.report);
     expect(data.report).toEqual({});
-    expect(data.summary).toBe("All properties supported on this target");
+    expect(data.summary).toBe(
+      "No target exclusions reported for resolved properties",
+    );
   });
 
   it.each(["native", "flutter"] as const)(
@@ -2108,7 +2128,9 @@ describe("dot_validate", () => {
     expect(data.errors).toEqual([]);
     expect(data.report).toEqual(core.report);
     expect(data.report).toEqual({});
-    expect(data.summary).toBe("All properties supported on this target");
+    expect(data.summary).toBe(
+      "No target exclusions reported for resolved properties",
+    );
   });
 
   it.each(["native", "flutter"] as const)(
@@ -2152,7 +2174,9 @@ describe("dot_validate", () => {
     expect(data.errors).toEqual([]);
     expect(data.report).toEqual(core.report);
     expect(data.report).toEqual({});
-    expect(data.summary).toBe("All properties supported on this target");
+    expect(data.summary).toBe(
+      "No target exclusions reported for resolved properties",
+    );
   });
 
   it.each(["native", "flutter"] as const)(
@@ -2194,7 +2218,9 @@ describe("dot_validate", () => {
     expect(data.errors).toEqual([]);
     expect(data.report).toEqual(core.report);
     expect(data.report).toEqual({});
-    expect(data.summary).toBe("All properties supported on this target");
+    expect(data.summary).toBe(
+      "No target exclusions reported for resolved properties",
+    );
   });
 
   it.each(["native", "flutter"] as const)(
@@ -2236,7 +2262,9 @@ describe("dot_validate", () => {
     expect(data.errors).toEqual([]);
     expect(data.report).toEqual(core.report);
     expect(data.report).toEqual({});
-    expect(data.summary).toBe("All properties supported on this target");
+    expect(data.summary).toBe(
+      "No target exclusions reported for resolved properties",
+    );
   });
 
   it.each([
@@ -2326,7 +2354,9 @@ describe("dot_validate", () => {
     expect(data.errors).toEqual([]);
     expect(data.report).toEqual(core.report);
     expect(data.report).toEqual({});
-    expect(data.summary).toBe("All properties supported on this target");
+    expect(data.summary).toBe(
+      "No target exclusions reported for resolved properties",
+    );
   });
 
   it.each(["web", "native", "flutter"] as const)(
@@ -2342,7 +2372,9 @@ describe("dot_validate", () => {
       expect(data.errors).toEqual([]);
       expect(data.report).toEqual(core.report);
       expect(data.report).toEqual({});
-      expect(data.summary).toBe("All properties supported on this target");
+      expect(data.summary).toBe(
+        "No target exclusions reported for resolved properties",
+      );
     },
   );
 
@@ -2359,7 +2391,9 @@ describe("dot_validate", () => {
       expect(data.errors).toEqual([]);
       expect(data.report).toEqual(core.report);
       expect(data.report).toEqual({});
-      expect(data.summary).toBe("All properties supported on this target");
+      expect(data.summary).toBe(
+        "No target exclusions reported for resolved properties",
+      );
     },
   );
 
@@ -2378,7 +2412,9 @@ describe("dot_validate", () => {
       top: "recipe-only",
       left: "recipe-only",
     });
-    expect(data.summary).toBe("All properties supported on this target");
+    expect(data.summary).toBe(
+      "No target exclusions reported for resolved properties",
+    );
   });
 
   it.each(["web", "native", "flutter"] as const)(
@@ -2393,7 +2429,9 @@ describe("dot_validate", () => {
       expect(data.errors).toEqual([]);
       expect(data.report).toEqual(core.report);
       expect(data.report).toEqual({});
-      expect(data.summary).toBe("All properties supported on this target");
+      expect(data.summary).toBe(
+        "No target exclusions reported for resolved properties",
+      );
     },
   );
 
@@ -2409,7 +2447,9 @@ describe("dot_validate", () => {
       expect(data.errors).toEqual([]);
       expect(data.report).toEqual(core.report);
       expect(data.report).toEqual({});
-      expect(data.summary).toBe("All properties supported on this target");
+      expect(data.summary).toBe(
+        "No target exclusions reported for resolved properties",
+      );
     },
   );
 
@@ -2425,7 +2465,9 @@ describe("dot_validate", () => {
       expect(data.errors).toEqual([]);
       expect(data.report).toEqual(core.report);
       expect(data.report).toEqual({});
-      expect(data.summary).toBe("All properties supported on this target");
+      expect(data.summary).toBe(
+        "No target exclusions reported for resolved properties",
+      );
     },
   );
 
@@ -2441,7 +2483,9 @@ describe("dot_validate", () => {
       expect(data.errors).toEqual([]);
       expect(data.report).toEqual(core.report);
       expect(data.report).toEqual({});
-      expect(data.summary).toBe("All properties supported on this target");
+      expect(data.summary).toBe(
+        "No target exclusions reported for resolved properties",
+      );
     },
   );
 
@@ -2457,7 +2501,9 @@ describe("dot_validate", () => {
       expect(data.errors).toEqual([]);
       expect(data.report).toEqual(core.report);
       expect(data.report).toEqual({});
-      expect(data.summary).toBe("All properties supported on this target");
+      expect(data.summary).toBe(
+        "No target exclusions reported for resolved properties",
+      );
     },
   );
 
@@ -2473,7 +2519,9 @@ describe("dot_validate", () => {
       expect(data.errors).toEqual([]);
       expect(data.report).toEqual(core.report);
       expect(data.report).toEqual({});
-      expect(data.summary).toBe("All properties supported on this target");
+      expect(data.summary).toBe(
+        "No target exclusions reported for resolved properties",
+      );
     },
   );
 
@@ -2501,7 +2549,9 @@ describe("dot_validate", () => {
     expect(data.errors).toEqual([]);
     expect(data.report).toEqual(core.report);
     expect(data.report).toEqual({});
-    expect(data.summary).toBe("All properties supported on this target");
+    expect(data.summary).toBe(
+      "No target exclusions reported for resolved properties",
+    );
   });
 
   it("keeps native interactivity valid while reporting cursor/select drops", () => {

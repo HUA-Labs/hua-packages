@@ -1,9 +1,45 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfirmModal } from '../ConfirmModal';
 
 describe('ConfirmModal', () => {
+  it('keeps an opted-in busy confirmation open and restores dismissal after loading', async () => {
+    const onClose = vi.fn();
+    const onConfirm = vi.fn();
+    const user = userEvent.setup();
+    const view = (loading: boolean, dismissWhileLoading?: boolean) => (
+      <ConfirmModal
+        isOpen
+        onClose={onClose}
+        onConfirm={onConfirm}
+        title="Confirm change"
+        message="Keep this dialog open while saving."
+        loading={loading}
+        dismissWhileLoading={dismissWhileLoading}
+      />
+    );
+    const { rerender } = render(view(true, false));
+    const dialog = screen.getByRole('dialog', { name: 'Confirm change' });
+    const positioner = dialog.parentElement!;
+    expect(screen.getByRole('button', { name: '취소' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /처리 중/ })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    fireEvent.click(positioner);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    rerender(view(false, false));
+    await user.keyboard('{Escape}');
+    fireEvent.click(positioner);
+    expect(onClose).toHaveBeenCalledTimes(2);
+
+    rerender(view(true));
+    await user.keyboard('{Escape}');
+    fireEvent.click(positioner);
+    expect(onClose).toHaveBeenCalledTimes(4);
+  });
+
   it('should render when isOpen is true', () => {
     render(
       <ConfirmModal

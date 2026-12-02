@@ -1,3 +1,4 @@
+import type { DeepReadonly } from "./immutable";
 /**
  * Flutter recipe entry point.
  *
@@ -21,7 +22,7 @@ export interface FlutterDotExplainResult {
 export function dot(
   input: string | undefined | null,
   options?: Omit<DotOptions, "target">,
-): FlutterRecipe {
+): DeepReadonly<FlutterRecipe> {
   return dotCore(input, { ...options, target: "flutter" });
 }
 
@@ -29,7 +30,7 @@ export function dot(
 export function dotMap(
   input: string | undefined | null,
   options?: Omit<DotOptions, "target">,
-): DotStyleMap<FlutterRecipe> {
+): DeepReadonly<DotStyleMap<FlutterRecipe>> {
   return dotMapCore(input, { ...options, target: "flutter" });
 }
 
@@ -37,11 +38,11 @@ export function dotMap(
 export function dotExplain(
   input: string | undefined | null,
   options?: Omit<DotOptions, "target">,
-): FlutterDotExplainResult {
+): DeepReadonly<FlutterDotExplainResult> {
   return dotExplainCore(input, {
     ...options,
     target: "flutter",
-  }) as FlutterDotExplainResult;
+  }) as DeepReadonly<FlutterDotExplainResult>;
 }
 
 export {

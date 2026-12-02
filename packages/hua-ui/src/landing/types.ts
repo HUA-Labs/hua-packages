@@ -123,7 +123,7 @@ export interface LandingProviderProps {
 
 export interface LandingHeroProps extends Omit<
   React.HTMLAttributes<HTMLElement>,
-  "title" | "className"
+  "title"
 > {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -157,6 +157,8 @@ export interface LandingFeaturesProps extends Omit<
   "title"
 > {
   items: LandingFeatureItem[];
+  /** Section Dot utilities. An explicit dot prop replaces the legacy className input. */
+  dot?: string | undefined;
   /** 섹션 제목 */
   title?: string;
   /** 섹션 부제목 */
@@ -178,6 +180,7 @@ export interface LandingFeaturesProps extends Omit<
 // ── Stats ────────────────────────────────────────
 
 export interface LandingStatItem {
+  /** Count-up completion preserves this text; non-countable values stay literal. */
   value: string;
   label: string;
   /** 접두사 (예: "$") */
@@ -191,11 +194,13 @@ export interface LandingStatsProps extends Omit<
   "title"
 > {
   items: LandingStatItem[];
+  /** Section Dot utilities. An explicit dot prop replaces the legacy className input. */
+  dot?: string | undefined;
   /** 섹션 제목 */
   title?: string;
   /** 섹션 부제목 */
   subtitle?: string;
-  /** count-up 오버라이드 */
+  /** Count-up override; false renders value verbatim without prefix/suffix overrides. */
   countUp?: boolean;
   /** 숫자 사이즈 오버라이드 */
   numberSize?: string;
@@ -211,7 +216,7 @@ export interface LandingStatsProps extends Omit<
 
 export interface LandingCTAProps extends Omit<
   React.HTMLAttributes<HTMLElement>,
-  "title" | "className"
+  "title"
 > {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -221,8 +226,6 @@ export interface LandingCTAProps extends Omit<
   background?: "gradient-soft" | "animated-gradient" | "dark";
   /** AnimatedGradient 색상 */
   gradientColors?: string[];
-  /** 섹션 className */
-  className?: string;
   /** dot 유틸리티 스트링 */
   dot?: string;
   /** 모션 오버라이드 */
@@ -244,6 +247,10 @@ export interface LandingTestimonialsProps extends Omit<
   "title"
 > {
   items: LandingTestimonialItem[];
+  /** Section Dot utilities. An explicit dot prop replaces the legacy className input. */
+  dot?: string | undefined;
+  /** Ordinary Web class applied to the outer section. */
+  sectionProps?: { className?: string | undefined };
   /** 섹션 제목 */
   title?: string;
   /** 섹션 부제목 */
@@ -272,7 +279,7 @@ export interface LandingLogoItem {
 
 export interface LandingLogoCloudProps extends Omit<
   React.HTMLAttributes<HTMLElement>,
-  "title" | "className"
+  "title"
 > {
   logos: LandingLogoItem[];
   /** 섹션 제목 */
@@ -299,7 +306,7 @@ export interface LandingShowcaseItem {
 
 export interface LandingShowcaseProps extends Omit<
   React.HTMLAttributes<HTMLElement>,
-  "title" | "className"
+  "title"
 > {
   items: LandingShowcaseItem[];
   /** 섹션 제목 */
@@ -324,7 +331,7 @@ export interface LandingSocialLink {
 
 export interface LandingAboutProps extends Omit<
   React.HTMLAttributes<HTMLElement>,
-  "title" | "className"
+  "title"
 > {
   name: string;
   role: string;
@@ -353,6 +360,10 @@ export interface LandingProjectsProps extends Omit<
   "title"
 > {
   items: LandingProjectItem[];
+  /** Section Dot utilities. An explicit dot prop replaces the legacy className input. */
+  dot?: string | undefined;
+  /** Ordinary Web class applied to the outer section. */
+  sectionProps?: { className?: string | undefined };
   /** 섹션 제목 */
   title?: string;
   /** 섹션 부제목 */
@@ -381,6 +392,10 @@ export interface LandingSkillsProps extends Omit<
   "title"
 > {
   items: LandingSkillItem[];
+  /** Section Dot utilities. An explicit dot prop replaces the legacy className input. */
+  dot?: string | undefined;
+  /** Ordinary Web class applied to the outer section. */
+  sectionProps?: { className?: string | undefined };
   /** 섹션 제목 */
   title?: string;
   /** 섹션 부제목 */
@@ -408,6 +423,10 @@ export interface LandingExperienceProps extends Omit<
   "title"
 > {
   items: LandingExperienceItem[];
+  /** Section Dot utilities. An explicit dot prop replaces the legacy className input. */
+  dot?: string | undefined;
+  /** Ordinary Web class applied to the outer section. */
+  sectionProps?: { className?: string | undefined };
   /** 섹션 제목 */
   title?: string;
   /** 섹션 부제목 */
@@ -421,6 +440,7 @@ export interface LandingExperienceProps extends Omit<
 // ── Metrics ─────────────────────────────────────
 
 export interface LandingMetricItem {
+  /** Replacing the label at a row position restarts its delayed value. */
   label: string;
   value: number;
   description?: string;
@@ -436,11 +456,15 @@ export interface LandingMetricsProps extends Omit<
   "title"
 > {
   items: LandingMetricItem[];
+  /** Section Dot utilities. An explicit dot prop replaces the legacy className input. */
+  dot?: string | undefined;
+  /** Ordinary Web class applied to the outer section. */
+  sectionProps?: { className?: string | undefined };
   /** 섹션 제목 */
   title?: string;
   /** 섹션 부제목 */
   subtitle?: string;
-  /** 탭 그룹 (옵션) */
+  /** Optional index-selected groups; empty/absent tabs use items. Removed selection resets to the first tab. */
   tabs?: LandingMetricsTab[];
   /** 모션 오버라이드 */
   motion?: LandingMotionOverride;
@@ -450,7 +474,7 @@ export interface LandingMetricsProps extends Omit<
 
 export interface LandingContactProps extends Omit<
   React.HTMLAttributes<HTMLElement>,
-  "title" | "className"
+  "title"
 > {
   /** 섹션 제목 */
   title?: string;

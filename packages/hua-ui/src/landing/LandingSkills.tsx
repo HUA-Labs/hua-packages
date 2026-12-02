@@ -6,10 +6,12 @@ import { dotCSS } from "@hua-labs/dot/class";
 import { mergeStyles } from "../hooks/useDotMap";
 import { Section } from "../components/Section";
 import { Icon } from "../components/Icon/Icon";
+import type { IconName } from "../lib/icons";
 import { Marquee } from "../components/advanced/Marquee";
 import { useLandingTheme } from "./LandingProvider";
 import type {
   LandingSkillsProps,
+  LandingSkillItem,
   LandingMotionOverride,
 } from "./types";
 
@@ -49,6 +51,7 @@ export function LandingSkills({
   motion: motionOverride,
   staggerDelay: staggerProp,
   className,
+  sectionProps,
   ...rest
 }: LandingSkillsProps) {
   const theme = useLandingTheme();
@@ -71,14 +74,19 @@ export function LandingSkills({
   // Marquee variant
   if (variant === "marquee") {
     return (
-      <Section header={header} className={className} {...rest}>
+      <Section
+        header={header}
+        dot={className}
+        className={sectionProps?.className}
+        {...rest}
+      >
         <Marquee speed={50} pauseOnHover gradient>
           {items.map((item, i) => (
             <div
               key={i}
               style={dot("w-40 shrink-0 flex items-center gap-3 px-4 py-2")}
             >
-              {item.icon && <Icon name={item.icon as any} size={24} />}
+              {item.icon && <Icon name={item.icon as IconName} size={24} />}
               <span style={dot("font-medium")}>{item.name}</span>
             </div>
           ))}
@@ -89,14 +97,15 @@ export function LandingSkills({
 
   // Grid variant
   if (variant === "grid") {
-    const gridCls = dotCSS("grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6");
-
+    const grid = dotCSS("grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6");
     return (
-      <Section header={header} className={className} {...rest}>
-        <div
-          ref={stagger?.containerRef}
-          className={gridCls.className}
-        >
+      <Section
+        header={header}
+        dot={className}
+        className={sectionProps?.className}
+        {...rest}
+      >
+        <div ref={stagger?.containerRef} className={grid.className}>
           {items.map((item, i) => (
             <div
               key={i}
@@ -108,7 +117,11 @@ export function LandingSkills({
               }}
             >
               {item.icon && (
-                <Icon name={item.icon as any} size={32} variant="primary" />
+                <Icon
+                  name={item.icon as IconName}
+                  size={32}
+                  variant="primary"
+                />
               )}
               <span style={dot("font-semibold text-center")}>{item.name}</span>
               {item.category && (
@@ -119,14 +132,19 @@ export function LandingSkills({
             </div>
           ))}
         </div>
-        <style dangerouslySetInnerHTML={{ __html: gridCls.css }} />
+        <style dangerouslySetInnerHTML={{ __html: grid.css }} />
       </Section>
     );
   }
 
   // Bars variant
   return (
-    <Section header={header} className={className} {...rest}>
+    <Section
+      header={header}
+      dot={className}
+      className={sectionProps?.className}
+      {...rest}
+    >
       <div
         ref={stagger?.containerRef}
         style={dot("space-y-6 max-w-3xl mx-auto")}
@@ -137,7 +155,7 @@ export function LandingSkills({
             <div key={i} style={{ ...dot("space-y-2"), ...stagger?.styles[i] }}>
               <div style={dot("flex justify-between items-center")}>
                 <div style={dot("flex items-center gap-2")}>
-                  {item.icon && <Icon name={item.icon as any} size={20} />}
+                  {item.icon && <Icon name={item.icon as IconName} size={20} />}
                   <span style={dot("font-semibold")}>{item.name}</span>
                 </div>
                 <span style={dot("text-sm text-muted-foreground")}>

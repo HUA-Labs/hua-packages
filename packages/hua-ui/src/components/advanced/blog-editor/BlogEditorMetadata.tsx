@@ -10,12 +10,15 @@ import React, {
 import { mergeStyles, resolveDot } from "../../../hooks/useDotMap";
 import { Icon } from "../../Icon";
 import { useBlogEditor } from "./BlogEditorContext";
+import { useBlogEditorHostStyle } from "./useBlogEditorHostStyle";
 import { normalizeSlug } from "./utils/slug";
 
 /**
  * BlogEditorMetadata Props
  */
 export interface BlogEditorMetadataProps {
+  /** CSS classes on the outer div */
+  className?: string;
   /** dot 유틸리티 스타일 */
   dot?: string;
   /** 인라인 스타일 */
@@ -29,7 +32,7 @@ export interface BlogEditorMetadataProps {
 const BlogEditorMetadata = React.forwardRef<
   HTMLDivElement,
   BlogEditorMetadataProps
->(({ dot, style }, ref) => {
+>(({ className, dot, style }, ref) => {
   const {
     formData,
     updateField,
@@ -40,6 +43,7 @@ const BlogEditorMetadata = React.forwardRef<
     uploading,
     setSlugManuallyEdited,
   } = useBlogEditor();
+  const fieldId = React.useId();
   const [tagInput, setTagInput] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -55,13 +59,16 @@ const BlogEditorMetadata = React.forwardRef<
         ? { background: "transparent" }
         : {};
 
-  const containerStyle = mergeStyles(
-    resolveDot("rounded-xl p-6 space-y-4"),
-    variant !== "glass" && variant !== "minimal"
-      ? resolveDot("bg-background")
-      : undefined,
-    containerVariantStyle,
-    resolveDot(dot),
+  const { resources, ...host } = useBlogEditorHostStyle(
+    mergeStyles(
+      resolveDot("rounded-xl p-6 space-y-4"),
+      variant !== "glass" && variant !== "minimal"
+        ? resolveDot("bg-background")
+        : undefined,
+      containerVariantStyle,
+    ),
+    dot,
+    className,
     style,
   );
 
@@ -138,7 +145,8 @@ const BlogEditorMetadata = React.forwardRef<
   );
 
   return (
-    <div ref={ref} style={containerStyle}>
+    <div ref={ref} {...host}>
+      {resources}
       <h2 style={resolveDot("font-semibold text-foreground")}>
         {labels.basicInfo}
       </h2>
@@ -153,12 +161,15 @@ const BlogEditorMetadata = React.forwardRef<
         {/* 슬러그 */}
         {features.enableSlug && (
           <div>
-            <label style={labelStyle}>{labels.slug} *</label>
+            <label htmlFor={`${fieldId}-slug`} style={labelStyle}>
+              {labels.slug} *
+            </label>
             <div style={resolveDot("flex items-center")}>
               <span style={resolveDot("text-muted-foreground mr-1 text-sm")}>
                 {labels.slugPrefix}
               </span>
               <input
+                id={`${fieldId}-slug`}
                 type="text"
                 value={formData.slug}
                 onChange={(e) => {
@@ -175,7 +186,9 @@ const BlogEditorMetadata = React.forwardRef<
         {/* 태그 */}
         {features.enableTags && (
           <div>
-            <label style={labelStyle}>{labels.tags}</label>
+            <label htmlFor={`${fieldId}-tags`} style={labelStyle}>
+              {labels.tags}
+            </label>
             <div
               style={mergeStyles(
                 resolveDot(
@@ -204,6 +217,7 @@ const BlogEditorMetadata = React.forwardRef<
               ))}
               {/* 입력창 */}
               <input
+                id={`${fieldId}-tags`}
                 type="text"
                 value={tagInput}
                 onChange={handleTagInputChange}
@@ -229,7 +243,9 @@ const BlogEditorMetadata = React.forwardRef<
       {/* 커버 이미지 */}
       {features.enableCoverImage && (
         <div>
-          <label style={labelStyle}>{labels.coverImage}</label>
+          <label htmlFor={`${fieldId}-cover-image`} style={labelStyle}>
+            {labels.coverImage}
+          </label>
           <div style={resolveDot("space-y-3")}>
             {/* 이미지 미리보기 */}
             {formData.coverImage && (
@@ -271,6 +287,7 @@ const BlogEditorMetadata = React.forwardRef<
             {/* URL 입력 + 파일 업로드 */}
             <div style={resolveDot("flex gap-2")}>
               <input
+                id={`${fieldId}-cover-image`}
                 type="text"
                 value={formData.coverImage}
                 onChange={(e) => updateField("coverImage", e.target.value)}
@@ -324,8 +341,11 @@ const BlogEditorMetadata = React.forwardRef<
       >
         {features.enablePublishDate && (
           <div>
-            <label style={labelStyle}>{labels.publishDate}</label>
+            <label htmlFor={`${fieldId}-publish-date`} style={labelStyle}>
+              {labels.publishDate}
+            </label>
             <input
+              id={`${fieldId}-publish-date`}
               type="datetime-local"
               value={formData.publishedAt ?? ""}
               onChange={(e) =>
@@ -341,8 +361,11 @@ const BlogEditorMetadata = React.forwardRef<
 
         {features.enableExpiresAt && (
           <div>
-            <label style={labelStyle}>{labels.expiresAt}</label>
+            <label htmlFor={`${fieldId}-expires-at`} style={labelStyle}>
+              {labels.expiresAt}
+            </label>
             <input
+              id={`${fieldId}-expires-at`}
               type="datetime-local"
               value={formData.expiresAt ?? ""}
               onChange={(e) => updateField("expiresAt", e.target.value || null)}

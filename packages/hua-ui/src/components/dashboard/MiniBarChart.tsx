@@ -18,10 +18,7 @@ import type { Color } from "../../lib/types/common";
  * @property {number} [todayIndex] - 오늘 인덱스 (기본값: 마지막 항목)
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  */
-export interface MiniBarChartProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface MiniBarChartProps extends React.HTMLAttributes<HTMLDivElement> {
   data: number[];
   labels?: string[];
   maxValue?: number;
@@ -140,13 +137,10 @@ export const MiniBarChart = React.forwardRef<HTMLDivElement, MiniBarChartProps>(
 
     const total = data.reduce((sum, val) => sum + val, 0);
     const average = data.length > 0 ? Math.round(total / data.length) : 0;
-    const max = Math.max(...data);
+    const max = data.length > 0 ? Math.max(...data) : 0;
 
     const _chartId = React.useId();
-    const chartLabel =
-      labels && labels.length > 0
-        ? `미니 막대 그래프 - ${labels.length}개 항목, 최대값 ${max.toLocaleString()}, 평균 ${average.toLocaleString()}`
-        : `미니 막대 그래프 - ${data.length}개 항목, 최대값 ${max.toLocaleString()}, 평균 ${average.toLocaleString()}`;
+    const chartLabel = `미니 막대 그래프 - ${data.length}개 항목, 최대값 ${max.toLocaleString()}, 평균 ${average.toLocaleString()}`;
 
     const [hoveredIndex, setHoveredIndex] = React.useState<number | null>(null);
 

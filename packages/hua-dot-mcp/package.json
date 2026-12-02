@@ -1,6 +1,6 @@
 {
   "name": "@hua-labs/dot-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": false,
   "publishConfig": {
     "access": "public",
@@ -25,15 +25,16 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@hua-labs/dot": "workspace:0.3.0",
-    "@modelcontextprotocol/sdk": "^1.30.1",
-    "zod": "^4.6.5"
+    "@hua-labs/dot": "workspace:0.4.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.5",
+    "@hua-labs/dot-aot": "workspace:0.3.0"
   },
   "devDependencies": {
     "tsup": "^9.0.0",
-    "tsx": "^4.23.15",
+    "tsx": "^4.0.0",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.18"
+    "vitest": "^4.1.11"
   },
   "repository": {
     "type": "git",
@@ -44,6 +45,6 @@
     "url": "https://github.com/HUA-Labs/hua-packages/issues"
   },
   "engines": {
-    "node": ">=24.0.0"
+    "node": "^24.22.3 || ^26.13.1"
   }
 }

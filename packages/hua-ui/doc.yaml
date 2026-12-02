@@ -1,35 +1,519 @@
 overview: "TypeScript-first React UI components with modular Web and React Native entry points."
 
 features:
-  - "70+ components — Buttons, forms, tables, modals, overlays, and more"
-  - "Modular entry points — Import only what you need for optimal bundle size"
-  - "Accessibility foundations — component-specific ARIA and keyboard contracts; browser and physical assistive-technology evidence remain separate"
-  - "Dark mode — Built-in dark mode support"
-  - "dot style engine — Cross-platform styling (Web CSSProperties / React Native StyleSheet) via dot prop"
-  - "Modular ESM entries — CSS assets and provider-registration entries declare their side effects explicitly"
+  - Typed, modular entry points for Web and React Native.
+  - Forms, overlays, feedback, navigation and data displays.
+  - Dot styling and theme providers.
+  - "[Web styles migration](./DETAILED_GUIDE.md#web-styles-migration): UI dot, DOM CSS, SSR ownership, explicit dynamic style and candidate release gates."
+  - "Package-root [UI agent guide](./AI_GUIDE.md) for imports, state, styling and private MCP discovery."
 
 quickStart: |
-  import { Button, Card, CardHeader, CardTitle, CardContent } from '@hua-labs/ui';
-  import { Input, Select } from '@hua-labs/ui/form';
+  import { Button, Card, CardHeader, CardTitle, CardContent, Label } from '@hua-labs/ui';
+  import { Input } from '@hua-labs/ui/form';
 
   function App() {
     return (
-      <Card>
+      <Card dot="w-full max-w-md">
         <CardHeader>
           <CardTitle>Sign Up</CardTitle>
         </CardHeader>
         <CardContent>
-          <Input placeholder="Email" />
-          <Button>Submit</Button>
+          <form onSubmit={(event) => event.preventDefault()}>
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+            />
+            <Button asChild dot="mt-4 w-full">
+              <button type="submit">Sign Up</button>
+            </Button>
+          </form>
         </CardContent>
       </Card>
     );
   }
 
+sections:
+  - title: "UI agent entry"
+    content: |
+      ### Agent Quick Start — connected MCP first
+
+      After connecting the selected adapters, check `tools/list`. Example task:
+      a responsive Box with measured width. Tool/input notation below is not a
+      UI JavaScript import. Start the private UI adapter through its approved
+      installation; do not reuse another installation's version/seal/digests.
+
+      1. **Read the installed catalog.** Use the MCP client's `resources/read`
+         with `{ uri: "hua-ui://installed-catalog" }`. Parse the returned resource
+         JSON and require a successful reply. Take its `packageVersion` →
+         `expectedUiVersion`, `catalogDigest` → `expectedCatalogDigest`, and
+         `designAuthorityDigest` → `expectedDesignAuthorityDigest`. These values
+         come from this installation, not a copied version or hash in this guide.
+      2. **UI MCP → Box example.** Pass those three values to
+         `ui_discover({ target: "web", surface: "@hua-labs/ui", limit: 1,
+         expectedUiVersion, expectedCatalogDigest, expectedDesignAuthorityDigest })`.
+         Read the UI tool reply with `JSON.parse(result.content[0].text)` and
+         require success; this route's `webStyles.availability` is
+         `internal-candidate`. Read `webStyles.boxExample.imports`: load
+         `@hua-labs/ui/styles/web.css` once and import `Box` and
+         `WebStylesProvider` from `@hua-labs/ui`. Its `boxExample.jsx` is
+         `<WebStylesProvider><Box dot="p-4 md:p-8" style={{ width }}>Preview</Box></WebStylesProvider>`.
+         Keep measured `width` a number in pixels. Use a React 19 Web host with
+         the same provider tree and project Dot configuration on server and client.
+         Read the accompanying `webStyles.{component,guide,preserve}` boundaries.
+         This is a concrete Box route, not a universal component-example search API.
+      3. **Dot MCP → preview the same CSS.** Send the tool and arguments returned
+         by `webStyles.boxExample.cssPreview` to the connected Dot adapter:
+         `dot_css({ input: "p-4 md:p-8" })` in this example. With defaults this
+         means padding 16px, then 32px from min-width 768px. If the host has
+         project Dot configuration, pass the same `projectConfig` to the preview;
+         do not pin a generated class name. `dot_discover({})`'s `webAuthoring`
+         describes the supported authoring route when advertised. The UI Box
+         keeps its `dot` prop, provider-owned class and measured inline `style`.
+         For an ordinary DOM element, apply returned `className` **and load returned
+         `css` in the host stylesheet**. Parse the installed reply envelope; do not
+         substitute a resolved inline object for CSS or drop measured `style`.
+         The candidate Dot replies expose `result.structuredContent.data.webAuthoring`
+         and `result.structuredContent.data.{className,css}`; check the envelope's
+         `ok` before reading `data`. This is not the pinned public reply shape.
+      4. **Missing tool/connection → same installed example.** Follow the installed
+         UI [Web Styles Migration](./DETAILED_GUIDE.md#web-styles-migration) Box
+         example and Dot's installed `/class` guide. The candidate's
+         [copyable Box](./DETAILED_GUIDE.md#copyable-workspace-consumer) keeps the
+         same component/style owners. For a pinned public archive, use only the
+         README/guides it actually ships; new anchors/provider/CSS are not assumed.
+         Public `dot-mcp@0.2.0` can complete/resolve, not discover/generate CSS:
+         `dot_complete({ partial: "p-" })`, not `prefix`, and
+         `dot_resolve({ input: "p-4" })` return JSON in `result.content[0].text`.
+         Missing documentation is
+         a selected-archive gap to report, not permission to invent another API.
+
+      **Internal BIT:** use the existing `bit_components` and
+      `bit://component-usage` only within the confirmed lookup/component-usage
+      boundary. Example: `bit_components({ schema: "hua-bit-component-usage.v1",
+      method: "get", component: "CodeBlock" })` returns `status: "found"` with
+      `result.canonicalId: "hua.ui.component.code-block"` in the checked source
+      catalog. Default/Compact × Light/Dark are declared specimens, not live
+      Figma observations. See [reply shapes and the internal BIT example](./DETAILED_GUIDE.md#installed-mcp-replies-and-internal-bit-example).
+      It is separate from public UI/Dot and grants no design-write,
+      current-pixel or arbitrary npm-component mapping authority. Neither MCP
+      discovery nor CSS generation installs rules or checks browser cascade.
+
+      Start here when generating React UI. This package guide is generated from
+      `doc.yaml` by `pnpm generate:docs --package hua-ui`; edit that source, not this
+      projection. [Detailed Guide](./DETAILED_GUIDE.md) owns the longer component
+      contracts. See [Toast visual slots](./DETAILED_GUIDE.md#toast) and
+      [Upload visual slots](./DETAILED_GUIDE.md#upload-visual-slots-and-unstyled-mode)
+      for slot maps, state hooks, precedence, examples and behavior limits.
+      Check the selected package's export map and emitted declarations
+      before copying an example. The platform manifest, reviewed public-core profile and npm tarball are separate
+      inputs. Use the [Web styles migration](./DETAILED_GUIDE.md#web-styles-migration)
+      to choose the examples for the installed package. This package includes
+      `AI_GUIDE.md` and `DETAILED_GUIDE.md`; follow their package-relative links.
+      These are documentation files, not JavaScript subpath exports.
+
+      ### Choose the entry and host
+
+      | Need                                                                | Import / decision                                                                                                |
+      | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+      | Web building blocks, Button, Box/Text/Pressable, Slot and Web hooks | `@hua-labs/ui` (retained compatibility root)                                                                     |
+      | Native form controls and controlled values                          | `@hua-labs/ui/form`                                                                                              |
+      | Modal/Drawer/Popover lifecycle                                      | `@hua-labs/ui/overlay`                                                                                           |
+      | Toast queue and feedback                                            | `@hua-labs/ui/feedback`                                                                                          |
+      | Theme state                                                         | `@hua-labs/ui/theme`                                                                                             |
+      | Tables, navigation, interactive or dashboard composition            | Use the corresponding `/data`, `/navigation`, `/interactive`, `/advanced/dashboard` entry and its declared props |
+      | React Native                                                        | `@hua-labs/ui/native` with a React Native host; Web examples and browser CSS are not native evidence             |
+
+      Prefer those public routes over workspace-only `/primitives`, `/layout`,
+      `/utils`, `/motion`, `/theme/foundation` or `/lucide`. Do not infer one component's
+      props from another: for example Checkbox styles its wrapper and does not accept
+      `className`. The root also has a `react-native` condition; use the explicit
+      native entry when selecting that host deliberately.
+
+      For new Emotion code, use `/advanced/emotion`. Legacy `/advanced` retains
+      four separate Emotion implementations with native button selection and
+      numeric meters. Use controlled selectedEmotion/onEmotionSelect, explicit
+      type="submit" for submission, and meaningful group/meter names. Preserve
+      legacy rem sizes and Analysis header spacing when migrating; these are
+      not aliases. See [Emotion entry compatibility and paired examples](./DETAILED_GUIDE.md#emotion-entry-compatibility-and-paired-examples)
+      for defaults, host compatibility changes and runnable source.
+
+      See [Layout, labels and section examples](./DETAILED_GUIDE.md#layout-labels-and-section-examples)
+      for exact defaults, native targets and runnable Dot examples. Label display
+      states do not set the linked input's native required/disabled behavior.
+
+      ### Choose a surface by role
+
+      Start with the normal component default. Elevation communicates separation,
+      not importance; keep headings, spacing and semantic color for emphasis.
+
+      | Role                            | Existing choice                                         | Default / exception                                                                           |
+      | ------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+      | Ordinary content                | `<Card>Content</Card>`                                  | Flat: no shadow or border. Do not add a shadow automatically.                                 |
+      | Slightly raised surface         | `<Card variant="elevated" shadow="sm">Content</Card>`   | Explicit short, light elevation; the theme owns its values.                                   |
+      | Floating menu / popover surface | Use the actual overlay component and its declared props | `md` illustrates middle separation; a Card specimen does not supply overlay semantics.        |
+      | Dialog / panel surface          | Use the actual dialog/panel component                   | Higher `lg`/`xl` comparison is distinct from a modal backdrop. It is not a universal default. |
+
+      Card keeps `shadow` (`none`, `sm`, `md`, `lg`, `xl`, `2xl`) and `rounded`.
+      Its `elevated` variant defaults to theme `md`; an explicit `shadow`, including
+      `none`, stays selected during `hoverable`. `dot` then `style` own their
+      supplied properties after component defaults and hover. Focus rings express
+      keyboard/focus state separately from decorative elevation. In dark themes,
+      compare surface color and boundaries as well as shadows.
+
+      ```tsx
+      import { Card } from "@hua-labs/ui";
+
+      <Card>Ordinary content</Card>;
+      <Card variant="elevated" shadow="sm">
+        Raised surface
+      </Card>;
+      <Card hoverable shadow="none">
+        Movement without elevation
+      </Card>;
+      ```
+
+      [Card surface ownership](./DETAILED_GUIDE.md#card) explains precedence and
+      the private BIT recipe boundary. Dot's `shadow-*` primitives remain owned
+      by the style engine; legacy class-string helpers are not Card defaults.
+
+      ### Own state and select providers
+
+      Use controlled `checked`/`value` or `isOpen` plus the component's actual callback
+      when the application owns the value. `defaultChecked`/`defaultValue` initialize
+      uncontrolled state; they are not live synchronization inputs. A native checkbox
+      `readOnly` is not an interaction lock. Keep disabled behavior and meaningful
+      labels in the actual native controls.
+
+      Local bookmark/language/navigation/filter/copy actions default to non-submit
+      native buttons. Give forms an explicit submit control; see
+      [Native action buttons inside forms](./DETAILED_GUIDE.md#native-action-buttons-inside-forms)
+      for affected families, caller ownership and compatibility.
+
+      Providers are feature-specific, not one required universal wrapper:
+
+      - `ThemeProvider` and `useTheme` use the theme context; the provider manages the
+        root light/dark class and selected theme. It does not supply all semantic CSS
+        variables. Define the variables you use. Theme state does not certify every
+        component's dark contrast.
+      - `ToastProvider` owns `useToast` queue/actions/timing; place it around its callers.
+      - `IconProvider` selects defaults. Per-icon props override them. Phosphor is the
+        default; an optional provider needs its actual registration entry. The public
+        projection has no Lucide registrar. Use the icon catalog/resolve tool rather
+        than inventing names; a decorative icon still needs a separately named action.
+      - `MotionConfigProvider` accepts the documented `value` for its context consumers.
+        It is not a guarantee that every independent animation API is controlled by it.
+        For opt-in Card/FeatureCard entrance observation and stable host-ref cleanup,
+        follow the [entrance contract](./DETAILED_GUIDE.md#element-entrance-motion).
+
+      ```tsx
+      "use client";
+      import { useRef, useState } from "react";
+      import { Button } from "@hua-labs/ui";
+      import { Checkbox } from "@hua-labs/ui/form";
+      import { Modal } from "@hua-labs/ui/overlay";
+      import { ThemeProvider } from "@hua-labs/ui/theme";
+
+      export function AgentExample() {
+        const [open, setOpen] = useState(false);
+        const [consent, setConsent] = useState(false);
+        const trigger = useRef<HTMLButtonElement>(null);
+        return (
+          <ThemeProvider defaultTheme="light" storageKey="agent-example-theme">
+            <Button asChild ref={trigger} onClick={() => setOpen(true)}>
+              <button type="button">Edit preferences</button>
+            </Button>
+            <Modal isOpen={open} onClose={() => setOpen(false)} title="Preferences">
+              <Checkbox
+                label="Receive updates"
+                checked={consent}
+                onChange={(event) => setConsent(event.currentTarget.checked)}
+              />
+              <Button onClick={() => setOpen(false)}>Done</Button>
+            </Modal>
+          </ThemeProvider>
+        );
+      }
+      ```
+
+      `asChild` preserves one child element. Slot's handler runs before the child's;
+      `preventDefault()` stops the child handler. Slot combines both refs with cleanup
+      ownership and merges the child's later styles. Keep supplied callbacks/refs
+      stable when their attachment should persist. A custom child must forward props
+      and ref to the real node. The example's native button avoids nested buttons.
+      Modal naming/focus/close remain its own contract, not a general all-overlay or
+      physical assistive-technology certification.
+
+      For nested Modal/Drawer/Popover, follow the
+      [shared dismissal contract](./DETAILED_GUIDE.md#nested-overlay-dismissal-and-caller-events).
+      Caller Escape/outside-click handlers can cancel with `preventDefault()`;
+      one event belongs to its original top layer and does not dismiss a parent
+      after that layer closes. Controlled callbacks remain requests, and a removed
+      trigger is not a new focus destination. Native select popups stay browser-owned.
+      Dropdown joins shared Escape admission: item and outer caller handlers run
+      first and may prevent dismissal. Floating UI keeps menu navigation, pointer
+      dismissal and focus return; a controlled close refusal does not dismiss a parent.
+
+      ### Configure a modal, drawer or bottom sheet
+
+      Use `@hua-labs/ui/overlay`. Supply a visible title or an accessible name, an
+      `onClose` callback, and a `triggerRef` when the launcher stays mounted. Use
+      `modal` on a blocking `BottomSheet` to enable portal rendering, focus containment
+      and background isolation. `Modal` and `Drawer` already enable those behaviors.
+      For a non-modal `BottomSheet`, focus stays where it is by default. Supply
+      `initialFocusRef` to move focus inside on open or `triggerRef` to restore focus on
+      close. Escape and backdrop dismissal are available independently of focus.
+
+      The dimmed backdrop and click-to-close are on by default. Configure its
+      visibility with `showBackdrop`, styling with `backdropDot`, and dismissal with
+      `closeOnOverlayClick` on `Modal` or `closeOnBackdropClick` on the other two.
+      Use `closable` to control the in-dialog X and `closeButtonLabel` to localize it.
+      `Modal` supplies an X by default. Drawer and sheet headers call their parent
+      `onClose` by default. Setting `closable` on their parent controls a single
+      top-right X. For a header X, put `closeButtonLabel` on the header itself.
+
+      ### Build a responsive tab list or page selector
+
+      Import `Tabs`, `TabsList`, `TabsTrigger`, and `TabsContent` from
+      `@hua-labs/ui/interactive`. Keep a single set of triggers and panels across
+      breakpoints. Match `orientation` to the visual axis for arrow keys. Home and
+      End select the first and last enabled tabs. Inactive panel content unmounts.
+
+      Import `Pagination` from `@hua-labs/ui/navigation` and supply `currentPage`,
+      `totalPages`, and `onPageChange`. The controls wrap on narrow surfaces. When
+      filters or results change, keep the caller's page within the new result count.
+      In the Web styles source candidate, `WebStylesProvider` emits component
+      defaults and responsive Dot rules as CSS. The published-package path remains
+      available below.
+
+      ### Build a native content flow
+
+      Use root Link/Action/ScrollArea, data Table parts/CodeBlock, and advanced
+      Scrollbar from their declared entries. Read
+      [native content contracts](./DETAILED_GUIDE.md#native-content-scrolling-and-copying)
+      and the same-source playground example before choosing props. Link's onClick
+      receives the native React event for preventDefault; no-argument notification
+      callbacks still work. Action requires explicit type="submit" for a form action.
+      ScrollArea defaults vertical/hover/600ms and composes native callbacks with
+      its native scrollbar visibility/timer policy. Advanced Scrollbar is a separate
+      container; capital-B ScrollBar is not an independently wired scroll controller.
+      Table striped styles even tbody rows before hydration; row inline overrides
+      remain final. CodeBlock requires code, defaults dark/copy-enabled, and needs
+      its exported syntax CSS; light uses app semantic tokens. Copy success messages
+      reflect actual successful clipboard writes. Dot is primary and these examples
+      do not require a parallel Tailwind route. Decorative Action effects, other
+      browsers/OS thumb appearance, CSP/ShadowRoot and physical AT remain separate.
+
+      CodeBlock's optional `variant="compact"` uses the app semantic card/syntax
+      palette, no border or window decoration, a small language label and a
+      Phosphor copy/check control with a 44px target. Its code font and line height
+      inherit the surrounding text scale. Use `copyLabel="코드 복사"` and the
+      existing `copySuccessMessage="복사됨"` for Korean feedback; the default
+      presentation and labels remain unchanged. Keep the exported syntax CSS import.
+      The internal `code-block-compact-layout.json` owns the consumed Dot roles;
+      native app compositions may project those declared roles without inventing
+      a generic component recipe. Language is a display hint, not a grammar loader.
+      Unknown languages and incomplete streamed fragments retain literal content;
+      the focusable code region scrolls horizontally. CRLF is normalized only for
+      highlighted display. Clipboard writes preserve the exact original code bytes,
+      and older pending writes do not mark a newer stream fragment copied.
+
+      ### Choose inline state or browser CSS
+
+      `dot` resolves inline styles. `useDotMap` takes a utility string and returns
+      `style` plus handlers; attach them to the actual element. Its Web selection is
+      base -> hover -> own focus -> focus-visible, or base/disabled. It does not track
+      `active` or `focus-within`. The caller still owns native disabled and activation.
+      Finite padding/margin restoration supports numeric and scalar px/rem/em/% sides;
+      see [physical spacing](./DETAILED_GUIDE.md#physical-spacing-across-web-renders)
+      for supported values and precedence. For valid opaque `var()`/`calc()`
+      padding/margin with toggled side overrides, Box/Text/native Pressable and
+      direct native Slot children attach the final style internally. Bare hooks
+      and custom wrappers explicitly attach `useWebStyleRef(finalStyle)` from
+      `@hua-labs/ui` to their actual host and pass that same final style to it.
+      Pure style-object calls without attachment remain OPEN. Follow the
+      [host attachment contract](./DETAILED_GUIDE.md#explicit-opaque-inline-host-attachment)
+      for caller/child precedence, stable ref composition and cleanup. Restoration
+      runs after the client commit; SSR retains its initial declarations. This
+      does not add CSS parsing, other shorthand families or priority setters.
+
+      For viewport/dark/pseudo-state rules before hydration, use `classDot` on the
+      components that declare it (Box/Text and Pressable on a native DOM element), with host-owned
+      SSR CSS collection. Avoid overlapping inline spacing/defaults when a class rule
+      owns that family. Ordinary CSS cascade and specificity still apply.
+
+      ```tsx
+      "use client";
+      import { Box, useDotMap } from "@hua-labs/ui";
+
+      export function StyleExample() {
+        const { style, handlers } = useDotMap("pl-0 hover:p-8");
+        return (
+          <Box classDot="p-4 md:p-8">
+            <button type="button" style={style} {...handlers}>
+              Inspect spacing
+            </button>
+          </Box>
+        );
+      }
+      ```
+
+      `useBreakpoint`/`useDotEnv` use fixed sm640/md768/lg1024/xl1280/2xl1536 thresholds,
+      with SSR/hydration initially `lg` and dark=false; mount reads the browser.
+      Changing Dot class `breakpointWidths` or breakpoint names does not reconfigure
+      those hooks. Keep hook-based layout and configured CSS media queries distinct.
+      For the complete class configuration/cascade contract, read the selected
+      installed `@hua-labs/dot/AI_GUIDE.md`. The [Dot repository guide](https://github.com/HUA-Labs/hua-packages/blob/main/packages/hua-dot/AI_GUIDE.md)
+      is an online reference; its main branch may differ from that installed version.
+      Keep Dot's own contract rather than duplicating its grammar here.
+
+      ```tsx
+      import { renderToString } from "react-dom/server";
+      import { dotRunInScopeAsync } from "@hua-labs/dot/class";
+      import { AgentExample } from "./agent-example";
+      import { StyleExample } from "./style-example";
+
+      export async function renderExamples() {
+        const { result: html, css } = await dotRunInScopeAsync(async () =>
+          renderToString(
+            <>
+              <AgentExample />
+              <StyleExample />
+            </>,
+          ),
+        );
+        return { html, css };
+      }
+      ```
+
+      The host includes `css` in its permitted style element before `html` and hydrates
+      the same tree. This synchronous-render example is not a streaming/RSC or strict
+      CSP integration. Runtime Dot needs no Tailwind pipeline. The optional
+      `styles/recommended-theme.css` defines ordinary CSS semantic variables and thin
+      native scrollbars; its `@theme` aliases and `styles/base.css` dark variant are
+      optional Tailwind v4 integration. No global reset is installed. Application
+      semantic overrides and reset policy remain explicit.
+
+      ### Start with the actual basic examples
+
+      Use Dot as the primary styling route. The existing
+      [interactive basic examples](https://github.com/HUA-Labs/HUA-platform/blob/main/apps/playground/app/showcase/reviewed/page.tsx)
+      start each family with an independent minimal default: required content/options,
+      required open/close state for Modal, and accessible names only. Do not repeat
+      default appearance props or add padding to disguise Card's default. Compare
+      a single prop separately from disabled/loading/controlled combinations.
+      The page copies the exact runnable baseline TSX and also exposes the CSS
+      Module used by the optional Button extension. Read
+      [defaults and declared extensions](./DETAILED_GUIDE.md#interactive-basic-examples-and-declared-styling-extensions)
+      before choosing props. Select is default/md with indicatorSize16 without an
+      example-only correction; Card defaults to padding none. Controlled values
+      and controlled reset remain application-owned. Autocomplete requires options;
+      external id/ref still target the wrapper. For a native label targeting the actual
+      input, use inputId with htmlFor; inputRef attaches to that input. The combobox
+      owns instance-specific list/option IDs. Keep selected value in caller state
+      and a hidden field for native submission, not the editable query text. See
+      [input/list identity and the two-instance form example](./DETAILED_GUIDE.md#autocomplete-input-and-list-identity).
+      This does not add native name/required/reset or full combobox/AT acceptance.
+
+      ### Select the installed Web styles route
+
+      Published UI 2.4.1 has no `@hua-labs/ui/styles/web.css` export. Use its
+      ordinary components with `dot` and explicit `style`; use `classDot` only on
+      components that declare it and supply the existing host-side CSS collection
+      when needed. Do not add Web stylesheet imports to this installation.
+
+      The platform candidate has opt-in Web CSS. Follow the
+      [separate candidate setup and component coverage](./DETAILED_GUIDE.md#web-styles-migration)
+      only when the installed tarball exports the stylesheet and provider together.
+      Keep measured or computed values in `style`. Check narrow and wide viewports;
+      MCP discovery and successful token resolution leave browser cascade unverified.
+
+      Use `size="icon"`, an accessible name, and the project's existing
+      `IconProvider` and `Icon` for icon-only controls. Button owns the control size
+      and its icon spacing. The icon provider still selects the glyph and its size.
+      Existing `classDot` and `unstyled` calls remain compatible during adoption.
+      Input/Select/Textarea/Checkbox/Radio/Switch/Card/Autocomplete omit className;
+      do not invent that prop or a blanket unstyled API. Runtime Dot needs no
+      Tailwind compiler, and Tailwind is an optional extension, not an equal default
+      recommendation. The example's compiler/state/viewport/dark observations do
+      not certify all selectors, variants, SSR icon glyphs or physical AT.
+
+      Host lifetime stays separate from styling. On React19, stable callback refs
+      on Select/Modal/Drawer/GlowCard/TiltCard/SpotlightCard retain returned cleanup
+      through composition; ref replacement and unmount detach that attachment.
+      Void callbacks still receive null. Read [callback refs and host lifetime](./DETAILED_GUIDE.md#callback-refs-and-host-lifetime)
+      before attaching browser observers. This adds no className/unstyled prop or
+      general styling API, and does not claim React18 returned-cleanup support.
+
+      The [style-owner decision table](./DETAILED_GUIDE.md#choose-the-style-owner-before-editing),
+      [SSR host setup](./DETAILED_GUIDE.md#candidate-host-and-ssr-setup), and
+      [copyable workspace consumer](./DETAILED_GUIDE.md#copyable-workspace-consumer)
+      distinguish UI dot, DOM CSS/dotClass, retained classDot and dynamic style.
+      UI's provider does not collect a bare DOM dotClass render: the host owns its
+      request-scoped CSS response. Do not spread undocumented className props.
+      The [manifest/MCP ledger](./DETAILED_GUIDE.md#manifest-and-mcp-selection-ledger)
+      separates historical published pins from workspace versions and the whole
+      Node dependency floor. Follow the [source → tarball → installed consumer →
+      MCP gates](./DETAILED_GUIDE.md#migration-release-checklist); version/default
+      policy and public projection remain separate decisions, not this example.
+
+      ### Discover through the existing private MCP
+
+      The optional `@hua-labs/ui-mcp` adapter is private stdio and is not included
+      with UI. If separately selected, read that installed adapter's `README.md`
+      and start it only with its trusted reviewed installed-authority digest.
+      Do not derive trust by hashing an arbitrary installed seal yourself.
+
+      1. Under that approved installed authority, read `hua-ui://installed-catalog`
+         with `resources/read`; use the returned package/catalog/design values as
+         the three expected discovery inputs in the Quick Start. This resource
+         does not make an unreviewed startup seal trusted. On mismatch/drift, stop
+         and reconcile the selected artifacts; do not silently replace trust inputs.
+      2. Use `ui_discover` with those expectations; an advertised `ui_handshake`
+         uses the same version/catalog expectations. Use `ui_list_surfaces` for
+         exact import routing and `ui_resolve_icon` for actual names/providers.
+      3. Read `hua-ui://release-boundary` and `hua-ui://limitations` under that
+         same installed authority.
+      4. Submit import/icon facts to `ui_validate_usage`. A valid call can return
+         `valid:false`; it does not validate component props, state, providers, CSS,
+         refs/events, accessibility or rendering. Continue with the selected emitted
+         DTS, the examples above and a representative SSR/browser consumer.
+
+      ### Markdown input trust
+
+      `parseMarkdown` and default `BlogEditorPreview` from `@hua-labs/ui/advanced`
+      compile untrusted Markdown synchronously in browsers and browserless SSR.
+      Raw HTML is literal text: this intentionally replaces raw-HTML passthrough.
+      Fixed headings/emphasis/del, -/\* lists, code, quote/rule/break/link rendering
+      remains; images/media/embeds, plugins and HTML highlighting are disabled.
+      Links retain compiler validation plus the fixed HTTP(S)/mailto/relative/fragment
+      policy and encoded/control checks. Protocol-relative external URLs are rejected;
+      use explicit HTTP(S). Rejected destinations remain readable without an active anchor.
+
+      `renderMarkdown(raw)` receives original text and returns application-owned
+      React nodes; strings are React text. Custom innerHTML/URL handling is not
+      sanitized by this contract. Raw-HTML migration requires an explicitly reviewed
+      custom renderer. Saved Markdown, callbacks and language fallback are unchanged;
+      app-local SumDiary renderers and text-preview helpers are not HTML sanitizers.
+      See [the exact supported subset and migration boundary](./DETAILED_GUIDE.md#blogeditor-markdown-trust-boundary).
+
+      Accessibility foundations — component-specific ARIA and keyboard contracts; browser and physical assistive-technology evidence remain separate
+
+      MCP catalog/design authority is not a rendering or interaction test. The
+      default Markdown contract above does not certify custom renderers.
+      Unattached opaque inline restoration and other unverified families keep
+      their existing OPEN limits. Marquee original light-DOM links follow the
+      Detailed Guide focus-visibility/pause contract; touch, embedded widgets and
+      physical AT remain unverified. These examples do not establish
+      package-wide accessibility coverage.
+
 detailedGuide:
   path: "./DETAILED_GUIDE.md"
   distribution: "packed"
-  description: "Complete usage, API, styling, accessibility, and public-surface guidance"
+  description: "Usage, API, styling, accessibility, and public-surface guidance"
 
 related:
   - "dot"
@@ -39,9 +523,25 @@ apiFilter: notes-only
 readmeApiProjection: omit
 
 apiNotes:
+  Select:
+    description: "Native select with provider-backed chevronDown and check markers; indicatorSize defaults to 16 with reserved trailing space. Supported native picker uses one-line closed/two-line option ellipsis, complete text/value/AX names, joined focus, and native form semantics; explicit dot/style wins"
+    kind: "component"
+    importFrom: "@hua-labs/ui/form"
+  Command:
+    description: "Client-mounted modal command palette with independently controlled open/search, one builtin or direct/fragment input, nested item keyboard selection and shared overlay focus ownership; filtering and empty results are consumer-owned"
+    kind: "component"
+    importFrom: "@hua-labs/ui/interactive"
+  CommandInput:
+    description: "Standalone native input or explicit palette search input; palette root owns search value, consumer callbacks may cancel internal change/key actions, ref and dot/style are preserved"
+    kind: "component"
+    importFrom: "@hua-labs/ui/interactive"
+  CommandItem:
+    description: "Native button action; palette active option tracks nested DOM order, disabled/hidden admission and selection closure; onClick preventDefault cancels onSelect and close, default type is button"
+    kind: "component"
+    importFrom: "@hua-labs/ui/interactive"
   # Core components
   Button:
-    description: "Primary action button with variants, sizes, and loading state"
+    description: "Primary native action; defaults to no shadow and color-only hover, size-adjusted radius; omitted-size link follows text flow. Explicit variants, sizes, effects and loading state remain"
     kind: "component"
   Action:
     description: "Compact icon action button"
@@ -50,48 +550,50 @@ apiNotes:
     description: "Text input with validation, prefix/suffix, and error states"
     kind: "component"
   NumberInput:
-    description: "Numeric input with increment/decrement controls"
+    description: "Text-backed numeric stepper with composed focus/blur/key callbacks, cancellable ArrowUp/Down, readOnly mutation guards, and showButtons in both layouts; not a native spinbutton or locale-number editor"
     kind: "component"
   Label:
-    description: "Form label with required indicator"
+    description: "Native label with htmlFor/ref and visual required/error/disabled states; the linked input owns native validation and disabled behavior"
     kind: "component"
   Switch:
-    description: "Toggle switch for boolean values"
+    description: "Native checkbox-backed switch; track/thumb and accessible selection follow native checked/defaultChecked, including form reset"
     kind: "component"
+    entry: "@hua-labs/ui/form"
+    note: "Track dot/style remain explicit overrides; reset does not emit onChange. ReadOnly is native checkbox semantics, not an interaction lock. See Detailed Guide."
   Toggle:
-    description: "Pressable toggle button"
+    description: "Native pressed toggle button with controlled or internal state and composed hover/focus callbacks"
     kind: "component"
   Link:
     description: "Styled anchor with router integration"
     kind: "component"
   Icon:
-    description: "Semantic icon component backed by the executable catalog; Phosphor is the default complete fallback, Lucide is a first-class optional alternative, and Iconsax is an opt-in product-style alternative"
+    description: "Semantic catalog icon with a span ref, named-image or decorative wrapper preserved through hydration, explicit aria-hidden priority and Phosphor fallback; optional provider registration is separate, and the public-core projection does not ship the Lucide registrar"
     kind: "component"
   Avatar:
-    description: "User avatar with image fallback"
+    description: "User avatar with source-scoped image failure fallback, including completed pre-hydration failures; changed sources retry and explicit empty alt remains decorative"
     kind: "component"
   Badge:
-    description: "Status badge with color variants"
+    description: "Non-interactive status div with consumer-owned badge color variables and composed hover/focus callbacks"
     kind: "component"
 
   # Layout
   Card:
-    description: "Content container with header, body, footer slots"
+    description: "Flat content container with header/body/footer slots; default shadow none, elevated defaults to theme md, explicit shadow including none survives hover, then dot/style override. Visual hover composes mouse callbacks and respects reduced motion without adding an interactive role"
     kind: "component"
   Container:
-    description: "Responsive max-width container"
+    description: "Root div with lg size, md padding and centering by default; fluid replaces the named width cap with 100%"
     kind: "component"
   Grid:
-    description: "CSS Grid layout wrapper"
+    description: "CSS Grid with component-owned SSR/no-JS responsive 1/up-to-2/requested columns at 768/1024px, axis gaps and preserved inline dot/style overrides"
     kind: "component"
   Stack:
-    description: "Flex stack layout (vertical/horizontal)"
+    description: "Flex div with vertical direction, md gap and start alignment by default; horizontal wrapping is explicit"
     kind: "component"
   Divider:
-    description: "Visual separator (horizontal/vertical)"
+    description: "Decorative div, default horizontal/solid/sm (1px), explicit md=2px/lg=4px; vertical lines need a definite parent height and semantics remain caller-owned"
     kind: "component"
   Panel:
-    description: "Collapsible content panel"
+    description: "Styled Card wrapper with composed hover callbacks and glow; interactive scale/rotation follows browser reduced motion after mount, with explicit dot overrides preserved. Not collapsible; interactive does not add keyboard/click semantics or govern effect presets/video"
     kind: "component"
   ScrollArea:
     description: "Custom scrollbar container"
@@ -99,61 +601,254 @@ apiNotes:
 
   # Overlay
   Modal:
-    description: "Dialog overlay with backdrop; package docs do not claim browser focus containment or assistive-technology conformance without separate evidence"
+    description: "Modal dialog with initial focus, focus containment and return, Escape handling, body scroll ownership, and inert/aria-hidden background isolation; physical assistive-technology conformance remains consumer-verified. Client-mounted panel surface uses --modal-bg/--modal-border then semantic card/border tokens with explicit solid border; dot/style own the fullscreen root, ref owns the panel. Use size/rounded/shadow for panel presentation; no private CSS/reset required for its surface Shared light-DOM candidates exclude hidden, disabled and negative-tabindex controls and follow positive-tabindex order; visible explicit negative-tabindex initial focus remains supported. Full native-widget/shadow tab order remains outside this evidence."
     kind: "component"
   BottomSheet:
-    description: "Bottom overlay with role=dialog and consumer-owned accessible naming; does not claim aria-modal, focus containment/restoration, or background isolation"
+    description: "Bottom overlay with role=dialog and consumer-owned accessible naming; does not claim aria-modal, focus containment/restoration, or background isolation. Controlled isOpen/onClose; open-state body scroll ownership is independent of Escape and shared with modal overlays, restoring host styles after the final owner closes"
     kind: "component"
   Drawer:
-    description: "Directional overlay with role=dialog and consumer-owned accessible naming; does not claim aria-modal, focus containment/restoration, or background isolation"
+    description: "Directional dialog with consumer-owned accessible naming; modal mode contains and returns focus, owns scroll, and isolates the background, while modal=false remains truthfully non-modal Shared focus selection excludes hidden, disabled and negative-tabindex controls and preserves positive-tabindex order and visible explicit initial focus."
     kind: "component"
+  DetailDrawer:
+    description: "Controlled transaction-detail Drawer preset with a visible title as its instance-local dialog name and a bounded scrolling body between header/actions; explicit ARIA names and dot layout overrides remain caller-owned, and empty/loading states keep the title"
+    kind: "component"
+    importFrom: "@hua-labs/ui/data"
   Tooltip:
     description: "ReactNode-compatible tooltip: one renderable element owns direct hover/focus/ref and visible-lifetime aria-describedby, while legacy text or grouped children use the existing wrapper and require consumer-provided focusability for keyboard exposure; SDUI still admits one non-empty string and owns one button trigger; browser and physical assistive-technology behavior remains unproven"
     kind: "component"
 
   # Feedback
   Alert:
-    description: "Inline alert with success/warning/error/info variants"
+    description: "Inline visual alert with success/warning/error/info variants; callers choose role/live-region semantics, and the built-in close button never submits an ancestor form"
     kind: "component"
   ToastProvider:
     description: "Toast provider with status/polite semantics for info and success, and alert/assertive semantics for warning and error; physical announcement behavior remains unproven"
     kind: "component"
+  ToastProviderProps:
+    description: "Additive ToastProvider props including unstyled and slotProps; structural motion, behavior, and accessibility remain provider-owned"
+    kind: "type"
+  ToastSlotProps:
+    description: "Exact container/item/icon/content/title/message/action/close visual slot map; slots do not accept children, refs, or event handlers"
+    kind: "type"
+  ToastVisualSlotProps:
+    description: "Bounded per-slot dot, className, and CSSProperties override with visual default/state/dot/style precedence"
+    kind: "type"
   useToast:
-    description: "Imperative toast API — toast.success(), toast.error()"
+    description: "Provider-bound hook returning toasts, addToast({type, message, ...}), removeToast(id), and clearToasts(); addToast returns void, duration=0 disables auto-removal, and built-in action/close buttons do not submit forms"
     kind: "hook"
   LoadingSpinner:
-    description: "Animated loading indicator"
+    description: "Loading indicator with self-owned namespaced keyframes and CSS reduced-motion handling before hydration; wrapper className/unstyled/dot/style remain separate from inner motion, while completion and busy/live-region semantics are consumer-owned"
     kind: "component"
   Textarea:
-    description: "Multiline input with Booleanish aria-invalid preservation; error state forces aria-invalid=true and invalid styling"
+    description: "Native multiline input with semantic 1px default/outline borders and resize none by default; explicit resize opts in, Booleanish aria-invalid preserved and error forces invalid state"
     kind: "component"
+  Upload:
+    description: "Controlled file selector/list with keyboard picker, shared picker/drop metadata validation, disabled mutation guards and named progress; 17 visual slots remain, network transport and server validation stay consumer-owned"
+    kind: "component"
+    importFrom: "@hua-labs/ui/form"
+  UploadProps:
+    description: "Upload props including additive unstyled and slotProps visual controls without transferring file behavior or semantic value ownership"
+    kind: "type"
+    importFrom: "@hua-labs/ui/form"
+  UploadSlotProps:
+    description: "Exact 17-slot Upload visual map; slots accept only bounded dot, className, and style overrides"
+    kind: "type"
+    importFrom: "@hua-labs/ui/form"
+  UploadVisualSlotProps:
+    description: "Bounded per-slot dot, className, and CSSProperties override with visual default/state/dot/style precedence before protected structure and runtime values"
+    kind: "type"
+    importFrom: "@hua-labs/ui/form"
   Progress:
-    description: "Progress bar with percentage"
+    description: "Determinate progress with a shared visual and ARIA range, label/description defaults and explicit caller overrides"
     kind: "component"
   Skeleton:
-    description: "Content placeholder during loading"
+    description: "Loading placeholder with self-contained pulse/gradient keyframes and reduced-motion-aware defaults; composite layouts have fixed counts"
     kind: "component"
+  Accordion:
+    description: "Single/multiple expansion with parent-owned controlled values, enabled-trigger keyboard navigation and instance-local ARIA identities"
+    kind: "component"
+    importFrom: "@hua-labs/ui/interactive"
+  AccordionItem:
+    description: "Unique value and disabled boundary for an Accordion trigger/content pair"
+    kind: "component"
+    importFrom: "@hua-labs/ui/interactive"
+  AccordionTrigger:
+    description: "Native button expansion; click/key cancellation preserves caller intent and default type does not submit forms"
+    kind: "component"
+    importFrom: "@hua-labs/ui/interactive"
+  AccordionContent:
+    description: "Hidden collapsed region with local trigger label and ResizeObserver-based open content sizing"
+    kind: "component"
+    importFrom: "@hua-labs/ui/interactive"
+
+  # Interactive compound parts
+  Tabs:
+    description: "Controlled or uncontrolled tab selection with instance-local ARIA relationships"
+    kind: "component"
+    importFrom: "@hua-labs/ui/interactive"
+  TabsList:
+    description: "Enabled-trigger keyboard navigation with caller key cancellation"
+    kind: "component"
+    importFrom: "@hua-labs/ui/interactive"
+  TabsTrigger:
+    description: "Tab button with composed click/focus callbacks and caller visual overrides"
+    kind: "component"
+    importFrom: "@hua-labs/ui/interactive"
+  TabsContent:
+    description: "Instance-labelled selected panel; inactive panels are unmounted"
+    kind: "component"
+    importFrom: "@hua-labs/ui/interactive"
 
   # Theme
   ThemeProvider:
-    description: "Dark/light theme context provider"
+    description: "Document-root light/dark/system owner with optional validated persistence; storage failures keep selection in memory. SSR defaults, system-disabled fallback and ownership limits are in the Detailed Guide."
     kind: "component"
+    importFrom: "@hua-labs/ui/theme"
   ThemeToggle:
-    description: "Theme switch button"
+    description: "Named non-submit native button/icon or checked-state switch; callbacks compose and preventDefault cancels selection. Toggles light/dark, system selects light; see Detailed Guide for labels and explicit submit."
     kind: "component"
   useTheme:
-    description: "Theme context hook — { theme, setTheme }"
+    description: "Theme context hook — { theme, resolvedTheme, setTheme, toggleTheme }; outside-provider compatibility fallback has no-op controls"
     kind: "hook"
+    importFrom: "@hua-labs/ui/theme"
   getDefaultThemeFoundationPreview:
     description: "Return the server-safe preview theme foundation metadata without importing ThemeProvider or renderer code"
     kind: "function"
     importFrom: "@hua-labs/ui/theme/foundation"
+  UI_THEME_FOUNDATION_PREVIEW_VERSION:
+    description: "Preview contract version for the server-safe semantic theme foundation metadata"
+    kind: "const"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UI_THEME_FOUNDATION_STATUS:
+    description: "Preview status marker for the server-safe semantic theme foundation contract"
+    kind: "const"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UI_THEME_FOUNDATION_CSS_VAR_PREFIX:
+    description: "Canonical --color CSS variable prefix used by the semantic theme foundation"
+    kind: "const"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UI_THEME_FOUNDATION_RESOLVED_CSS_VAR_PREFIX:
+    description: "Resolved semantic CSS variable prefix that falls back from app to brand to base values"
+    kind: "const"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UI_THEME_FOUNDATION_LAYER_NAMES:
+    description: "Ordered override layers for the semantic theme foundation: brand followed by app"
+    kind: "const"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UI_THEME_FOUNDATION_SYSTEM_DARK_QUERY:
+    description: "System dark-mode media query used by the semantic theme foundation projection"
+    kind: "const"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UI_THEME_FOUNDATION_MODE_SELECTORS:
+    description: "Deterministic selectors for system and forced light or dark semantic theme modes"
+    kind: "const"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UI_THEME_FOUNDATION_SEMANTIC_TOKEN_NAMES:
+    description: "Closed semantic token name set shared by CSS variable, resolved, and Dot projections"
+    kind: "const"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UI_THEME_FOUNDATION_MODES:
+    description: "Supported semantic theme modes: light and dark"
+    kind: "const"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UI_THEME_FOUNDATION_LIGHT_VALUES:
+    description: "Read-only light base preset values for the semantic theme foundation"
+    kind: "const"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UI_THEME_FOUNDATION_DARK_VALUES:
+    description: "Read-only dark base preset values for the semantic theme foundation"
+    kind: "const"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationSemanticTokenName:
+    description: "Type for the closed semantic theme token name set"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationMode:
+    description: "Type for the supported light and dark semantic theme modes"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationLayerName:
+    description: "Type for the brand and app semantic override layers"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationCssVarName:
+    description: "Type for canonical --color semantic CSS variable names"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationResolvedCssVarName:
+    description: "Type for resolved semantic CSS variable names backed by app, brand, and base fallbacks"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationLayerCssVarName:
+    description: "Type for brand and app layer CSS variable names"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationTokenValues:
+    description: "Complete semantic token value map for one light or dark mode"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationTokenOverrides:
+    description: "Partial consumer-owned semantic token values for one override layer and mode"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationModeOverrides:
+    description: "Partial light and dark token override map for one semantic layer"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationLayers:
+    description: "Partial brand and app override map with base values retained for omitted tokens"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationCssVarMap:
+    description: "Canonical --color semantic CSS variable map for a resolved mode"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationResolvedCssVarMap:
+    description: "Resolved --hua-ui-semantic CSS variable map with app → brand → base fallbacks"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationLayerCssVarMap:
+    description: "Sparse CSS variable map for explicitly provided brand or app overrides"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationSemanticColorMap:
+    description: "Semantic color map used by the server-safe Dot configuration seed"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationDotConfigSeed:
+    description: "Server-safe Dot theme seed that maps semantic colors to CSS variables"
+    kind: "type"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  UIThemeFoundationProjection:
+    description: "Combined mode, resolved token, CSS variable, and Dot seed projection"
+    kind: "interface"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  StringifyThemeFoundationCssVarsOptions:
+    description: "Options for deterministic selector-scoped semantic CSS variable serialization"
+    kind: "interface"
+    importFrom: "@hua-labs/ui/theme/foundation"
   getThemeFoundationCssVars:
-    description: "Return light or dark preview CSS variable maps for current semantic theme tokens"
+    description: "Return deterministic light or dark --color CSS variable maps after base → brand → app resolution"
+    kind: "function"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  resolveThemeFoundationTokenValues:
+    description: "Resolve semantic token values with app overrides taking precedence over brand and base values"
+    kind: "function"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  getThemeFoundationLayerCssVars:
+    description: "Project known token overrides into sparse brand or app CSS variable names and reject unknown tokens"
+    kind: "function"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  getThemeFoundationResolvedCssVars:
+    description: "Return deterministic --hua-ui-semantic CSS variables with app → brand → base fallback expressions"
+    kind: "function"
+    importFrom: "@hua-labs/ui/theme/foundation"
+  getThemeFoundationProjection:
+    description: "Return one deterministic mode projection containing resolved tokens, --color variables, and a Dot seed"
     kind: "function"
     importFrom: "@hua-labs/ui/theme/foundation"
   stringifyThemeFoundationCssVars:
-    description: "Serialize a preview theme foundation CSS variable map under a selector"
+    description: "Serialize a semantic CSS variable map in stable token order under a selector"
     kind: "function"
     importFrom: "@hua-labs/ui/theme/foundation"
   getThemeFoundationDotConfigSeed:
@@ -173,16 +868,20 @@ apiNotes:
 
   # Layout (additional)
   Section:
-    description: "Page section wrapper with optional header config (title, description, action)"
+    description: "Semantic section with optional title/subtitle/action header, Container and server-rendered responsive root spacing"
     kind: "component"
   ActionToolbar:
-    description: "Horizontal toolbar that renders a list of icon action buttons"
+    description: "Controlled selection/action buttons with server-rendered mobile/full label CSS; callbacks express intent, not owned batch execution"
     kind: "component"
+  SectionHeader:
+    description: "Section title rendered as h3, with optional description and caller-owned action node; ref and dot/style target the root div"
+    kind: "component"
+    importFrom: "@hua-labs/ui/data"
   ComponentLayout:
-    description: "Dev/docs layout that renders a component with labelled preview and code slots"
+    description: "Page shell requiring title/description/children, with default breadcrumb and optional in-flow plus desktop fixed prev/next links; ref and dot/style target the inner content div"
     kind: "component"
   Prose:
-    description: "Typography wrapper that applies readable prose styles to raw HTML/markdown content"
+    description: "Semantic HTML typography wrapper requiring styles/prose.css and theme variables; does not parse or sanitize Markdown"
     kind: "component"
 
   # Primitives (cross-platform)
@@ -196,7 +895,7 @@ apiNotes:
     description: "Interactive primitive for Web and React Native; Web keeps a removable 44px minimum below sm and natural sizing at sm and above while composing consumer events, refs, styles, and accessibility state"
     kind: "component"
   KanbanBoard:
-    description: "Web Kanban route with optional dnd-kit peers, mouse/touch/keyboard sensors, detached canonical metadata snapshots, preview-only hover, one-drop transaction commits, WIP fail-closed behavior, terminal-safe click activation, and bounded sanitized announcements; browser, touch-device, live-region speech, and physical assistive-technology evidence remain separate"
+    description: "Web Kanban optional-peer entry: controlled columns+cards, preview-only drag with WIP/authority admission; composing-safe CRUD inputs and latest-owner delayed deletion. Neutral card/column/input surfaces follow CSS semantic tokens with light fallbacks; explicit hue/status palettes remain fixed. Callbacks are proposals and SSR is a client-mounted placeholder. Render-paced packed browser keyboard evidence excludes immediate pre-listener termination, physical touch/AT and live-region speech."
     kind: "component"
     importFrom: "@hua-labs/ui/interactive/kanban"
 
@@ -205,13 +904,13 @@ apiNotes:
     description: "Class name merging utility (clsx + tailwind-merge). Legacy — prefer dot prop for new code"
     kind: "function"
   Slot:
-    description: "Polymorphic slot for asChild pattern"
+    description: "Polymorphic asChild slot with parent-first event cancellation and stable composed refs across ordinary renders; ref/node replacement and removal retain React 19 cleanup ownership"
     kind: "component"
   IconProvider:
-    description: "Icon configuration context provider"
+    description: "Icon configuration context for provider, size, color and variant; selecting an optional provider does not register it, and raw SVG entries bypass this context"
     kind: "component"
   ScrollToTop:
-    description: "Scroll-to-top floating button"
+    description: "Non-submit scroll-to-top floating button; caller onClick runs once before scrolling and preventDefault cancels the action; iconSize sets decorative provider-backed icon pixels (default 20), independently of button size"
     kind: "component"
 
   # Style utilities
@@ -259,7 +958,7 @@ apiNotes:
 
   # Motion config context
   MotionConfigProvider:
-    description: "Context provider for per-component motion configuration overrides"
+    description: "Context provider for per-component motion configuration overrides, plus deduplicated SSR reduced-motion CSS for entrance defaults before hydration; explicit consumer style still wins"
     kind: "component"
   useMotionConfig:
     description: "Read the current MotionConfigContext value"
@@ -271,6 +970,18 @@ apiNotes:
     description: "Validate a published SDUI V1 page envelope, including the additive schema 1.1.0 motion slot when supplied with the motion-core projection catalog"
     kind: "function"
     importFrom: "@hua-labs/ui/sdui/validation"
+  SDUIRenderer:
+    description: "Render legacy or V1 descriptors with initial local data, registry adapters and only the first eligible click/submit/change action; V1 condition groups/actions remain fail-closed, motion and chained actions are not executed, and controlled form props require explicit data updates"
+    kind: "component"
+    importFrom: "@hua-labs/ui/sdui"
+  SDUIFromJSON:
+    description: "Parse JSON text for SDUIRenderer with wrapping syntax diagnostics; not schema validation, descendant error handling, authorization or an untrusted-input sandbox"
+    kind: "component"
+    importFrom: "@hua-labs/ui/sdui"
+  useSDUI:
+    description: "Read the current renderer or each-scoped context and explicitly update data by path from a registered component; requires SDUIRenderer"
+    kind: "hook"
+    importFrom: "@hua-labs/ui/sdui"
   validateSDUIPageSchemaV1WithMotionCore:
     description: "Validate a published SDUI V1 page envelope using the package-owned @hua-labs/motion-core projection catalog without executing renderer or animation runtime code"
     kind: "function"
@@ -330,7 +1041,7 @@ apiNotes:
 
   # Micro motion system
   useMicroMotion:
-    description: "Hook returning motion state, inline style, event handlers, and a Tailwind-compatible GPU class"
+    description: "Hook returning motion state, inline style, event handlers, and a Tailwind-compatible GPU class. Revoking disabled/enableHover/enablePress/enableFocus clears the affected interaction and pending animation bookkeeping; re-enabling waits for a new event. Compose useReducedMotion or provider policy explicitly through disabled; this option does not disable the DOM control."
     kind: "hook"
   getMicroMotionClasses:
     description: "Generate Tailwind utility classes from a MicroMotionPreset and hover, active, and focus options"
@@ -350,7 +1061,7 @@ apiNotes:
     description: "Frozen exact-name inventory derived from the executable icon catalog"
     kind: "variable"
   iconProviderMapping:
-    description: "Catalog-derived provider bindings for Phosphor, Lucide, and Iconsax in the full platform workspace; public availability follows the current public package boundary"
+    description: "Catalog-derived bindings for Phosphor, Lucide, and Iconsax; only provider registrations shipped by the public package are usable by package consumers"
     kind: "variable"
   isValidIconName:
     description: "Exact-membership type guard for canonical icon IDs and aliases; it does not normalize arbitrary strings"
@@ -372,21 +1083,115 @@ apiNotes:
     kind: "function"
 
   # Advanced hooks
+  useInView:
+    description: "Observe a mounted element; triggerOnce retains the first intersecting result, equal threshold values avoid re-subscription, latest callback is used, and target replacement requires a new hook lifetime"
+    kind: "hook"
+  useScrollProgress:
+    description: "Sample page/element scroll and content geometry with clamped progress, trailing throttled updates, mount baseline and scroll-only activity/direction; observes target/direct flow children and child-list/text changes when browser observers are available"
+    kind: "hook"
+  useMouse:
+    description: "Track page or viewport pointer coordinates plus element-relative coordinates when its ref is attached; element mode x/y remain viewport coordinates"
+    kind: "hook"
+  useReducedMotion:
+    description: "Observe prefers-reduced-motion after mount and on media changes; SSR and first hydration render return false"
+    kind: "hook"
+  useWindowSize:
+    description: "Track viewport size and mobile/tablet/desktop after mount; SSR is 0x0 desktop and the throttle option debounces resize"
+    kind: "hook"
   useAnimatedEntrance:
-    description: "Trigger a CSS class-based entrance animation when an element enters the viewport"
+    description: "Return inline entrance styles/ref with an optional will-change class; requires explicit enabled, a MotionConfigProvider role config and enabled animations. Provider CSS makes reduced-motion entrance defaults visible/untransformed before hydration; normal motion and first-reveal retention stay unchanged. Explicit style wins; other consumers and no-JS normal-motion fallback are not implied."
     kind: "hook"
   useBreakpoint:
     description: "Track the current responsive breakpoint (sm / md / lg / xl / 2xl)"
     kind: "hook"
   useDotEnv:
-    description: "Read dot-engine style tokens from a CSS custom-property environment"
+    description: "Return current breakpoint and root dark-class observations for dot; SSR begins with lg/false, not CSS variable resolution"
     kind: "hook"
   useDotMap:
-    description: "Resolve a DotStyleMap (state→dot-string) to live style objects based on current state"
+    description: "Resolve Web hover, own focus and native focus-visible inline layers; spread all returned handlers. Disabled suppresses interaction layers even without a disabled bucket. Bare opaque padding/margin consumers explicitly attach useWebStyleRef; style-only calls are not automatically repaired. Active/focus-within and full CSS cascade remain separate; native uses its own hook."
+    kind: "hook"
+  useWebStyleRef:
+    description: "Attach final merged Web padding/margin to one host after React commits, preserving opaque whole declarations and final side winners without parsing CSS or reading layout. Stable callback ref with cleanup; primitives/direct native Slot children bind internally, bare/custom consumers opt in explicitly. No important-priority setters, other families or general CSS validation."
     kind: "hook"
   mergeStyles:
-    description: "Merge two CSSProperties / style objects, with the second taking precedence"
+    description: "Purely merge Web style sources in declaration order; finite physical padding/margin expand to side properties and explicit whole clears clear all sides. Opaque shorthand remains unparsed; bare consumers attach the final result with useWebStyleRef for commit-time restoration. Return shape, other families and full CSS cascade are unchanged."
     kind: "function"
   resolveDot:
     description: "Resolve a dot-style string to a CSSProperties object at runtime"
     kind: "function"
+  Popover:
+    description: "Named non-modal dialog with actual-trigger ARIA, initial focus, top-overlay Escape/return and outside-click focus preservation"
+    kind: "component"
+    importFrom: "@hua-labs/ui/overlay"
+  PopoverTrigger:
+    description: "Presentational trigger wrapper; Popover supplies actual activation and ARIA when used as its trigger"
+    kind: "component"
+    importFrom: "@hua-labs/ui/overlay"
+  PopoverContent:
+    description: "Presentational panel wrapper; standalone usage does not create a Popover controller"
+    kind: "component"
+    importFrom: "@hua-labs/ui/overlay"
+  Navigation:
+    description: "Local tab-style selection with compound List/Item/Content, controlled/default values, scoped IDs and horizontal keyboard navigation; not a router"
+    kind: "component"
+    importFrom: "@hua-labs/ui/navigation"
+  Pagination:
+    description: "Controlled page buttons with current-page semantics; PaginationWithInfo adds result-range text"
+    kind: "component"
+    importFrom: "@hua-labs/ui/navigation"
+  PageNavigation:
+    description: "Previous/next native anchor row: hidden below 768 CSS pixels by default, flex at 768px and above including SSR; showOnMobile opts into every width; dot then style override visibility; neither page renders nothing"
+    kind: "component"
+    importFrom: "@hua-labs/ui/navigation"
+  ScrollIndicator:
+    description: "Smooth document scroll to targetId or the wrapper's next sibling without requiring an external ref; autoHide can be disabled dynamically; animated controls decoration, not scroll behavior"
+    kind: "component"
+    importFrom: "@hua-labs/ui/navigation"
+  ScrollProgress:
+    description: "Named document scroll progressbar with bounded 0–100 measurement, dynamic document/body size observation where ResizeObserver exists, scroll/resize fallback, and optional fill animation"
+    kind: "component"
+    importFrom: "@hua-labs/ui/navigation"
+  Sidebar:
+    description: "DashboardSidebar alias with separate controlled collapse/mobile/pin owners, named collapsed items, focus-accessible pins, and an existing-owner modal mobile portal with non-submit localized controls"
+    kind: "component"
+    importFrom: "@hua-labs/ui/navigation"
+  PageTransition:
+    description: "Timer-based content reveal; mount/duration own the cycle, inline callback replacement does not restart it. Completion uses the latest callback and is not CSS transitionend or data readiness. See Detailed Guide for loading-shell/ref/style and Strict Mode boundaries."
+    kind: "component"
+    importFrom: "@hua-labs/ui/navigation"
+  ColorPicker:
+    description: "Controlled six-digit HEX/transparent picker with exact selected preview, local invalid drafts, named Hue/HEX inputs and pressed mode/swatch semantics"
+    kind: "component"
+    importFrom: "@hua-labs/ui/form"
+  ConfirmModal:
+    description: "Controlled Modal preset with instance-local title/message/warning and input-label connections, actual dialog ref, exact required-input gating and content busy state; callback and close acceptance remain caller-owned"
+    kind: "component"
+    importFrom: "@hua-labs/ui/overlay"
+  Dropdown:
+    description: "Controlled or uncontrolled menu using a single element trigger's actual ref/ARIA, registered DropdownItem keyboard navigation and typeahead; disabled entries are skipped, callbacks compose with focus styling, item actions do not automatically close, and custom triggers must forward props/ref. Shared Escape admission honors item/outer caller cancellation and closes only the top layer; Floating UI retains pointer dismissal and focus return"
+    kind: "component"
+    importFrom: "@hua-labs/ui/overlay"
+  FormControl:
+    description: "Single direct field label binding with caller-preserving invalid/describedby semantics; grouped identities stay consumer-owned and required is an indicator"
+    kind: "component"
+    importFrom: "@hua-labs/ui/form"
+  useFormValidation:
+    description: "Local validation errors with numeric-zero and repeatable RegExp rules; native form validation policy remains consumer-owned"
+    kind: "hook"
+    importFrom: "@hua-labs/ui/form"
+  Menu:
+    description: "Native action layout, not a roving ARIA menu; MenuItem defaults to type=button with explicit submit opt-in."
+    kind: "component"
+    importFrom: "@hua-labs/ui/interactive"
+  ContextMenu:
+    description: "Non-modal body-portal menu: right-click or Shift+F10/ContextMenu/arrow-key trigger, controlled open requests, placement/align/offset with collision avoidance. Document-level theme variables must reach the portal."
+    kind: "component"
+    importFrom: "@hua-labs/ui/interactive"
+  ContextMenuItem:
+    description: "Native type=button action with menu navigation and disabled/hidden skipping. onClick precedes close; preventDefault cancels close. Item dot then style override state; explicit submit remains opt-in."
+    kind: "component"
+    importFrom: "@hua-labs/ui/interactive"
+  Slider:
+    description: "Native range-backed scalar/array control with controlled or default values, shared step-aligned display, visible-label linkage, midpoint pointer ownership, composed focus callbacks, readOnly guards and cancelable uncontrolled form reset; physical touch/AT remain consumer-verified"
+    kind: "component"
+    importFrom: "@hua-labs/ui/form"

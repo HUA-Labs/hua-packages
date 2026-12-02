@@ -1,4 +1,4 @@
-overview: "Cross-platform utility style engine for Web, React Native, and Flutter. Parses Tailwind-inspired utility strings into flat style objects via a shared resolver pipeline and target-specific adapters. Zero dependencies, framework-agnostic, 2,400+ tests. Broad Tailwind-inspired utility coverage across common style families."
+overview: "Cross-platform utility style engine for Web, React Native, and Flutter. Parses Tailwind-inspired utility strings into web style objects or target-specific style/recipe data. Zero runtime dependencies and framework-agnostic; browser CSS resources and native renderers remain consumer responsibilities."
 
 detailedGuide:
   path: "./DETAILED_GUIDE.md"
@@ -6,33 +6,42 @@ detailedGuide:
   description: "Flutter entry, recipe wire, target boundaries, and advanced style-engine guidance"
 
 features:
+  - "[Web migration ownership](./DETAILED_GUIDE.md#ui-web-migration-boundary): DOM class CSS and request-scoped SSR remain separate from a UI provider and candidate release selection."
   # ── Core Styling ──
   - "dot() — utility string → CSSProperties (or RN StyleSheet / FlutterRecipe via adapter)"
   - "Broad utility coverage — spacing, colors, typography, layout, sizing, border, flexbox, z-index, shadow, opacity, transform, transition, animation, backdrop, positioning, grid, ring, filter, interactivity, line-clamp, mix-blend, gradient, object-fit, float, table, list, scroll, touch-action, will-change, word-break, isolation, bg-clip, font-smoothing, divide"
   - "Arbitrary values — w-[300px], bg-[#ff0000], p-[2rem]"
+  - "Tabular numerals — tabular-nums emits Web CSS, sets fontVariant through Native Text, and emits Flutter Text recipe data. Native style-only output and BIT have no mapping."
   - "Opacity modifier — bg-primary-500/50, text-gray-900/80"
   - "Negative values — -m-4, -top-2, -translate-x-4"
-  - "!important modifier — !p-4, !bg-white"
+  - "!important modifier — !p-4, !bg-white; accumulated transform/filter and gradient parts retain one valid declaration-level priority suffix"
   # ── Gradient ──
   - "Gradient support — bg-gradient-to-{r,l,t,b,tr,tl,br,bl} direction + from-/via-/to- color stops"
   - "Gradient position modifiers — from-10%, via-50%, to-90%"
   - "Gradient composes into backgroundImage: linear-gradient(...)"
-  - "Flutter adapter maps gradient to FlutterGradient (recipe-only target)"
+  - "Flutter adapter maps gradient to FlutterGradient and fixes percentage anchors before automatic stops (recipe-only target)"
   # ── Shadow Composition ──
   - "Multi-layer shadow composition — shadow-* and ring-* merge into a single boxShadow string"
   - "Ring + shadow combined — ring layer always prepended before shadow layer (Tailwind convention)"
   - "!important propagation through shadow/ring composition"
+  - "Ring width and color compose independently in either order; dotMap state composites retain their base parts"
+  - "Class composition uses element-local private --dot-c-* variables for ring/shadow/gradient and low-specificity space layout defaults; atomic token class names stay unchanged"
   # ── Variants & Dynamic Styling ──
   - "dark: variant — conditional dark mode via DotOptions"
   - "Responsive variants — sm:/md:/lg:/xl:/2xl: mobile-first cascade"
   - "Custom breakpoints — createDotConfig({ breakpoints: ['tablet', 'desktop'] })"
   - "State variants — dotMap() → { base, hover, focus, active, focus-visible, focus-within, disabled }"
   - "dotVariants() — CVA-style variant factory (base, variants, defaultVariants, compoundVariants)"
-  - "dotCx() — clsx replacement for filtering falsy values and joining utility strings"
+  - "dotCx() — join conditional string arguments; no nested arrays/object-map clsx grammar"
+  - "Class subpath — hash buckets preserve scalar declaration order; atomic conflicts follow stylesheet order; dotFlush/dotReset manage collection"
+  - "Node SSR — dotRunInScopeAsync collects CSS per request, including post-await atomic rules; public/older class setup keeps explicit syncClassConfig, while internal #3168 collecting class calls follow active global configuration automatically"
   # ── Cross-Platform (RN) ──
-  - "Shared resolver pipeline — one resolver, target-specific adapters (adaptNative / adaptWeb / adaptFlutter)"
-  - "adaptNative() — px→number, transform→array, boxShadow→RN shadow props, 45+ unsupported props silently dropped"
-  - "RN native subpath — import from '@hua-labs/dot/native' (auto target: 'native')"
+  - "Shared resolver pipeline — target-specific adapters with case-insensitive CSS length units and leading normalized through effective font context without CSS priority metadata; physical padding/margin shorthands replace earlier side utilities; absolute 2–4-value padding/margin preserves edges in native/Flutter/IR, unresolved multi-value spacing is omitted; later physical border width/color/radius shorthands replace earlier same-family sides/corners"
+  - "Concrete opacity numbers/percentages normalize and clamp to 0–1 in native/Flutter/wire/codegen; unresolved expressions are omitted while web CSS is preserved"
+  - "Absolute 2–4-value circular radius shorthands preserve corners in native/Flutter/IR with equivalent-unit roundoff tolerance; compound elliptical or unresolved radii are omitted, and Swift retains uniform-only output"
+  - "Absolute two-value gap preserves row/column axes in native and IR; unresolved compound gaps are omitted, while Flutter/emitter gap support remains unchanged"
+  - "adaptNative() — px→number, numeric leading spellings→font-relative pixels, CSS flex shorthand members→grow/shrink/basis, transform→array with scalar angle/scale/rem conversion, boxShadow→RN props with ordered color/inset members, absolute RGB alpha, transparent and configured rem/em lengths, unsupported values dropped"
+  - "RN native subpath — dot(), dotMap(), and dotVariants() from '@hua-labs/dot/native' bind to native output without mutating global runtime"
   - "RN conditional export — Metro resolves 'react-native' condition automatically"
   # ── Flutter Adapter ──
   - "adaptFlutter() — CSSProperties → FlutterRecipe (structured widget composition map)"
@@ -50,16 +59,18 @@ features:
   - "getDotAxCatalog() — package-owned read-only AX catalog derived from capability metadata for AI/tooling guidance"
   # ── Customization ──
   - "createDotConfig() — token overrides (colors, spacing, borderRadius, fontSize, gridCols, breakpoints, remBase, etc.)"
-  - "CSS variable bridge — 17 semantic color tokens (background, foreground, card, muted, accent, etc.)"
+  - "CSS variable bridge — built-in semantic names plus custom mappings; application CSS supplies variable values"
   - "strictMode — throws on unknown tokens; warnUnknown — dev console.warn"
   # ── Performance ──
+  - "createDot(config) — captured per-instance configuration, caches, bound variants and namespaced class/SSR collection; legacy global APIs remain available"
+  - "Deeply readonly plain results — nested target/state/variant values are frozen; structuredClone and JSON-safe copies are writable"
   - "2-layer FIFO cache — input-level (500) + token-level (1000) caching"
-  - "clearDotCache() — reset after config changes or for memory management"
+  - "clearDotCache() — clear borrowed-result input/token caches; createDotConfig already creates fresh caches"
+  - "Build-time codegen subpath and dot-codegen CLI — explicit definitions to bounded SwiftUI/Compose source mappings; scalar transform units normalize, unresolved offsets are omitted; compile with the target SDK"
 
 quickStart: |
   import { dot, dotMap, dotExplain, createDotConfig, adaptFlutter,
            CAPABILITY_MATRIX, PROPERTY_TO_FAMILY } from '@hua-labs/dot';
-  import type { FlutterRecipe } from '@hua-labs/dot';
 
   // Basic usage
   const style = dot('p-4 flex items-center bg-primary-500 text-white rounded-lg');
@@ -74,9 +85,9 @@ quickStart: |
   // dot('p-4 rounded-lg') → { padding: 16, borderRadius: 8 }
 
   // Flutter target → FlutterRecipe
-  const recipe = dot('p-4 bg-blue-500 rounded-lg', { target: 'flutter' }) as FlutterRecipe;
+  const recipe = dot('p-4 bg-blue-500 rounded-lg', { target: 'flutter' });
   // { padding: { top: 16, right: 16, bottom: 16, left: 16 },
-  //   decoration: { color: '#3b82f6', borderRadius: { topLeft: 8, ... } } }
+  //   decoration: { color: '#0079b1', borderRadius: { topLeft: 8, ... } } }
 
   // adaptFlutter() directly
   adaptFlutter({ padding: '16px', backgroundColor: '#3b82f6', borderRadius: '8px' });
@@ -91,11 +102,11 @@ quickStart: |
 
   // Gradient
   dot('bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500');
-  // { backgroundImage: 'linear-gradient(to right, #3b82f6, #a855f7, #ec4899)' }
+  // { backgroundImage: 'linear-gradient(to right, #0079b1, #8650c5, #b33b8a)' }
 
   // Dark mode
   dot('bg-white dark:bg-gray-900', { dark: true });
-  // { backgroundColor: '#111827' }
+  // { backgroundColor: '#121418' }
 
   // Responsive (mobile-first cascade)
   dot('p-4 md:p-8 lg:p-12', { breakpoint: 'lg' });
@@ -108,7 +119,7 @@ quickStart: |
 
   // State variants (hover/focus/active)
   dotMap('bg-white hover:bg-gray-100 focus:bg-gray-200');
-  // { base: { backgroundColor: '#ffffff' }, hover: { backgroundColor: '#f3f4f6' }, focus: { backgroundColor: '#e5e7eb' } }
+  // { base: { backgroundColor: '#ffffff' }, hover: { backgroundColor: '#dee1e4' }, focus: { backgroundColor: '#c1c4c8' } }
 
   // Ring + shadow composition (merged into one boxShadow string)
   dot('ring-2 shadow-md');
@@ -132,11 +143,11 @@ quickStart: |
 
   // Opacity modifier
   dot('bg-primary-500/50 text-gray-900/80');
-  // { backgroundColor: 'rgb(59 130 246 / 0.5)', color: 'rgb(17 24 39 / 0.8)' }
+  // { backgroundColor: 'rgb(43 108 214 / 0.5)', color: 'rgb(18 20 24 / 0.8)' }
 
   // Ring (focus ring styling)
   dotMap('ring-2 focus:ring-blue-500');
-  // { base: { boxShadow: '0 0 0 2px #3b82f6' }, focus: { boxShadow: '0 0 0 3px #3b82f6' } }
+  // { base: { boxShadow: '0 0 0 2px var(--color-ring)' }, focus: { boxShadow: '0 0 0 2px #0079b1' } }
 
   // Space + line-clamp
   dot('flex flex-col space-y-4 line-clamp-3');
@@ -163,29 +174,117 @@ related:
   - "dot-aot"
 
 sections:
+  - title: "Web migration ownership"
+    content: |
+      Use dot() for style data and @hua-labs/dot/class for DOM CSS rules; a UI
+      component's dot prop belongs to its own declared render contract. Keep
+      existing DOM CSS/CSS Modules and dynamic style. UI WebStylesProvider does
+      not collect bare DOM dotClass SSR output: use the request scopes in the
+      [Detailed Guide](./DETAILED_GUIDE.md#request-scopes-and-configuration) and
+      include returned CSS in that response. The selected UI package's Web Styles
+      Migration guide separates its provider/CSS setup, compatibility classDot,
+      historical public pins and candidate source. A workspace version, MCP tool
+      result or source import is not tarball/installed-browser release proof.
+  - title: "Native source generation"
+    content: |
+      `@hua-labs/dot/codegen` exposes extraction, IR conversion and Swift/Compose
+      emitters. Use explicit JSON string definitions and identifier-safe names:
+      `dot-codegen --target swift --input styles.json --output Generated`.
+      Compile the emitted source with your target SDK. TS/JS extraction is a
+      lexical pattern scan, not import-aware AOT. Native source generation is
+      not a renderer or full CSS translation; see the packed detailed guide for
+      supported mappings, CLI flags, global configuration and target limitations.
+      Swift/Compose modifiers and palettes preserve concrete CSS 3/4/6/8-digit
+      hex colors and transparent, including RGBA alpha. Absolute RGB functions
+      normalize finite numeric/percentage channels and alpha to bounded sRGB.
+      Context-dependent CSS
+      colors still require caller resolution; generated text is not device proof.
+  - title: "Class CSS and SSR"
+    content: |
+      Import `dotClass`, `dotCSS`, `dotRunInScopeAsync`, and `syncClassConfig` from
+      `@hua-labs/dot/class`. For concurrent Node rendering, wrap each request in
+      `await dotRunInScopeAsync(async () => dotClass('p-4', { naming: 'atomic' }))`
+      and include that result's `css` in its response. Unscoped `dotFlush()` is a
+      serial collector, not request isolation. AsyncLocalStorage requires Node's
+      `process.getBuiltinModule`; unsupported hosts fall back to shared collection.
+      Public/older class installations retain explicit `syncClassConfig()` after
+      global setup. Internal #3168 global collecting `dotClass`/`dotCSS` instead
+      follow active global configuration on each call; explicit sync still clears
+      compilation/cache and emission state. No public version containing that
+      change is selected here; verify the installed artifact before omitting sync.
+      Legacy theme configuration remains global; use captured `createDot(config)`
+      instances for independent configs and each instance's request collector for
+      concurrent SSR. See the packed detailed guide for sync
+      scopes, atomic precedence, browser injection and configuration limits.
+  - title: "Consumer contracts and limitations"
+    content: |
+      `dot()`/`dotMap()` cache hits retain deeply readonly, recursively frozen plain
+      objects/arrays, including nested native/Flutter and variant values. Strict
+      writes throw; sloppy assignments may do nothing, but cannot corrupt another
+      consumer. Spread web properties, copy nested fields, or use structuredClone
+      and JSON-safe copying before editing. Caller inputs are copied, not frozen.
+      `createDotConfig()` replaces config using
+      defaults plus its argument and clears caches; it is module-global, not
+      request-local. `semanticVars()` only creates references, not CSS definitions.
+
+      The application supplies semantic CSS variables, fonts and animation
+      keyframes. Undefined `--color-ring` can invalidate a combined shadow;
+      `animate-spin` requires installed `@keyframes spin`. Inline CSSOM assignment
+      does not accept an `!important` suffix; use generated class CSS or an explicit
+      CSS priority setter. An empty web capability report is not browser detection.
+
+      `dotCx` accepts strings/falsy values, not nested arrays or object maps.
+      Ring width/color parts compose independently with the shadow layer;
+      `ring-offset-*` maps to outlineOffset. See the
+      Detailed Guide for target-specific constraints rather than inferring full
+      Tailwind/clsx/native renderer parity.
+
+  - title: "Editor authoring and agent discovery"
+    content: |
+      Installed Dot 0.3.0 supports the existing root and class APIs; it has
+      no `@hua-labs/dot/authoring` export. An editor can use the new authoring
+      entry only when its selected tarball declares it:
+
+      ```ts
+      import { createDotAuthoring } from "@hua-labs/dot/authoring";
+      const catalog = createDotAuthoring();
+      const suggestions = catalog.getCompletionsForPrefix("md:p-");
+      ```
+
+      This catalog resolves project completion data; it does not render or
+      install CSS. MCP consumers start with `tools/list`. Published
+      `dot-mcp@0.2.0` exposes `dot_complete` for suggestions. If the selected
+      adapter exposes `dot_discover` and `dot_css`, use them to inspect
+      candidate capabilities and CSS. The editor subpath is a separate API. Check runtime values
+      and target rendering independently.
+
   - title: "AI / Operator Guide"
     content: |
       `@hua-labs/dot` is intentionally not a full Tailwind runtime. AI agents and advanced operators should read [`AI_GUIDE.md`](./AI_GUIDE.md) before claiming cross-platform support, adding new token families, or using dot for responsive/state/motion-heavy UI.
 
 apiNotes:
+  getDotConfigVersion:
+    description: "Platform configuration revision used to invalidate cached styles after global Dot configuration changes."
+  createDot:
+    description: "Capture configuration without caller aliases; own root/state/cache/variants and deterministic config-namespaced class/SSR collection. No global swaps or instance setter. Use instance dotRunInScopeAsync per overlapping Node request; CSS variables stay live without rebuilding. Deep readonly plain results are frozen: strict writes throw, sloppy writes cannot change cached values; structuredClone/JSON-safe copies stay writable. See Detailed Guide: Isolated engine instances."
   dot:
     description: "Convert utility string to flat style object. Type-safe overloads narrow return type by target literal: dot(input, { target: 'native' }) → RNStyleObject, dot(input, { target: 'flutter' }) → FlutterRecipe, dot(input) → StyleObject. Options: { dark?: boolean, breakpoint?: string, target?: 'web' | 'native' | 'flutter' }"
   dotMap:
-    description: "Convert utility string to style map with state variants. Same type-safe overloads as dot(). Returns { base, hover?, focus?, active?, 'focus-visible'?, 'focus-within'?, disabled? }"
+    description: "Convert utility string to style map with state variants. Same type-safe overloads as dot(). Returns { base, hover?, focus?, active?, 'focus-visible'?, 'focus-within'?, disabled? }. Native/Flutter typography states use selected base font/leading as conversion context; font-size changes emit recomputed leading without copying unrelated base properties. Web deltas stay CSS. Merge Flutter textStyle fields explicitly. Each state is relative to base, not other states or later consumer overrides."
   dotExplain:
-    description: "Resolve a utility string and return both styles and a capability report. Returns DotExplainResult { styles, report: { _dropped?, _approximated?, _capabilities?, _details? } }. For web target returns empty report. Useful for debugging cross-platform compatibility."
+    description: "Resolve styles and target adapter diagnostics: DotExplainResult { styles, report: { _dropped?, _approximated?, _capabilities?, _details? } }. Web returns an empty report, not CSS value validation or browser feature detection. Family support and concrete output do not prove target rendering."
   createDotConfig:
-    description: "Set global token configuration with deep merge. Accepts theme overrides (colors, spacing, borderRadius, fontSize, gridCols), runtime target, breakpoints (custom array), remBase, cache settings, strictMode, warnUnknown."
+    description: "Replace module-global configuration with defaults deeply merged with this argument and create fresh resolution caches; not an incremental merge into the previous config or request-local state. Accepts theme, runtime target, breakpoints, remBase, cache settings, strictMode and warnUnknown. Public/older class builds keep explicit syncClassConfig after setup; internal #3168 collecting dotClass/dotCSS follow active global config automatically, with explicit sync retained as a cache/emission reset. No public fixed version is selected. Recreate legacy variant factories after setup; captured createDot instances remain independent."
   clearDotCache:
-    description: "Clear both input and token caches. Call after config changes or for memory management."
+    description: "Clear input and token caches. The public configuration setter already creates fresh caches. Returned cached styles must not be mutated."
   adaptNative:
-    description: "Convert web CSSProperties to RN StyleSheet format. px→number, transform→array, boxShadow→RN shadow props, 45+ unsupported props silently dropped. Supports warnDropped option for dev warnings."
+    description: "Convert web CSSProperties to RN StyleSheet format. px→number, transform→array, boxShadow→RN shadow props, 45+ unsupported props silently dropped. Unitless lineHeight multiplies the converted fontSize, including rem values. Supports warnDropped option for dev warnings."
   adaptWeb:
     description: "Identity adapter for web — returns input as-is. Used for symmetry with adaptNative."
   adaptFlutter:
-    description: "Convert web CSSProperties to FlutterRecipe — structured output mapping to Flutter widget composition (BoxDecoration, EdgeInsets, TextStyle, Matrix4, etc.). Options: { remBase?: number }. Gradient backgroundImage is mapped to FlutterGradient inside decoration."
+    description: "Convert web CSSProperties to FlutterRecipe — structured output mapping to Flutter widget composition (BoxDecoration, EdgeInsets, TextStyle, Matrix4, etc.). Options: { remBase?: number }. Supported px/rem/em lineHeight lengths become height multipliers relative to converted fontSize (fallback remBase); em retains the existing remBase convention, not browser inheritance. Gradient backgroundImage is mapped to FlutterGradient inside decoration."
   dotCx:
-    description: "clsx replacement — filters falsy values and joins utility strings. No style computation."
+    description: "Join non-empty string arguments, ignoring falsy values. No nested arrays/object-map grammar, token merging or style computation."
   dotVariants:
     description: "CVA-style variant system. Accepts base, variants, defaultVariants, compoundVariants. Returns function that produces StyleObject."
   CAPABILITY_MATRIX:
@@ -195,9 +294,9 @@ apiNotes:
   getCapability:
     description: "getCapability(property, target, value?) → CapabilityLevel. Programmatic per-property capability query. Checks value-level overrides first (e.g. display:flex is 'native' on RN), then family-level lookup."
   getDotAxCatalog:
-    description: "getDotAxCatalog() → DotAxCatalog. Read-only package AX catalog derived from CAPABILITY_MATRIX / PROPERTY_TO_FAMILY, with composition metadata for internal marker families such as ring and divide. Stable, JSON-serializable, and intended for AI/tooling guidance without executing dot() or dotExplain()."
+    description: "getDotAxCatalog() → DotAxCatalog. Read-only family-level AX guidance derived from CAPABILITY_MATRIX / PROPERTY_TO_FAMILY, with ring/divide composition metadata. JSON-serializable without executing dot() or dotExplain(); does not certify every value/unit, CSS cascade or target renderer."
   "@hua-labs/dot/native":
-    description: "Native subpath entry — dot() and dotMap() pre-bound to target: 'native'. Also auto-resolved via 'react-native' package.json condition in Metro."
+    description: "Native subpath entry — dot(), dotMap(), and dotVariants() pre-bound to native output; variants return RNStyleObject and preserve boolean/default/compound selection. The react-native package condition selects this same entry. Package condition checks are not device/Metro rendering proof."
   "@hua-labs/dot/flutter":
     description: "Flutter recipe subpath — dot(), dotMap(), and dotExplain() are pre-bound to target: 'flutter'. Exposes the existing FlutterRecipe types and the versioned JSON-safe recipe wire helper, but not the web-only dotVariants API. Produces recipe data only; no Dart runtime or widgets are included."
   createFlutterRecipeWire:

@@ -27,13 +27,35 @@ export function useAutoPlay(options: AutoPlayConfig = {}) {
   const [isPaused, setIsPaused] = useState(false);
 
   const intervalRef = useRef<number | null>(null);
-  const timeoutRef = useRef<number | null>(null);
+  const delayRef = useRef<{ id: number; deadline: number } | null>(null);
+  const pausedDelayRef = useRef<number | null>(null);
   const repeatCountRef = useRef(0);
 
   // 하이드레이션 이슈 해결을 위한 mounted 상태 관리
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const clearPlaybackTimers = useCallback(() => {
+    if (intervalRef.current !== null) {
+      window.clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    if (delayRef.current !== null) {
+      window.clearTimeout(delayRef.current.id);
+      delayRef.current = null;
+    }
+  }, []);
+
+  // 자동 재생 정지
+  const stop = useCallback(() => {
+    clearPlaybackTimers();
+    pausedDelayRef.current = null;
+    setIsPlaying(false);
+    setIsPaused(false);
+    setCurrentStep(0);
+    repeatCountRef.current = 0;
+  }, [clearPlaybackTimers]);
 
   // 다음 단계로 진행
   const next = useCallback(() => {
@@ -51,73 +73,59 @@ export function useAutoPlay(options: AutoPlayConfig = {}) {
 
       return nextStep;
     });
-  }, [repeat]);
+  }, [repeat, stop]);
 
-  // 인터벌 시작
-  const startInterval = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-    }
+  const schedulePlayback = useCallback(
+    (wait: number) => {
+      const startInterval = () => {
+        delayRef.current = null;
+        intervalRef.current = window.setInterval(next, interval);
+      };
 
-    intervalRef.current = window.setInterval(() => {
-      next();
-    }, interval);
-  }, [interval, next]);
+      if (wait > 0) {
+        const deadline = performance.now() + wait;
+        const id = window.setTimeout(startInterval, wait);
+        delayRef.current = { id, deadline };
+      } else {
+        startInterval();
+      }
+    },
+    [interval, next],
+  );
 
   // 일시정지
   const pause = useCallback(() => {
-    if (!isPlaying) return;
+    const pending = delayRef.current;
+    if (pending === null && intervalRef.current === null) return;
 
+    pausedDelayRef.current =
+      pending === null ? 0 : Math.max(0, pending.deadline - performance.now());
+    clearPlaybackTimers();
     setIsPaused(true);
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-  }, [isPlaying]);
+  }, [clearPlaybackTimers]);
 
   // 재개
   const resume = useCallback(() => {
-    if (!isPlaying || !isPaused) return;
+    const remaining = pausedDelayRef.current;
+    if (remaining === null) return;
 
+    pausedDelayRef.current = null;
     setIsPaused(false);
-    startInterval();
-  }, [isPlaying, isPaused, startInterval]);
-
-  // 자동 재생 정지
-  const stop = useCallback(() => {
-    setIsPlaying(false);
-    setIsPaused(false);
-    setCurrentStep(0);
-    repeatCountRef.current = 0;
-
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
-  }, []);
+    schedulePlayback(remaining);
+  }, [schedulePlayback]);
 
   // 자동 재생 시작
   const start = useCallback(() => {
     if (!mounted) return;
 
+    clearPlaybackTimers();
+    pausedDelayRef.current = null;
     setIsPlaying(true);
     setIsPaused(false);
     setCurrentStep(0);
     repeatCountRef.current = 0;
-
-    // 초기 지연
-    if (delay > 0) {
-      timeoutRef.current = window.setTimeout(() => {
-        startInterval();
-      }, delay);
-    } else {
-      startInterval();
-    }
-  }, [mounted, delay, startInterval]);
+    schedulePlayback(delay);
+  }, [mounted, delay, clearPlaybackTimers, schedulePlayback]);
 
   // 이전 단계로 이동
   const previous = useCallback(() => {
@@ -189,14 +197,10 @@ export function useAutoPlay(options: AutoPlayConfig = {}) {
   // 클린업
   useEffect(() => {
     return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
+      clearPlaybackTimers();
+      pausedDelayRef.current = null;
     };
-  }, []);
+  }, [clearPlaybackTimers]);
 
   return {
     isPlaying,

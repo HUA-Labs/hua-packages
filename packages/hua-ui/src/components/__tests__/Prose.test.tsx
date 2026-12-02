@@ -1,22 +1,9 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { createRef } from "react";
+import { dot } from "@hua-labs/dot";
+import { DotStylesProvider } from "../DotStyleContext";
 import { Prose } from "../Prose";
-
-vi.mock("@hua-labs/dot", () => ({
-  dot: (input: string) => {
-    const styles: Record<string, Record<string, string>> = {
-      "mt-4": { marginTop: "1rem" },
-      "max-w-2xl": { maxWidth: "42rem" },
-      "p-6": { padding: "1.5rem" },
-    };
-    const result: Record<string, string> = {};
-    for (const token of input.split(/\s+/)) {
-      Object.assign(result, styles[token] ?? {});
-    }
-    return result;
-  },
-}));
 
 describe("Prose", () => {
   it("should render children", () => {
@@ -43,7 +30,7 @@ describe("Prose", () => {
         <p>Content</p>
       </Prose>,
     );
-    expect(container.firstChild).toHaveDotStyle("hua-prose");
+    expect(container.firstChild).toHaveClass("hua-prose");
   });
 
   it("should render as different element via as prop", () => {
@@ -117,7 +104,7 @@ describe("Prose", () => {
       </Prose>,
     );
     const el = container.firstChild as HTMLElement;
-    expect(el.style.marginTop).toBe("1rem");
+    expect(el.style.marginTop).toBe("16px");
   });
 
   it("should merge dot and explicit style", () => {
@@ -127,9 +114,67 @@ describe("Prose", () => {
       </Prose>,
     );
     const el = container.firstChild as HTMLElement;
-    expect(el.style.marginTop).toBe("1rem");
+    expect(el.style.marginTop).toBe("16px");
     expect(el.style.color).toBe("red");
   });
+
+  it("attaches the provider's hover rule to the caller's article", () => {
+    render(
+      <DotStylesProvider>
+        <Prose as="article" className="app-doc" dot="hover:opacity-50" />
+      </DotStylesProvider>,
+    );
+    const article = screen.getByRole("article");
+    expect(article).toHaveClass("app-doc", "hua-prose");
+    const name = Array.from(article.classList).find((cls) =>
+      cls.startsWith("hua-prose-state-"),
+    );
+    expect(name).toBeTruthy();
+    expect(
+      Array.from(document.querySelectorAll("style")).some((sheet) =>
+        sheet.textContent?.includes(`.${name}:where(:hover`),
+      ),
+    ).toBe(true);
+  });
+
+  it("retains complete gradient stops when a breakpoint supplies the direction", () => {
+    const input = "from-red-500 to-blue-500 md:bg-gradient-to-r";
+    render(
+      <DotStylesProvider>
+        <Prose as="article" dot={input} />
+      </DotStylesProvider>,
+    );
+    const expected = document.createElement("article");
+    expected.style.backgroundImage = String(
+      dot(input, { breakpoint: "md" }).backgroundImage,
+    );
+    expect(expected.style.backgroundImage).toContain("to right");
+    expect(screen.getByRole("article").style.backgroundImage).toBe(
+      expected.style.backgroundImage,
+    );
+  });
+
+  it.each(["rowGap", "columnGap"] as const)(
+    "restores the gap after clearing %s",
+    (axis) => {
+      const item = (override: boolean) => (
+        <DotStylesProvider>
+          <Prose
+            as="article"
+            dot="gap-4 hover:opacity-50"
+            style={override ? { [axis]: "12px" } : {}}
+          />
+        </DotStylesProvider>
+      );
+      const { rerender } = render(item(true));
+      const article = screen.getByRole("article");
+      expect(article.style[axis]).toBe("12px");
+      rerender(item(false));
+      expect(article.style.gap).toBe("16px");
+      rerender(item(true));
+      expect(article.style[axis]).toBe("12px");
+    },
+  );
 
   it("should forward ref", () => {
     const ref = createRef<HTMLElement>();
@@ -187,14 +232,14 @@ describe("Prose", () => {
     expect(el).toHaveAttribute("data-prose-color", "gray");
   });
 
-  it("should not allow className to override hua-prose", () => {
+  it("keeps the typography class alongside the exact caller class", () => {
     const { container } = render(
-      <Prose {...({ className: "external" } as Record<string, unknown>)}>
+      <Prose as="article" className="external  custom">
         <p>Content</p>
       </Prose>,
     );
     const el = container.firstChild as HTMLElement;
-    expect(el).toHaveDotStyle("hua-prose");
-    expect(el).not.toHaveDotStyle("external");
+    expect(el.tagName).toBe("ARTICLE");
+    expect(el).toHaveAttribute("class", "hua-prose external  custom");
   });
 });

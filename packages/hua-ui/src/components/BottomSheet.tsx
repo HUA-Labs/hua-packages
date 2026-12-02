@@ -1,26 +1,48 @@
 "use client";
 
 import React from "react";
-import { Icon } from "./Icon";
+import { createPortal } from "react-dom";
+import { dot } from "@hua-labs/dot";
+import { useBreakpoint } from "../hooks/useBreakpoint";
+import { Box } from "./Box";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { useWebStyleRef } from "../hooks/useWebStyleRef";
+import {
+  useAccessibleOverlay,
+  useBodyScrollLock,
+} from "../lib/accessible-overlay";
+import { composeRefs } from "../lib/Slot";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { OVERLAY_BACKDROP_DOT } from "../lib/styles/overlay-backdrop";
+import { useWebRecipeStyle } from "./web-recipe-style";
+import {
+  OverlayCloseButton,
+  OverlayHeaderCloseContext,
+} from "./OverlayCloseButton";
+
+function isPanelTouch(event: React.TouchEvent<HTMLDivElement>) {
+  return (
+    event.target instanceof Node && event.currentTarget.contains(event.target)
+  );
+}
 
 /**
  * BottomSheet 컴포넌트의 props / BottomSheet component props
  * @typedef {Object} BottomSheetProps
- * @property {boolean} open - BottomSheet 열림/닫힘 상태 / BottomSheet open/close state
- * @property {(open: boolean) => void} onOpenChange - 상태 변경 콜백 / State change callback
+ * @property {boolean} isOpen - BottomSheet 열림/닫힘 상태 / BottomSheet open/close state
+ * @property {() => void} onClose - 닫기 요청 콜백 / Close request callback
  * @property {React.ReactNode} children - BottomSheet 내용 / BottomSheet content
  * @property {React.CSSProperties} [style] - 인라인 스타일 / Inline style
  * @property {"sm" | "md" | "lg" | "xl" | "full"} [height="md"] - BottomSheet 높이 / BottomSheet height
  * @property {boolean} [showBackdrop=true] - 배경 오버레이 표시 여부 / Show backdrop overlay
- * @property {string} [backdropClassName] - 배경 오버레이 추가 CSS 클래스 / Backdrop overlay additional CSS class
+ * @property {string} [backdropDot] - 배경 오버레이 dot / Backdrop overlay dot
  * @property {boolean} [closeOnBackdropClick=true] - 배경 클릭 시 닫기 여부 / Close on backdrop click
  * @property {boolean} [closeOnEscape=true] - ESC 키로 닫기 여부 / Close on ESC key
  * @property {boolean} [showDragHandle=true] - 드래그 핸들 표시 여부 / Show drag handle
  * @property {number[]} [snapPoints=[25, 50, 75, 100]] - 스냅 포인트 (퍼센트) / Snap points (percentage)
  * @property {number} [defaultSnap=50] - 기본 스냅 포인트 (퍼센트) / Default snap point (percentage)
  */
-interface BottomSheetProps extends Omit<
+export interface BottomSheetProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
   "children" | "style"
 > {
@@ -46,12 +68,20 @@ interface BottomSheetProps extends Omit<
   closeOnEscape?: boolean;
   /** 드래그 핸들 표시 여부 / Show drag handle */
   showDragHandle?: boolean;
-  /** 닫기 버튼 표시 여부 / Show close button */
+  /** Explicitly show a surface close button or hide the built-in close controls. */
   closable?: boolean;
+  /** Accessible name for the surface close button. */
+  closeButtonLabel?: string;
   /** 스냅 포인트 (퍼센트) / Snap points (percentage) */
   snapPoints?: number[];
   /** 기본 스냅 포인트 (퍼센트) / Default snap point (percentage) */
   defaultSnap?: number;
+  /** Opt into a body portal with background isolation and contained focus. */
+  modal?: boolean;
+  /** Associate the launcher with the sheet and explicitly route focus back to it on close. */
+  triggerRef?: React.RefObject<HTMLElement | null>;
+  /** Prefer this target on open and opt into focus management on a non-modal sheet. */
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
 /**
@@ -70,7 +100,7 @@ interface BottomSheetProps extends Omit<
  * // 기본 사용 / Basic usage
  * const [open, setOpen] = useState(false)
  *
- * <BottomSheet open={open} onOpenChange={setOpen}>
+ * <BottomSheet isOpen={open} onClose={() => setOpen(false)}>
  *   <BottomSheetHeader>제목</BottomSheetHeader>
  *   <BottomSheetContent>내용</BottomSheetContent>
  * </BottomSheet>
@@ -78,8 +108,8 @@ interface BottomSheetProps extends Omit<
  * @example
  * // 커스텀 스냅 포인트 / Custom snap points
  * <BottomSheet
- *   open={open}
- *   onOpenChange={setOpen}
+ *   isOpen={open}
+ *   onClose={() => setOpen(false)}
  *   snapPoints={[30, 60, 90]}
  *   defaultSnap={30}
  * >
@@ -91,8 +121,7 @@ interface BottomSheetProps extends Omit<
  * @returns {JSX.Element} BottomSheet 컴포넌트 / BottomSheet component
  *
  * Consumers must provide aria-label or aria-labelledby for the dialog name.
- * This component does not claim aria-modal because it does not yet isolate the
- * background or contain and restore focus.
+ * Pass modal to present a blocking sheet with background isolation and contained focus.
  */
 const BottomSheet = React.forwardRef<HTMLDivElement, BottomSheetProps>(
   (
@@ -108,17 +137,25 @@ const BottomSheet = React.forwardRef<HTMLDivElement, BottomSheetProps>(
       closeOnBackdropClick = true,
       closeOnEscape = true,
       showDragHandle = true,
-      closable: _closable = true,
+      closable,
+      closeButtonLabel = "Close bottom sheet",
       snapPoints = [25, 50, 75, 100],
       defaultSnap = 50,
+      modal = false,
+      triggerRef,
+      initialFocusRef,
+      id,
       onTouchStart: consumerOnTouchStart,
       onTouchMove: consumerOnTouchMove,
       onTouchEnd: consumerOnTouchEnd,
+      onTouchCancel: consumerOnTouchCancel,
       ...props
     },
     ref,
   ) => {
     const _isOpen = isOpen ?? false;
+    const breakpoint = useBreakpoint(_isOpen && !!dotProp);
+    useBodyScrollLock(_isOpen && !modal);
     const handleClose = React.useCallback(() => {
       onClose?.();
     }, [onClose]);
@@ -126,9 +163,29 @@ const BottomSheet = React.forwardRef<HTMLDivElement, BottomSheetProps>(
     const [isVisible, setIsVisible] = React.useState(false);
     const [isAnimating, setIsAnimating] = React.useState(false);
     const [currentHeight, setCurrentHeight] = React.useState(defaultSnap);
-    const [isDragging, setIsDragging] = React.useState(false);
-    const [startY, setStartY] = React.useState(0);
-    const [currentY, setCurrentY] = React.useState(0);
+    const dragStart = React.useRef<{ identifier: number; y: number } | null>(
+      null,
+    );
+    const [dragOffset, setDragOffset] = React.useState<number | null>(null);
+    const rootRef = React.useRef<HTMLDivElement>(null);
+    const panelRef = React.useRef<HTMLDivElement>(null);
+    const combinedRef = React.useMemo(() => composeRefs(ref, panelRef), [ref]);
+    const generatedPanelId = React.useId();
+    const panelId = id ?? `bottom-sheet-panel-${generatedPanelId}`;
+    const prefersReducedMotion = useReducedMotion();
+    const { isTopOverlay, isTopOverlayEvent } = useAccessibleOverlay({
+      active: _isOpen && isVisible,
+      modal,
+      manageFocus: modal || Boolean(initialFocusRef || triggerRef),
+      focusOnOpen: modal || Boolean(initialFocusRef),
+      closeOnEscape,
+      onClose: handleClose,
+      rootRef,
+      panelRef,
+      panelId,
+      triggerRef,
+      initialFocusRef,
+    });
 
     const heightStyles: Record<string, React.CSSProperties> = {
       sm: { height: "16rem" },
@@ -142,70 +199,86 @@ const BottomSheet = React.forwardRef<HTMLDivElement, BottomSheetProps>(
       if (_isOpen) {
         setIsVisible(true);
         setIsAnimating(true);
-        const timer = setTimeout(() => setIsAnimating(false), 50);
+        const timer = setTimeout(
+          () => setIsAnimating(false),
+          prefersReducedMotion ? 0 : 50,
+        );
         return () => clearTimeout(timer);
       } else {
+        dragStart.current = null;
+        setDragOffset(null);
         setIsAnimating(true);
-        const timer = setTimeout(() => {
-          setIsVisible(false);
-          setIsAnimating(false);
-        }, 300);
+        const timer = setTimeout(
+          () => {
+            setIsVisible(false);
+            setIsAnimating(false);
+          },
+          prefersReducedMotion ? 0 : 300,
+        );
         return () => clearTimeout(timer);
       }
-    }, [_isOpen]);
+    }, [_isOpen, prefersReducedMotion]);
 
-    React.useEffect(() => {
-      if (!closeOnEscape) return;
-
-      const handleEscapeKey = (e: KeyboardEvent) => {
-        if (e.key === "Escape" && _isOpen) {
-          handleClose();
-        }
-      };
-
-      if (_isOpen) {
-        document.addEventListener("keydown", handleEscapeKey);
-        document.body.style.overflow = "hidden";
-      }
-
-      return () => {
-        document.removeEventListener("keydown", handleEscapeKey);
-        document.body.style.overflow = "";
-      };
-    }, [_isOpen, closeOnEscape, handleClose]);
-
-    const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-      setIsDragging(true);
-      setStartY(e.touches[0].clientY);
-      setCurrentY(e.touches[0].clientY);
-      consumerOnTouchStart?.(e);
+    const resetDrag = () => {
+      dragStart.current = null;
+      setDragOffset(null);
     };
 
-    const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-      if (isDragging) {
-        setCurrentY(e.touches[0].clientY);
-      }
-      consumerOnTouchMove?.(e);
+    const getDragOffset = (event: React.TouchEvent<HTMLDivElement>) => {
+      const start = dragStart.current;
+      if (!start || !isPanelTouch(event)) return;
+      const touch = Array.from(event.changedTouches).find(
+        (changed) => changed.identifier === start.identifier,
+      );
+      return touch ? touch.clientY - start.y : undefined;
     };
 
-    const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
-      if (isDragging) {
-        setIsDragging(false);
+    const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+      // React also bubbles events from nested portals through this handler.
+      const touch = event.changedTouches[0];
+      if (
+        touch &&
+        !dragStart.current &&
+        isPanelTouch(event) &&
+        isTopOverlay()
+      ) {
+        dragStart.current = { identifier: touch.identifier, y: touch.clientY };
+        setDragOffset(0);
+      }
+      consumerOnTouchStart?.(event);
+    };
 
-        const deltaY = currentY - startY;
-        const threshold = 100;
+    const handleTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
+      const offset = getDragOffset(event);
+      if (offset !== undefined) {
+        if (isTopOverlay()) setDragOffset(offset);
+        else resetDrag();
+      }
+      consumerOnTouchMove?.(event);
+    };
 
-        if (deltaY > threshold) {
-          // 아래로 드래그 - 닫기
-          handleClose();
-        } else if (deltaY < -threshold) {
-          // 위로 드래그 - 다음 스냅 포인트
-          const currentIndex = snapPoints.indexOf(currentHeight);
-          const nextIndex = Math.min(currentIndex + 1, snapPoints.length - 1);
-          setCurrentHeight(snapPoints[nextIndex]);
+    const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+      const offset = getDragOffset(event);
+      if (offset !== undefined) {
+        resetDrag();
+        if (isTopOverlay()) {
+          const threshold = 100;
+          if (offset > threshold) {
+            handleClose();
+          } else if (offset < -threshold) {
+            const next = Math.min(
+              ...snapPoints.filter((point) => point > currentHeight),
+            );
+            if (Number.isFinite(next)) setCurrentHeight(next);
+          }
         }
       }
-      consumerOnTouchEnd?.(e);
+      consumerOnTouchEnd?.(event);
+    };
+
+    const handleTouchCancel = (event: React.TouchEvent<HTMLDivElement>) => {
+      if (getDragOffset(event) !== undefined) resetDrag();
+      consumerOnTouchCancel?.(event);
     };
 
     if (!isVisible) return null;
@@ -214,37 +287,48 @@ const BottomSheet = React.forwardRef<HTMLDivElement, BottomSheetProps>(
     const backdropOpacity = isAnimating ? (_isOpen ? 1 : 0) : undefined;
 
     // Sheet transform animation
-    const sheetTransform = isAnimating
-      ? _isOpen
-        ? "translateY(0)"
-        : "translateY(100%)"
-      : undefined;
+    const sheetTransform =
+      _isOpen && dragOffset !== null
+        ? `translateY(${dragOffset}px)`
+        : isAnimating
+          ? _isOpen
+            ? "translateY(0)"
+            : "translateY(100%)"
+          : undefined;
 
-    return (
-      <div style={resolveDot("fixed inset-0 z-50")}>
+    const content = (
+      <Box
+        ref={rootRef}
+        dot="fixed inset-0 z-50"
+        inert={!_isOpen}
+        aria-hidden={!_isOpen || undefined}
+      >
         {/* Backdrop */}
         {showBackdrop && (
-          <div
+          <Box
+            dot={`absolute ${OVERLAY_BACKDROP_DOT}`}
             style={mergeStyles(
-              resolveDot(
-                "absolute inset-0 bg-black/85 backdrop-blur-md transition-opacity duration-300",
-              ),
               resolveDot(backdropDot),
               backdropOpacity !== undefined
                 ? { opacity: backdropOpacity }
                 : undefined,
             )}
-            onClick={closeOnBackdropClick ? handleClose : undefined}
+            onClick={
+              closeOnBackdropClick
+                ? (event) => {
+                    if (isTopOverlayEvent(event.nativeEvent)) handleClose();
+                  }
+                : undefined
+            }
           />
         )}
 
         {/* Bottom Sheet */}
-        <div
-          ref={ref}
+        <Box
+          ref={combinedRef}
+          id={panelId}
+          dot="absolute bottom-0 left-0 right-0 bg-background/95 backdrop-blur-xl border-t border-border/50 shadow-2xl rounded-t-lg transition-transform duration-300 ease-out pb-safe"
           style={mergeStyles(
-            resolveDot(
-              "absolute bottom-0 left-0 right-0 bg-background/95 backdrop-blur-xl border-t border-border/50 shadow-2xl rounded-t-lg transition-transform duration-300 ease-out pb-safe",
-            ),
             heightStyles[height],
             height === "full"
               ? {
@@ -252,39 +336,70 @@ const BottomSheet = React.forwardRef<HTMLDivElement, BottomSheetProps>(
                   maxHeight: "100%",
                 }
               : undefined,
-            {
-              transform: isDragging
-                ? `translateY(${currentY - startY}px)`
-                : sheetTransform,
-            },
-            resolveDot(dotProp),
+            sheetTransform ? { transform: sheetTransform } : undefined,
+            dotProp ? dot(dotProp, { breakpoint }) : undefined,
             style,
+            prefersReducedMotion ? { transitionDuration: "0ms" } : undefined,
           )}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchCancel}
+          tabIndex={-1}
           {...props}
           role="dialog"
-          aria-modal={undefined}
+          aria-modal={modal && _isOpen ? "true" : undefined}
         >
           {/* Drag Handle */}
           {showDragHandle && (
-            <div style={resolveDot("flex justify-center pt-3 pb-2")}>
-              <div
-                style={resolveDot(
-                  "w-12 h-1.5 bg-muted-foreground/30 rounded-full",
-                )}
-              />
-            </div>
+            <Box aria-hidden="true" dot="flex justify-center pt-3 pb-2">
+              <Box dot="w-12 h-1.5 bg-muted-foreground/30 rounded-full" />
+            </Box>
           )}
 
-          {children}
-        </div>
-      </div>
+          {closable && onClose && (
+            <OverlayCloseButton
+              label={closeButtonLabel}
+              onClose={handleClose}
+              floating
+            />
+          )}
+          <OverlayHeaderCloseContext.Provider
+            value={closable === undefined ? onClose : null}
+          >
+            {children}
+          </OverlayHeaderCloseContext.Provider>
+        </Box>
+      </Box>
     );
+    return modal && typeof document !== "undefined"
+      ? createPortal(content, document.body)
+      : content;
   },
 );
 BottomSheet.displayName = "BottomSheet";
+
+function useBottomSheetPartStyle(
+  options: Parameters<typeof useWebRecipeStyle>[0],
+  ref: React.ForwardedRef<HTMLDivElement>,
+) {
+  const web = useWebRecipeStyle({ ...options, variantMode: "style-map" });
+  // Preserve the inline defaults and class cascade for existing class-only callers.
+  const hasDot = Boolean(options.dot?.trim());
+  const style = hasDot ? web.style : mergeStyles(options.base, options.style);
+  const styleRef = useWebStyleRef<HTMLDivElement>(style);
+  const hostRef = React.useMemo(
+    () => composeRefs(ref, styleRef),
+    [ref, styleRef],
+  );
+
+  return {
+    ref: hostRef,
+    className: hasDot ? web.className : options.className,
+    style,
+    resources: hasDot ? web.resources : null,
+  };
+}
 
 /**
  * BottomSheetHeader 컴포넌트의 props / BottomSheetHeader component props
@@ -296,6 +411,9 @@ BottomSheet.displayName = "BottomSheet";
  */
 interface BottomSheetHeaderProps {
   children: React.ReactNode;
+  className?: string;
+  /** Dot utilities on this part's div. */
+  dot?: string | undefined;
   /** 인라인 스타일 / Inline style */
   style?: React.CSSProperties;
   showCloseButton?: boolean;
@@ -321,6 +439,8 @@ const BottomSheetHeader = React.forwardRef<
   (
     {
       children,
+      className,
+      dot,
       style,
       showCloseButton = true,
       onClose,
@@ -329,27 +449,25 @@ const BottomSheetHeader = React.forwardRef<
     },
     ref,
   ) => {
+    const sheetClose = React.useContext(OverlayHeaderCloseContext);
+    const close = sheetClose === null ? undefined : (onClose ?? sheetClose);
+    const web = useBottomSheetPartStyle(
+      {
+        part: "bottom-sheet-header",
+        base: resolveDot("flex items-center justify-between px-6 py-4"),
+        dot,
+        style,
+        className,
+      },
+      ref,
+    );
+
     return (
-      <div
-        ref={ref}
-        style={mergeStyles(
-          resolveDot("flex items-center justify-between px-6 py-4"),
-          style,
-        )}
-        {...props}
-      >
+      <div ref={web.ref} className={web.className} style={web.style} {...props}>
+        {web.resources}
         <div style={resolveDot("flex-1")}>{children}</div>
-        {showCloseButton && (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={closeButtonLabel}
-            style={resolveDot(
-              "p-2 rounded-lg hover:bg-muted transition-colors",
-            )}
-          >
-            <Icon name="close" size={20} />
-          </button>
+        {showCloseButton && close && (
+          <OverlayCloseButton label={closeButtonLabel} onClose={close} />
         )}
       </div>
     );
@@ -365,6 +483,9 @@ BottomSheetHeader.displayName = "BottomSheetHeader";
  */
 interface BottomSheetContentProps {
   children: React.ReactNode;
+  className?: string;
+  /** Dot utilities on this part's div. */
+  dot?: string | undefined;
   /** 인라인 스타일 / Inline style */
   style?: React.CSSProperties;
 }
@@ -382,13 +503,21 @@ interface BottomSheetContentProps {
 const BottomSheetContent = React.forwardRef<
   HTMLDivElement,
   BottomSheetContentProps
->(({ children, style, ...props }, ref) => {
+>(({ children, className, dot, style, ...props }, ref) => {
+  const web = useBottomSheetPartStyle(
+    {
+      part: "bottom-sheet-content",
+      base: resolveDot("flex-1 px-6 pb-6 overflow-y-auto"),
+      dot,
+      style,
+      className,
+    },
+    ref,
+  );
+
   return (
-    <div
-      ref={ref}
-      style={mergeStyles(resolveDot("flex-1 px-6 pb-6 overflow-y-auto"), style)}
-      {...props}
-    >
+    <div ref={web.ref} className={web.className} style={web.style} {...props}>
+      {web.resources}
       {children}
     </div>
   );

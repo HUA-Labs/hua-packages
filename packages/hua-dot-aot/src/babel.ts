@@ -13,14 +13,20 @@
  * ```
  */
 
-import { dot } from "@hua-labs/dot";
-import type { DotOptions, DotTarget } from "@hua-labs/dot";
+import {
+  createDot,
+  type DotOptions,
+  type DotTarget,
+  type DotUserConfig,
+} from "@hua-labs/dot";
+import { hasRuntimeConfigImport } from "./runtime-config";
 
 export interface DotAotBabelOptions {
   /** Function names to extract. Default: ['dot'] */
   functionNames?: string[];
   /** Default target. Default: 'web' */
   target?: DotTarget;
+  projectConfig?: DotUserConfig;
 }
 
 interface BabelTypes {
@@ -190,13 +196,22 @@ export default function dotAotBabel(
 ) {
   const t = _babel.types;
   const fnNames = new Set(pluginOptions?.functionNames ?? ["dot"]);
-  const defaultTarget = admitConfiguredTarget(pluginOptions?.target as unknown);
+  const target =
+    pluginOptions?.target === undefined
+      ? pluginOptions?.projectConfig?.runtime
+      : pluginOptions.target;
+  const defaultTarget = admitConfiguredTarget(target);
+  const { dot } = createDot(pluginOptions?.projectConfig);
+  let runtimeConfigured = false;
 
   return {
     name: "dot-aot",
     visitor: {
+      Program(path: { node: unknown }) {
+        runtimeConfigured = hasRuntimeConfigImport(path.node);
+      },
       CallExpression(path: BabelPath) {
-        if (defaultTarget === null) return;
+        if (defaultTarget === null || runtimeConfigured) return;
         const callee = path.node.callee;
         if (!t.isIdentifier(callee) || !fnNames.has(callee.name)) return;
         if (!hasAuthorizedDotBinding(path, callee.name)) return;

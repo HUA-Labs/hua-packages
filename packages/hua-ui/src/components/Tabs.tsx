@@ -2,6 +2,11 @@
 
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { joinWebClassNames } from "../lib/web-classname";
+import { useNavigationWebStyle } from "./navigation-web-style";
+
+// Per-instance identity, without adding public routing/registry state.
+const TabsIdContext = React.createContext("");
 
 // ── Style constants ───────────────────────────────────────────────
 
@@ -138,6 +143,20 @@ const DISABLED_TRIGGER_STYLE: React.CSSProperties = {
 const CONTENT_BASE_STYLE: React.CSSProperties = {
   ...resolveDot("mt-2"),
 };
+const CONTENT_WEB_STATES = [[":focus-within", FOCUS_RING_STYLE]] as const;
+const TRIGGER_HOVER = ":hover:not([aria-selected=true]):not(:disabled)";
+const TRIGGER_FOCUS_AND_DISABLED = [
+  [":focus", FOCUS_RING_STYLE],
+  [":disabled", DISABLED_TRIGGER_STYLE],
+] as const;
+const TRIGGER_WEB_STATES = [
+  [TRIGGER_HOVER, HOVER_TRIGGER_STYLE],
+  ...TRIGGER_FOCUS_AND_DISABLED,
+] as const;
+const UNDERLINE_TRIGGER_WEB_STATES = [
+  [TRIGGER_HOVER, HOVER_UNDERLINE_TRIGGER_STYLE],
+  ...TRIGGER_FOCUS_AND_DISABLED,
+] as const;
 
 // ── TabsContent ───────────────────────────────────────────────────
 
@@ -146,10 +165,7 @@ const CONTENT_BASE_STYLE: React.CSSProperties = {
  * @property {string} value - Unique value for tab panel (must match TabsTrigger value)
  * @property {boolean} [active] - Tab panel active state (auto-set)
  */
-export interface TabsContentProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface TabsContentProps extends React.HTMLAttributes<HTMLDivElement> {
   value: string;
   active?: boolean;
   dot?: string;
@@ -161,36 +177,59 @@ export interface TabsContentProps extends Omit<
  * Displays the tab content panel. Used inside Tabs component.
  */
 const TabsContent = React.forwardRef<HTMLDivElement, TabsContentProps>(
-  ({ dot: dotProp, value, active, children, style, ...props }, ref) => {
+  (
+    {
+      dot: dotProp,
+      value,
+      active,
+      children,
+      className,
+      style,
+      onFocus,
+      onBlur,
+      ...props
+    },
+    ref,
+  ) => {
+    const scopeId = React.useContext(TabsIdContext);
     const [isFocused, setIsFocused] = useState(false);
 
-    const computedStyle = useMemo(
-      () =>
-        mergeStyles(
-          CONTENT_BASE_STYLE,
-          isFocused ? FOCUS_RING_STYLE : undefined,
-          resolveDot(dotProp),
-          style,
-        ),
-      [dotProp, isFocused, style],
-    );
-
+    const web = useNavigationWebStyle({
+      part: "tabs-content",
+      base: CONTENT_BASE_STYLE,
+      states: CONTENT_WEB_STATES,
+      fallbackState: isFocused ? FOCUS_RING_STYLE : undefined,
+      dot: dotProp,
+      style,
+    });
+    const id = `${scopeId}tabpanel-${encodeURIComponent(value)}`;
+    const labelId = `${scopeId}tab-${encodeURIComponent(value)}`;
     if (active === false) return null;
 
     return (
-      <div
-        ref={ref}
-        role="tabpanel"
-        id={`tabpanel-${value}`}
-        aria-labelledby={`tab-${value}`}
-        hidden={!active}
-        style={computedStyle}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        {...props}
-      >
-        {children}
-      </div>
+      <>
+        {web.resources}
+        <div
+          ref={ref}
+          role="tabpanel"
+          id={id}
+          aria-labelledby={labelId}
+          hidden={!active}
+          className={joinWebClassNames(web.className, className)}
+          style={web.style}
+          onFocus={(event) => {
+            setIsFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setIsFocused(false);
+            onBlur?.(event);
+          }}
+          {...props}
+        >
+          {children}
+        </div>
+      </>
     );
   },
 );
@@ -207,10 +246,7 @@ TabsContent.displayName = "TabsContent";
  * @property {"default" | "pills" | "underline" | "cards"} [variant="default"] - Tab style variant
  * @property {"sm" | "md" | "lg"} [size="md"] - Tab size
  */
-export interface TabsProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface TabsProps extends React.HTMLAttributes<HTMLDivElement> {
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
@@ -266,13 +302,15 @@ const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
       variant = "default",
       size = "md",
       children,
+      className,
       style,
       ...props
     },
     ref,
   ) => {
-    const [activeTab, setActiveTab] = React.useState(
-      value || defaultValue || "",
+    const scopeId = `${React.useId()}-`;
+    const [activeTab, setActiveTab] = React.useState<string | undefined>(
+      value ?? defaultValue,
     );
     const isControlled = value !== undefined;
     const currentValue = isControlled ? value : activeTab;
@@ -290,51 +328,58 @@ const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
       }
     }, [value]);
 
-    const computedStyle = useMemo(
-      () =>
-        mergeStyles(
-          { width: "100%" } as React.CSSProperties,
-          orientation === "vertical"
-            ? ({ display: "flex" } as React.CSSProperties)
-            : undefined,
-          resolveDot(dotProp),
-          style,
-        ),
-      [orientation, dotProp, style],
+    const vertical = orientation === "vertical";
+    const base = useMemo<React.CSSProperties>(
+      () => (vertical ? { width: "100%", display: "flex" } : { width: "100%" }),
+      [vertical],
     );
+    const web = useNavigationWebStyle({
+      part: "tabs",
+      base,
+      dot: dotProp,
+      style,
+    });
 
     return (
-      <div ref={ref} style={computedStyle} {...props}>
-        {React.Children.map(children, (child) => {
-          if (React.isValidElement(child)) {
-            if (child.type === TabsContent) {
-              const childProps = child.props as TabsContentProps;
-              return React.cloneElement(child, {
-                active: childProps.value === currentValue,
-              } as Partial<TabsContentProps>);
+      <TabsIdContext.Provider value={scopeId}>
+        {web.resources}
+        <div
+          ref={ref}
+          className={joinWebClassNames(web.className, className)}
+          style={web.style}
+          {...props}
+        >
+          {React.Children.map(children, (child) => {
+            if (React.isValidElement(child)) {
+              if (child.type === TabsContent) {
+                const childProps = child.props as TabsContentProps;
+                return React.cloneElement(child, {
+                  active: childProps.value === currentValue,
+                } as Partial<TabsContentProps>);
+              }
+              if (child.type === TabsList) {
+                return React.cloneElement(child, {
+                  value: currentValue,
+                  onValueChange: handleTabChange,
+                  orientation,
+                  variant,
+                  size,
+                } as Partial<TabsListProps>);
+              }
+              if (typeof child.type !== "string") {
+                return React.cloneElement(child, {
+                  value: currentValue,
+                  onValueChange: handleTabChange,
+                  orientation,
+                  variant,
+                  size,
+                } as Record<string, unknown>);
+              }
             }
-            if (child.type === TabsList) {
-              return React.cloneElement(child, {
-                value: currentValue,
-                onValueChange: handleTabChange,
-                orientation,
-                variant,
-                size,
-              } as Partial<TabsListProps>);
-            }
-            if (typeof child.type !== "string") {
-              return React.cloneElement(child, {
-                value: currentValue,
-                onValueChange: handleTabChange,
-                orientation,
-                variant,
-                size,
-              } as Record<string, unknown>);
-            }
-          }
-          return child;
-        })}
-      </div>
+            return child;
+          })}
+        </div>
+      </TabsIdContext.Provider>
     );
   },
 );
@@ -350,10 +395,7 @@ Tabs.displayName = "Tabs";
  * @property {"default" | "pills" | "underline" | "cards"} [variant] - Tab style (auto-passed from Tabs)
  * @property {"sm" | "md" | "lg"} [size] - Tab size (auto-passed from Tabs)
  */
-export interface TabsListProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface TabsListProps extends React.HTMLAttributes<HTMLDivElement> {
   value?: string;
   onValueChange?: (value: string) => void;
   orientation?: "horizontal" | "vertical";
@@ -377,20 +419,22 @@ const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
       variant = "default",
       size = "md",
       children,
+      className,
       style,
+      onKeyDown,
       ...props
     },
     ref,
   ) => {
-    const listRef = React.useRef<HTMLDivElement>(null);
-    React.useImperativeHandle(ref, () => listRef.current as HTMLDivElement);
-
     const tabValues = useMemo(() => {
       const values: string[] = [];
       React.Children.forEach(children, (child) => {
         if (React.isValidElement(child)) {
-          const childProps = child.props as { value?: string };
-          if (childProps.value) {
+          const childProps = child.props as {
+            value?: string;
+            disabled?: boolean;
+          };
+          if (childProps.value !== undefined && !childProps.disabled) {
             values.push(childProps.value);
           }
         }
@@ -399,53 +443,43 @@ const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
     }, [children]);
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (!value || tabValues.length === 0) return;
-
-      const currentIndex = tabValues.indexOf(value);
-      if (currentIndex === -1) return;
-
-      let newIndex = currentIndex;
-
-      if (orientation === "horizontal") {
-        if (e.key === "ArrowLeft") {
-          e.preventDefault();
-          newIndex = currentIndex > 0 ? currentIndex - 1 : tabValues.length - 1;
-        } else if (e.key === "ArrowRight") {
-          e.preventDefault();
-          newIndex = currentIndex < tabValues.length - 1 ? currentIndex + 1 : 0;
-        } else if (e.key === "Home") {
-          e.preventDefault();
-          newIndex = 0;
-        } else if (e.key === "End") {
-          e.preventDefault();
-          newIndex = tabValues.length - 1;
+      onKeyDown?.(e);
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const previous = orientation === "horizontal" ? "ArrowLeft" : "ArrowUp";
+      const next = orientation === "horizontal" ? "ArrowRight" : "ArrowDown";
+      if (![previous, next, "Home", "End"].includes(e.key)) return;
+      // Read actual enabled buttons from this list only. No interpolated selector
+      // from a caller value, and no navigation into disabled or nested tabs.
+      const triggers = Array.from(
+        e.currentTarget.querySelectorAll<HTMLButtonElement>("button[role=tab]"),
+      ).filter(
+        (node) =>
+          !node.disabled &&
+          node.closest('[role="tablist"]') === e.currentTarget,
+      );
+      const current = (e.target as Element).closest("button[role=tab]");
+      const currentIndex = triggers.findIndex((node) => node === current);
+      if (currentIndex < 0 || !triggers.length) return;
+      e.preventDefault();
+      const newIndex =
+        e.key === "Home"
+          ? 0
+          : e.key === "End"
+            ? triggers.length - 1
+            : (currentIndex + (e.key === next ? 1 : -1) + triggers.length) %
+              triggers.length;
+      const target = triggers[newIndex];
+      const nextValue = target?.getAttribute("data-tab-value");
+      if (target && nextValue !== null && nextValue !== undefined) {
+        target.focus();
+        if (orientation === "horizontal") {
+          target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
         }
-      } else {
-        if (e.key === "ArrowUp") {
-          e.preventDefault();
-          newIndex = currentIndex > 0 ? currentIndex - 1 : tabValues.length - 1;
-        } else if (e.key === "ArrowDown") {
-          e.preventDefault();
-          newIndex = currentIndex < tabValues.length - 1 ? currentIndex + 1 : 0;
-        } else if (e.key === "Home") {
-          e.preventDefault();
-          newIndex = 0;
-        } else if (e.key === "End") {
-          e.preventDefault();
-          newIndex = tabValues.length - 1;
-        }
-      }
-
-      if (newIndex !== currentIndex && tabValues[newIndex]) {
-        onValueChange?.(tabValues[newIndex]);
-        const triggerElement = listRef.current?.querySelector(
-          `[data-tab-value="${tabValues[newIndex]}"]`,
-        ) as HTMLElement;
-        triggerElement?.focus();
+        if (nextValue !== value) onValueChange?.(nextValue);
       }
     };
 
-    const computedStyle = useMemo(
+    const base = useMemo(
       () =>
         mergeStyles(
           BASE_LIST_STYLE,
@@ -454,38 +488,59 @@ const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
             : undefined,
           VARIANT_LIST_STYLES[variant] ?? VARIANT_LIST_STYLES.default,
           SIZE_LIST_STYLES[size] ?? SIZE_LIST_STYLES.md,
-          resolveDot(dotProp),
-          style,
         ),
-      [orientation, variant, size, dotProp, style],
+      [orientation, variant, size],
     );
+    const web = useNavigationWebStyle({
+      part: "tabs-list",
+      base,
+      dot: dotProp,
+      style,
+    });
 
     return (
-      <div
-        ref={listRef}
-        role="tablist"
-        aria-orientation={orientation}
-        onKeyDown={handleKeyDown}
-        style={computedStyle}
-        {...props}
-      >
-        {React.Children.map(children, (child) => {
-          if (React.isValidElement(child)) {
-            if (typeof child.type === "string") {
-              return child;
+      <>
+        {web.resources}
+        <div
+          ref={ref}
+          role="tablist"
+          aria-orientation={orientation}
+          onKeyDown={handleKeyDown}
+          className={joinWebClassNames(web.className, className)}
+          style={web.style}
+          {...props}
+        >
+          {React.Children.map(children, (child) => {
+            if (React.isValidElement(child)) {
+              if (typeof child.type === "string") {
+                return child;
+              }
+              const childProps = child.props as {
+                value?: string;
+                disabled?: boolean;
+                tabIndex?: number;
+              };
+              const focusValue =
+                value !== undefined && tabValues.includes(value)
+                  ? value
+                  : tabValues[0];
+              return React.cloneElement(child, {
+                onValueChange,
+                orientation,
+                variant,
+                size,
+                active: childProps.value === value,
+                tabIndex:
+                  childProps.tabIndex ??
+                  (!childProps.disabled && childProps.value === focusValue
+                    ? 0
+                    : -1),
+              } as Partial<TabsTriggerProps>);
             }
-            const childProps = child.props as { value?: string };
-            return React.cloneElement(child, {
-              onValueChange,
-              orientation,
-              variant,
-              size,
-              active: childProps.value === value,
-            } as Partial<TabsTriggerProps>);
-          }
-          return child;
-        })}
-      </div>
+            return child;
+          })}
+        </div>
+      </>
     );
   },
 );
@@ -502,10 +557,7 @@ TabsList.displayName = "TabsList";
  * @property {"sm" | "md" | "lg"} [size] - Tab size (auto-passed from TabsList)
  * @property {boolean} [active] - Active state (auto-set)
  */
-export interface TabsTriggerProps extends Omit<
-  React.ButtonHTMLAttributes<HTMLButtonElement>,
-  "className"
-> {
+export interface TabsTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   value: string;
   onValueChange?: (value: string) => void;
   orientation?: "horizontal" | "vertical";
@@ -532,68 +584,100 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
       active = false,
       children,
       disabled,
+      className,
       style,
+      onClick,
+      onFocus,
+      onBlur,
+      onMouseEnter,
+      onMouseLeave,
       ...props
     },
     ref,
   ) => {
+    const scopeId = React.useContext(TabsIdContext);
     const [isHovered, setIsHovered] = useState(false);
     const [isFocused, setIsFocused] = useState(false);
 
-    const computedStyle = useMemo(() => {
-      const isUnderline = variant === "underline";
-
-      const activeStyle = isUnderline
-        ? ACTIVE_UNDERLINE_TRIGGER_STYLE
-        : ACTIVE_TRIGGER_STYLE;
-      const inactiveStyle = isUnderline
-        ? INACTIVE_UNDERLINE_TRIGGER_STYLE
-        : INACTIVE_TRIGGER_STYLE;
-      const hoverStyle = isUnderline
-        ? HOVER_UNDERLINE_TRIGGER_STYLE
-        : HOVER_TRIGGER_STYLE;
-
-      return mergeStyles(
-        BASE_TRIGGER_STYLE,
-        VARIANT_TRIGGER_BASE_STYLES[variant] ??
-          VARIANT_TRIGGER_BASE_STYLES.default,
-        SIZE_TRIGGER_STYLES[size] ?? SIZE_TRIGGER_STYLES.md,
-        active ? activeStyle : inactiveStyle,
-        !active && isHovered && !disabled ? hoverStyle : undefined,
+    const isUnderline = variant === "underline";
+    const base = useMemo(
+      () =>
+        mergeStyles(
+          BASE_TRIGGER_STYLE,
+          VARIANT_TRIGGER_BASE_STYLES[variant] ??
+            VARIANT_TRIGGER_BASE_STYLES.default,
+          SIZE_TRIGGER_STYLES[size] ?? SIZE_TRIGGER_STYLES.md,
+          active
+            ? isUnderline
+              ? ACTIVE_UNDERLINE_TRIGGER_STYLE
+              : ACTIVE_TRIGGER_STYLE
+            : isUnderline
+              ? INACTIVE_UNDERLINE_TRIGGER_STYLE
+              : INACTIVE_TRIGGER_STYLE,
+        ),
+      [active, isUnderline, size, variant],
+    );
+    const web = useNavigationWebStyle({
+      part: "tabs-trigger",
+      base,
+      states: isUnderline ? UNDERLINE_TRIGGER_WEB_STATES : TRIGGER_WEB_STATES,
+      fallbackState: mergeStyles(
+        !active && isHovered && !disabled
+          ? isUnderline
+            ? HOVER_UNDERLINE_TRIGGER_STYLE
+            : HOVER_TRIGGER_STYLE
+          : undefined,
         isFocused ? FOCUS_RING_STYLE : undefined,
         disabled ? DISABLED_TRIGGER_STYLE : undefined,
-        resolveDot(dotProp),
-        style,
-      );
-    }, [variant, size, active, isHovered, isFocused, disabled, dotProp, style]);
+      ),
+      dot: dotProp,
+      style,
+    });
 
-    const handleClick = () => {
-      if (onValueChange) {
+    const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+      onClick?.(event);
+      if (!event.defaultPrevented && !disabled && onValueChange) {
         onValueChange(value);
       }
     };
 
     return (
-      <button
-        ref={ref}
-        role="tab"
-        aria-selected={active}
-        aria-controls={`tabpanel-${value}`}
-        id={`tab-${value}`}
-        data-tab-value={value}
-        tabIndex={active ? 0 : -1}
-        style={computedStyle}
-        onClick={handleClick}
-        type="button"
-        disabled={disabled}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        {...props}
-      >
-        {children}
-      </button>
+      <>
+        {web.resources}
+        <button
+          ref={ref}
+          role="tab"
+          aria-selected={active}
+          aria-controls={`${scopeId}tabpanel-${encodeURIComponent(value)}`}
+          id={`${scopeId}tab-${encodeURIComponent(value)}`}
+          data-tab-value={value}
+          tabIndex={active ? 0 : -1}
+          className={joinWebClassNames(web.className, className)}
+          style={web.style}
+          onClick={handleClick}
+          type="button"
+          disabled={disabled}
+          onMouseEnter={(event) => {
+            setIsHovered(true);
+            onMouseEnter?.(event);
+          }}
+          onMouseLeave={(event) => {
+            setIsHovered(false);
+            onMouseLeave?.(event);
+          }}
+          onFocus={(event) => {
+            setIsFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setIsFocused(false);
+            onBlur?.(event);
+          }}
+          {...props}
+        >
+          {children}
+        </button>
+      </>
     );
   },
 );

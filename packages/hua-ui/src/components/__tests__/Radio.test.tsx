@@ -4,6 +4,25 @@ import userEvent from '@testing-library/user-event';
 import { Radio } from '../Radio';
 
 describe('Radio', () => {
+  it('attaches the Web class to the input and keeps Dot and style on the row', () => {
+    const { container } = render(
+      <Radio
+        label="Delivery"
+        className="native-radio"
+        dot="p-[37px]"
+        style={{ paddingLeft: 53 }}
+      />,
+    );
+    expect(screen.getByRole('radio', { name: 'Delivery' })).toHaveClass(
+      'native-radio',
+    );
+    expect(container.querySelectorAll('.native-radio')).toHaveLength(1);
+    expect(container.firstElementChild).toHaveStyle({
+      paddingLeft: '53px',
+      paddingTop: '37px',
+    });
+  });
+
   it('should render radio input', () => {
     render(<Radio label="Option 1" value="1" name="group" />);
 

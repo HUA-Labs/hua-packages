@@ -70,6 +70,7 @@ export const KanbanAddColumn = React.forwardRef<
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.nativeEvent.isComposing || e.keyCode === 229 || e.repeat) return;
       if (e.key === "Enter") {
         e.preventDefault();
         handleSubmit();
@@ -84,14 +85,19 @@ export const KanbanAddColumn = React.forwardRef<
         case "gradient":
           return {
             background:
-              "linear-gradient(to bottom, rgba(243,244,246,0.5), rgba(255,255,255,0.5))",
+              "linear-gradient(to bottom, var(--color-muted, rgba(243,244,246,0.5)), var(--color-card, rgba(255,255,255,0.5)))",
           };
         case "outline":
-          return { border: "2px dashed #d1d5db", background: "transparent" };
+          return {
+            border: "2px dashed var(--color-border, #d1d5db)",
+            background: "transparent",
+          };
         case "elevated":
         case "default":
         default:
-          return { backgroundColor: "rgba(243,244,246,0.5)" };
+          return {
+            backgroundColor: "var(--color-muted, rgba(243,244,246,0.5))",
+          };
       }
     })();
 
@@ -111,6 +117,7 @@ export const KanbanAddColumn = React.forwardRef<
           <input
             ref={inputRef}
             type="text"
+            aria-label={placeholder}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -119,10 +126,10 @@ export const KanbanAddColumn = React.forwardRef<
               width: "100%",
               ...resolveDot("px-3 py-2 rounded-lg"),
               fontSize: "0.875rem",
-              backgroundColor: "#ffffff",
-              border: "1px solid #e5e7eb",
+              backgroundColor: "var(--color-card, #ffffff)",
+              border: "1px solid var(--color-border, #e5e7eb)",
               outline: "none",
-              color: "#1f2937",
+              color: "var(--color-card-foreground, #1f2937)",
               boxSizing: "border-box",
             }}
           />
@@ -140,7 +147,7 @@ export const KanbanAddColumn = React.forwardRef<
               style={{
                 ...resolveDot("px-3 py-1.5"),
                 fontSize: "0.875rem",
-                color: "#6b7280",
+                color: "var(--color-muted-foreground, #6b7280)",
                 background: "none",
                 border: "none",
                 cursor: "pointer",
@@ -158,8 +165,8 @@ export const KanbanAddColumn = React.forwardRef<
                       ...resolveDot("px-4 py-1.5 rounded-lg"),
                       fontSize: "0.875rem",
                       fontWeight: 500,
-                      backgroundColor: "#6366f1",
-                      color: "#ffffff",
+                      backgroundColor: "var(--color-primary, #6366f1)",
+                      color: "var(--color-primary-foreground, #ffffff)",
                       border: "none",
                       cursor: "pointer",
                       transition: "background-color 150ms",
@@ -168,8 +175,8 @@ export const KanbanAddColumn = React.forwardRef<
                       ...resolveDot("px-4 py-1.5 rounded-lg"),
                       fontSize: "0.875rem",
                       fontWeight: 500,
-                      backgroundColor: "#e5e7eb",
-                      color: "#9ca3af",
+                      backgroundColor: "var(--color-muted, #e5e7eb)",
+                      color: "var(--color-muted-foreground, #9ca3af)",
                       border: "none",
                       cursor: "not-allowed",
                     }
@@ -196,8 +203,8 @@ export const KanbanAddColumn = React.forwardRef<
             alignItems: "center",
             justifyContent: "center",
             ...resolveDot("gap-3 rounded-xl"),
-            border: "2px dashed #d1d5db",
-            color: "#9ca3af",
+            border: "2px dashed var(--color-border, #d1d5db)",
+            color: "var(--color-muted-foreground, #9ca3af)",
             background: "none",
             cursor: "pointer",
             transition: "all 200ms",

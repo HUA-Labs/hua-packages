@@ -43,14 +43,20 @@ function useColumnKeyframes() {
 }
 
 /**
- * Variant base styles for columns (light mode)
+ * Variant base styles: semantic tokens with no-theme light fallbacks
  */
 const columnVariantStyles: Record<string, React.CSSProperties> = {
-  default: { backgroundColor: "rgba(243,244,246,0.5)" },
-  gradient: { background: "linear-gradient(to bottom, #f3f4f6, #ffffff)" },
-  outline: { backgroundColor: "transparent", border: "2px solid #e5e7eb" },
+  default: { backgroundColor: "var(--color-muted, rgba(243,244,246,0.5))" },
+  gradient: {
+    background:
+      "linear-gradient(to bottom, var(--color-muted, #f3f4f6), var(--color-card, #ffffff))",
+  },
+  outline: {
+    backgroundColor: "transparent",
+    border: "2px solid var(--color-border, #e5e7eb)",
+  },
   elevated: {
-    backgroundColor: "#ffffff",
+    backgroundColor: "var(--color-card, #ffffff)",
     boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)",
   },
 };
@@ -197,7 +203,7 @@ export const KanbanColumn = React.forwardRef<HTMLDivElement, KanbanColumnProps>(
                   justifyContent: "center",
                   height: "5rem",
                   fontSize: "0.875rem",
-                  color: "#9ca3af",
+                  color: "var(--color-muted-foreground, #9ca3af)",
                 }}
               >
                 카드를 드래그하세요

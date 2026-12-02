@@ -1,3 +1,11 @@
+---
+title: DOT LSP detailed guide
+type: package-guide
+status: current
+updated: 2026-11-30
+mission: M1082
+---
+
 # @hua-labs/dot-lsp Detailed Guide
 
 LSP server for the @hua-labs/dot style engine.
@@ -23,7 +31,11 @@ LSP server for the @hua-labs/dot style engine.
 
 ### Transport
 
-The server uses **stdio transport** exclusively. It reads LSP messages from `stdin` and writes responses to `stdout`. This is the standard transport for LSP servers invoked as a subprocess by an editor client.
+The supported integration here is **stdio**, selected by `--stdio`. The server
+reads framed LSP messages from `stdin` and writes protocol frames to `stdout`.
+Keep diagnostic logging on stderr or in the client's trace facility; do not mix
+unframed log text into stdout. Other transport modes inherited from the language
+server library are not part of the verified integration described here.
 
 ```
 Editor (client) ──stdin──▶ dot-lsp ──stdout──▶ Editor (client)
@@ -35,21 +47,31 @@ No TCP socket or pipe configuration is needed. The editor spawns the process and
 
 The server exposes three capabilities:
 
-| Provider    | LSP Method                        | Trigger                   |
-| ----------- | --------------------------------- | ------------------------- |
-| Completion  | `textDocument/completion`         | `"` `'` `` ` `` space `:` |
-| Hover       | `textDocument/hover`              | Cursor over a token       |
-| Diagnostics | `textDocument/publishDiagnostics` | File open, file change    |
+| Provider    | LSP Method                        | Trigger                                 |
+| ----------- | --------------------------------- | --------------------------------------- |
+| Completion  | `textDocument/completion`         | `"` `'` `` ` `` space `:` `-`           |
+| Hover       | `textDocument/hover`              | Cursor over a token                     |
+| Diagnostics | `textDocument/publishDiagnostics` | File open, file change, settings change |
 
-**Completion provider** — Scans the cursor position to determine whether it is inside a `dot(...)` call or `dot="..."` attribute. If so, it returns matching utility tokens from the package-local catalog. The response is capped at 500 items per request. `insertText` is set to only the suffix of the token that has not yet been typed, enabling incremental completion without duplicating already-typed characters. Every catalogued base token is also expanded with each supported variant prefix, so the list covers `hover:p-4`, `dark:bg-white`, etc.
+**Completion provider** — Scans the cursor position to determine whether it is inside a `dot(...)` call or `dot="..."` attribute. If so, it returns matching utility tokens from the bounded authoring projection. The response is capped at 500 items per request. Each result supplies a `textEdit` containing the full suggestion and the complete token range, including text after the cursor. The editor must not infer a language word range or replace a typed prefix with a suffix: hyphens and colons are part of a Dot token. Spaces, tabs and newlines separate completion tokens. Every catalogued base token is also expanded with each supported variant prefix, so the list covers `hover:p-4`, `dark:bg-white`, etc.
 
-**Hover provider** — Resolves the token under the cursor and returns a Markdown popup showing the token name and its CSS output. If the token is not in the package-local catalog, resolution falls back to the dot engine directly. No popup is shown when the engine produces no output.
+**Hover provider** — Resolves the token under the cursor and returns a Markdown popup showing the token name and its CSS output. If the token is not in the bounded authoring projection, resolution falls back to the dot engine directly. No popup is shown when the engine produces no output.
 
-**Diagnostics provider** — Runs on every `textDocument/didOpen` and `textDocument/didChange` event. It scans all dot regions in the file and emits a `Warning` diagnostic for every token that is both absent from the package-local completion catalog and unresolvable by the dot engine. Variant prefixes and the `!` important prefix are stripped before the check to avoid false positives on valid qualified tokens.
+**Diagnostics provider** — Runs on file open/change and revalidates open documents
+when settings change. Unknown tokens produce `Warning`; a recognized incomplete
+prefix may produce `Hint`. CSS-only variants in `dot()` calls warn that a render
+context is required. Configured target caveats are separate from token recognition.
+Variant/important prefixes are stripped for base-token resolution, which uses the
+same supplied project data as completion and hover.
 
 ### Completion Catalog Ownership
 
-The completion provider uses a package-local bounded hand-maintained completion catalog. Its constants and entry builders are maintained in the Dot LSP package and bundled into the server. They are not generated from the current `@hua-labs/dot` engine during build, do not represent complete engine coverage, and are not resolver or target-support authority. The direct Dot runtime dependency remains the fallback authority used by hover and diagnostics for tokens outside the catalog.
+The completion provider uses a bounded project-aware authoring projection from
+shared `createDotAuthoring` in `@hua-labs/dot/authoring`. It is built at runtime
+from resolved token data and the supplied project settings, not from a separate
+LSP-owned fixed catalog or a build-time generated inventory. It does not represent
+complete engine coverage or resolver/platform-support authority. The configured
+direct Dot runtime dependency remains the fallback used by hover and diagnostics.
 
 ### Initialize Identity
 
@@ -100,13 +122,73 @@ npx dot-lsp --stdio
 
 The executable is named **`dot-lsp`** regardless of install method. All editor configuration examples below use this name and assume it is on `PATH`. Substitute the full path if using a local install.
 
+### Local Stdio Launch
+
+Use the selected local installation, not a source path. Map this launch data to
+your LSP client's supported configuration API (it is not a universal editor
+settings-file schema):
+
+```json
+{
+  "command": "./node_modules/.bin/dot-lsp",
+  "args": ["--stdio"]
+}
+```
+
+The client working directory must be the project containing that installation.
+For a global installation, use `dot-lsp` on the client's PATH instead. A registry
+install selects its published artifact, not this internal workspace candidate.
+Inspect the selected manifest and initialize identity; do not infer publication
+or current features from these source docs.
+
 ### Direct Runtime Dependency
 
-`@hua-labs/dot` is a direct runtime dependency of `@hua-labs/dot-lsp`. Package installation resolves it through the package dependency graph; consumers do not need to supply it separately. Hover fallback and diagnostic resolution call that installed dependency when a token is outside the package-local catalog.
+`@hua-labs/dot` is a direct runtime dependency of `@hua-labs/dot-lsp`. Package installation resolves it through the package dependency graph; consumers do not need to supply it separately. Hover fallback and diagnostic resolution call that installed dependency when a token is outside the bounded authoring projection.
 
 ---
 
 ## Core Concepts
+
+### Project Configuration
+
+The current installed candidate accepts validated JSON `projectConfig` data in
+`initializationOptions.dot` or directly in `initializationOptions`. Pass the same
+data as the application and AOT build. It configures shared authoring completion,
+hover and diagnostic resolution; it does not execute application setup code.
+
+```json
+{
+  "initializationOptions": {
+    "dot": {
+      "target": "web",
+      "projectConfig": {
+        "theme": {
+          "spacing": {
+            "panel": "28px"
+          }
+        },
+        "breakpoints": ["tablet"],
+        "breakpointWidths": {
+          "tablet": "840px"
+        }
+      }
+    }
+  }
+}
+```
+
+Here `p-panel` resolves to `28px`, and `tablet:p-panel` is offered as a completion.
+Use responsive/state utilities in a CSS-enabled UI `dot` prop or a class/CSS
+path. A `dot()` call resolves a selected render context; the LSP warns about
+CSS-only variants there rather than claiming responsive inline styles.
+
+Send `workspace/didChangeConfiguration` with `settings.dot` containing the full
+`target` and `projectConfig` snapshot (or pass them directly in `settings`). The
+server rebuilds its authoring/resolver settings and revalidates open documents.
+Updates replace the snapshot, not merge it with previous settings. Invalid
+project data falls back to Dot defaults; a separately valid target is retained.
+No project config file is discovered, loaded or executed. Merely selecting a
+working directory does not transfer application configuration into the server.
 
 ### Recognized Syntax Patterns
 
@@ -127,7 +209,7 @@ Completion and diagnostics are active only inside these recognized regions. Toke
 
 ### Completion Catalog Categories
 
-The package-local completion catalog covers the following categories:
+The bounded authoring projection covers the following categories:
 
 | Category          | Example tokens                                                                                 |
 | ----------------- | ---------------------------------------------------------------------------------------------- |
@@ -147,30 +229,40 @@ The package-local completion catalog covers the following categories:
 | Filter            | `blur`, `blur-lg`, `brightness-90`, `grayscale`, `backdrop-blur-md`, `drop-shadow`             |
 | Interactivity     | `cursor-pointer`, `select-none`, `pointer-events-none`, `resize`, `sr-only`                    |
 
+These examples describe default/configured token families, not a fixed LSP-owned
+inventory. Explicit project settings can add or replace relevant tokens.
+
 Semantic color tokens such as `bg-primary` and `text-muted-foreground` are included and resolve to CSS custom property values (e.g. `var(--color-primary)`).
 
 ### Variant Handling
 
-Every base token in the package-local catalog is also offered as a completion item prefixed with each of the supported variants:
+Every base token in the bounded authoring projection is also offered as a completion item prefixed with each of the supported variants:
 
 ```
 hover:   focus:   active:   focus-visible:   focus-within:
 disabled:   dark:   sm:   md:   lg:   xl:   2xl:
 ```
 
-During diagnostics, variant prefixes are stripped before the unknown-token check. This means `hover:p-4` is validated as `p-4` and does not produce a warning if `p-4` is a known token.
+The default breakpoint variants above follow the resolved Dot configuration; supplied
+`projectConfig.breakpoints` adds/replaces that breakpoint selection. Variant prefixes
+are stripped for base-token recognition: a known `p-4` avoids an unknown-token
+warning, not every diagnostic. In `dot("hover:p-4")`, the CSS-only variant still
+produces a render-context warning before token recognition, even though `p-4` is
+known. Use a CSS-enabled UI `dot` prop or a class/CSS path for that variant.
 
 The `!` important prefix is also stripped before validation, so `!p-4` is checked as `p-4`.
 
 ### Diagnostic Source Identifier
 
-All diagnostic messages emitted by the server carry the source identifier **`dot-lsp`**. Editors that allow filtering diagnostics by source use this string. The severity level is always `Warning` — the server never emits errors or information-level diagnostics for unknown tokens.
+All diagnostic messages emitted by the server carry the source identifier **`dot-lsp`**. Editors that allow filtering diagnostics by source use this string. Unknown utilities and context/target caveats use `Warning`; recognized incomplete
+utility prefixes may use `Hint`. These are editor diagnostics, not runtime errors.
 
 ### Target Caveat Diagnostics
 
-By default, `dot-lsp` validates only token recognition and CSS-only variant
-usage. If an LSP client supplies a target, diagnostics also include target
-capability caveats from `dotExplain()`:
+When neither an explicit target nor `projectConfig.runtime` is configured,
+`dot-lsp` checks token recognition and CSS-only variant usage without target
+capability caveats. An explicit target overrides `projectConfig.runtime`. If a
+target is supplied, diagnostics also include target capability caveats from `dotExplain()`:
 
 ```json
 {
@@ -199,31 +291,16 @@ support.
 
 ## Editor Configuration
 
-### VS Code — Manual Configuration
+### VS Code — Client Configuration
 
-There is no dedicated VS Code extension required for basic LSP usage. Install a generic LSP client extension such as [vscode-lsp-client](https://marketplace.visualstudio.com/items?itemName=mattn.vscode-lsp-client), then add the following to your `settings.json`:
-
-```json
-{
-  "lsp.servers": [
-    {
-      "name": "dot-lsp",
-      "command": ["dot-lsp", "--stdio"],
-      "filetypes": [
-        "typescript",
-        "typescriptreact",
-        "javascript",
-        "javascriptreact"
-      ]
-    }
-  ]
-}
-```
-
-If you are already using a multi-LSP extension (such as `neovim.vscode-neovim` or a custom LSP bridge), adapt the server entry to match that extension's configuration schema. The key values that must be preserved are:
+Use the repository's first-party `dot-vscode` VSIX build or an independently
+chosen LSP client. There is no universal VS Code `lsp.servers` settings schema:
+third-party client installation, settings and supported editor versions belong to
+that client, not this package. The executable server contract to configure is:
 
 - **command:** `["dot-lsp", "--stdio"]`
-- **filetypes:** the four TS/JS file types listed above
+- **filetypes:** `typescript`, `typescriptreact`, `javascript`, `javascriptreact`
+- **initializationOptions.dot.projectConfig:** JSON data shared with the application/AOT build (see [Project Configuration](#project-configuration))
 - **initializationOptions.dot.target:** optional `"web"`, `"native"`, or
   `"flutter"` for target caveat diagnostics
 
@@ -256,7 +333,12 @@ lspconfig.dot_lsp.setup({
 })
 ```
 
-Place this block in your Neovim config after `lspconfig` is loaded. The `root_dir` pattern anchors the server to the nearest `package.json` or `.git` directory, which is the standard convention for JavaScript/TypeScript projects.
+This is an illustrative legacy `nvim-lspconfig` setup shape, not a verified
+current-Neovim installation recipe. Use it only with versions providing these
+APIs, or translate the same executable/arguments/filetypes into your client's
+current configuration API. The `root_dir` pattern selects a workspace boundary;
+it does not load project Dot configuration into this server. Pass `projectConfig`
+explicitly in initialization options or configuration updates as shown above.
 
 You can pass additional options to `setup({})` as you would for any other lspconfig server — for example, attaching keymaps via `on_attach` or overriding capabilities.
 
@@ -274,7 +356,11 @@ command = "dot-lsp"
 args = ["--stdio"]
 ```
 
-Repeat the `[[language]]` block for `javascript`, `tsx`, and `jsx` if you want coverage in those file types as well. Helix supports multiple language servers per language natively — `dot-lsp` runs alongside `typescript-language-server` without conflict.
+This is an illustrative Helix configuration shape; verify language identifiers
+and multi-server configuration against your installed editor version. Helix and
+Neovim were not installed in the current actual-consumer environment, so their
+settings are not claimed as executed integration proof. Running alongside another
+server may produce overlapping suggestions; this package does not arbitrate them.
 
 ---
 
@@ -299,21 +385,31 @@ Any editor or tool that can spawn a subprocess and communicate over stdio using 
 3. Client sends `initialized` notification.
 4. Client sends `textDocument/didOpen` to begin receiving diagnostics.
 
-The server advertises the following trigger characters for completion: `"` `'` `` ` `` ` ` (space) `:`
+The server advertises the following trigger characters for completion: `"` `'` `` ` `` ` ` (space) `:` `-`
 
-No custom LSP extensions or non-standard methods are used. Any spec-compliant LSP client implementation should work without modification.
+No custom LSP extensions are required. A client still needs compatible process,
+framing, document synchronization and completion-edit handling. A protocol
+response alone does not verify how a particular editor inserts the suggestion.
 
 ### Debugging LSP Communication
 
-To inspect the raw JSON-RPC messages exchanged between your editor and the server, use a logging proxy. One approach is to wrap the server with a script that tees stdin/stdout to a log file:
+Prefer the editor's LSP trace facility to inspect messages. stdout must remain
+only Content-Length-framed protocol data: `2>&1` would merge diagnostics into the
+protocol stream and can break parsing. A stderr-only wrapper can capture server
+diagnostics without replacing or corrupting protocol traffic:
 
 ```bash
-# log-lsp.sh
-#!/bin/bash
-dot-lsp --stdio 2>&1 | tee /tmp/dot-lsp.log
+#!/bin/sh
+# Set DOT_LSP_STDERR to a private, task-owned log path before launching the client.
+: "${DOT_LSP_STDERR:?Set a private log path}"
+umask 077
+exec dot-lsp --stdio 2>"$DOT_LSP_STDERR"
 ```
 
-Alternatively, many editors have a built-in LSP trace mode. In VS Code, set `"lsp.trace.server": "verbose"` (exact key depends on the LSP client extension). In Neovim with nvim-lspconfig, set `vim.lsp.set_log_level("debug")` and check `~/.local/state/nvim/lsp.log`.
+This captures stderr, not both directions of JSON-RPC. An empty diagnostic log is
+normal. Trace setting names and log locations depend on the client/version; use
+that client's supported facility. Protocol traces can contain source text and
+file paths, so keep them private and do not attach raw logs without review.
 
 ---
 
@@ -351,13 +447,20 @@ Alternatively, many editors have a built-in LSP trace mode. In VS Code, set `"ls
 
 **Checks:**
 
-1. Confirm the installed package graph includes the direct `@hua-labs/dot` runtime dependency. A partial or manually copied Dot LSP installation can leave hover fallback and diagnostic resolution unavailable for tokens outside the package-local catalog.
-2. If you are using a custom token defined only in a project-level dot config, the package-local catalog will not contain it. The server falls back to the Dot engine for resolution — verify that your project's Dot config is on the module resolution path used by the server process (i.e., the server is started from the project root).
-3. Confirm the token is not a typo. Hover over it to see whether hover documentation appears — if it does, the token is known and should not produce a diagnostic.
+1. Confirm the installed package graph includes the direct `@hua-labs/dot` runtime dependency. A partial or manually copied Dot LSP installation can leave hover fallback and diagnostic resolution unavailable for tokens outside the bounded authoring projection.
+2. A token defined only in a project file is not automatically available. Send
+   validated `projectConfig` JSON through the client as shown above; changing cwd
+   does not transfer that data. Invalid project data falls back to defaults.
+   Check that initialization/configuration updates include the full intended
+   snapshot, including custom tokens and breakpoints.
+3. Confirm the token is not a typo, but do not treat hover as diagnostic clearance.
+   Hover can resolve a known token while a context or target warning remains.
+   Read the diagnostic message: a CSS-only variant in `dot()` still needs a
+   CSS-enabled UI `dot` prop or class/CSS path, even when hover is available.
 
 ### Node.js Version Requirements
 
-The supported minimum is **Node.js 24.0.0**. Versions below that floor are unsupported. Package managers may warn or refuse installation when engine enforcement is enabled. Runtime behavior below the supported floor is not guaranteed.
+The supported range is **Node.js `^24.22.3 || ^26.13.1`**: the minimum is 24.22.3 on the 24.x LTS line or 26.13.1 on the 26.x LTS line. Earlier patches (including 24.22.2 and 26.13.0), other majors and prereleases are unsupported. This internal candidate follows the [November 11, 2026 security releases](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases/); it does not change the support claims of previously published artifacts. Package managers may warn or refuse installation when engine enforcement is enabled. Runtime behavior outside the supported range is not guaranteed.
 
 Check your version:
 
@@ -365,4 +468,4 @@ Check your version:
 node --version
 ```
 
-If you have multiple Node.js versions installed (e.g. via `nvm` or `fnm`), ensure the version active in the shell environment used by your editor is 24.0.0 or later. Editor processes do not always inherit the same shell environment as your terminal.
+If you have multiple Node.js versions installed (e.g. via `nvm` or `fnm`), ensure the version active in the shell environment used by your editor satisfies `^24.22.3 || ^26.13.1` (not simply any version newer than 24). Editor processes do not always inherit the same shell environment as your terminal.

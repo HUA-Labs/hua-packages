@@ -123,3 +123,21 @@ export { StatsPanel } from "./components/StatsPanel";
 export type { StatsPanelProps, StatsPanelItem } from "./components/StatsPanel";
 export { SectionHeader } from "./components/SectionHeader";
 export type { SectionHeaderProps } from "./components/SectionHeader";
+
+// ─── Sections & Cards ───
+export { Bookmark } from "./components/Bookmark";
+export type { BookmarkProps } from "./components/Bookmark";
+export { ChatMessage } from "./components/ChatMessage";
+export type { ChatMessageProps } from "./components/ChatMessage";
+export { FeatureCard } from "./components/FeatureCard";
+export type { FeatureCardProps } from "./components/FeatureCard";
+export { HeroSection } from "./components/HeroSection";
+export type { HeroSectionProps, HeroSlide } from "./components/HeroSection";
+export { InfoCard } from "./components/InfoCard";
+export type { InfoCardProps } from "./components/InfoCard";
+export { Timeline } from "./components/Timeline";
+export type {
+  TimelineProps,
+  TimelineItem,
+  TimelineStatus,
+} from "./components/Timeline";

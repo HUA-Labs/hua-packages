@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useRef, useState, useCallback, useMemo } from "react";
-import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
+import { useInlineWebDotStyle } from "../useInlineWebDotStyle";
+import { composeRefs } from "../../lib/Slot";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useMotionConfig } from "../../context/MotionConfigContext";
 
@@ -18,6 +19,7 @@ const BASE_STYLE: React.CSSProperties = {
 };
 
 const HOVERED_STYLE: React.CSSProperties = {
+  ...BASE_STYLE,
   borderColor: "rgb(55 65 81)",
   boxShadow: "0 25px 50px -12px rgba(0,0,0,0.2)",
 };
@@ -32,8 +34,7 @@ const HOVERED_STYLE: React.CSSProperties = {
  * @property {string} [dot] - dot utility string for additional styles
  * @property {React.CSSProperties} [style] - Additional inline styles (merged last)
  */
-export interface SpotlightCardProps
-  extends Omit<React.HTMLAttributes<HTMLDivElement>, "className"> {
+export interface SpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
   spotlightColor?: string;
   spotlightSize?: number;
   gradient?: boolean;
@@ -61,6 +62,7 @@ const SpotlightCard = React.forwardRef<HTMLDivElement, SpotlightCardProps>(
     {
       children,
       dot: dotProp,
+      className,
       spotlightColor = "rgba(255, 255, 255, 0.1)",
       spotlightSize = 300,
       gradient = true,
@@ -72,7 +74,7 @@ const SpotlightCard = React.forwardRef<HTMLDivElement, SpotlightCardProps>(
       onMouseLeave,
       ...props
     },
-    ref
+    ref,
   ) => {
     const cardRef = useRef<HTMLDivElement>(null);
     const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
@@ -92,7 +94,7 @@ const SpotlightCard = React.forwardRef<HTMLDivElement, SpotlightCardProps>(
           y: e.clientY - rect.top,
         });
       },
-      [motionDisabled, onMouseMove]
+      [motionDisabled, onMouseMove],
     );
 
     const handleMouseEnter = useCallback(
@@ -100,7 +102,7 @@ const SpotlightCard = React.forwardRef<HTMLDivElement, SpotlightCardProps>(
         onMouseEnter?.(e);
         setIsHovered(true);
       },
-      [onMouseEnter]
+      [onMouseEnter],
     );
 
     const handleMouseLeave = useCallback(
@@ -108,18 +110,20 @@ const SpotlightCard = React.forwardRef<HTMLDivElement, SpotlightCardProps>(
         onMouseLeave?.(e);
         setIsHovered(false);
       },
-      [onMouseLeave]
+      [onMouseLeave],
     );
 
-    const computedStyle = useMemo(
-      () =>
-        mergeStyles(
-          BASE_STYLE,
-          isHovered ? HOVERED_STYLE : undefined,
-          resolveDot(dotProp),
-          style
-        ),
-      [isHovered, dotProp, style]
+    const host = useInlineWebDotStyle(
+      isHovered ? HOVERED_STYLE : BASE_STYLE,
+      dotProp,
+      className,
+      style,
+      undefined,
+      { gapOwner: true, borderOwner: true },
+    );
+    const combinedRef = useMemo(
+      () => composeRefs(ref, cardRef, host.ref),
+      [ref, host.ref],
     );
 
     const spotlightStyle = useMemo(
@@ -135,7 +139,13 @@ const SpotlightCard = React.forwardRef<HTMLDivElement, SpotlightCardProps>(
         transition: "opacity 0.4s ease",
         pointerEvents: "none",
       }),
-      [isHovered, spotlightSize, mousePosition.x, mousePosition.y, spotlightColor]
+      [
+        isHovered,
+        spotlightSize,
+        mousePosition.x,
+        mousePosition.y,
+        spotlightColor,
+      ],
     );
 
     const gradientOverlayStyle = useMemo(
@@ -152,13 +162,14 @@ const SpotlightCard = React.forwardRef<HTMLDivElement, SpotlightCardProps>(
               pointerEvents: "none",
             }
           : undefined,
-      [gradient, gradientFrom, gradientTo]
+      [gradient, gradientFrom, gradientTo],
     );
 
     return (
       <div
-        ref={mergeRefs(ref, cardRef)}
-        style={computedStyle}
+        ref={combinedRef}
+        className={host.className}
+        style={host.style}
         onMouseMove={handleMouseMove}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
@@ -174,24 +185,12 @@ const SpotlightCard = React.forwardRef<HTMLDivElement, SpotlightCardProps>(
 
         {/* Content */}
         <div style={{ position: "relative", zIndex: 10 }}>{children}</div>
+        {host.resources}
       </div>
     );
-  }
+  },
 );
 
 SpotlightCard.displayName = "SpotlightCard";
-
-/** Utility to merge refs */
-function mergeRefs<T>(...refs: (React.Ref<T> | undefined)[]): React.RefCallback<T> {
-  return (value) => {
-    refs.forEach((ref) => {
-      if (typeof ref === "function") {
-        ref(value);
-      } else if (ref && typeof ref === "object") {
-        (ref as React.MutableRefObject<T | null>).current = value;
-      }
-    });
-  };
-}
 
 export { SpotlightCard };

@@ -1,10 +1,55 @@
-import { describe, it, expect } from 'vitest'
-import { renderHook } from '@testing-library/react'
+import { createElement } from 'react'
+import { describe, it, expect, vi } from 'vitest'
+import { act, render, renderHook } from '@testing-library/react'
 import { useStagger } from '../../hooks/useStagger'
+import { createMockMediaQueryList, MockIntersectionObserver } from '../setup'
 
 // Uses global IntersectionObserver mock from setup.ts
 
 describe('useStagger', () => {
+  it.each([true, false])('reveals without motion and preserves visibility (initially reduced: %s)', (initiallyReduced) => {
+    const query = createMockMediaQueryList('(prefers-reduced-motion: reduce)')
+    Object.defineProperty(query, 'matches', { value: initiallyReduced })
+    const matchMedia = vi.spyOn(window, 'matchMedia').mockReturnValue(query)
+    const observe = vi.spyOn(MockIntersectionObserver.prototype, 'observe')
+    const unobserve = vi.spyOn(MockIntersectionObserver.prototype, 'unobserve')
+    const changePreference = (matches: boolean) =>
+      act(() => {
+        query.dispatchEvent(Object.assign(new Event('change'), { matches }))
+      })
+    function Fixture() {
+      const { containerRef, styles, isVisible } = useStagger({ count: 1, motionType: 'slideUp' })
+      return createElement('div', { ref: containerRef }, createElement('div', {
+        'data-testid': 'item', 'data-visible': isVisible, style: styles[0],
+      }))
+    }
+
+    const fixture = render(createElement(Fixture))
+    const item = fixture.getByTestId('item')
+    try {
+      expect(observe).toHaveBeenCalledTimes(initiallyReduced ? 0 : 1)
+      if (!initiallyReduced) {
+        expect(item.style.opacity).toBe('0')
+        changePreference(true)
+        expect(unobserve).toHaveBeenCalledTimes(1)
+      }
+      expect(item.dataset.visible).toBe('true')
+      expect(item.style.opacity).toBe('1')
+      expect(item.style.transform).toBe('none')
+      expect(item.style.transition).toBe('none')
+
+      changePreference(false)
+      expect(item.style.opacity).toBe('1')
+      expect(item.style.transition).toContain('opacity')
+      expect(observe).toHaveBeenCalledTimes(initiallyReduced ? 0 : 1)
+    } finally {
+      fixture.unmount()
+      matchMedia.mockRestore()
+      observe.mockRestore()
+      unobserve.mockRestore()
+    }
+  })
+
   it('should return styles array with length equal to count', () => {
     const { result } = renderHook(() => useStagger({ count: 5 }))
     expect(result.current.styles).toHaveLength(5)

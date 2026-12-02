@@ -91,6 +91,7 @@ const STANDALONE_TOKENS = new Set<string>([
   // font style
   'italic',
   'not-italic',
+  'tabular-nums',
   // text decoration line
   'underline',
   'overline',

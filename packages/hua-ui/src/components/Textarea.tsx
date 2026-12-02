@@ -15,15 +15,18 @@ import {
 } from "../lib/styles/focus";
 import { FORM_HOVER } from "../lib/styles/hover";
 import { TRANSITIONS } from "../lib/styles/transition";
+import { useWebDotStyles } from "./DotStyleContext";
+import { formWebStyle } from "./form-web-style";
+import { joinWebClassNames } from "../lib/web-classname";
 
 export const textareaVariantStyles = dotVariants({
   base: "flex w-full rounded-md border",
   variants: {
     variant: {
       default:
-        "border-[var(--color-input)] bg-[var(--color-background)] text-[var(--color-foreground)]",
+        "border-input bg-[var(--color-background)] text-[var(--color-foreground)]",
       outline:
-        "border-2 border-[var(--color-input)] bg-transparent text-[var(--color-foreground)]",
+        "border border-input bg-transparent text-[var(--color-foreground)]",
       filled:
         "border-transparent bg-[var(--color-secondary)]/50 text-[var(--color-foreground)]",
       ghost: "border-transparent bg-transparent text-[var(--color-foreground)]",
@@ -44,7 +47,7 @@ export const textareaVariantStyles = dotVariants({
   defaultVariants: {
     variant: "default",
     size: "md",
-    resize: "vertical",
+    resize: "none",
   },
 });
 
@@ -100,12 +103,13 @@ const VARIANT_FOCUS: Record<string, CSSProperties> = {
  */
 export interface TextareaProps extends Omit<
   React.TextareaHTMLAttributes<HTMLTextAreaElement>,
-  "className" | "size"
+  "size"
 > {
   variant?: "default" | "outline" | "filled" | "ghost" | "glass";
   size?: "sm" | "md" | "lg";
   error?: boolean;
   success?: boolean;
+  /** Default: none. Opt into vertical, horizontal or both when needed. */
   resize?: "none" | "vertical" | "horizontal" | "both";
   dot?: string;
   style?: CSSProperties;
@@ -152,12 +156,13 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   (
     {
       dot: dotProp,
+      className,
       style: styleProp,
       variant = "default",
       size = "md",
       error = false,
       success = false,
-      resize = "vertical",
+      resize = "none",
       "aria-invalid": ariaInvalid,
       onMouseEnter,
       onMouseLeave,
@@ -179,15 +184,26 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const emittedAriaInvalid = error ? true : ariaInvalid;
     const isDisabled = props.disabled ?? false;
 
-    const computedStyle = useMemo(() => {
-      const base = mergeStyles(
-        { transition: TRANSITIONS.normal },
-        textareaVariantStyles({ variant, size, resize }) as CSSProperties,
-        VARIANT_EXTRAS[variant],
-        RESIZE_STYLE[resize],
-        MIN_HEIGHT[size],
-      );
+    const web = useWebDotStyles(dotProp, undefined, styleProp, "style");
+    const variantFocus = VARIANT_FOCUS[variant] ?? VARIANT_FOCUS.default;
+    const base = useMemo(
+      () =>
+        mergeStyles(
+          { transition: TRANSITIONS.normal },
+          textareaVariantStyles({ variant, size, resize }) as CSSProperties,
+          VARIANT_EXTRAS[variant],
+          RESIZE_STYLE[resize],
+          MIN_HEIGHT[size],
+        ),
+      [variant, size, resize, web.configVersion],
+    );
+    const shared = useMemo(
+      () => (web.enabled ? formWebStyle("textarea", base, variantFocus) : null),
+      [web.enabled, base, variantFocus],
+    );
 
+    const computedStyle = useMemo(() => {
+      if (shared) return mergeStyles(styleProp);
       if (isDisabled) {
         return mergeStyles(base, FORM_DISABLED, resolveDot(dotProp), styleProp);
       }
@@ -204,7 +220,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         } else if (success) {
           stateStyles = FORM_FOCUS_SUCCESS;
         } else {
-          stateStyles = VARIANT_FOCUS[variant] ?? VARIANT_FOCUS.default;
+          stateStyles = variantFocus;
         }
       }
 
@@ -219,9 +235,9 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 
       return mergeStyles(base, stateStyles, resolveDot(dotProp), styleProp);
     }, [
-      variant,
-      size,
-      resize,
+      base,
+      shared,
+      variantFocus,
       isHovered,
       isFocused,
       isDisabled,
@@ -232,28 +248,43 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     ]);
 
     return (
-      <textarea
-        style={computedStyle}
-        ref={ref}
-        aria-invalid={emittedAriaInvalid}
-        onMouseEnter={(event) => {
-          setIsHovered(true);
-          onMouseEnter?.(event);
-        }}
-        onMouseLeave={(event) => {
-          setIsHovered(false);
-          onMouseLeave?.(event);
-        }}
-        onFocus={(e) => {
-          setIsFocused(true);
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setIsFocused(false);
-          onBlur?.(e);
-        }}
-        {...props}
-      />
+      <>
+        {shared?.resource}
+        {web.resources}
+        <textarea
+          className={joinWebClassNames(shared?.id, web.className, className)}
+          data-hua-web-field={shared ? "textarea" : undefined}
+          data-hua-form-tone={
+            shared
+              ? isInvalid
+                ? "error"
+                : success
+                  ? "success"
+                  : undefined
+              : undefined
+          }
+          style={computedStyle}
+          ref={ref}
+          aria-invalid={emittedAriaInvalid}
+          onMouseEnter={(event) => {
+            if (!shared) setIsHovered(true);
+            onMouseEnter?.(event);
+          }}
+          onMouseLeave={(event) => {
+            if (!shared) setIsHovered(false);
+            onMouseLeave?.(event);
+          }}
+          onFocus={(e) => {
+            if (!shared) setIsFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            if (!shared) setIsFocused(false);
+            onBlur?.(e);
+          }}
+          {...props}
+        />
+      </>
     );
   },
 );

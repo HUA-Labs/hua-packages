@@ -1,8 +1,15 @@
 "use client";
 
-import React, { useRef, useEffect, useCallback } from "react";
+import React, {
+  useRef,
+  useEffect,
+  useCallback,
+  useState,
+  useMemo,
+} from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { composeRefs } from "../../lib/Slot";
 
 /**
  * Parallax 컴포넌트의 props / Parallax component props
@@ -15,7 +22,7 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
  * @property {boolean} [rotate=false] - 회전 효과 추가 / Add rotation effect
  * @property {boolean} [disableOnMobile=false] - 모바일(768px 미만)에서 자동 비활성화
  */
-export interface ParallaxProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'className'> {
+export interface ParallaxProps extends React.HTMLAttributes<HTMLDivElement> {
   speed?: number;
   direction?: "up" | "down" | "left" | "right";
   offset?: number;
@@ -105,11 +112,12 @@ const Parallax = React.forwardRef<HTMLDivElement, ParallaxProps>(
       style,
       ...props
     },
-    ref
+    ref,
   ) => {
     const innerRef = useRef<HTMLDivElement>(null);
     const isVisibleRef = useRef(true);
-    const isMobileRef = useRef(false);
+    const [isMobile, setIsMobile] = useState(false);
+    const mergedRef = useMemo(() => composeRefs(ref, innerRef), [ref]);
 
     // Check for reduced motion preference
     const prefersReducedMotion = useReducedMotion();
@@ -118,24 +126,35 @@ const Parallax = React.forwardRef<HTMLDivElement, ParallaxProps>(
     useEffect(() => {
       if (!disableOnMobile) return;
       const mq = window.matchMedia("(max-width: 767px)");
-      isMobileRef.current = mq.matches;
+      setIsMobile(mq.matches);
 
       const handleChange = (e: MediaQueryListEvent) => {
-        isMobileRef.current = e.matches;
-        // 모바일 전환 시 transform 초기화
-        if (e.matches && innerRef.current) {
-          innerRef.current.style.transform = "";
-          innerRef.current.style.opacity = "";
-        }
+        setIsMobile(e.matches);
       };
 
       mq.addEventListener("change", handleChange);
       return () => mq.removeEventListener("change", handleChange);
     }, [disableOnMobile]);
 
+    const isActive =
+      !disabled && !prefersReducedMotion && !(disableOnMobile && isMobile);
+    const baseStyle = useMemo(
+      () => mergeStyles({ transition: "none" }, resolveDot(dotProp), style),
+      [dotProp, style],
+    );
+    const baseTransform = baseStyle.transform;
+    const baseOpacity = baseStyle.opacity;
+    const restoreStyles = useCallback(
+      (element: HTMLDivElement) => {
+        element.style.transform = baseTransform ?? "";
+        element.style.opacity =
+          baseOpacity === undefined ? "" : String(baseOpacity);
+      },
+      [baseTransform, baseOpacity],
+    );
+
     const updateTransform = useCallback(() => {
-      if (disabled || prefersReducedMotion) return;
-      if (disableOnMobile && isMobileRef.current) return;
+      if (!isActive) return;
       if (!isVisibleRef.current) return;
 
       const element = innerRef.current;
@@ -169,21 +188,37 @@ const Parallax = React.forwardRef<HTMLDivElement, ParallaxProps>(
       }
 
       const scaleValue = scale ? 1 + Math.abs(progress) * 0.1 : 1;
-      const opacityValue = opacityEffect ? Math.max(0.3, 1 - Math.abs(progress) * 0.5) : 1;
+      const opacityValue = opacityEffect
+        ? Math.max(0.3, 1 - Math.abs(progress) * 0.5)
+        : 1;
       const rotateValue = rotate
         ? progress * 10 * (rotateDirection === "cw" ? 1 : -1)
         : 0;
 
       // 직접 DOM 조작 — React 리렌더 없음
-      element.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scaleValue}) rotate(${rotateValue}deg)`;
-      if (opacityEffect) {
+      if (baseTransform === undefined) {
+        element.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scaleValue}) rotate(${rotateValue}deg)`;
+      }
+      if (opacityEffect && baseOpacity === undefined) {
         element.style.opacity = String(opacityValue);
       }
-    }, [disabled, prefersReducedMotion, speed, direction, offset, scale, opacityEffect, rotate, rotateDirection, disableOnMobile]);
+    }, [
+      isActive,
+      speed,
+      direction,
+      offset,
+      scale,
+      opacityEffect,
+      rotate,
+      rotateDirection,
+      baseTransform,
+      baseOpacity,
+    ]);
 
     // IntersectionObserver — 뷰포트 밖이면 업데이트 건너뛰기
     useEffect(() => {
-      if (disabled || prefersReducedMotion) return;
+      if (!isActive) return;
+      isVisibleRef.current = true;
       const element = innerRef.current;
       if (!element) return;
 
@@ -191,57 +226,42 @@ const Parallax = React.forwardRef<HTMLDivElement, ParallaxProps>(
         ([entry]) => {
           isVisibleRef.current = entry.isIntersecting;
         },
-        { rootMargin: "100px" }
+        { rootMargin: "100px" },
       );
 
       observer.observe(element);
       return () => observer.disconnect();
-    }, [disabled, prefersReducedMotion]);
+    }, [isActive]);
 
-    // 공유 scroll 리스너 구독
+    // Restore only the fields this effect owns before applying new options,
+    // and when disabling/reducing motion or releasing the subscription.
     useEffect(() => {
-      if (disabled || prefersReducedMotion) return;
+      const element = innerRef.current;
+      if (!element) return;
+      restoreStyles(element);
+      if (!isActive) return;
 
-      // Initial calculation
       updateTransform();
-
-      return subscribe(updateTransform);
-    }, [updateTransform, disabled, prefersReducedMotion]);
-
-    const isActive = !disabled && !prefersReducedMotion;
+      const unsubscribe = subscribe(updateTransform);
+      return () => {
+        unsubscribe();
+        restoreStyles(element);
+      };
+    }, [updateTransform, isActive, restoreStyles]);
 
     const computedStyle = mergeStyles(
-      { transition: 'none' },
-      isActive ? { willChange: 'transform, opacity' } : undefined,
-      resolveDot(dotProp),
-      style,
+      isActive ? { willChange: "transform, opacity" } : undefined,
+      baseStyle,
     );
 
     return (
-      <div
-        ref={mergeRefs(ref, innerRef)}
-        style={computedStyle}
-        {...props}
-      >
+      <div ref={mergedRef} style={computedStyle} {...props}>
         {children}
       </div>
     );
-  }
+  },
 );
 
 Parallax.displayName = "Parallax";
-
-// Utility to merge refs
-function mergeRefs<T>(...refs: (React.Ref<T> | undefined)[]): React.RefCallback<T> {
-  return (value) => {
-    refs.forEach((ref) => {
-      if (typeof ref === "function") {
-        ref(value);
-      } else if (ref && typeof ref === "object") {
-        (ref as React.MutableRefObject<T | null>).current = value;
-      }
-    });
-  };
-}
 
 export { Parallax };

@@ -20,15 +20,18 @@ import type {
   SDUIContext,
   SDUIAction,
   SDUIComponentRegistry,
-  SDUIConstraints,
+  SDUICondition,
+  SDUIRuntimeNode,
+  SDUIRuntimePageSchema,
 } from "./types";
 import { defaultRegistry } from "./registry";
+import { resolveConstraints } from "./constraints";
 import { resolveDot } from "../hooks/useDotMap";
 import {
   evaluateCondition,
   resolveProps,
   resolveTextBindings,
-  resolveDotString,
+  resolveSDUINodeRuntimeFields,
   iterateEach,
   setByPath,
 } from "./core";
@@ -67,49 +70,36 @@ function ScopedDataProvider({
 }
 
 /**
- * constraints → HTML 속성 매핑
- */
-function resolveConstraints(constraints: SDUIConstraints): {
-  attrs: Record<string, unknown>;
-  style: React.CSSProperties;
-} {
-  const attrs: Record<string, unknown> = {};
-  const style: React.CSSProperties = {};
-
-  if (constraints.role) attrs.role = constraints.role;
-  if (constraints.label) attrs["aria-label"] = constraints.label;
-  if (constraints.level !== undefined) attrs["aria-level"] = constraints.level;
-  if (constraints.hidden !== undefined)
-    attrs["aria-hidden"] = constraints.hidden;
-
-  if (constraints.minTapTarget !== undefined) {
-    style.minWidth = constraints.minTapTarget;
-    style.minHeight = constraints.minTapTarget;
-  }
-  if (constraints.truncate !== undefined) {
-    style.overflow = "hidden";
-    style.display = "-webkit-box";
-    style.WebkitLineClamp = constraints.truncate;
-    style.WebkitBoxOrient = "vertical";
-  }
-
-  return { attrs, style };
-}
-
-/**
  * 단일 노드 렌더러
  */
 interface NodeRendererProps {
-  node: SDUINode;
+  node: SDUIRuntimeNode;
   registry: SDUIComponentRegistry;
+}
+
+function isLegacyCondition(condition: unknown): condition is SDUICondition {
+  return (
+    typeof condition === "object" &&
+    condition !== null &&
+    typeof (condition as SDUICondition).path === "string" &&
+    typeof (condition as SDUICondition).operator === "string"
+  );
+}
+
+function getNodeKey(node: SDUIRuntimeNode, index: number): string {
+  const legacyKey = (node as SDUINode).key;
+  if (legacyKey) return legacyKey;
+  const v1Id = "id" in node ? node.id : undefined;
+  return v1Id || `child-${index}`;
 }
 
 function NodeRenderer({ node, registry }: NodeRendererProps) {
   const { data, handleAction } = useSDUI();
 
   // 조건부 렌더링 체크
-  if (node.when && !evaluateCondition(node.when, data)) {
-    return null;
+  if (node.when) {
+    if (!isLegacyCondition(node.when)) return null;
+    if (!evaluateCondition(node.when, data)) return null;
   }
 
   // each 처리: 배열 반복 렌더링
@@ -159,10 +149,11 @@ function NodeRendererInner({ node, registry }: NodeRendererProps) {
 
   // Props 처리
   const resolvedProps = node.props ? resolveProps(node.props, data) : {};
+  const runtimeFields = resolveSDUINodeRuntimeFields(node, data);
 
-  // dot 처리: 바인딩 resolve 후 props에 주입
-  if (node.dot) {
-    resolvedProps.dot = resolveDotString(node.dot, data);
+  // dot 처리: legacy dot 또는 canonical V1 style intent를 props에 주입
+  if (runtimeFields.dot) {
+    resolvedProps.dot = runtimeFields.dot;
   }
 
   // constraints → aria-* + style 매핑
@@ -181,15 +172,18 @@ function NodeRendererInner({ node, registry }: NodeRendererProps) {
 
   // 이벤트 핸들러 처리
   const eventProps: Record<string, unknown> = {};
-  if (node.on) {
-    if (node.on.click) {
-      eventProps.onClick = () => handleAction(node.on!.click!);
+  if (runtimeFields.on) {
+    if (runtimeFields.on.click) {
+      eventProps.onClick = () => handleAction(runtimeFields.on!.click!);
     }
-    if (node.on.submit) {
+    if (runtimeFields.on.submit) {
       eventProps.onSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        handleAction(node.on!.submit!);
+        handleAction(runtimeFields.on!.submit!);
       };
+    }
+    if (runtimeFields.on.change) {
+      eventProps.onChange = () => handleAction(runtimeFields.on!.change!);
     }
   }
 
@@ -201,7 +195,7 @@ function NodeRendererInner({ node, registry }: NodeRendererProps) {
     } else if (Array.isArray(node.children)) {
       children = node.children.map((child, index) => (
         <NodeRenderer
-          key={child.key || `child-${index}`}
+          key={getNodeKey(child, index)}
           node={child}
           registry={registry}
         />
@@ -255,9 +249,9 @@ export function SDUIRenderer({
   // 페이지 스키마인지 노드인지 확인
   const isPageSchema = "root" in schema;
   const rootNode = isPageSchema
-    ? (schema as SDUIPageSchema).root
-    : (schema as SDUINode);
-  const schemaData = isPageSchema ? (schema as SDUIPageSchema).data : {};
+    ? (schema as SDUIRuntimePageSchema).root
+    : (schema as SDUIRuntimeNode);
+  const schemaData = isPageSchema ? (schema as SDUIRuntimePageSchema).data : {};
 
   // 데이터 상태
   const [data, setDataState] = useState<Record<string, unknown>>({
@@ -356,6 +350,8 @@ export function SDUIFromJSON({
         <pre
           style={{
             fontSize: 14,
+            whiteSpace: "pre-wrap",
+            overflowWrap: "anywhere",
             ...resolveDot("mt-2"),
             color: "rgba(239,68,68,0.8)",
           }}

@@ -13,46 +13,171 @@
 /* 프레임워크 필수 설정 (다크모드 등) */
 @import "./base.css";
 
-/* Tailwind v4: @theme으로 색상 유틸리티 활성화 */
+/* Optional Tailwind adapter. The ordinary CSS declarations below own theme values. */
 @theme {
-  /* Primary — Indigo */
-  --color-primary: #2b6cd6;
-  --color-primary-foreground: #ffffff;
-  /* Secondary — Slate */
-  --color-secondary: #dae2e5;
-  --color-secondary-foreground: #0a161a;
-  /* Destructive — Red */
-  --color-destructive: #ca2c22;
-  --color-destructive-foreground: #ffffff;
-  /* Muted — Slate */
-  --color-muted: #dae2e5;
-  --color-muted-foreground: #62757b;
-  /* Accent — Indigo tint */
-  --color-accent: #e7f0ff;
-  --color-accent-foreground: #1e54a8;
-  /* Surfaces */
-  --color-card: #ffffff;
-  --color-card-foreground: #0a161a;
-  --color-popover: #ffffff;
-  --color-popover-foreground: #0a161a;
-  --color-background: #eaf1f3;
-  --color-foreground: #0a161a;
-  /* Borders & Ring */
-  --color-border: #bac6ca;
-  --color-input: #bac6ca;
-  --color-ring: #2b6cd6;
-
-  /* Semantic status colors */
-  --color-success: #00874c;
-  --color-success-foreground: #ffffff;
-  --color-warning: #be7b00;
-  --color-warning-foreground: #ffffff;
-  --color-info: #0079b1;
-  --color-info-foreground: #ffffff;
+  --color-background: var(--hua-ui-semantic-background);
+  --color-foreground: var(--hua-ui-semantic-foreground);
+  --color-card: var(--hua-ui-semantic-card);
+  --color-card-foreground: var(--hua-ui-semantic-card-foreground);
+  --color-popover: var(--hua-ui-semantic-popover);
+  --color-popover-foreground: var(--hua-ui-semantic-popover-foreground);
+  --color-primary: var(--hua-ui-semantic-primary);
+  --color-primary-foreground: var(--hua-ui-semantic-primary-foreground);
+  --color-secondary: var(--hua-ui-semantic-secondary);
+  --color-secondary-foreground: var(--hua-ui-semantic-secondary-foreground);
+  --color-muted: var(--hua-ui-semantic-muted);
+  --color-muted-foreground: var(--hua-ui-semantic-muted-foreground);
+  --color-accent: var(--hua-ui-semantic-accent);
+  --color-accent-foreground: var(--hua-ui-semantic-accent-foreground);
+  --color-destructive: var(--hua-ui-semantic-destructive);
+  --color-destructive-foreground: var(--hua-ui-semantic-destructive-foreground);
+  --color-success: var(--hua-ui-semantic-success);
+  --color-success-foreground: var(--hua-ui-semantic-success-foreground);
+  --color-warning: var(--hua-ui-semantic-warning);
+  --color-warning-foreground: var(--hua-ui-semantic-warning-foreground);
+  --color-info: var(--hua-ui-semantic-info);
+  --color-info-foreground: var(--hua-ui-semantic-info-foreground);
+  --color-border: var(--hua-ui-semantic-border);
+  --color-input: var(--hua-ui-semantic-input);
+  --color-ring: var(--hua-ui-semantic-ring);
 }
 
 @layer base {
+  :root,
+  .light,
+  .dark {
+    --color-background: var(--hua-ui-semantic-background);
+    --color-foreground: var(--hua-ui-semantic-foreground);
+    --color-card: var(--hua-ui-semantic-card);
+    --color-card-foreground: var(--hua-ui-semantic-card-foreground);
+    --color-popover: var(--hua-ui-semantic-popover);
+    --color-popover-foreground: var(--hua-ui-semantic-popover-foreground);
+    --color-primary: var(--hua-ui-semantic-primary);
+    --color-primary-foreground: var(--hua-ui-semantic-primary-foreground);
+    --color-secondary: var(--hua-ui-semantic-secondary);
+    --color-secondary-foreground: var(--hua-ui-semantic-secondary-foreground);
+    --color-muted: var(--hua-ui-semantic-muted);
+    --color-muted-foreground: var(--hua-ui-semantic-muted-foreground);
+    --color-accent: var(--hua-ui-semantic-accent);
+    --color-accent-foreground: var(--hua-ui-semantic-accent-foreground);
+    --color-destructive: var(--hua-ui-semantic-destructive);
+    --color-destructive-foreground: var(
+      --hua-ui-semantic-destructive-foreground
+    );
+    --color-success: var(--hua-ui-semantic-success);
+    --color-success-foreground: var(--hua-ui-semantic-success-foreground);
+    --color-warning: var(--hua-ui-semantic-warning);
+    --color-warning-foreground: var(--hua-ui-semantic-warning-foreground);
+    --color-info: var(--hua-ui-semantic-info);
+    --color-info-foreground: var(--hua-ui-semantic-info-foreground);
+    --color-border: var(--hua-ui-semantic-border);
+    --color-input: var(--hua-ui-semantic-input);
+    --color-ring: var(--hua-ui-semantic-ring);
+  }
+
   :root {
+    /* Semantic base → brand → app precedence (system light). */
+    --hua-ui-semantic-background: var(
+      --hua-ui-app-background,
+      var(--hua-ui-brand-background, #eaf1f3)
+    );
+    --hua-ui-semantic-foreground: var(
+      --hua-ui-app-foreground,
+      var(--hua-ui-brand-foreground, #0a161a)
+    );
+    --hua-ui-semantic-card: var(
+      --hua-ui-app-card,
+      var(--hua-ui-brand-card, #f8f8f8)
+    );
+    --hua-ui-semantic-card-foreground: var(
+      --hua-ui-app-card-foreground,
+      var(--hua-ui-brand-card-foreground, #0a161a)
+    );
+    --hua-ui-semantic-popover: var(
+      --hua-ui-app-popover,
+      var(--hua-ui-brand-popover, #ffffff)
+    );
+    --hua-ui-semantic-popover-foreground: var(
+      --hua-ui-app-popover-foreground,
+      var(--hua-ui-brand-popover-foreground, #0a161a)
+    );
+    --hua-ui-semantic-primary: var(
+      --hua-ui-app-primary,
+      var(--hua-ui-brand-primary, #2b6cd6)
+    );
+    --hua-ui-semantic-primary-foreground: var(
+      --hua-ui-app-primary-foreground,
+      var(--hua-ui-brand-primary-foreground, #ffffff)
+    );
+    --hua-ui-semantic-secondary: var(
+      --hua-ui-app-secondary,
+      var(--hua-ui-brand-secondary, #dae2e5)
+    );
+    --hua-ui-semantic-secondary-foreground: var(
+      --hua-ui-app-secondary-foreground,
+      var(--hua-ui-brand-secondary-foreground, #0a161a)
+    );
+    --hua-ui-semantic-muted: var(
+      --hua-ui-app-muted,
+      var(--hua-ui-brand-muted, #dae2e5)
+    );
+    --hua-ui-semantic-muted-foreground: var(
+      --hua-ui-app-muted-foreground,
+      var(--hua-ui-brand-muted-foreground, #62757b)
+    );
+    --hua-ui-semantic-accent: var(
+      --hua-ui-app-accent,
+      var(--hua-ui-brand-accent, #e7f0ff)
+    );
+    --hua-ui-semantic-accent-foreground: var(
+      --hua-ui-app-accent-foreground,
+      var(--hua-ui-brand-accent-foreground, #1e54a8)
+    );
+    --hua-ui-semantic-destructive: var(
+      --hua-ui-app-destructive,
+      var(--hua-ui-brand-destructive, #ca2c22)
+    );
+    --hua-ui-semantic-destructive-foreground: var(
+      --hua-ui-app-destructive-foreground,
+      var(--hua-ui-brand-destructive-foreground, #ffffff)
+    );
+    --hua-ui-semantic-success: var(
+      --hua-ui-app-success,
+      var(--hua-ui-brand-success, #00874c)
+    );
+    --hua-ui-semantic-success-foreground: var(
+      --hua-ui-app-success-foreground,
+      var(--hua-ui-brand-success-foreground, #ffffff)
+    );
+    --hua-ui-semantic-warning: var(
+      --hua-ui-app-warning,
+      var(--hua-ui-brand-warning, #be7b00)
+    );
+    --hua-ui-semantic-warning-foreground: var(
+      --hua-ui-app-warning-foreground,
+      var(--hua-ui-brand-warning-foreground, #ffffff)
+    );
+    --hua-ui-semantic-info: var(
+      --hua-ui-app-info,
+      var(--hua-ui-brand-info, #0079b1)
+    );
+    --hua-ui-semantic-info-foreground: var(
+      --hua-ui-app-info-foreground,
+      var(--hua-ui-brand-info-foreground, #ffffff)
+    );
+    --hua-ui-semantic-border: var(
+      --hua-ui-app-border,
+      var(--hua-ui-brand-border, #bac6ca)
+    );
+    --hua-ui-semantic-input: var(
+      --hua-ui-app-input,
+      var(--hua-ui-brand-input, #bac6ca)
+    );
+    --hua-ui-semantic-ring: var(
+      --hua-ui-app-ring,
+      var(--hua-ui-brand-ring, #2b6cd6)
+    );
+
     /* ========================================
      * OKLCH Palette — Light Mode
      * Primary: Indigo | Accent: Indigo tint
@@ -70,7 +195,7 @@
     --background: #eaf1f3;
     --foreground: #0a161a;
 
-    --card: #ffffff;
+    --card: #f8f8f8;
     --card-foreground: #0a161a;
 
     --popover: #ffffff;
@@ -106,9 +231,9 @@
     --spacing-2xl: 3rem;
 
     /* HUA 브랜드 확장 (OKLCH palette) */
-    --hua-primary: #2b6cd6;    /* indigo-500 */
-    --hua-secondary: #62757b;  /* slate-500 */
-    --hua-accent: #0079b1;     /* blue-500 */
+    --hua-primary: #2b6cd6; /* indigo-500 */
+    --hua-secondary: #62757b; /* slate-500 */
+    --hua-accent: #0079b1; /* blue-500 */
 
     /* 마이크로 모션 */
     --hua-motion-duration: 180ms;
@@ -119,39 +244,323 @@
    * @import '@hua-labs/ui/styles/codeblock.css';
    */
 
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light):not(.dark) {
+      /* System dark; forced .light/.dark selectors below remain authoritative. */
+      --hua-ui-semantic-background: var(
+        --hua-ui-app-background,
+        var(--hua-ui-brand-background, #080a0e)
+      );
+      --hua-ui-semantic-foreground: var(
+        --hua-ui-app-foreground,
+        var(--hua-ui-brand-foreground, #eaf1f3)
+      );
+      --hua-ui-semantic-card: var(
+        --hua-ui-app-card,
+        var(--hua-ui-brand-card, #1c1c1e)
+      );
+      --hua-ui-semantic-card-foreground: var(
+        --hua-ui-app-card-foreground,
+        var(--hua-ui-brand-card-foreground, #eaf1f3)
+      );
+      --hua-ui-semantic-popover: var(
+        --hua-ui-app-popover,
+        var(--hua-ui-brand-popover, #121418)
+      );
+      --hua-ui-semantic-popover-foreground: var(
+        --hua-ui-app-popover-foreground,
+        var(--hua-ui-brand-popover-foreground, #eaf1f3)
+      );
+      --hua-ui-semantic-primary: var(
+        --hua-ui-app-primary,
+        var(--hua-ui-brand-primary, #4988f4)
+      );
+      --hua-ui-semantic-primary-foreground: var(
+        --hua-ui-app-primary-foreground,
+        var(--hua-ui-brand-primary-foreground, #ffffff)
+      );
+      --hua-ui-semantic-secondary: var(
+        --hua-ui-app-secondary,
+        var(--hua-ui-brand-secondary, #1e2b30)
+      );
+      --hua-ui-semantic-secondary-foreground: var(
+        --hua-ui-app-secondary-foreground,
+        var(--hua-ui-brand-secondary-foreground, #eaf1f3)
+      );
+      --hua-ui-semantic-muted: var(
+        --hua-ui-app-muted,
+        var(--hua-ui-brand-muted, #1e2b30)
+      );
+      --hua-ui-semantic-muted-foreground: var(
+        --hua-ui-app-muted-foreground,
+        var(--hua-ui-brand-muted-foreground, #7c9096)
+      );
+      --hua-ui-semantic-accent: var(
+        --hua-ui-app-accent,
+        var(--hua-ui-brand-accent, #010a1c)
+      );
+      --hua-ui-semantic-accent-foreground: var(
+        --hua-ui-app-accent-foreground,
+        var(--hua-ui-brand-accent-foreground, #d1e1ff)
+      );
+      --hua-ui-semantic-destructive: var(
+        --hua-ui-app-destructive,
+        var(--hua-ui-brand-destructive, #c9362d)
+      );
+      --hua-ui-semantic-destructive-foreground: var(
+        --hua-ui-app-destructive-foreground,
+        var(--hua-ui-brand-destructive-foreground, #ffffff)
+      );
+      --hua-ui-semantic-success: var(
+        --hua-ui-app-success,
+        var(--hua-ui-brand-success, #0fa65f)
+      );
+      --hua-ui-semantic-success-foreground: var(
+        --hua-ui-app-success-foreground,
+        var(--hua-ui-brand-success-foreground, #ffffff)
+      );
+      --hua-ui-semantic-warning: var(
+        --hua-ui-app-warning,
+        var(--hua-ui-brand-warning, #da9838)
+      );
+      --hua-ui-semantic-warning-foreground: var(
+        --hua-ui-app-warning-foreground,
+        var(--hua-ui-brand-warning-foreground, #0a161a)
+      );
+      --hua-ui-semantic-info: var(
+        --hua-ui-app-info,
+        var(--hua-ui-brand-info, #0095d9)
+      );
+      --hua-ui-semantic-info-foreground: var(
+        --hua-ui-app-info-foreground,
+        var(--hua-ui-brand-info-foreground, #ffffff)
+      );
+      --hua-ui-semantic-border: var(
+        --hua-ui-app-border,
+        var(--hua-ui-brand-border, #334247)
+      );
+      --hua-ui-semantic-input: var(
+        --hua-ui-app-input,
+        var(--hua-ui-brand-input, #334247)
+      );
+      --hua-ui-semantic-ring: var(
+        --hua-ui-app-ring,
+        var(--hua-ui-brand-ring, #4988f4)
+      );
+    }
+  }
+
+  .light {
+    --hua-ui-semantic-background: var(
+      --hua-ui-app-background,
+      var(--hua-ui-brand-background, #eaf1f3)
+    );
+    --hua-ui-semantic-foreground: var(
+      --hua-ui-app-foreground,
+      var(--hua-ui-brand-foreground, #0a161a)
+    );
+    --hua-ui-semantic-card: var(
+      --hua-ui-app-card,
+      var(--hua-ui-brand-card, #f8f8f8)
+    );
+    --hua-ui-semantic-card-foreground: var(
+      --hua-ui-app-card-foreground,
+      var(--hua-ui-brand-card-foreground, #0a161a)
+    );
+    --hua-ui-semantic-popover: var(
+      --hua-ui-app-popover,
+      var(--hua-ui-brand-popover, #ffffff)
+    );
+    --hua-ui-semantic-popover-foreground: var(
+      --hua-ui-app-popover-foreground,
+      var(--hua-ui-brand-popover-foreground, #0a161a)
+    );
+    --hua-ui-semantic-primary: var(
+      --hua-ui-app-primary,
+      var(--hua-ui-brand-primary, #2b6cd6)
+    );
+    --hua-ui-semantic-primary-foreground: var(
+      --hua-ui-app-primary-foreground,
+      var(--hua-ui-brand-primary-foreground, #ffffff)
+    );
+    --hua-ui-semantic-secondary: var(
+      --hua-ui-app-secondary,
+      var(--hua-ui-brand-secondary, #dae2e5)
+    );
+    --hua-ui-semantic-secondary-foreground: var(
+      --hua-ui-app-secondary-foreground,
+      var(--hua-ui-brand-secondary-foreground, #0a161a)
+    );
+    --hua-ui-semantic-muted: var(
+      --hua-ui-app-muted,
+      var(--hua-ui-brand-muted, #dae2e5)
+    );
+    --hua-ui-semantic-muted-foreground: var(
+      --hua-ui-app-muted-foreground,
+      var(--hua-ui-brand-muted-foreground, #62757b)
+    );
+    --hua-ui-semantic-accent: var(
+      --hua-ui-app-accent,
+      var(--hua-ui-brand-accent, #e7f0ff)
+    );
+    --hua-ui-semantic-accent-foreground: var(
+      --hua-ui-app-accent-foreground,
+      var(--hua-ui-brand-accent-foreground, #1e54a8)
+    );
+    --hua-ui-semantic-destructive: var(
+      --hua-ui-app-destructive,
+      var(--hua-ui-brand-destructive, #ca2c22)
+    );
+    --hua-ui-semantic-destructive-foreground: var(
+      --hua-ui-app-destructive-foreground,
+      var(--hua-ui-brand-destructive-foreground, #ffffff)
+    );
+    --hua-ui-semantic-success: var(
+      --hua-ui-app-success,
+      var(--hua-ui-brand-success, #00874c)
+    );
+    --hua-ui-semantic-success-foreground: var(
+      --hua-ui-app-success-foreground,
+      var(--hua-ui-brand-success-foreground, #ffffff)
+    );
+    --hua-ui-semantic-warning: var(
+      --hua-ui-app-warning,
+      var(--hua-ui-brand-warning, #be7b00)
+    );
+    --hua-ui-semantic-warning-foreground: var(
+      --hua-ui-app-warning-foreground,
+      var(--hua-ui-brand-warning-foreground, #ffffff)
+    );
+    --hua-ui-semantic-info: var(
+      --hua-ui-app-info,
+      var(--hua-ui-brand-info, #0079b1)
+    );
+    --hua-ui-semantic-info-foreground: var(
+      --hua-ui-app-info-foreground,
+      var(--hua-ui-brand-info-foreground, #ffffff)
+    );
+    --hua-ui-semantic-border: var(
+      --hua-ui-app-border,
+      var(--hua-ui-brand-border, #bac6ca)
+    );
+    --hua-ui-semantic-input: var(
+      --hua-ui-app-input,
+      var(--hua-ui-brand-input, #bac6ca)
+    );
+    --hua-ui-semantic-ring: var(
+      --hua-ui-app-ring,
+      var(--hua-ui-brand-ring, #2b6cd6)
+    );
+  }
+
   .dark {
     /* ========================================
      * OKLCH Palette — Dark Mode
      * light=500 → dark=400 페어링 (체감 동일 색상)
      * ======================================== */
 
-    --color-primary: #4988f4;
-    --color-primary-foreground: #ffffff;
-    --color-secondary: #1e2b30;
-    --color-secondary-foreground: #eaf1f3;
-    --color-destructive: #ea4e3e;
-    --color-destructive-foreground: #ffffff;
-    --color-muted: #1e2b30;
-    --color-muted-foreground: #7c9096;
-    --color-accent: #010a1c;
-    --color-accent-foreground: #d1e1ff;
-    --color-card: #121418;
-    --color-card-foreground: #eaf1f3;
-    --color-popover: #121418;
-    --color-popover-foreground: #eaf1f3;
-    --color-background: #080a0e;
-    --color-foreground: #eaf1f3;
-    --color-border: #334247;
-    --color-input: #334247;
-    --color-ring: #4988f4;
+    --hua-ui-semantic-background: var(
+      --hua-ui-app-background,
+      var(--hua-ui-brand-background, #080a0e)
+    );
+    --hua-ui-semantic-foreground: var(
+      --hua-ui-app-foreground,
+      var(--hua-ui-brand-foreground, #eaf1f3)
+    );
+    --hua-ui-semantic-card: var(
+      --hua-ui-app-card,
+      var(--hua-ui-brand-card, #1c1c1e)
+    );
+    --hua-ui-semantic-card-foreground: var(
+      --hua-ui-app-card-foreground,
+      var(--hua-ui-brand-card-foreground, #eaf1f3)
+    );
+    --hua-ui-semantic-popover: var(
+      --hua-ui-app-popover,
+      var(--hua-ui-brand-popover, #121418)
+    );
+    --hua-ui-semantic-popover-foreground: var(
+      --hua-ui-app-popover-foreground,
+      var(--hua-ui-brand-popover-foreground, #eaf1f3)
+    );
+    --hua-ui-semantic-primary: var(
+      --hua-ui-app-primary,
+      var(--hua-ui-brand-primary, #4988f4)
+    );
+    --hua-ui-semantic-primary-foreground: var(
+      --hua-ui-app-primary-foreground,
+      var(--hua-ui-brand-primary-foreground, #ffffff)
+    );
+    --hua-ui-semantic-secondary: var(
+      --hua-ui-app-secondary,
+      var(--hua-ui-brand-secondary, #1e2b30)
+    );
+    --hua-ui-semantic-secondary-foreground: var(
+      --hua-ui-app-secondary-foreground,
+      var(--hua-ui-brand-secondary-foreground, #eaf1f3)
+    );
+    --hua-ui-semantic-muted: var(
+      --hua-ui-app-muted,
+      var(--hua-ui-brand-muted, #1e2b30)
+    );
+    --hua-ui-semantic-muted-foreground: var(
+      --hua-ui-app-muted-foreground,
+      var(--hua-ui-brand-muted-foreground, #7c9096)
+    );
+    --hua-ui-semantic-accent: var(
+      --hua-ui-app-accent,
+      var(--hua-ui-brand-accent, #010a1c)
+    );
+    --hua-ui-semantic-accent-foreground: var(
+      --hua-ui-app-accent-foreground,
+      var(--hua-ui-brand-accent-foreground, #d1e1ff)
+    );
+    --hua-ui-semantic-destructive: var(
+      --hua-ui-app-destructive,
+      var(--hua-ui-brand-destructive, #c9362d)
+    );
+    --hua-ui-semantic-destructive-foreground: var(
+      --hua-ui-app-destructive-foreground,
+      var(--hua-ui-brand-destructive-foreground, #ffffff)
+    );
 
     /* Semantic status colors (dark — shade 400) */
-    --color-success: #0fa65f;
-    --color-success-foreground: #ffffff;
-    --color-warning: #da9838;
-    --color-warning-foreground: #0a161a;
-    --color-info: #0095d9;
-    --color-info-foreground: #ffffff;
+    --hua-ui-semantic-success: var(
+      --hua-ui-app-success,
+      var(--hua-ui-brand-success, #0fa65f)
+    );
+    --hua-ui-semantic-success-foreground: var(
+      --hua-ui-app-success-foreground,
+      var(--hua-ui-brand-success-foreground, #ffffff)
+    );
+    --hua-ui-semantic-warning: var(
+      --hua-ui-app-warning,
+      var(--hua-ui-brand-warning, #da9838)
+    );
+    --hua-ui-semantic-warning-foreground: var(
+      --hua-ui-app-warning-foreground,
+      var(--hua-ui-brand-warning-foreground, #0a161a)
+    );
+    --hua-ui-semantic-info: var(
+      --hua-ui-app-info,
+      var(--hua-ui-brand-info, #0095d9)
+    );
+    --hua-ui-semantic-info-foreground: var(
+      --hua-ui-app-info-foreground,
+      var(--hua-ui-brand-info-foreground, #ffffff)
+    );
+    --hua-ui-semantic-border: var(
+      --hua-ui-app-border,
+      var(--hua-ui-brand-border, #334247)
+    );
+    --hua-ui-semantic-input: var(
+      --hua-ui-app-input,
+      var(--hua-ui-brand-input, #334247)
+    );
+    --hua-ui-semantic-ring: var(
+      --hua-ui-app-ring,
+      var(--hua-ui-brand-ring, #4988f4)
+    );
 
     /* Legacy CSS vars */
     --primary: #4988f4;
@@ -166,7 +575,7 @@
     --background: #080a0e;
     --foreground: #eaf1f3;
 
-    --card: #121418;
+    --card: #1c1c1e;
     --card-foreground: #eaf1f3;
 
     --popover: #121418;
@@ -175,7 +584,7 @@
     --muted: #1e2b30;
     --muted-foreground: #7c9096;
 
-    --destructive: #ea4e3e;
+    --destructive: #c9362d;
     --destructive-foreground: #ffffff;
 
     --border: #334247;
@@ -183,9 +592,9 @@
     --ring: #4988f4;
 
     /* HUA 브랜드 확장 (다크) */
-    --hua-primary: #4988f4;    /* indigo-400 */
-    --hua-secondary: #7c9096;  /* slate-400 */
-    --hua-accent: #0095d9;     /* blue-400 */
+    --hua-primary: #4988f4; /* indigo-400 */
+    --hua-secondary: #7c9096; /* slate-400 */
+    --hua-accent: #0095d9; /* blue-400 */
   }
 }
 
@@ -209,5 +618,190 @@
   to {
     opacity: 0;
     transform: translateY(-20px) scale(0.95);
+  }
+}
+
+/* Surface/elevation values are framework-independent. No Tailwind compilation is required. */
+@layer base {
+  :root,
+  .light {
+    --hua-elevation-shadow-sm: var(
+      --hua-ui-app-shadow-sm,
+      var(
+        --hua-ui-brand-shadow-sm,
+        0 1px 3px rgb(15 23 42 / 0.1),
+        0 1px 2px rgb(15 23 42 / 0.06)
+      )
+    );
+    --hua-elevation-shadow-md: var(
+      --hua-ui-app-shadow-md,
+      var(
+        --hua-ui-brand-shadow-md,
+        0 4px 12px -2px rgb(15 23 42 / 0.14),
+        0 2px 4px -1px rgb(15 23 42 / 0.08)
+      )
+    );
+    --hua-elevation-shadow-lg: var(
+      --hua-ui-app-shadow-lg,
+      var(
+        --hua-ui-brand-shadow-lg,
+        0 12px 32px -6px rgb(15 23 42 / 0.2),
+        0 4px 10px -3px rgb(15 23 42 / 0.1)
+      )
+    );
+    --hua-elevation-shadow-xl: var(
+      --hua-ui-app-shadow-xl,
+      var(
+        --hua-ui-brand-shadow-xl,
+        0 24px 56px -12px rgb(15 23 42 / 0.26),
+        0 8px 20px -6px rgb(15 23 42 / 0.14)
+      )
+    );
+    --hua-elevation-shadow-2xl: var(
+      --hua-ui-app-shadow-2xl,
+      var(
+        --hua-ui-brand-shadow-2xl,
+        0 32px 80px -16px rgb(15 23 42 / 0.32),
+        0 12px 28px -8px rgb(15 23 42 / 0.18)
+      )
+    );
+    --hua-surface-raised: var(
+      --hua-ui-app-surface-raised,
+      var(--hua-ui-brand-surface-raised, #ffffff)
+    );
+    --hua-surface-overlay: var(
+      --hua-ui-app-surface-overlay,
+      var(--hua-ui-brand-surface-overlay, #ffffff)
+    );
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light):not(.dark) {
+      --hua-elevation-shadow-sm: var(
+        --hua-ui-app-shadow-sm,
+        var(
+          --hua-ui-brand-shadow-sm,
+          0 1px 3px rgb(0 0 0 / 0.28),
+          0 1px 2px rgb(0 0 0 / 0.18)
+        )
+      );
+      --hua-elevation-shadow-md: var(
+        --hua-ui-app-shadow-md,
+        var(
+          --hua-ui-brand-shadow-md,
+          0 4px 12px -2px rgb(0 0 0 / 0.36),
+          0 2px 4px -1px rgb(0 0 0 / 0.22)
+        )
+      );
+      --hua-elevation-shadow-lg: var(
+        --hua-ui-app-shadow-lg,
+        var(
+          --hua-ui-brand-shadow-lg,
+          0 12px 32px -6px rgb(0 0 0 / 0.44),
+          0 4px 10px -3px rgb(0 0 0 / 0.28)
+        )
+      );
+      --hua-elevation-shadow-xl: var(
+        --hua-ui-app-shadow-xl,
+        var(
+          --hua-ui-brand-shadow-xl,
+          0 24px 56px -12px rgb(0 0 0 / 0.52),
+          0 8px 20px -6px rgb(0 0 0 / 0.32)
+        )
+      );
+      --hua-elevation-shadow-2xl: var(
+        --hua-ui-app-shadow-2xl,
+        var(
+          --hua-ui-brand-shadow-2xl,
+          0 32px 80px -16px rgb(0 0 0 / 0.6),
+          0 12px 28px -8px rgb(0 0 0 / 0.36)
+        )
+      );
+      --hua-surface-raised: var(
+        --hua-ui-app-surface-raised,
+        var(--hua-ui-brand-surface-raised, #252527)
+      );
+      --hua-surface-overlay: var(
+        --hua-ui-app-surface-overlay,
+        var(--hua-ui-brand-surface-overlay, #303033)
+      );
+    }
+  }
+  .dark {
+    --hua-elevation-shadow-sm: var(
+      --hua-ui-app-shadow-sm,
+      var(
+        --hua-ui-brand-shadow-sm,
+        0 1px 3px rgb(0 0 0 / 0.28),
+        0 1px 2px rgb(0 0 0 / 0.18)
+      )
+    );
+    --hua-elevation-shadow-md: var(
+      --hua-ui-app-shadow-md,
+      var(
+        --hua-ui-brand-shadow-md,
+        0 4px 12px -2px rgb(0 0 0 / 0.36),
+        0 2px 4px -1px rgb(0 0 0 / 0.22)
+      )
+    );
+    --hua-elevation-shadow-lg: var(
+      --hua-ui-app-shadow-lg,
+      var(
+        --hua-ui-brand-shadow-lg,
+        0 12px 32px -6px rgb(0 0 0 / 0.44),
+        0 4px 10px -3px rgb(0 0 0 / 0.28)
+      )
+    );
+    --hua-elevation-shadow-xl: var(
+      --hua-ui-app-shadow-xl,
+      var(
+        --hua-ui-brand-shadow-xl,
+        0 24px 56px -12px rgb(0 0 0 / 0.52),
+        0 8px 20px -6px rgb(0 0 0 / 0.32)
+      )
+    );
+    --hua-elevation-shadow-2xl: var(
+      --hua-ui-app-shadow-2xl,
+      var(
+        --hua-ui-brand-shadow-2xl,
+        0 32px 80px -16px rgb(0 0 0 / 0.6),
+        0 12px 28px -8px rgb(0 0 0 / 0.36)
+      )
+    );
+    --hua-surface-raised: var(
+      --hua-ui-app-surface-raised,
+      var(--hua-ui-brand-surface-raised, #252527)
+    );
+    --hua-surface-overlay: var(
+      --hua-ui-app-surface-overlay,
+      var(--hua-ui-brand-surface-overlay, #303033)
+    );
+  }
+}
+
+/* Shared native scrollbars for applications opting into the recommended theme.
+ * Low-specificity base rules preserve component visibility policies and caller
+ * overrides. The picker is a pseudo-element and declares these same variables.
+ */
+@layer base {
+  :root,
+  .light,
+  .dark {
+    --hua-scrollbar-thumb: color-mix(
+      in srgb,
+      var(--color-muted-foreground) 65%,
+      transparent
+    );
+    --hua-scrollbar-track: transparent;
+  }
+
+  :where(*) {
+    scrollbar-width: var(--hua-scrollbar-width, thin);
+    scrollbar-color: var(--hua-scrollbar-thumb) var(--hua-scrollbar-track);
+  }
+
+  @media (forced-colors: active) {
+    :where(*) {
+      scrollbar-color: auto;
+    }
   }
 }

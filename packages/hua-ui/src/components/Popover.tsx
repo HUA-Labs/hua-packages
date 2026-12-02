@@ -1,9 +1,15 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { resolveDot } from "../hooks/useDotMap";
+import { useWebRecipeStyle } from "./web-recipe-style";
+import { Slot } from "../lib/Slot";
+import { useAccessibleOverlay } from "../lib/accessible-overlay";
 
 // ─── Shared design tokens ─────────────────────────────────────────────────────
+
+const BASE_ROOT = { position: "relative" } as const;
+const BASE_TRIGGER = { display: "inline-block", cursor: "pointer" } as const;
 
 const BASE_PANEL: React.CSSProperties = {
   position: "absolute",
@@ -21,7 +27,7 @@ const BASE_PANEL: React.CSSProperties = {
 
 function getPanelPositionStyle(
   position: "top" | "bottom" | "left" | "right",
-  offset: number,
+  offset: number | string,
 ): React.CSSProperties {
   switch (position) {
     case "top":
@@ -129,10 +135,7 @@ function getArrowStyle(
  * @property {string} [dot] - dot utility string for wrapper / 래퍼 dot 유틸리티
  * @property {React.CSSProperties} [style] - inline style for wrapper / 래퍼 인라인 스타일
  */
-export interface PopoverProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface PopoverProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
   trigger: React.ReactNode;
   open?: boolean;
@@ -149,6 +152,12 @@ export interface PopoverProps extends Omit<
   fullWidth?: boolean;
   dot?: string;
   style?: React.CSSProperties;
+  /** Panel name, otherwise labelled by the actual trigger. */
+  contentLabel?: string;
+  contentLabelledBy?: string;
+  contentDescribedBy?: string;
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
+  closeOnEscape?: boolean;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -190,6 +199,7 @@ const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
     {
       dot: dotProp,
       style,
+      className,
       children,
       trigger,
       open: controlledOpen,
@@ -201,19 +211,38 @@ const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
       contentDot,
       contentStyle,
       fullWidth = false,
+      contentLabel,
+      contentLabelledBy,
+      contentDescribedBy,
+      initialFocusRef,
+      closeOnEscape = true,
       ...props
     },
     ref,
   ) => {
     const [internalOpen, setInternalOpen] = React.useState(false);
     const triggerRef = React.useRef<HTMLDivElement>(null);
+    const triggerElementRef = React.useRef<HTMLElement>(null);
     const popoverRef = React.useRef<HTMLDivElement>(null);
+    const restoreFocusRef = React.useRef(true);
+    const generatedId = React.useId();
+    const panelId = `popover-${generatedId}`;
+    const slottableTrigger =
+      React.isValidElement(trigger) && trigger.type !== React.Fragment;
+    const triggerProps = slottableTrigger
+      ? (trigger.props as React.HTMLAttributes<HTMLElement>)
+      : undefined;
+    const triggerId = triggerProps?.id ?? `${panelId}-trigger`;
+    const nativeInteractiveTrigger =
+      slottableTrigger &&
+      typeof trigger.type === "string" &&
+      /^(button|input|select|textarea|a|summary)$/.test(trigger.type);
     const isControlled = controlledOpen !== undefined;
     const isOpen = isControlled ? controlledOpen : internalOpen;
 
     const handleOpenChange = React.useCallback(
       (newOpen: boolean) => {
-        if (disabled) return;
+        if (disabled && newOpen) return;
         if (!isControlled) {
           setInternalOpen(newOpen);
         }
@@ -222,34 +251,72 @@ const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
       [disabled, isControlled, onOpenChange],
     );
 
-    const handleTriggerClick = () => {
+    const handleTriggerClick = (event: React.MouseEvent<HTMLDivElement>) => {
+      if (
+        event.defaultPrevented ||
+        disabled ||
+        triggerElementRef.current?.matches(":disabled")
+      )
+        return;
+      restoreFocusRef.current = true;
       handleOpenChange(!isOpen);
     };
 
-    React.useEffect(() => {
-      const handleClickOutside = (event: MouseEvent) => {
-        if (
-          triggerRef.current &&
-          popoverRef.current &&
-          !triggerRef.current.contains(event.target as Node) &&
-          !popoverRef.current.contains(event.target as Node)
-        ) {
-          handleOpenChange(false);
-        }
-      };
+    useAccessibleOverlay({
+      active: isOpen,
+      modal: false,
+      closeOnEscape,
+      panelId,
+      rootRef: triggerRef,
+      panelRef: popoverRef,
+      triggerRef: triggerElementRef,
+      initialFocusRef,
+      shouldRestoreFocus: () => restoreFocusRef.current,
+      onClose: () => {
+        restoreFocusRef.current = true;
+        handleOpenChange(false);
+      },
+      onClickAway: (event) => {
+        if (triggerRef.current?.contains(event.target as Node)) return;
+        restoreFocusRef.current = false;
+        handleOpenChange(false);
+      },
+    });
 
-      if (isOpen) {
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => {
-          document.removeEventListener("mousedown", handleClickOutside);
-        };
+    const handleTriggerKeyDown = (
+      event: React.KeyboardEvent<HTMLDivElement>,
+    ) => {
+      const element = triggerElementRef.current;
+      if (
+        event.defaultPrevented ||
+        disabled ||
+        event.target !== element ||
+        !element
+      )
+        return;
+      // Native buttons and links retain their native activation, not a second synthetic click.
+      if (element.matches("button, input, select, textarea, a[href], summary"))
+        return;
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        if (!event.repeat) element.click();
       }
-    }, [isOpen, handleOpenChange]);
+    };
+    const triggerSemantics = {
+      id: triggerId,
+      "aria-expanded": isOpen,
+      "aria-controls": panelId,
+      "aria-haspopup": "dialog" as const,
+      "aria-disabled": disabled || undefined,
+    };
 
-    const wrapperStyle = useMemo(
-      () => mergeStyles({ position: "relative" }, resolveDot(dotProp), style),
-      [dotProp, style],
-    );
+    const root = useWebRecipeStyle({
+      part: "popover",
+      base: BASE_ROOT,
+      dot: dotProp,
+      style,
+      className,
+    });
 
     const triggerWrapperStyle: React.CSSProperties = useMemo(
       () => ({
@@ -260,31 +327,60 @@ const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
       [fullWidth],
     );
 
-    const panelStyle = useMemo(
-      () =>
-        mergeStyles(
-          BASE_PANEL,
-          getPanelPositionStyle(position, offset),
-          getPanelAlignStyle(position, align),
-          resolveDot(contentDot),
-          contentStyle,
-        ),
-      [position, offset, align, contentDot, contentStyle],
+    const panelBase = useMemo(
+      () => ({
+        ...BASE_PANEL,
+        ...getPanelPositionStyle(position, "var(--hua-popover-offset)"),
+        ...getPanelAlignStyle(position, align),
+      }),
+      [position, align],
     );
+    const panel = useWebRecipeStyle({
+      part: "popover-panel",
+      base: panelBase,
+      fallbackState: getPanelPositionStyle(position, offset),
+      dot: contentDot,
+      style: contentStyle,
+    });
+    const panelStyle: React.CSSProperties & {
+      "--hua-popover-offset"?: string;
+    } = panel.enabled
+      ? { "--hua-popover-offset": `${offset}px`, ...panel.style }
+      : panel.style;
 
     const arrowStyle = useMemo(() => getArrowStyle(position), [position]);
 
     return (
-      <div ref={ref} style={wrapperStyle} {...props}>
+      <div ref={ref} className={root.className} style={root.style} {...props}>
+        {root.resources}
         {/* 트리거 */}
         <div
           ref={triggerRef}
           onClick={handleTriggerClick}
+          onKeyDown={handleTriggerKeyDown}
           style={triggerWrapperStyle}
-          aria-expanded={isOpen}
-          aria-haspopup="true"
         >
-          {trigger}
+          {slottableTrigger ? (
+            <Slot
+              ref={triggerElementRef}
+              role={nativeInteractiveTrigger ? undefined : "button"}
+              tabIndex={
+                nativeInteractiveTrigger ? undefined : disabled ? -1 : 0
+              }
+              {...triggerSemantics}
+            >
+              {trigger}
+            </Slot>
+          ) : (
+            <span
+              ref={triggerElementRef}
+              role="button"
+              tabIndex={disabled ? -1 : 0}
+              {...triggerSemantics}
+            >
+              {trigger}
+            </span>
+          )}
         </div>
 
         {/* 팝오버 패널 */}
@@ -292,10 +388,19 @@ const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
           <div
             ref={popoverRef}
             role="dialog"
+            id={panelId}
+            tabIndex={-1}
+            aria-label={contentLabel}
+            aria-labelledby={
+              contentLabelledBy ?? (contentLabel ? undefined : triggerId)
+            }
+            aria-describedby={contentDescribedBy}
             data-position={position}
             data-align={align}
+            className={panel.className}
             style={panelStyle}
           >
+            {panel.resources}
             {/* 화살표 */}
             <div aria-hidden="true" style={arrowStyle} />
 
@@ -311,10 +416,7 @@ Popover.displayName = "Popover";
 
 // ─── Convenience sub-components ───────────────────────────────────────────────
 
-export interface PopoverTriggerProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface PopoverTriggerProps extends React.HTMLAttributes<HTMLDivElement> {
   dot?: string;
   style?: React.CSSProperties;
 }
@@ -322,28 +424,24 @@ export interface PopoverTriggerProps extends Omit<
 export const PopoverTrigger = React.forwardRef<
   HTMLDivElement,
   PopoverTriggerProps
->(({ dot: dotProp, style, children, ...props }, ref) => {
-  const computedStyle = useMemo(
-    () =>
-      mergeStyles(
-        { display: "inline-block", cursor: "pointer" },
-        resolveDot(dotProp),
-        style,
-      ),
-    [dotProp, style],
-  );
+>(({ dot, style, className, children, ...props }, ref) => {
+  const web = useWebRecipeStyle({
+    part: "popover-trigger",
+    base: BASE_TRIGGER,
+    dot,
+    style,
+    className,
+  });
   return (
-    <div ref={ref} style={computedStyle} {...props}>
+    <div ref={ref} className={web.className} style={web.style} {...props}>
+      {web.resources}
       {children}
     </div>
   );
 });
 PopoverTrigger.displayName = "PopoverTrigger";
 
-export interface PopoverContentProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface PopoverContentProps extends React.HTMLAttributes<HTMLDivElement> {
   dot?: string;
   style?: React.CSSProperties;
 }
@@ -351,13 +449,17 @@ export interface PopoverContentProps extends Omit<
 export const PopoverContent = React.forwardRef<
   HTMLDivElement,
   PopoverContentProps
->(({ dot: dotProp, style, children, ...props }, ref) => {
-  const computedStyle = useMemo(
-    () => mergeStyles(BASE_PANEL, resolveDot(dotProp), style),
-    [dotProp, style],
-  );
+>(({ dot, style, className, children, ...props }, ref) => {
+  const web = useWebRecipeStyle({
+    part: "popover-panel",
+    base: BASE_PANEL,
+    dot,
+    style,
+    className,
+  });
   return (
-    <div ref={ref} style={computedStyle} {...props}>
+    <div ref={ref} className={web.className} style={web.style} {...props}>
+      {web.resources}
       {children}
     </div>
   );

@@ -2,8 +2,43 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Textarea } from "../Textarea";
+import { renderToString } from "react-dom/server.node";
+import { WebStylesProvider } from "../WebStylesProvider";
 
 describe("Textarea", () => {
+  it("joins a caller class with recipe and Dot classes on the textarea", () => {
+    const html = renderToString(
+      <WebStylesProvider>
+        <Textarea className="external-field" dot="p-[37px]" />
+      </WebStylesProvider>,
+    );
+    expect(html).toMatch(
+      /<textarea[^>]*class="hua-textarea-[^"]*dot-c-[^"]* external-field"/,
+    );
+  });
+
+  it("shares the native textarea recipe and projects the selected variant focus in CSS", () => {
+    const html = renderToString(
+      <WebStylesProvider>
+        <Textarea variant="ghost" resize="vertical" aria-label="First" />
+        <Textarea
+          variant="ghost"
+          resize="vertical"
+          aria-label="Second"
+          disabled
+        />
+      </WebStylesProvider>,
+    );
+    expect(html.match(/<style[^>]+data-href="hua-textarea-/g)).toHaveLength(1);
+    expect(html).toContain('data-hua-web-field="textarea"');
+    expect(html).toContain("resize: vertical");
+    expect(html).toContain("var(--color-muted-foreground)");
+    expect(html).toContain(":where(:focus:not([data-hua-form-tone]))");
+    expect(html).toContain(':where([data-hua-form-tone="error"]:focus)');
+    expect(html).toContain(':where([data-hua-form-tone="success"]:focus)');
+    expect(html).not.toMatch(/<textarea[^>]+style=/);
+  });
+
   it("should render textarea element", () => {
     render(<Textarea aria-label="Description" />);
 

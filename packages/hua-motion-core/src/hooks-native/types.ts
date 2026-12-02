@@ -1,8 +1,8 @@
 import type { Animated, ViewStyle } from 'react-native'
 
-/** Animated-compatible style — each property can be a static value or Animated.Value */
+/** Animated-compatible style with static values and numeric or string animations. */
 export type NativeAnimatedStyle = {
-  [K in keyof ViewStyle]?: ViewStyle[K] | Animated.Value | Animated.AnimatedInterpolation
+  [K in keyof ViewStyle]?: ViewStyle[K] | Animated.Value | Animated.AnimatedInterpolation<number | string>
 }
 
 /**

@@ -30,7 +30,8 @@ export const skeletonVariantStyles = dotVariants({
 /** Pulse animation style (uses CSS animation) */
 const PULSE_STYLE: React.CSSProperties = {
   backgroundColor: "var(--color-muted)",
-  animation: "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+  animation:
+    "var(--hua-skeleton-pulse, hua-ui-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite)",
 };
 
 /** Wave/shimmer gradient animation style */
@@ -38,16 +39,33 @@ const SHIMMER_STYLE: React.CSSProperties = {
   background:
     "linear-gradient(90deg, var(--color-muted) 0%, color-mix(in srgb, var(--color-muted-foreground) 20%, transparent) 50%, var(--color-muted) 100%)",
   backgroundSize: "200% 100%",
-  animation: "shimmer 1.5s ease-in-out infinite",
+  animation:
+    "var(--hua-skeleton-shimmer, hua-ui-skeleton-shimmer 1.5s ease-in-out infinite)",
 };
+
+// Keep defaults self-contained and media-aware before hydration. Explicit
+// consumer animation styles still override defaults through the existing merge.
+const SKELETON_MOTION_CSS = `
+  @keyframes hua-ui-skeleton-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  @keyframes hua-ui-skeleton-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-hua-skeleton] {
+      --hua-skeleton-pulse: none;
+      --hua-skeleton-shimmer: none;
+    }
+  }
+`;
 
 /**
  * Skeleton component props
  */
-export interface SkeletonProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: "text" | "circular" | "rectangular" | "rounded";
   width?: string | number;
   height?: string | number;
@@ -101,15 +119,8 @@ const Skeleton = React.forwardRef<HTMLDivElement, SkeletonProps>(
 
     return (
       <>
-        {(animation === "wave" || animation === "shimmer") && (
-          <style>{`
-            @keyframes shimmer {
-              0% { background-position: 200% 0; }
-              100% { background-position: -200% 0; }
-            }
-          `}</style>
-        )}
-        <div ref={ref} style={computedStyle} {...props} />
+        <style>{SKELETON_MOTION_CSS}</style>
+        <div ref={ref} style={computedStyle} {...props} data-hua-skeleton="" />
       </>
     );
   },
@@ -152,7 +163,7 @@ SkeletonRounded.displayName = "SkeletonRounded";
 // Composite skeleton components
 export const SkeletonCard = React.forwardRef<
   HTMLDivElement,
-  Omit<React.HTMLAttributes<HTMLDivElement>, "className"> & {
+  React.HTMLAttributes<HTMLDivElement> & {
     dot?: string;
     style?: React.CSSProperties;
   }
@@ -213,7 +224,7 @@ SkeletonCard.displayName = "SkeletonCard";
 
 export const SkeletonAvatar = React.forwardRef<
   HTMLDivElement,
-  Omit<React.HTMLAttributes<HTMLDivElement>, "className"> & {
+  React.HTMLAttributes<HTMLDivElement> & {
     dot?: string;
     style?: React.CSSProperties;
   }
@@ -249,7 +260,7 @@ SkeletonAvatar.displayName = "SkeletonAvatar";
 
 export const SkeletonImage = React.forwardRef<
   HTMLDivElement,
-  Omit<React.HTMLAttributes<HTMLDivElement>, "className"> & {
+  React.HTMLAttributes<HTMLDivElement> & {
     dot?: string;
     style?: React.CSSProperties;
   }
@@ -279,7 +290,7 @@ SkeletonImage.displayName = "SkeletonImage";
 
 export const SkeletonUserProfile = React.forwardRef<
   HTMLDivElement,
-  Omit<React.HTMLAttributes<HTMLDivElement>, "className"> & {
+  React.HTMLAttributes<HTMLDivElement> & {
     dot?: string;
     style?: React.CSSProperties;
   }
@@ -337,7 +348,7 @@ SkeletonUserProfile.displayName = "SkeletonUserProfile";
 
 export const SkeletonList = React.forwardRef<
   HTMLDivElement,
-  Omit<React.HTMLAttributes<HTMLDivElement>, "className"> & {
+  React.HTMLAttributes<HTMLDivElement> & {
     dot?: string;
     style?: React.CSSProperties;
   }
@@ -388,7 +399,7 @@ SkeletonList.displayName = "SkeletonList";
 
 export const SkeletonTable = React.forwardRef<
   HTMLDivElement,
-  Omit<React.HTMLAttributes<HTMLDivElement>, "className"> & {
+  React.HTMLAttributes<HTMLDivElement> & {
     dot?: string;
     style?: React.CSSProperties;
   }

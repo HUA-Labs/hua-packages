@@ -121,43 +121,19 @@ export function useFocusToggle(options: FocusToggleOptions = {}): FocusToggleRet
 
   // 포커스 핸들러
   const handleFocus = useCallback((event: React.FocusEvent) => {
-    if (!toggleOnFocus) return
-    
     if (preventDefault) event.preventDefault()
     if (stopPropagation) event.stopPropagation()
     
     activate()
-  }, [toggleOnFocus, preventDefault, stopPropagation, activate])
+  }, [preventDefault, stopPropagation, activate])
 
   // 블러 핸들러
   const handleBlur = useCallback((event: React.FocusEvent) => {
-    if (!toggleOnBlur) return
-    
     if (preventDefault) event.preventDefault()
     if (stopPropagation) event.stopPropagation()
     
     deactivate()
-  }, [toggleOnBlur, preventDefault, stopPropagation, deactivate])
-
-  // 포커스 인 핸들러
-  const handleFocusIn = useCallback((event: React.FocusEvent) => {
-    if (!toggleOnFocusIn) return
-    
-    if (preventDefault) event.preventDefault()
-    if (stopPropagation) event.stopPropagation()
-    
-    activate()
-  }, [toggleOnFocusIn, preventDefault, stopPropagation, activate])
-
-  // 포커스 아웃 핸들러
-  const handleFocusOut = useCallback((event: React.FocusEvent) => {
-    if (!toggleOnFocusOut) return
-    
-    if (preventDefault) event.preventDefault()
-    if (stopPropagation) event.stopPropagation()
-    
-    deactivate()
-  }, [toggleOnFocusOut, preventDefault, stopPropagation, deactivate])
+  }, [preventDefault, stopPropagation, deactivate])
 
   // 클린업
   useEffect(() => {
@@ -168,12 +144,21 @@ export function useFocusToggle(options: FocusToggleOptions = {}): FocusToggleRet
     }
   }, [])
 
-  // 포커스 핸들러 객체 생성
-  const focusHandlers = {
-    ...(toggleOnFocus && { onFocus: handleFocus }),
-    ...(toggleOnBlur && { onBlur: handleBlur }),
-    ...(toggleOnFocusIn && { onFocusIn: handleFocusIn }),
-    ...(toggleOnFocusOut && { onFocusOut: handleFocusOut })
+  const focusHandlers: FocusToggleReturn['focusHandlers'] = {
+    ...((toggleOnFocus || toggleOnFocusIn) && { onFocus: handleFocus }),
+    ...((toggleOnBlur || toggleOnFocusOut) && { onBlur: handleBlur }),
+  }
+
+  // Keep the public aliases callable, but omit unsupported DOM props from JSX spreads.
+  if (toggleOnFocusIn) {
+    Object.defineProperty(focusHandlers, 'onFocusIn', {
+      value: handleFocus, writable: true, configurable: true,
+    })
+  }
+  if (toggleOnFocusOut) {
+    Object.defineProperty(focusHandlers, 'onFocusOut', {
+      value: handleBlur, writable: true, configurable: true,
+    })
   }
 
   return {

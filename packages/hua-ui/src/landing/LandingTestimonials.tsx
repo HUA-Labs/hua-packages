@@ -89,6 +89,7 @@ export function LandingTestimonials({
   motion: motionOverride,
   staggerDelay: staggerProp,
   className,
+  sectionProps,
   ...rest
 }: LandingTestimonialsProps) {
   const theme = useLandingTheme();
@@ -111,7 +112,12 @@ export function LandingTestimonials({
 
   if (variant === "marquee") {
     return (
-      <Section header={header} className={className} {...rest}>
+      <Section
+        header={header}
+        dot={className}
+        className={sectionProps?.className}
+        {...rest}
+      >
         <Marquee speed={50} pauseOnHover gradient>
           {items.map((item, i) => (
             <div key={i} style={dot("w-80 shrink-0")}>
@@ -125,7 +131,12 @@ export function LandingTestimonials({
 
   if (variant === "carousel") {
     return (
-      <Section header={header} className={className} {...rest}>
+      <Section
+        header={header}
+        dot={className}
+        className={sectionProps?.className}
+        {...rest}
+      >
         <Carousel
           autoPlay={autoPlay}
           interval={interval}
@@ -147,19 +158,20 @@ export function LandingTestimonials({
 
   // grid variant
   const cols = colsProp ?? ((items.length <= 2 ? 2 : 3) as 2 | 3);
-  const gridCls = dotCSS(`grid gap-6 ${gridColsMap[cols]}`);
-
+  const grid = dotCSS(`grid gap-6 ${gridColsMap[cols]}`);
   return (
-    <Section header={header} className={className} {...rest}>
-      <div
-        ref={stagger?.containerRef}
-        className={gridCls.className}
-      >
+    <Section
+      header={header}
+      dot={className}
+      className={sectionProps?.className}
+      {...rest}
+    >
+      <div ref={stagger?.containerRef} className={grid.className}>
         {items.map((item, i) => (
           <TestimonialCard key={i} item={item} style={stagger?.styles[i]} />
         ))}
       </div>
-      <style dangerouslySetInnerHTML={{ __html: gridCls.css }} />
+      <style dangerouslySetInnerHTML={{ __html: grid.css }} />
     </Section>
   );
 }

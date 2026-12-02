@@ -13,18 +13,37 @@
  */
 
 // Modal
-export { Modal } from './components/Modal';
-export type { ModalProps } from './components/Modal';
-export { ConfirmModal } from './components/ConfirmModal';
+export { Modal } from "./components/Modal";
+export type { ModalProps, ModalVisualSlotProps } from "./components/Modal";
+export { ConfirmModal } from "./components/ConfirmModal";
+export type { ConfirmModalProps } from "./components/ConfirmModal";
 
 // Popover
-export { Popover, PopoverTrigger, PopoverContent } from './components/Popover';
+export { Popover, PopoverTrigger, PopoverContent } from "./components/Popover";
 
 // Dropdown
-export { Dropdown, DropdownItem, DropdownSeparator, DropdownLabel, DropdownMenu, DropdownGroup } from './components/Dropdown';
+export {
+  Dropdown,
+  DropdownItem,
+  DropdownSeparator,
+  DropdownLabel,
+  DropdownMenu,
+  DropdownGroup,
+} from "./components/Dropdown";
 
 // Drawer
-export { Drawer, DrawerHeader, DrawerContent, DrawerFooter } from './components/Drawer';
+export {
+  Drawer,
+  DrawerHeader,
+  DrawerContent,
+  DrawerFooter,
+} from "./components/Drawer";
+export type { DrawerProps } from "./components/Drawer";
 
 // BottomSheet
-export { BottomSheet, BottomSheetHeader, BottomSheetContent } from './components/BottomSheet';
+export {
+  BottomSheet,
+  BottomSheetHeader,
+  BottomSheetContent,
+} from "./components/BottomSheet";
+export type { BottomSheetProps } from "./components/BottomSheet";

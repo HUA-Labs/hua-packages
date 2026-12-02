@@ -12,6 +12,14 @@ import { join, resolve, sep } from "node:path";
 export const HUA_PACKAGE_AX_SCHEMA_VERSION = "hua-package-ax.v1";
 
 const PACKAGE_AX_SOURCES = {
+  "hua-motion-core": {
+    catalogKind: "motion-intent",
+    modulePath:
+      "packages/hua-motion-core/src/manifest/motionIntentProjection.ts",
+    exportName: "getMotionIntentProjectionCatalog",
+    sourcePath:
+      "packages/hua-motion-core/src/manifest/motionIntentProjection.ts",
+  },
   "hua-dot": {
     catalogKind: "style-capability",
     modulePath: "packages/hua-dot/src/ax.ts",

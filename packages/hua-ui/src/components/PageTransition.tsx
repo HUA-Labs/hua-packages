@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { LoadingSpinner } from "./LoadingSpinner";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { joinWebClassNames } from "../lib/web-classname";
@@ -87,18 +87,25 @@ export const PageTransition = React.forwardRef<
   ) => {
     const [isLoading, setIsLoading] = useState(true);
     const [isVisible, setIsVisible] = useState(false);
+    const callbacks = useRef({ onTransitionStart, onTransitionEnd });
+
+    // Notification identity does not own the transition lifetime. Keep the
+    // latest committed callbacks without restarting an in-flight timer.
+    useEffect(() => {
+      callbacks.current = { onTransitionStart, onTransitionEnd };
+    }, [onTransitionStart, onTransitionEnd]);
 
     useEffect(() => {
       const timer = setTimeout(() => {
         setIsLoading(false);
         setIsVisible(true);
-        onTransitionEnd?.();
+        callbacks.current.onTransitionEnd?.();
       }, duration);
 
-      onTransitionStart?.();
+      callbacks.current.onTransitionStart?.();
 
       return () => clearTimeout(timer);
-    }, [duration, onTransitionStart, onTransitionEnd]);
+    }, [duration]);
 
     const transitionClasses = {
       fade: isVisible
@@ -118,14 +125,17 @@ export const PageTransition = React.forwardRef<
     if (isLoading && showLoading) {
       return (
         <div
+          ref={ref}
           className={joinWebClassNames(className)}
-          style={
+          style={mergeStyles(
             unstyled
               ? undefined
               : resolveDot(
                   "flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-slate-900 dark:to-slate-800",
-                )
-          }
+                ),
+            resolveDot(dotProp),
+            style,
+          )}
         >
           <LoadingSpinner
             size="lg"

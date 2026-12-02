@@ -2,6 +2,8 @@
 
 import React from "react";
 import { joinWebClassNames } from "./web-classname";
+import { mergeWebStyles } from "./merge-web-styles";
+import { useWebStyleRef } from "../hooks/useWebStyleRef";
 
 /**
  * Slot 컴포넌트
@@ -92,7 +94,7 @@ function mergeStyle(
   childStyle?: React.CSSProperties,
 ): React.CSSProperties | undefined {
   if (!slotStyle && !childStyle) return undefined;
-  return { ...slotStyle, ...childStyle };
+  return mergeWebStyles(slotStyle, childStyle);
 }
 
 /**
@@ -158,6 +160,34 @@ function isSlottable(child: React.ReactNode): child is React.ReactElement {
 const Slot = React.forwardRef<HTMLElement, SlotProps>(
   ({ children, ...slotProps }, forwardedRef) => {
     const childArray = React.Children.toArray(children);
+    const child = childArray[0];
+    const childRef = isSlottable(child)
+      ? (child.props as { ref?: React.Ref<HTMLElement> }).ref
+      : undefined;
+    const mergedProps =
+      childArray.length === 1 && isSlottable(child)
+        ? mergeProps(slotProps, child.props as Record<string, unknown>)
+        : undefined;
+    // A custom child may compute a different final style internally. Its host
+    // owns attachment; an ancestor cannot infer or restore that final value.
+    const nativeChild =
+      childArray.length === 1 &&
+      isSlottable(child) &&
+      typeof child.type === "string";
+    const styleRef = useWebStyleRef(
+      nativeChild
+        ? (mergedProps?.style as React.CSSProperties | undefined)
+        : undefined,
+    );
+    // Keep ref lifetime tied to its inputs, not to ordinary prop/state renders.
+    // This hook also runs for invalid children so validity changes are safe.
+    const mergedRef = React.useMemo(
+      () =>
+        nativeChild
+          ? composeRefs(forwardedRef, childRef, styleRef)
+          : composeRefs(forwardedRef, childRef),
+      [forwardedRef, childRef, styleRef, nativeChild],
+    );
 
     // 유효한 단일 자식이 있는지 확인
     if (childArray.length !== 1) {
@@ -167,22 +197,12 @@ const Slot = React.forwardRef<HTMLElement, SlotProps>(
       return null;
     }
 
-    const child = childArray[0];
-
     if (!isSlottable(child)) {
       if (process.env.NODE_ENV !== "production") {
         console.warn("[Slot] 자식은 유효한 React 요소여야 합니다.");
       }
       return null;
     }
-
-    // 자식 요소의 props와 ref 추출
-    const childProps = child.props as Record<string, unknown>;
-    const childRef = childProps.ref as React.Ref<HTMLElement> | undefined;
-
-    // props와 ref 병합
-    const mergedProps = mergeProps(slotProps, childProps);
-    const mergedRef = composeRefs(forwardedRef, childRef);
 
     return React.cloneElement(child, {
       ...mergedProps,

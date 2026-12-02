@@ -24,6 +24,8 @@ export type { PressableProps } from "./components/Pressable";
 
 // ── Core Components ──────────────────────────────────────────
 export { Button } from "./components/Button";
+export { ButtonStylesProvider } from "./components/ButtonStyleContext";
+export { WebStylesProvider } from "./components/WebStylesProvider";
 export type { ButtonProps } from "./components/Button";
 export { Action } from "./components/Action";
 export { Input } from "./components/Input";
@@ -41,9 +43,10 @@ export {
 export type { IconProps } from "./components/Icon";
 export { Avatar, AvatarImage, AvatarFallback } from "./components/Avatar";
 export { Modal } from "./components/Modal";
-export type { ModalProps } from "./components/Modal";
+export type { ModalProps, ModalVisualSlotProps } from "./components/Modal";
 
 // ── Layout ───────────────────────────────────────────────────
+export { LayoutStylesProvider } from "./components/LayoutStyleContext";
 export { Container } from "./components/Container";
 export type { ContainerProps } from "./components/Container";
 export { Section } from "./components/Section";
@@ -112,7 +115,12 @@ export {
   AlertInfo,
 } from "./components/Alert";
 export { ToastProvider, useToast, useToastSafe } from "./components/Toast";
-export type { Toast } from "./components/Toast";
+export type {
+  Toast,
+  ToastProviderProps,
+  ToastSlotProps,
+  ToastVisualSlotProps,
+} from "./components/Toast";
 export { LoadingSpinner } from "./components/LoadingSpinner";
 export { Tooltip, TooltipLight, TooltipDark } from "./components/Tooltip";
 
@@ -122,6 +130,10 @@ export { Label } from "./components/Label";
 export { Switch } from "./components/Switch";
 export { Toggle } from "./components/Toggle";
 export type { ToggleProps } from "./components/Toggle";
+
+// ── Utility ─────────────────────────────────────────────────
+export { LanguageToggle } from "./components/LanguageToggle";
+export type { LanguageToggleProps } from "./components/LanguageToggle";
 
 // ── Theme & Scroll ──────────────────────────────────────────
 export { ScrollArea } from "./components/ScrollArea";
@@ -203,6 +215,24 @@ export {
   CSS_MOTION_VARS,
 } from "./lib/motion";
 
+// ── Compat Re-exports (서브엔트리 마이그레이션 전 호환용) ──
+export {
+  BottomSheet,
+  BottomSheetHeader,
+  BottomSheetContent,
+} from "./components/BottomSheet";
+export { Breadcrumb } from "./components/Breadcrumb";
+export { Checkbox } from "./components/Checkbox";
+export { ConfirmModal } from "./components/ConfirmModal";
+export type { ConfirmModalProps } from "./components/ConfirmModal";
+export { DatePicker } from "./components/DatePicker";
+export { Drawer, DrawerHeader, DrawerContent } from "./components/Drawer";
+export { InfoCard } from "./components/InfoCard";
+export { Pagination, PaginationWithInfo } from "./components/Pagination";
+export { Popover } from "./components/Popover";
+export { Select, SelectOption } from "./components/Select";
+export { Textarea } from "./components/Textarea";
+
 // ── Common Types ────────────────────────────────────────────
 export type {
   Color,
@@ -233,6 +263,7 @@ export {
   useBreakpoint,
   useDotEnv,
   useDotMap,
+  useWebStyleRef,
   mergeStyles,
   resolveDot,
 } from "./hooks";

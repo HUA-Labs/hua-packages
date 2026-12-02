@@ -1,4 +1,10 @@
-import React, { useRef, useState, useEffect, useCallback } from "react";
+import React, {
+  useRef,
+  useState,
+  useEffect,
+  useCallback,
+  MutableRefObject,
+} from "react";
 
 export interface AutoMotionConfig {
   duration?: number;
@@ -16,10 +22,13 @@ export interface MotionConfig {
   type?: "fade" | "slide" | "scale" | "rotate";
 }
 
+/** Motion values map: keys are CSS/transform property names, values are numbers or strings */
+export type MotionValues = Record<string, string | number>;
+
 // 기존 API 호환성을 위한 인터페이스
 export interface MotionFromToConfig {
-  from: Record<string, any>;
-  to: Record<string, any>;
+  from: MotionValues;
+  to: MotionValues;
   duration?: number;
   delay?: number;
   autoStart?: boolean;
@@ -34,8 +43,8 @@ export interface MotionState {
 }
 
 export function useMotion(
-  configOrFrom: MotionConfig | Record<string, any> = {},
-  to?: Record<string, any>,
+  configOrFrom: MotionConfig | MotionValues = {},
+  to?: MotionValues,
   options?: {
     duration?: number;
     delay?: number;
@@ -45,12 +54,12 @@ export function useMotion(
 ) {
   // 기존 API 호환성 처리
   let config: MotionConfig;
-  let fromValues: Record<string, any>;
-  let toValues: Record<string, any>;
+  let fromValues: MotionValues;
+  let toValues: MotionValues;
 
   if (to && options) {
     // 기존 API: useMotion(from, to, options)
-    fromValues = configOrFrom as Record<string, any>;
+    fromValues = configOrFrom as MotionValues;
     toValues = to;
     config = {
       duration: options.duration || 1000,
@@ -94,15 +103,24 @@ export function useMotion(
     easing = "ease-out",
   } = config;
 
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement | null>(
+    null,
+  ) as MutableRefObject<HTMLDivElement | null>;
   const fromValuesRef = useRef(fromValues);
   const toValuesRef = useRef(toValues);
-  const initialBgColor = useRef(fromValues.backgroundColor);
+  const initialBgColor = useRef(
+    fromValues.backgroundColor !== undefined
+      ? String(fromValues.backgroundColor)
+      : undefined,
+  );
 
   const [state, setState] = useState<MotionState>({
     transform: "",
-    opacity: fromValues.opacity ?? 1,
-    backgroundColor: fromValues.backgroundColor,
+    opacity: fromValues.opacity !== undefined ? Number(fromValues.opacity) : 1,
+    backgroundColor:
+      fromValues.backgroundColor !== undefined
+        ? String(fromValues.backgroundColor)
+        : undefined,
     isAnimating: false,
   });
 
@@ -147,7 +165,11 @@ export function useMotion(
 
       // opacity 보간
       if (from.opacity !== undefined && to.opacity !== undefined) {
-        newState.opacity = interpolate(from.opacity, to.opacity, easedProgress);
+        newState.opacity = interpolate(
+          Number(from.opacity),
+          Number(to.opacity),
+          easedProgress,
+        );
       }
 
       // transform 보간
@@ -155,8 +177,8 @@ export function useMotion(
 
       if (from.translateX !== undefined && to.translateX !== undefined) {
         const translateX = interpolate(
-          from.translateX,
-          to.translateX,
+          Number(from.translateX),
+          Number(to.translateX),
           easedProgress,
         );
         transforms.push(`translateX(${translateX}px)`);
@@ -164,20 +186,28 @@ export function useMotion(
 
       if (from.translateY !== undefined && to.translateY !== undefined) {
         const translateY = interpolate(
-          from.translateY,
-          to.translateY,
+          Number(from.translateY),
+          Number(to.translateY),
           easedProgress,
         );
         transforms.push(`translateY(${translateY}px)`);
       }
 
       if (from.scale !== undefined && to.scale !== undefined) {
-        const scaleVal = interpolate(from.scale, to.scale, easedProgress);
+        const scaleVal = interpolate(
+          Number(from.scale),
+          Number(to.scale),
+          easedProgress,
+        );
         transforms.push(`scale(${scaleVal})`);
       }
 
       if (from.rotate !== undefined && to.rotate !== undefined) {
-        const rotate = interpolate(from.rotate, to.rotate, easedProgress);
+        const rotate = interpolate(
+          Number(from.rotate),
+          Number(to.rotate),
+          easedProgress,
+        );
         transforms.push(`rotate(${rotate}deg)`);
       }
 
@@ -188,7 +218,9 @@ export function useMotion(
       // backgroundColor 보간
       if (from.backgroundColor && to.backgroundColor) {
         newState.backgroundColor =
-          easedProgress > 0.5 ? to.backgroundColor : from.backgroundColor;
+          easedProgress > 0.5
+            ? String(to.backgroundColor)
+            : String(from.backgroundColor);
       }
 
       setState(newState);
@@ -222,8 +254,11 @@ export function useMotion(
     const from = fromValuesRef.current;
     setState({
       transform: "",
-      opacity: from.opacity ?? 1,
-      backgroundColor: from.backgroundColor,
+      opacity: from.opacity !== undefined ? Number(from.opacity) : 1,
+      backgroundColor:
+        from.backgroundColor !== undefined
+          ? String(from.backgroundColor)
+          : undefined,
       isAnimating: false,
     });
   }, []);
@@ -242,7 +277,7 @@ export function useMotion(
 
   const setRef = (element: HTMLDivElement | null) => {
     if (ref.current !== element) {
-      (ref as any).current = element;
+      ref.current = element;
     }
   };
 

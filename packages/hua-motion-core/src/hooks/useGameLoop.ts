@@ -37,6 +37,7 @@ interface GameLoopReturn {
   ) => void;
 }
 
+/** @internal */
 export function useGameLoop(options: GameLoopConfig = {}): GameLoopReturn {
   const {
     fps = 60,
@@ -46,15 +47,17 @@ export function useGameLoop(options: GameLoopConfig = {}): GameLoopReturn {
     showOnMount = false,
   } = options;
 
-  const [isRunning, setIsRunning] = useState(showOnMount ? autoStart : false);
-  const [isPaused, setIsPaused] = useState(false);
+  const [mode, setMode] = useState<"running" | "paused" | "stopped">(
+    showOnMount && autoStart ? "running" : "stopped",
+  );
+  const isRunning = mode !== "stopped";
   const [currentFPS, setCurrentFPS] = useState(0);
   const [deltaTime, setDeltaTime] = useState(0);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [frameCount, setFrameCount] = useState(0);
   const [mounted, setMounted] = useState(false);
 
-  const motionRef = useRef<number | null>(null);
+  const elapsedRef = useRef(0);
   const lastTimeRef = useRef<number | null>(null);
   const frameTimeRef = useRef(1000 / fps); // 목표 프레임 시간
   const fpsUpdateTimeRef = useRef(0);
@@ -73,14 +76,16 @@ export function useGameLoop(options: GameLoopConfig = {}): GameLoopReturn {
   }, []);
 
   // 게임 루프 메인 함수
-  const gameLoop = useCallback(
-    (currentTime: number) => {
-      if (!isRunning || isPaused) return;
-
+  useEffect(() => {
+    if (mode !== "running") return;
+    let active = true;
+    lastTimeRef.current = null;
+    let frame: number;
+    const gameLoop = (currentTime: number) => {
       // 첫 프레임 처리
       if (lastTimeRef.current === null) {
         lastTimeRef.current = currentTime;
-        motionRef.current = requestAnimationFrame(gameLoop);
+        frame = requestAnimationFrame(gameLoop);
         return;
       }
 
@@ -92,8 +97,9 @@ export function useGameLoop(options: GameLoopConfig = {}): GameLoopReturn {
       if (delta >= targetDelta) {
         // 업데이트 로직 실행
         updateCallbacksRef.current.forEach((callback) => {
+          if (!active) return;
           try {
-            callback(delta, elapsedTime);
+            callback(delta, elapsedRef.current);
           } catch (error) {
             if (process.env.NODE_ENV === "development") {
               console.error("Game loop update error:", error);
@@ -103,8 +109,9 @@ export function useGameLoop(options: GameLoopConfig = {}): GameLoopReturn {
 
         // 렌더링 로직 실행
         renderCallbacksRef.current.forEach((callback) => {
+          if (!active) return;
           try {
-            callback(delta, elapsedTime);
+            callback(delta, elapsedRef.current);
           } catch (error) {
             if (process.env.NODE_ENV === "development") {
               console.error("Game loop render error:", error);
@@ -112,9 +119,12 @@ export function useGameLoop(options: GameLoopConfig = {}): GameLoopReturn {
           }
         });
 
+        if (!active) return;
+
         // 상태 업데이트
         setDeltaTime(delta);
-        setElapsedTime((prev) => prev + delta);
+        elapsedRef.current += delta;
+        setElapsedTime(elapsedRef.current);
         setFrameCount((prev) => prev + 1);
         lastTimeRef.current = currentTime;
 
@@ -143,17 +153,21 @@ export function useGameLoop(options: GameLoopConfig = {}): GameLoopReturn {
       }
 
       // 다음 프레임 요청
-      motionRef.current = requestAnimationFrame(gameLoop);
-    },
-    [isRunning, isPaused, elapsedTime, minFPS],
-  );
+      frame = requestAnimationFrame(gameLoop);
+    };
+    frame = requestAnimationFrame(gameLoop);
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+    };
+  }, [mode, minFPS]);
 
   // 게임 루프 시작
   const start = useCallback(() => {
     if (!mounted) return;
 
-    setIsRunning(true);
-    setIsPaused(false);
+    setMode("running");
+    elapsedRef.current = 0;
     setElapsedTime(0);
     setFrameCount(0);
     setDeltaTime(0);
@@ -162,41 +176,26 @@ export function useGameLoop(options: GameLoopConfig = {}): GameLoopReturn {
     lastTimeRef.current = null;
     fpsUpdateTimeRef.current = 0;
     fpsFrameCountRef.current = 0;
-
-    if (!motionRef.current) {
-      motionRef.current = requestAnimationFrame(gameLoop);
-    }
-  }, [mounted, gameLoop]);
+  }, [mounted]);
 
   // 게임 루프 정지
   const stop = useCallback(() => {
-    setIsRunning(false);
-    setIsPaused(false);
-
-    if (motionRef.current) {
-      cancelAnimationFrame(motionRef.current);
-      motionRef.current = null;
-    }
+    setMode("stopped");
   }, []);
 
   // 게임 루프 일시정지
   const pause = useCallback(() => {
-    if (!isRunning) return;
-    setIsPaused(true);
-  }, [isRunning]);
+    setMode((current) => current === "running" ? "paused" : current);
+  }, []);
 
   // 게임 루프 재개
   const resume = useCallback(() => {
-    if (!isRunning) return;
-    setIsPaused(false);
-
-    if (!motionRef.current) {
-      motionRef.current = requestAnimationFrame(gameLoop);
-    }
-  }, [isRunning, gameLoop]);
+    setMode((current) => current === "paused" ? "running" : current);
+  }, []);
 
   // 게임 루프 리셋
   const reset = useCallback(() => {
+    elapsedRef.current = 0;
     setElapsedTime(0);
     setFrameCount(0);
     setDeltaTime(0);
@@ -245,20 +244,12 @@ export function useGameLoop(options: GameLoopConfig = {}): GameLoopReturn {
   }, [fps, maxFPS]);
 
   // 자동 시작
+  const autoStarted = useRef(false);
   useEffect(() => {
-    if (mounted && autoStart && !isRunning) {
-      start();
-    }
-  }, [mounted, autoStart, isRunning, start]);
-
-  // 클린업
-  useEffect(() => {
-    return () => {
-      if (motionRef.current) {
-        cancelAnimationFrame(motionRef.current);
-      }
-    };
-  }, []);
+    if (!mounted) return;
+    if (autoStart && !autoStarted.current && mode === "stopped") start();
+    autoStarted.current = autoStart;
+  }, [mounted, autoStart, mode, start]);
 
   return {
     isRunning,

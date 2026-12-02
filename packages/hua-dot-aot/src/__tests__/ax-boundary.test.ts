@@ -7,6 +7,7 @@ import { extractStaticCalls } from "../extract";
 describe("dot-aot AX boundary", () => {
   it("does not expose an independent AX or capability catalog API", () => {
     expect(Object.keys(dotAot).sort()).toEqual([
+      "compileWebStyles",
       "extractStaticCalls",
       "styleToObjectLiteral",
       "transformSource",

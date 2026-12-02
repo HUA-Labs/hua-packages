@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { dot } from "@hua-labs/dot";
+import { createDot, dot } from "@hua-labs/dot";
 import type { DotTarget } from "@hua-labs/dot";
+import { compileDotWebStyles } from "@hua-labs/dot/class";
+import { compileWebStyles } from "../web";
 import {
   extractStaticCalls as extractStaticCallsRaw,
   transformSource as transformSourceRaw,
@@ -46,6 +48,34 @@ function getPath(value: unknown, path: string): unknown {
 }
 
 describe("extractStaticCalls", () => {
+  it("shares web class identity and keeps important roles on the runtime path", () => {
+    const projectConfig = { theme: { spacing: { "4": "40px" } } };
+    const role = { dot: "p-4 md:p-8" };
+    const expected = compileDotWebStyles(
+      role.dot,
+      {},
+      createDot(projectConfig).compileDotCSS,
+    );
+    const result = compileWebStyles(
+      { role, duplicate: role, important: { dot: "!p-4" } },
+      projectConfig,
+    );
+    expect(result).toEqual({
+      classes: { role: expected.className, duplicate: expected.className },
+      css: expected.css,
+      runtimeEntries: ["important"],
+    });
+  });
+
+  it("uses an explicit project configuration without leaking into later builds", () => {
+    const source = `const style = dot('p-4');`;
+    const projectConfig = { theme: { spacing: { "4": "40px" } } };
+    expect(extractStaticCalls(source, { projectConfig })[0].result).toEqual(
+      createDot(projectConfig).dot("p-4"),
+    );
+    expect(extractStaticCalls(source)[0].result).toEqual({ padding: "16px" });
+  });
+
   it("extracts simple dot() call", () => {
     const source = `const style = dot('p-4 bg-red-500');`;
     const calls = extractStaticCalls(source);
@@ -1130,6 +1160,27 @@ describe("static option admission", () => {
 // styleToObjectLiteral
 // ---------------------------------------------------------------------------
 describe("styleToObjectLiteral", () => {
+  it("round-trips escaped strings and keys in nested style values", () => {
+    const style = {
+      content: 'line1\nline2\r\t\u0000"\\',
+      'quote"key\\\n': { nested: ["\b\f", "\ud800"] },
+    };
+    const restored = new Function(`return ${styleToObjectLiteral(style)}`)();
+    expect(restored).toEqual(style);
+  });
+
+  it("preserves own __proto__ properties without changing prototypes", () => {
+    const style = JSON.parse(
+      '{"__proto__":{"nested":true},"child":{"__proto__":null}}',
+    );
+    const restored = new Function(`return ${styleToObjectLiteral(style)}`)();
+    expect(restored).toEqual(style);
+    expect(Object.getPrototypeOf(restored)).toBe(Object.prototype);
+    expect(Object.getPrototypeOf(restored.child)).toBe(Object.prototype);
+    expect(Object.hasOwn(restored, "__proto__")).toBe(true);
+    expect(Object.hasOwn(restored.child, "__proto__")).toBe(true);
+  });
+
   it("converts empty object", () => {
     expect(styleToObjectLiteral({})).toBe("({})");
   });

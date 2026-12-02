@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState, useRef, useId, useEffect } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { FOCUS_RING_CONTROL } from "../lib/styles/focus";
+import { composeRefs } from "../lib/Slot";
 
 /**
  * Slider 컴포넌트의 props
@@ -20,11 +22,11 @@ import { mergeStyles, resolveDot } from "../hooks/useDotMap";
  * @property {boolean} [disabled=false] - 비활성화 여부
  * @property {string} [dot] - dot 유틸리티 스타일
  * @property {React.CSSProperties} [style] - 인라인 스타일
- * @extends {Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange' | 'size' | 'className'>}
+ * @extends {Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange' | 'size'>}
  */
 export interface SliderProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
-  "type" | "value" | "onChange" | "size" | "className"
+  "type" | "value" | "defaultValue" | "onChange" | "size"
 > {
   variant?: "default" | "primary" | "success" | "warning" | "danger";
   size?: "sm" | "md" | "lg";
@@ -35,6 +37,8 @@ export interface SliderProps extends Omit<
   max?: number;
   step?: number;
   value?: number | number[];
+  /** Initial uncontrolled value(s); numeric strings remain accepted. */
+  defaultValue?: number | string | readonly (number | string)[];
   onValueChange?: (value: number | number[]) => void;
   orientation?: "horizontal" | "vertical";
   disabled?: boolean;
@@ -57,6 +61,17 @@ const THUMB_SIZE: Record<string, number> = {
   md: 16,
   lg: 24,
 };
+
+const RANGE_MUTATION_KEYS = new Set([
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+]);
 
 // ─── Track background colors (CSS vars) ─────────────────────────────────────
 
@@ -131,6 +146,7 @@ const FILL_BG: Record<string, string> = {
 const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
   (
     {
+      className,
       dot: dotProp,
       style,
       variant = "default",
@@ -138,32 +154,103 @@ const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
       showValue = false,
       showLabel = false,
       label,
-      min = 0,
-      max = 100,
-      step = 1,
-      value = 0,
+      min: requestedMin = 0,
+      max: requestedMax = 100,
+      step: requestedStep = 1,
+      value,
+      defaultValue = 0,
       onValueChange,
       orientation = "horizontal",
       disabled = false,
+      readOnly = false,
+      id,
+      onFocus,
+      onBlur,
+      onKeyDown,
       ...props
     },
     ref,
   ) => {
-    const isRange = Array.isArray(value);
-    const currentValue = isRange ? value : [value];
+    const generatedId = useId();
+    const inputId = id ?? generatedId;
+    const labelId = `${inputId}-label`;
+    const firstInput = useRef<HTMLInputElement>(null);
+    const combinedRef = useMemo(() => composeRefs(firstInput, ref), [ref]);
+    const resetDefaultValue = useRef(defaultValue);
+    resetDefaultValue.current = defaultValue;
+    const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+    const [internalValue, setInternalValue] =
+      useState<NonNullable<SliderProps["defaultValue"]>>(defaultValue);
+    const isControlled = value !== undefined;
+    const selectedValue = isControlled ? value : internalValue;
+    const isRange = Array.isArray(selectedValue);
+    const min = Number.isFinite(requestedMin) ? requestedMin : 0;
+    const max = Number.isFinite(requestedMax)
+      ? Math.max(min, requestedMax)
+      : Math.max(min, 100);
+    const step =
+      Number.isFinite(requestedStep) && requestedStep > 0 ? requestedStep : 1;
+    const normalize = (candidate: unknown) => {
+      const numeric =
+        typeof candidate === "number" || typeof candidate === "string"
+          ? Number(candidate)
+          : Number.NaN;
+      const finite = Number.isFinite(numeric) ? numeric : min;
+      const lastStep = Math.floor((max - min) / step + 1e-9);
+      const position = Math.max(
+        0,
+        Math.min(lastStep, Math.round((finite - min) / step)),
+      );
+      const decimalPlaces = (number: number) => {
+        const [coefficient, exponent = "0"] = String(number).split("e");
+        return Math.max(
+          0,
+          (coefficient.split(".")[1]?.length ?? 0) - Number(exponent),
+        );
+      };
+      const precision = Math.max(decimalPlaces(min), decimalPlaces(step));
+      const snapped = min + position * step;
+      return precision <= 100 ? Number(snapped.toFixed(precision)) : snapped;
+    };
+    const currentValue = (isRange ? selectedValue : [selectedValue]).map(
+      normalize,
+    );
+    const percent = (numeric: number) =>
+      max === min ? 0 : ((numeric - min) / (max - min)) * 100;
+
+    useEffect(() => {
+      const form = firstInput.current?.form;
+      if (!form || isControlled) return;
+      let active = true;
+      const pendingResets = new Set<ReturnType<typeof setTimeout>>();
+      // A microtask from the native form listener may run before delegated
+      // React onReset has had a chance to cancel a trusted browser reset.
+      const reset = (event: Event) => {
+        const pending = setTimeout(() => {
+          pendingResets.delete(pending);
+          if (active && !event.defaultPrevented)
+            setInternalValue(resetDefaultValue.current);
+        }, 0);
+        pendingResets.add(pending);
+      };
+      form.addEventListener("reset", reset);
+      return () => {
+        active = false;
+        pendingResets.forEach(clearTimeout);
+        form.removeEventListener("reset", reset);
+      };
+    }, [isControlled, props.form, currentValue.length]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (disabled || readOnly) return;
       const newValue = parseFloat(e.target.value);
-      if (onValueChange) {
-        if (isRange) {
-          const index = parseInt(e.target.dataset.index || "0");
-          const newRange = [...currentValue];
-          newRange[index] = newValue;
-          onValueChange(newRange);
-        } else {
-          onValueChange(newValue);
-        }
-      }
+      const next = isRange
+        ? currentValue.map((previous, index) =>
+            index === Number(e.target.dataset.index) ? newValue : previous,
+          )
+        : newValue;
+      if (!isControlled) setInternalValue(next);
+      onValueChange?.(next);
     };
 
     const trackThickness = TRACK_THICKNESS[size];
@@ -264,14 +351,14 @@ const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
         return {
           ...base,
           left: "50%",
-          transform: "translateX(-50%)",
+          transform: "translate(-50%, 50%)",
           bottom: `${positionPct}%`,
         };
       }
       return {
         ...base,
         top: "50%",
-        transform: "translateY(-50%)",
+        transform: "translate(-50%, -50%)",
         left: `${positionPct}%`,
       };
     };
@@ -287,11 +374,40 @@ const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
       margin: 0,
     };
 
+    // Native range inputs keep keyboard/drag ownership. Partition hit areas at
+    // thumb midpoints so the last input cannot intercept every range click.
+    const hitArea = (index: number): React.CSSProperties => {
+      if (!isRange || currentValue.length < 2) return {};
+      const sorted = currentValue
+        .map((numeric, key) => ({ numeric, key }))
+        .sort((a, b) => a.numeric - b.numeric || a.key - b.key);
+      const position = sorted.findIndex((entry) => entry.key === index);
+      const start =
+        position === 0
+          ? 0
+          : (percent(sorted[position - 1].numeric) +
+              percent(currentValue[index])) /
+            2;
+      const end =
+        position === sorted.length - 1
+          ? 100
+          : (percent(sorted[position + 1].numeric) +
+              percent(currentValue[index])) /
+            2;
+      return {
+        clipPath: isVertical
+          ? `inset(${100 - end}% 0 ${start}% 0)`
+          : `inset(0 ${100 - end}% 0 ${start}%)`,
+      };
+    };
     const renderInput = (index: number = 0) => (
       <input
+        {...props}
         key={index}
-        ref={index === 0 ? ref : undefined}
+        id={index === 0 ? inputId : `${inputId}-${index}`}
+        ref={index === 0 ? combinedRef : undefined}
         type="range"
+        className={className}
         min={min}
         max={max}
         step={step}
@@ -299,14 +415,39 @@ const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
         onChange={handleChange}
         data-index={index}
         disabled={disabled}
+        readOnly={readOnly}
+        aria-label={props["aria-label"]}
+        aria-labelledby={
+          props["aria-labelledby"] ??
+          (props["aria-label"]
+            ? undefined
+            : showLabel && label
+              ? labelId
+              : undefined)
+        }
+        aria-orientation={orientation}
+        onFocus={(event) => {
+          setFocusedIndex(index);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocusedIndex(null);
+          onBlur?.(event);
+        }}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (readOnly && RANGE_MUTATION_KEYS.has(event.key))
+            event.preventDefault();
+        }}
         style={{
           ...hiddenInputStyle,
+          ...hitArea(index),
+          pointerEvents: readOnly ? "none" : undefined,
           ...(isVertical && {
-            writingMode: "vertical-rl" as const,
-            WebkitAppearance: "slider-vertical",
+            writingMode: "vertical-lr" as const,
+            direction: "rtl",
           }),
         }}
-        {...props}
       />
     );
 
@@ -350,7 +491,7 @@ const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
 
     // Outer track container — holds track bg, fill, thumb, hidden inputs
     const trackContainerStyle: React.CSSProperties = isVertical
-      ? { position: "relative", height: "100%" }
+      ? { position: "relative", height: "100%", width: thumbSize }
       : {
           position: "relative",
           width: "100%",
@@ -359,22 +500,26 @@ const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
           alignItems: "center",
         };
 
-    const fillStartPct = isRange
-      ? ((currentValue[0] - min) / (max - min)) * 100
-      : 0;
-    const fillSizePct = isRange
-      ? ((currentValue[1] - currentValue[0]) / (max - min)) * 100
-      : ((currentValue[0] - min) / (max - min)) * 100;
+    const low = currentValue.length ? Math.min(...currentValue) : min;
+    const high = currentValue.length ? Math.max(...currentValue) : min;
+    const fillStartPct = isRange ? percent(low) : 0;
+    const fillSizePct = isRange ? percent(high) - percent(low) : percent(high);
 
     return (
       <div style={wrapperStyle}>
-        {showLabel && label && <label style={labelStyle}>{label}</label>}
+        {showLabel && label && (
+          <label id={labelId} htmlFor={inputId} style={labelStyle}>
+            {label}
+          </label>
+        )}
 
         <div
           style={{
             flex: 1,
             position: "relative",
-            ...(isVertical ? { height: "100%" } : { width: "100%" }),
+            ...(isVertical
+              ? { height: "100%", width: thumbSize }
+              : { width: "100%" }),
           }}
         >
           <div style={trackContainerStyle}>
@@ -389,16 +534,18 @@ const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
               currentValue.map((_, index) => (
                 <div
                   key={index}
-                  style={buildThumbStyle(
-                    ((currentValue[index] - min) / (max - min)) * 100,
-                  )}
+                  style={{
+                    ...buildThumbStyle(percent(currentValue[index])),
+                    ...(focusedIndex === index ? FOCUS_RING_CONTROL : {}),
+                  }}
                 />
               ))
             ) : (
               <div
-                style={buildThumbStyle(
-                  ((currentValue[0] - min) / (max - min)) * 100,
-                )}
+                style={{
+                  ...buildThumbStyle(percent(currentValue[0])),
+                  ...(focusedIndex === 0 ? FOCUS_RING_CONTROL : {}),
+                }}
               />
             )}
           </div>

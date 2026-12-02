@@ -4,6 +4,7 @@ import React, { useMemo } from "react";
 import { dot } from "@hua-labs/dot";
 import { dotCSS } from "@hua-labs/dot/class";
 import { mergeStyles } from "../hooks/useDotMap";
+import { joinWebClassNames } from "../lib/web-classname";
 import { Container } from "../components/Container";
 import { AnimatedGradient } from "../components/advanced/AnimatedGradient";
 import { useLandingTheme } from "./LandingProvider";
@@ -56,8 +57,8 @@ export function LandingCTA({
   background: bgProp,
   gradientColors,
   motion: motionOverride,
-  className,
   dot: dotProp,
+  className,
   ...rest
 }: LandingCTAProps) {
   const theme = useLandingTheme();
@@ -94,7 +95,7 @@ export function LandingCTA({
   return (
     <section
       {...rest}
-      className={[sectionCls.className, className].filter(Boolean).join(" ")}
+      className={joinWebClassNames(sectionCls.className, className)}
     >
       {/* Background */}
       {bg === "gradient-soft" && (

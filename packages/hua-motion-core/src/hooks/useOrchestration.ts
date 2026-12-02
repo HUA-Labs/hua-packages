@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 
-interface MotionStep {
+export interface MotionStep {
   id: string;
+  /** Step duration in seconds. */
   duration: number;
+  /** Absolute start offset in seconds. */
   delay?: number;
   ease?:
     | "linear"
@@ -21,12 +23,13 @@ export interface OrchestrationConfig {
   // 기본 설정
   autoStart?: boolean; // 자동 시작 여부
   loop?: boolean; // 반복 여부
-  loopCount?: number; // 반복 횟수 (-1 = 무한)
+  /** Additional passes when loop is enabled. -1 repeats indefinitely. */
+  loopCount?: number;
   loopDelay?: number; // 반복 간 지연 시간 (ms)
 
   // 타임라인 설정
   timeline?: MotionStep[]; // 모션 시퀀스
-  duration?: number; // 전체 지속 시간 (ms)
+  duration?: number; // 전체 지속 시간 (초)
 
   // 제어 설정
   speed?: number; // 재생 속도 (1 = 정상, 2 = 2배 빠름)
@@ -83,6 +86,12 @@ interface OrchestrationReturn {
   getTotalDuration: () => number;
 }
 
+interface LoopWait {
+  remainingMs: number;
+  deadline: number;
+  timer: ReturnType<typeof setTimeout> | null;
+}
+
 export function useOrchestration(
   options: OrchestrationConfig = {},
 ): OrchestrationReturn {
@@ -119,10 +128,19 @@ export function useOrchestration(
   const [isReversed, setIsReversed] = useState(reverse);
 
   const motionRef = useRef<number | null>(null);
+  const loopWaitRef = useRef<LoopWait | null>(null);
+  const loopCountRef = useRef(0);
   const startTimeRef = useRef<number>(0);
-  const pauseTimeRef = useRef<number>(0);
+  const currentTimeRef = useRef(0);
+  // Own transport changes synchronously, before React publishes the next render.
+  const playbackRef = useRef<"idle" | "playing" | "paused" | "completed">(
+    "idle",
+  );
   const stepStartTimesRef = useRef<Map<string, number>>(new Map());
   const stepDurationsRef = useRef<Map<string, number>>(new Map());
+  // A callback can pause between the two notifications for a step event.
+  const stepStartCallbacksRef = useRef(new Map<string, "first" | "done">());
+  const stepCompleteCallbacksRef = useRef(new Map<string, "first" | "done">());
 
   // 이징 함수
   const getEasing = useCallback(
@@ -177,12 +195,10 @@ export function useOrchestration(
   const calculateStepTimes = useCallback(() => {
     const stepTimes = new Map<string, number>();
     const stepDurations = new Map<string, number>();
-    let currentTime = 0;
 
     steps.forEach((step) => {
-      stepTimes.set(step.id, currentTime + (step.delay || 0));
+      stepTimes.set(step.id, step.delay || 0);
       stepDurations.set(step.id, step.duration);
-      currentTime += (step.delay || 0) + step.duration;
     });
 
     stepStartTimesRef.current = stepTimes;
@@ -237,14 +253,168 @@ export function useOrchestration(
     [state.currentTime],
   );
 
+  const getStepProgressAtTime = useCallback(
+    (stepId: string, time: number): number => {
+      const startTime = stepStartTimesRef.current.get(stepId) || 0;
+      const duration = stepDurationsRef.current.get(stepId) || 0;
+
+      if (time < startTime) return 0;
+      if (duration <= 0) return 1;
+      if (time > startTime + duration) return 1;
+
+      const stepProgress = (time - startTime) / duration;
+      return Math.max(0, Math.min(1, stepProgress));
+    },
+    [],
+  );
+
+  const processStepCallbacks = useCallback(
+    (time: number, frame?: number) => {
+      // Explicit seeks process steps without owning an animation frame.
+      const frameInvalidated = () =>
+        frame !== undefined && motionRef.current !== frame;
+
+      for (const step of steps) {
+        if (frameInvalidated()) return;
+
+        const startTime = stepStartTimesRef.current.get(step.id) || 0;
+        const duration = stepDurationsRef.current.get(step.id) || 0;
+        const endTime = startTime + duration;
+        const hasStarted = time >= startTime;
+        const isActive = hasStarted && time <= endTime;
+        const hasCompleted = time >= endTime;
+
+        if (hasStarted) {
+          const delivery = stepStartCallbacksRef.current;
+          if (!delivery.has(step.id)) {
+            delivery.set(step.id, "first");
+            onStepStart?.(step.id);
+            if (frameInvalidated()) return;
+          }
+          if (delivery.get(step.id) === "first") {
+            delivery.set(step.id, "done");
+            step.onStart?.();
+            if (frameInvalidated()) return;
+          }
+        }
+
+        if (isActive) {
+          const stepProgress = getStepProgressAtTime(step.id, time);
+          const easedProgress = getEasing(stepProgress, step.ease);
+          step.onUpdate?.(easedProgress);
+          if (frameInvalidated()) return;
+        }
+
+        if (hasCompleted) {
+          const delivery = stepCompleteCallbacksRef.current;
+          if (!delivery.has(step.id)) {
+            delivery.set(step.id, "first");
+            step.onComplete?.();
+            if (frameInvalidated()) return;
+          }
+          if (delivery.get(step.id) === "first") {
+            delivery.set(step.id, "done");
+            onStepComplete?.(step.id);
+          }
+        }
+      }
+    },
+    [getEasing, getStepProgressAtTime, onStepComplete, onStepStart, steps],
+  );
+
+  const resetStepCallbacks = useCallback(() => {
+    stepStartCallbacksRef.current.clear();
+    stepCompleteCallbacksRef.current.clear();
+  }, []);
+
+  const scheduleFrame = useCallback(
+    (update: (elapsed: number, frame: number) => void) => {
+      const frame = requestAnimationFrame(() => {
+        if (motionRef.current === frame) {
+          update(
+            ((performance.now() - startTimeRef.current) * currentSpeed) / 1000,
+            frame,
+          );
+        }
+      });
+      motionRef.current = frame;
+    },
+    [currentSpeed],
+  );
+
+  const startCycle = useCallback(
+    (
+      update: (elapsed: number, frame: number) => void,
+      elapsed: number,
+      announce: boolean,
+    ) => {
+      const repeatCount = loopCountRef.current;
+      startTimeRef.current =
+        performance.now() - (elapsed * 1000) / currentSpeed;
+      setState((prev) => ({
+        ...prev,
+        isPlaying: true,
+        isPaused: false,
+        loopCount: repeatCount,
+        error: null,
+      }));
+
+      if (announce) onStart?.();
+      if (playbackRef.current === "playing" && motionRef.current === null) {
+        scheduleFrame(update);
+      }
+    },
+    [currentSpeed, onStart, scheduleFrame],
+  );
+
+  const cancelFrame = useCallback(() => {
+    const frame = motionRef.current;
+    motionRef.current = null;
+    if (frame !== null) cancelAnimationFrame(frame);
+  }, []);
+
+  const cancelLoopTimer = useCallback(() => {
+    const wait = loopWaitRef.current;
+    if (wait && wait.timer !== null) {
+      clearTimeout(wait.timer);
+      wait.timer = null;
+    }
+  }, []);
+
+  const rewindPass = useCallback(() => {
+    currentTimeRef.current = 0;
+    resetStepCallbacks();
+    setState((prev) => ({
+      ...prev,
+      currentTime: 0,
+      progress: 0,
+      currentStep: null,
+    }));
+  }, [resetStepCallbacks]);
+
+  const scheduleRepeat = useCallback(
+    (wait: LoopWait, update: (elapsed: number, frame: number) => void) => {
+      wait.deadline = performance.now() + wait.remainingMs;
+      const timer = setTimeout(() => {
+        if (loopWaitRef.current !== wait || wait.timer !== timer) return;
+        loopWaitRef.current = null;
+        rewindPass();
+        startCycle(update, 0, true);
+      }, wait.remainingMs);
+      wait.timer = timer;
+    },
+    [rewindPass, startCycle],
+  );
+
   // 모션 업데이트
   const updateMotion = useCallback(
-    (currentTime: number) => {
+    (currentTime: number, frame: number) => {
       const total = getTotalDuration();
       const adjustedTime = isReversed ? total - currentTime : currentTime;
       const progress = Math.min(adjustedTime / total, 1);
 
       const currentStep = getCurrentStep(adjustedTime);
+      currentTimeRef.current = adjustedTime;
 
       setState((prev) => ({
         ...prev,
@@ -254,33 +424,30 @@ export function useOrchestration(
       }));
 
       onProgress?.(progress);
+      if (motionRef.current !== frame) return;
 
-      // 현재 스텝의 콜백 실행
-      if (currentStep) {
-        const step = steps.find((s) => s.id === currentStep);
-        if (step) {
-          const stepProgress = getStepProgress(currentStep);
-          const easedProgress = getEasing(stepProgress, step.ease);
-          step.onUpdate?.(easedProgress);
-        }
-      }
+      processStepCallbacks(adjustedTime, frame);
+      if (motionRef.current !== frame) return;
 
       // 모션 완료 체크
       if (progress >= 1) {
-        if (loop && (loopCount === -1 || state.loopCount < loopCount)) {
-          // 루프
-          setState((prev) => ({
-            ...prev,
-            loopCount: prev.loopCount + 1,
-          }));
-          onLoop?.(state.loopCount + 1);
-
-          setTimeout(() => {
-            reset();
-            play();
-          }, loopDelay);
+        if (loop && (loopCount === -1 || loopCountRef.current < loopCount)) {
+          const nextLoop = ++loopCountRef.current;
+          const wait: LoopWait = {
+            remainingMs: loopDelay,
+            deadline: 0,
+            timer: null,
+          };
+          motionRef.current = null;
+          loopWaitRef.current = wait;
+          setState((prev) => ({ ...prev, loopCount: nextLoop }));
+          scheduleRepeat(wait, updateMotion);
+          onLoop?.(nextLoop);
         } else {
           // 완료
+          motionRef.current = null;
+          playbackRef.current = "completed";
+          currentTimeRef.current = isReversed ? 0 : total;
           setState((prev) => ({
             ...prev,
             isPlaying: false,
@@ -291,11 +458,7 @@ export function useOrchestration(
         }
       } else {
         // 계속 재생
-        motionRef.current = requestAnimationFrame(() => {
-          const elapsed =
-            ((performance.now() - startTimeRef.current) * currentSpeed) / 1000;
-          updateMotion(elapsed);
-        });
+        scheduleFrame(updateMotion);
       }
     },
     [
@@ -303,62 +466,69 @@ export function useOrchestration(
       isReversed,
       getCurrentStep,
       onProgress,
-      steps,
-      getStepProgress,
-      getEasing,
+      processStepCallbacks,
       loop,
       loopCount,
-      state.loopCount,
       loopDelay,
+      scheduleRepeat,
       onLoop,
       onComplete,
-      currentSpeed,
+      scheduleFrame,
     ],
   );
 
   // 재생
   const play = useCallback(() => {
-    if (state.isPlaying) return;
+    const playback = playbackRef.current;
+    if (playback === "playing") return;
 
-    setState((prev) => ({
-      ...prev,
-      isPlaying: true,
-      isPaused: false,
-      error: null,
-    }));
+    const resuming = playback === "paused";
+    if (playback === "completed") rewindPass();
+    playbackRef.current = "playing";
+    const wait = loopWaitRef.current;
+    if (wait) {
+      setState((prev) => ({ ...prev, isPaused: false }));
+      scheduleRepeat(wait, updateMotion);
+      return;
+    }
 
-    onStart?.();
-
-    const startTime =
-      performance.now() - (state.currentTime * 1000) / currentSpeed;
-    startTimeRef.current = startTime;
-
-    motionRef.current = requestAnimationFrame(() => {
-      const elapsed =
-        ((performance.now() - startTimeRef.current) * currentSpeed) / 1000;
-      updateMotion(elapsed);
-    });
-  }, [state.isPlaying, state.currentTime, currentSpeed, onStart, updateMotion]);
+    if (!resuming) loopCountRef.current = 0;
+    const position = currentTimeRef.current;
+    const elapsed =
+      resuming && isReversed ? getTotalDuration() - position : position;
+    startCycle(updateMotion, elapsed, !resuming);
+  }, [
+    getTotalDuration,
+    isReversed,
+    rewindPass,
+    scheduleRepeat,
+    startCycle,
+    updateMotion,
+  ]);
 
   // 일시정지
   const pause = useCallback(() => {
-    if (!state.isPlaying || state.isPaused) return;
+    if (playbackRef.current !== "playing") return;
+    playbackRef.current = "paused";
 
-    setState((prev) => ({
-      ...prev,
-      isPaused: true,
-    }));
-
-    if (motionRef.current) {
-      cancelAnimationFrame(motionRef.current);
-      motionRef.current = null;
+    const wait = loopWaitRef.current;
+    if (wait) {
+      wait.remainingMs = Math.max(0, wait.deadline - performance.now());
+      cancelLoopTimer();
     }
-
-    pauseTimeRef.current = state.currentTime;
-  }, [state.isPlaying, state.isPaused, state.currentTime]);
+    cancelFrame();
+    setState((prev) => ({ ...prev, isPaused: true }));
+  }, [cancelFrame, cancelLoopTimer]);
 
   // 정지
   const stop = useCallback(() => {
+    playbackRef.current = "idle";
+    currentTimeRef.current = 0;
+    cancelFrame();
+    cancelLoopTimer();
+    loopWaitRef.current = null;
+    resetStepCallbacks();
+
     setState((prev) => ({
       ...prev,
       isPlaying: false,
@@ -367,23 +537,13 @@ export function useOrchestration(
       progress: 0,
       currentStep: null,
     }));
-
-    if (motionRef.current) {
-      cancelAnimationFrame(motionRef.current);
-      motionRef.current = null;
-    }
-  }, []);
+  }, [cancelFrame, cancelLoopTimer, resetStepCallbacks]);
 
   // 리셋
   const reset = useCallback(() => {
     stop();
-    setState((prev) => ({
-      ...prev,
-      currentTime: 0,
-      progress: 0,
-      currentStep: null,
-      loopCount: 0,
-    }));
+    loopCountRef.current = 0;
+    setState((prev) => ({ ...prev, loopCount: 0 }));
   }, [stop]);
 
   // 시크
@@ -391,6 +551,8 @@ export function useOrchestration(
     (time: number) => {
       const total = getTotalDuration();
       const clampedTime = Math.max(0, Math.min(time, total));
+      currentTimeRef.current = clampedTime;
+      if (playbackRef.current === "completed") playbackRef.current = "idle";
 
       setState((prev) => ({
         ...prev,
@@ -398,8 +560,10 @@ export function useOrchestration(
         progress: clampedTime / total,
         currentStep: getCurrentStep(clampedTime),
       }));
+
+      processStepCallbacks(clampedTime);
     },
-    [getTotalDuration, getCurrentStep],
+    [getTotalDuration, getCurrentStep, processStepCallbacks],
   );
 
   // 속도 설정
@@ -444,56 +608,28 @@ export function useOrchestration(
     });
   }, []);
 
-  // 스텝 시작/완료 콜백 처리
-  useEffect(() => {
-    const currentStep = state.currentStep;
-    if (currentStep) {
-      onStepStart?.(currentStep);
-
-      const step = steps.find((s) => s.id === currentStep);
-      step?.onStart?.();
-    }
-  }, [state.currentStep, steps, onStepStart]);
-
-  // 스텝 완료 체크
-  useEffect(() => {
-    const currentStep = state.currentStep;
-    if (currentStep) {
-      const stepProgress = getStepProgress(currentStep);
-      if (stepProgress >= 1) {
-        const step = steps.find((s) => s.id === currentStep);
-        step?.onComplete?.();
-        onStepComplete?.(currentStep);
-      }
-    }
-  }, [
-    state.currentTime,
-    state.currentStep,
-    steps,
-    getStepProgress,
-    onStepComplete,
-  ]);
-
   // 스텝 시간 재계산
   useEffect(() => {
     calculateStepTimes();
-  }, [calculateStepTimes]);
+    resetStepCallbacks();
+  }, [calculateStepTimes, resetStepCallbacks]);
 
-  // 자동 시작
+  // Auto-start follows the enabled option and available steps, not callback changes.
   useEffect(() => {
-    if (autoStart && steps.length > 0) {
+    if (autoStart && steps.length > 0 && playbackRef.current !== "paused") {
       play();
     }
-  }, [autoStart, steps.length, play]);
+  }, [autoStart, steps.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 클린업
   useEffect(() => {
     return () => {
-      if (motionRef.current) {
-        cancelAnimationFrame(motionRef.current);
-      }
+      cancelFrame();
+      cancelLoopTimer();
+      loopWaitRef.current = null;
+      playbackRef.current = "idle";
     };
-  }, []);
+  }, [cancelFrame, cancelLoopTimer]);
 
   return {
     // 상태

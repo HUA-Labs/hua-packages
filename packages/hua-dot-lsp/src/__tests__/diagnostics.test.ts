@@ -75,6 +75,26 @@ describe("buildDotDiagnostics", () => {
     expect(diagnostics[0].source).toBe("dot-lsp");
   });
 
+  it("allows project responsive UI props while preserving diagnostics for function calls", () => {
+    const config = {
+      theme: { spacing: { pane: "40px" } },
+      breakpoints: ["tablet"],
+      breakpointWidths: { tablet: "840px" },
+    };
+    const source = `const box = <Box dot="p-pane tablet:p-pane md:p-4 hover:bg-red-500" />; const flat = dot("tablet:p-pane");`;
+    const diagnostics = buildDotDiagnostics(
+      source,
+      (offset) => ({ line: 0, character: offset }),
+      [],
+      { projectConfig: config },
+    );
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0].message).toContain("tablet:p-pane");
+    expect(diagnostics[0].range.start.character).toBe(
+      source.lastIndexOf("tablet:p-pane"),
+    );
+  });
+
   it("emits unknown-token diagnostics inside dot regions", () => {
     const diagnostics = diagnosticsFor(
       `const style = dot("p-4 fake-utility-xyz");`,

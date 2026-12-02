@@ -35,8 +35,7 @@ const GAP_VALUES: Record<"sm" | "md" | "lg" | "xl", string> = {
  * @property {string} [dot] - dot utility string
  * @property {React.CSSProperties} [style] - inline styles
  */
-export interface DashboardGridProps
-  extends Omit<React.HTMLAttributes<HTMLDivElement>, "className"> {
+export interface DashboardGridProps extends React.HTMLAttributes<HTMLDivElement> {
   columns?: 1 | 2 | 3 | 4 | 5 | 6;
   gap?: "sm" | "md" | "lg" | "xl";
   responsive?: boolean;

@@ -27,12 +27,9 @@ type FeatureCardIconType = AllIconName | `http${string}`;
  * @property {string} [customGradient] - 커스텀 그라디언트 (CSS linear-gradient value) / Custom gradient CSS value
  * @property {string} [dot] - dot utility string for additional styles
  * @property {React.CSSProperties} [style] - inline style overrides
- * @extends {Omit<React.HTMLAttributes<HTMLDivElement>, 'className'>}
+ * @extends {React.HTMLAttributes<HTMLDivElement>}
  */
-export interface FeatureCardProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface FeatureCardProps extends React.HTMLAttributes<HTMLDivElement> {
   icon?: FeatureCardIconType;
   title: string;
   description: string;
@@ -183,6 +180,8 @@ const FeatureCard = React.forwardRef<HTMLDivElement, FeatureCardProps>(
       customGradient,
       animated,
       style,
+      onMouseEnter,
+      onMouseLeave,
       ...props
     },
     ref,
@@ -191,6 +190,10 @@ const FeatureCard = React.forwardRef<HTMLDivElement, FeatureCardProps>(
       role: "card",
       enabled: animated,
     });
+    const hostRef = useMemo(
+      () => composeRefs(ref, entrance.ref),
+      [ref, entrance.ref],
+    );
     const [isHovered, setIsHovered] = useState(false);
 
     const gradientBackground = useMemo<React.CSSProperties | undefined>(() => {
@@ -252,10 +255,16 @@ const FeatureCard = React.forwardRef<HTMLDivElement, FeatureCardProps>(
 
     return (
       <div
-        ref={composeRefs(ref, entrance.ref)}
+        ref={hostRef}
         style={computedStyle}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
+        onMouseEnter={(event) => {
+          setIsHovered(true);
+          onMouseEnter?.(event);
+        }}
+        onMouseLeave={(event) => {
+          setIsHovered(false);
+          onMouseLeave?.(event);
+        }}
         {...props}
       >
         {icon && (

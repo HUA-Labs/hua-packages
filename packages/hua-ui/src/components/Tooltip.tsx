@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { getDotConfigVersion } from "@hua-labs/dot";
+import { resolveDot } from "../hooks/useDotMap";
+import { useWebRecipeStyle } from "./web-recipe-style";
 
 function composeCleanupAwareRefs<T>(
   ...refs: (React.Ref<T> | undefined)[]
@@ -66,6 +68,11 @@ function collectRenderableChildren(
 // ---------------------------------------------------------------------------
 // Variant style maps
 // ---------------------------------------------------------------------------
+
+const WRAPPER_STYLE = {
+  position: "relative",
+  display: "inline-block",
+} as const;
 
 const VARIANT_STYLES: Record<string, React.CSSProperties> = {
   default: {
@@ -201,10 +208,7 @@ function getPopupTransform(position: TooltipProps["position"]): string {
  * @property {string} [dot] - dot utility string for wrapper element
  * @property {React.CSSProperties} [style] - inline style for wrapper element
  */
-export interface TooltipProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "className"
-> {
+export interface TooltipProps extends React.HTMLAttributes<HTMLDivElement> {
   content: string;
   children: React.ReactNode;
   position?: "top" | "bottom" | "left" | "right";
@@ -256,6 +260,7 @@ const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
     {
       dot: dotProp,
       style,
+      className,
       content,
       children,
       position = "top",
@@ -482,41 +487,42 @@ const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
       if (event.key === "Escape") dismissTooltip();
     };
 
-    const wrapperStyle = useMemo(
-      (): React.CSSProperties =>
-        mergeStyles(
-          { position: "relative", display: "inline-block" },
-          resolveDot(dotProp),
-          style,
-        ),
-      [dotProp, style],
-    );
+    const wrapperStyles = useWebRecipeStyle({
+      part: "tooltip",
+      base: WRAPPER_STYLE,
+      dot: dotProp,
+      style,
+      className,
+    });
 
-    const popupStyle = useMemo(
-      (): React.CSSProperties =>
-        mergeStyles(
-          {
-            position: "fixed",
-            zIndex: 50,
-            ...resolveDot("py-2 px-3 rounded-lg"),
-            fontSize: "0.875rem",
-            whiteSpace: "nowrap",
-            pointerEvents: "none",
-          },
-          VARIANT_STYLES[variant],
-          {
-            left: `${coords.x}px`,
-            top: `${coords.y}px`,
-            transform: getPopupTransform(position),
-          },
-        ),
-      [variant, coords, position],
+    const configVersion = getDotConfigVersion();
+    const popupBase = useMemo(
+      (): React.CSSProperties => ({
+        position: "fixed",
+        zIndex: 50,
+        ...resolveDot("py-2 px-3 rounded-lg"),
+        fontSize: "0.875rem",
+        whiteSpace: "nowrap",
+        pointerEvents: "none",
+        ...VARIANT_STYLES[variant],
+        transform: getPopupTransform(position),
+      }),
+      [variant, position, configVersion],
     );
+    const popupStyles = useWebRecipeStyle({
+      part: "tooltip-popup",
+      base: popupBase,
+      style: { left: `${coords.x}px`, top: `${coords.y}px` },
+    });
 
-    const arrowStyle = useMemo(
+    const arrowBase = useMemo(
       () => getArrowStyle(position, variant),
       [position, variant],
     );
+    const arrowStyles = useWebRecipeStyle({
+      part: "tooltip-arrow",
+      base: arrowBase,
+    });
 
     const composedTrigger = trigger
       ? React.cloneElement(trigger, {
@@ -531,9 +537,18 @@ const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
       : null;
 
     const popup = isTooltipVisible ? (
-      <div ref={tooltipRef} id={tooltipId} role="tooltip" style={popupStyle}>
+      <div
+        ref={tooltipRef}
+        id={tooltipId}
+        role="tooltip"
+        className={popupStyles.className}
+        style={popupStyles.style}
+      >
+        {popupStyles.resources}
         {content}
-        <div style={arrowStyle} />
+        <div className={arrowStyles.className} style={arrowStyles.style}>
+          {arrowStyles.resources}
+        </div>
       </div>
     ) : null;
 
@@ -541,7 +556,8 @@ const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
       return (
         <div
           ref={ref}
-          style={wrapperStyle}
+          className={wrapperStyles.className}
+          style={wrapperStyles.style}
           {...props}
           aria-describedby={describedBy}
           onMouseEnter={handleWrapperMouseEnter}
@@ -550,6 +566,7 @@ const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
           onBlur={handleWrapperBlur}
           onKeyDown={handleWrapperKeyDown}
         >
+          {wrapperStyles.resources}
           {children}
           {popup}
         </div>
@@ -557,7 +574,13 @@ const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
     }
 
     return (
-      <div ref={ref} style={wrapperStyle} {...props}>
+      <div
+        ref={ref}
+        className={wrapperStyles.className}
+        style={wrapperStyles.style}
+        {...props}
+      >
+        {wrapperStyles.resources}
         {composedTrigger}
         {popup}
       </div>

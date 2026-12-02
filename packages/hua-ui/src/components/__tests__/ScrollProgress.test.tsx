@@ -1,78 +1,96 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { ScrollProgress } from '../ScrollProgress';
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { ScrollProgress } from "../ScrollProgress";
 
-describe('ScrollProgress', () => {
-  it('should render progress bar', () => {
+describe("ScrollProgress", () => {
+  it("should render progress bar", () => {
     const { container } = render(<ScrollProgress />);
 
-    expect((container.firstChild as HTMLElement).style.position).toBe('fixed');
+    // Component renders as a div with position: fixed
+    const bar = container.firstChild as HTMLElement;
+    expect(bar).toBeInTheDocument();
+    expect(bar).toHaveStyle({ position: "fixed" });
   });
 
-  it('should use default height of 2px', () => {
+  it("should use default height of 2px", () => {
     const { container } = render(<ScrollProgress />);
 
     const bar = container.firstChild as HTMLElement;
-    expect(bar.style.height).toBe('2px');
+    expect(bar.style.height).toBe("2px");
   });
 
-  it('should apply custom height', () => {
+  it("should apply custom height", () => {
     const { container } = render(<ScrollProgress height={4} />);
 
     const bar = container.firstChild as HTMLElement;
-    expect(bar.style.height).toBe('4px');
+    expect(bar.style.height).toBe("4px");
   });
 
-  it('should position at top by default', () => {
+  it("should position at top by default", () => {
     const { container } = render(<ScrollProgress />);
 
     const bar = container.firstChild as HTMLElement;
-    expect(bar.style.top).toBe('0px');
+    // dot('top-0 left-0 right-0') → { top: '0px', left: '0px', right: '0px' }
+    expect(bar).toHaveStyle({ top: "0px" });
   });
 
-  it('should position at bottom', () => {
+  it("should position at bottom", () => {
     const { container } = render(<ScrollProgress position="bottom" />);
 
     const bar = container.firstChild as HTMLElement;
-    expect(bar.style.bottom).toBe('0px');
+    // dot('bottom-0 left-0 right-0') → { bottom: '0px' }
+    expect(bar).toHaveStyle({ bottom: "0px" });
   });
 
-  it('should apply gradient color by default', () => {
+  it("should apply gradient color by default", () => {
     const { container } = render(<ScrollProgress />);
 
-    const fill = (container.firstChild as HTMLElement).children[1] as HTMLElement;
-    expect(fill.style.backgroundImage).toContain('linear-gradient');
+    // The fill div uses resolveDot for the gradient color class
+    // dot('bg-gradient-to-r from-teal-600 via-cyan-500 to-teal-600') → backgroundImage with gradient
+    const children = container.querySelectorAll("div");
+    const fillDiv = Array.from(children).find(
+      (el) =>
+        el.style.backgroundImage &&
+        el.style.backgroundImage.includes("gradient"),
+    );
+    expect(fillDiv).toBeInTheDocument();
   });
 
-  it('should apply primary color', () => {
+  it("should apply primary color", () => {
     const { container } = render(<ScrollProgress color="primary" />);
 
-    const fill = (container.firstChild as HTMLElement).children[1] as HTMLElement;
-    expect(fill.style.backgroundColor).toBe('var(--color-primary)');
+    // dot('bg-primary') → { backgroundColor: 'var(--color-primary)' }
+    const children = container.querySelectorAll("div");
+    const fillDiv = Array.from(children).find(
+      (el) => el.style.backgroundColor === "var(--color-primary)",
+    );
+    expect(fillDiv).toBeInTheDocument();
   });
 
-  it('should show percentage when showPercentage is true', () => {
+  it("should show percentage when showPercentage is true", () => {
     render(<ScrollProgress showPercentage />);
 
-    expect(screen.getByText('0%')).toBeInTheDocument();
+    expect(screen.getByText("0%")).toBeInTheDocument();
   });
 
-  it('should not show percentage by default', () => {
+  it("should not show percentage by default", () => {
     render(<ScrollProgress />);
 
-    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+    expect(screen.queryByText("0%")).not.toBeInTheDocument();
   });
 
-  it('should apply custom className', () => {
-    const { container } = render(<ScrollProgress className="my-progress" />);
+  it("should apply custom dot prop", () => {
+    const { container } = render(<ScrollProgress dot="opacity-50" />);
 
-    expect(container.querySelector('.my-progress')).toBeInTheDocument();
+    const bar = container.firstChild as HTMLElement;
+    expect(bar).toHaveStyle({ opacity: "0.5" });
   });
 
-  it('should have fixed z-50 positioning', () => {
+  it("should have fixed z-50 positioning", () => {
     const { container } = render(<ScrollProgress />);
 
     const bar = container.firstChild as HTMLElement;
-    expect(bar).toHaveDotStyle('z-50');
+    // dot('fixed z-50') → { position: 'fixed', zIndex: '50' }
+    expect(bar).toHaveStyle({ position: "fixed", zIndex: "50" });
   });
 });

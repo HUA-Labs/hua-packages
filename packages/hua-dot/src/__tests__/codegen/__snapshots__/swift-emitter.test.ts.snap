@@ -70,7 +70,7 @@ extension View {
             .padding(.vertical, 12)
             .background(Color(hex: "#2b6cd6"))
             .foregroundColor(Color(hex: "#ffffff"))
-            .font(.system(weight: .semibold))
+            .fontWeight(.semibold)
             .clipShape(RoundedRectangle(cornerRadius: 9999))
     }
 }
