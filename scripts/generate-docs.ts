@@ -349,7 +349,7 @@ function loadUiWebProfile(
       "UI 28-entry profile requires the workspace Dot dependency",
     );
   }
-  const packedManifest = {
+  const packedManifest: Record<string, unknown> = {
     ...manifest,
     dependencies: {
       ...manifestDependencies,
@@ -358,6 +358,30 @@ function loadUiWebProfile(
       ],
     },
   };
+  const expectedDevelopment = expected.devDependencies as
+    | Record<string, unknown>
+    | undefined;
+  if (expectedDevelopment?.["@hua-labs/motion-core"] !== undefined) {
+    const workspaceDevelopment = manifest.devDependencies as
+      | Record<string, unknown>
+      | undefined;
+    const motionPath = join(ROOT, "packages", "hua-motion-core", "package.json");
+    assertRegularFile(motionPath, "UI 28-entry workspace Motion manifest");
+    const motion = JSON.parse(readFileSync(motionPath, "utf8"));
+    if (
+      workspaceDevelopment?.["@hua-labs/motion-core"] !== "workspace:*" ||
+      motion.name !== "@hua-labs/motion-core" ||
+      motion.version !== expectedDevelopment["@hua-labs/motion-core"]
+    ) {
+      throw new Error(
+        "UI 28-entry profile has invalid workspace Motion build dependency",
+      );
+    }
+    packedManifest.devDependencies = {
+      ...workspaceDevelopment,
+      "@hua-labs/motion-core": motion.version,
+    };
+  }
   if (
     canonicalJson(packedManifest) !== canonicalJson(expected) ||
     JSON.stringify(manifest.exports) !== JSON.stringify(expected.exports)

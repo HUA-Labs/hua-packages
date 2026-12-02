@@ -507,7 +507,7 @@ documentation:
 
 public_core_profile:
   schema: "hua-ui-public-web-28.v1"
-  digest: "ae5388e4e2e4f36d240bcc2154f9ee9185768d5e877bc3d364807a24bcb45a16"
+  digest: "bf150a57576f33bd73461380920baea58a8c851fdb23629500b7fd6a22edd617"
   installed_engine_range: "^24.22.3 || ^26.13.1"
   release_selection: null
   entry_count: 38

@@ -829,7 +829,12 @@ function normalizeManifest(value, label) {
       ? null
       : validatePublishConfig(value.publishConfig, `${label}-publish-config`);
   const dependencyRecords = [];
-  for (const field of ["dependencies", "optionalDependencies"]) {
+  const localBuildDependencies = [];
+  for (const field of [
+    "dependencies",
+    "optionalDependencies",
+    "devDependencies",
+  ]) {
     const dependencies = value[field];
     if (dependencies === undefined) continue;
     assert(isRecord(dependencies), `${label}-${field}-shape`);
@@ -844,10 +849,12 @@ function normalizeManifest(value, label) {
         /^.{1,512}$/u,
         `${label}-${field}-spec`,
       );
-      dependencyRecords.push({
-        name: dependencyName,
-        workspaceSpecifier: dependencySpec.startsWith("workspace:"),
-      });
+      const workspaceSpecifier = dependencySpec.startsWith("workspace:");
+      if (field === "devDependencies") {
+        if (workspaceSpecifier) localBuildDependencies.push(dependencyName);
+      } else {
+        dependencyRecords.push({ name: dependencyName, workspaceSpecifier });
+      }
     }
   }
   return {
@@ -856,6 +863,7 @@ function normalizeManifest(value, label) {
     private: isPrivate,
     publishConfig,
     dependencyRecords,
+    localBuildDependencies,
   };
 }
 
@@ -884,6 +892,7 @@ export function discoverWorkspaceManifests(root) {
       private: manifest.private,
       publishConfig: manifest.publishConfig,
       dependencyRecords: manifest.dependencyRecords,
+      localBuildDependencies: manifest.localBuildDependencies,
       sha256: sha256(bytes),
     });
   }
@@ -904,7 +913,14 @@ export function discoverWorkspaceManifests(root) {
           .map((dependency) => dependency.name),
       ),
     ].sort(compareUtf8);
+    record.workspaceBuildDependencies = [
+      ...new Set([
+        ...record.workspaceDependencies,
+        ...record.localBuildDependencies,
+      ]),
+    ].sort(compareUtf8);
     delete record.dependencyRecords;
+    delete record.localBuildDependencies;
   }
   return records;
 }
@@ -2659,7 +2675,7 @@ export function runPack(options = {}) {
     if (visited.has(name)) return;
     assert(!visiting.has(name), "pack-workspace-dependency-cycle");
     visiting.add(name);
-    for (const dependencyName of manifest.workspaceDependencies) {
+    for (const dependencyName of manifest.workspaceBuildDependencies) {
       visitBuild(dependencyName);
     }
     visiting.delete(name);
