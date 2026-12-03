@@ -4,7 +4,6 @@ import {
   createDot,
   dot,
   dotExplain,
-  type DotCapabilityReport,
   type DotInstance,
 } from "@hua-labs/dot";
 import {
@@ -435,7 +434,7 @@ export function createDotMcpServer() {
       const input = args.input.trim();
       const errors: string[] = [];
       let resolvedCount = 0;
-      let report: DotCapabilityReport | undefined;
+      let report: ReturnType<DotEngine["dotExplain"]>["report"] | undefined;
 
       if (!input) {
         return {
