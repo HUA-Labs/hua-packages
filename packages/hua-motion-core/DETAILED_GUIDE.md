@@ -18,7 +18,7 @@ Use React 19 or later. React DOM 19 or later and React Native 0.78 or later are
 optional peers, required by the applications that use those runtimes.
 
 ```sh
-npm install --engine-strict --save-exact @hua-labs/motion-core@3.0.0
+npm install --engine-strict --save-exact @hua-labs/motion-core@3.0.1
 ```
 
 Add missing peers with your application's package manager and commit the updated
@@ -120,7 +120,12 @@ start. Further `start()` calls while it is waiting leave that delay in place.
 `stop()`, `reset()` and unmount cancel the pending start and its completion
 callback. When the delay elapses, `onComplete` runs as the hook applies the
 visible state and starts the CSS transition. Web `useSlideUp` applies its
-visible state without a timer at zero delay.
+visible state without a timer at zero delay. In Web `useFadeIn`, calling
+`stop()` or `reset()` from `onStart` cancels the pending completion at any
+delay, including zero. A nested `start()` while the same start is pending
+keeps that run. A caller can start again after cancellation or completion. Native
+`useFadeIn` also respects cancellation within `onStart` and keeps one active
+start.
 
 Web `useBounceIn` keeps one timer across the initial delay and the settle
 phase. Stopping, resetting or unmounting cancels the pending phase.
@@ -320,7 +325,9 @@ export function NativeRetry({ retry }: { retry: () => void }) {
 Use stable, unique IDs for rows. Newly mounted keys start in insertion order
 within that update. Reordering existing keys preserves the rendered hosts.
 The host owns navigation, clicks and accessibility. Scale returns on release
-or cancellation. The system reduced-motion preference shows final content
+or cancellation. On Web, `pressedScale` multiplies the host’s CSS scale. A
+control styled with `scale: 1.25` and a recipe factor of `0.96` presses to
+`1.2` and returns to `1.25`. The system reduced-motion preference shows final content
 and neutral scale immediately; SSR also serves visible content.
 
 Each wire has schema `hua.app-motion.preview.v1` and a `motion` object with

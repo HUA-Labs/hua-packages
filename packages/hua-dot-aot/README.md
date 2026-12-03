@@ -15,8 +15,8 @@ imports stay on the runtime path.
 Requires Node.js `^24.22.3 || ^26.13.1`.
 
 ```bash
-npm install --engine-strict --save-exact @hua-labs/dot@0.4.0
-npm install --engine-strict --save-dev --save-exact @hua-labs/dot-aot@0.3.0
+npm install --engine-strict --save-exact @hua-labs/dot@0.4.1
+npm install --engine-strict --save-dev --save-exact @hua-labs/dot-aot@0.3.1
 ```
 
 ## Quick Start

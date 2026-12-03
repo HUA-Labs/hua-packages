@@ -111,28 +111,6 @@ function getCursorContext(
   return null;
 }
 
-/**
- * Find the token at exact cursor position (for hover).
- * Returns the utility token string under the cursor.
- */
-function getTokenAtOffset(text: string, offset: number): string | null {
-  const regions = findDotRegions(text);
-  for (const region of regions) {
-    if (offset < region.contentStart || offset > region.contentEnd) continue;
-    const relative = offset - region.contentStart;
-    const content = region.content;
-    // Walk left to find space or start
-    let left = relative;
-    while (left > 0 && content[left - 1] !== " ") left--;
-    // Walk right to find space or end
-    let right = relative;
-    while (right < content.length && content[right] !== " ") right++;
-    if (left === right) return null;
-    return content.slice(left, right);
-  }
-  return null;
-}
-
 // ---------------------------------------------------------------------------
 // Completion
 // ---------------------------------------------------------------------------
@@ -203,7 +181,9 @@ connection.onHover((params: TextDocumentPositionParams): Hover | null => {
 
   const text = doc.getText();
   const offset = doc.offsetAt(params.position);
-  const token = getTokenAtOffset(text, offset);
+  const context = getCursorContext(text, offset);
+  if (!context) return null;
+  const token = text.slice(context.tokenStart, context.tokenEnd);
   if (!token) return null;
 
   // First check our completion entries for the detail string

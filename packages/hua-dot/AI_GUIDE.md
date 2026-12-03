@@ -1,66 +1,27 @@
 # @hua-labs/dot AI Guide
 
-This guide is for AI agents and advanced operators working with
-`@hua-labs/dot`. It explains how to reason about dot without overclaiming
-Tailwind parity, cross-platform behavior, or motion support.
+Start with the host you are building for. For Web inline styles, try
+`dot("p-4")` for `{ padding: "16px" }`. When the browser should handle hover
+or breakpoints, generate a CSS class. When your component owns interaction
+state, use `dotMap()` and apply the state buckets from that component.
 
-## Mental Model
+For React Native, resolve with `target: "native"` or import from
+`@hua-labs/dot/native`. For Flutter, import from `@hua-labs/dot/flutter` and
+pass its recipe data to your renderer. On either target, use `dotExplain()`
+to see which properties were kept, dropped, or approximated for your input.
 
-`dot` is a utility-string resolver. It turns Tailwind-inspired tokens into
-style data:
+## Start with MCP when it is connected
 
-- `dot()` resolves tokens into a flat web style object by default.
-- `dot(input, { target: "native" })` adapts supported properties to React
-  Native style data and drops unsupported web-only properties.
-- `dot(input, { target: "flutter" })` returns a structured Flutter recipe, not a
-  Flutter widget.
-- `dotMap()` separates supported state variants into explicit style maps.
-- `dotExplain()` reports target support, dropped properties, and approximations.
-- `@hua-labs/dot/class` can generate CSS classes for selector-like web behavior.
+For style questions, use the public [Dot MCP server](https://www.npmjs.com/package/@hua-labs/dot-mcp).
+Call `tools/list` and, when available, `dot_discover({})` to see the installed
+tools and supported routes. Try `dot_validate({ input: "p-4", target: "web" })`
+to check a token or `dot_css({ input: "p-4 md:p-8" })` for responsive CSS.
+Use the same project settings as the app. Run the style in the app when
+your task depends on the rendered result.
 
-The package is not a general CSS engine, not a browser layout engine, and not a
-promise that every Tailwind token is portable.
-
-## Web UI migration
-
-With connected adapters, start from the selected UI agent guide's MCP Quick
-Start: read `hua-ui://installed-catalog` with `resources/read`, then pass its
-version/catalog/design values to `ui_discover`'s three expected inputs.
-For the internal Web Box route, use `webStyles.boxExample` and send its
-`cssPreview` tool/arguments to Dot; the example is `dot_css({ input: "p-4 md:p-8" })`.
-Use the same project Dot configuration, preserve measured numeric `style.width`,
-and do not pin generated class names. `dot_discover`'s `webAuthoring` describes
-the advertised authoring contract. For ordinary DOM, load the returned CSS as
-well as applying the class; UI Box keeps its own `dot`/provider route.
-For Dot MCP 0.3.0, check `result.structuredContent.ok`, then read
-`data.webAuthoring` for discovery or `data.{className,css}` for CSS. The pinned
-public `dot-mcp@0.2.0` completion (`partial`, not `prefix`) and resolution replies
-instead carry JSON in `result.content[0].text`; they do not provide `dot_css`.
-An unconnected or pinned
-public adapter without these operations falls back to the installed **same
-component** example and this package's `/class` guide, not invented tool names.
-
-For a UI component use its declared `dot`/`style` contract and the selected UI
-package's Web Styles Migration guide. Ordinary DOM uses existing CSS/CSS Modules
-or `@hua-labs/dot/class`; the UI provider does not collect bare DOM SSR classes.
-Follow [request-scoped collection](./DETAILED_GUIDE.md#request-scopes-and-configuration)
-and preserve dynamic `style` and declared compatibility `classDot`. No universal
-UI `className`, fixed MCP tool count or current npm release is inferred from this
-source. Verify source → tarball → installed consumer → optional installed MCP.
-
-## Operator Rules
-
-1. Pick the target first: web inline style, web class CSS, React Native, Flutter,
-   or codegen.
-2. Use `dot()` for element-local style properties that can exist as data.
-3. Use `dotMap()` when the runtime needs explicit state maps.
-4. Use `@hua-labs/dot/class` or normal CSS for pseudo selectors, media queries,
-   group/peer-like behavior, and selector-dependent layout.
-5. Use UI or motion recipes for semantic effects such as hero atmospheres,
-   keyframe choreography, vignettes, and reusable motion patterns.
-6. Run `dotExplain()` before claiming cross-platform support.
-7. Do not add broad arbitrary token support without parser, resolver, adapter,
-   capability, and test coverage.
+If MCP is unavailable, use `dotExplain()` for diagnostics or the local
+`@hua-labs/dot/class` entry for CSS. The examples below work with those
+package APIs.
 
 ## Choose The Right Surface
 
@@ -82,7 +43,7 @@ or `dot_css` for selector/media rules. Capability rows are family-level guidance
 not acceptance of every value, unit or target shape. Inspect the concrete output
 and report as well as the family level.
 
-## Good Patterns
+## Copyable examples
 
 ### Web Inline Style
 
@@ -126,8 +87,9 @@ const { styles, report } = dotExplain(
 );
 ```
 
-Do not ignore `report`. In this example, grid and filter-like properties are not
-React Native style support.
+Read `styles` for the values you can apply and `report` for changes made by
+the Native adapter. In this example, the report explains what happened to
+grid and filter properties.
 
 ### Flutter Recipe
 
@@ -137,8 +99,9 @@ import { dot } from "@hua-labs/dot";
 const recipe = dot("p-4 bg-blue-500 rounded-lg", { target: "flutter" });
 ```
 
-The result is a structured recipe for padding, decoration, layout, text style,
-and related widget composition. It is not executable Dart by itself.
+Hand the resulting recipe to your Flutter renderer for padding, decoration,
+layout, and text style. Use the Flutter wire helper when you need to pass it
+as versioned JSON.
 
 ### Web Class Mode
 
@@ -160,31 +123,42 @@ specificity, atomic stylesheet order and browser `!important` behavior remain
 separate from `dotMap`/variant object merging. See the
 [class composition contract](./DETAILED_GUIDE.md#composite-utility-output).
 
-## Do Not Claim
+## Web UI and MCP
 
-Do not claim a token family is cross-platform just because it works on web.
+For a supported UI component, start with its installed
+[Web stylesheet guide](https://github.com/HUA-Labs/hua-packages/blob/main/packages/hua-ui/DETAILED_GUIDE.md#web-stylesheet).
+Keep Dot tokens in the component's `dot` prop, measured values such as numeric
+`style.width` in `style`, and retain `classDot` where the component documents
+it. For ordinary DOM, apply the class and load the generated CSS yourself.
+Use [request-scoped collection](./DETAILED_GUIDE.md#request-scopes-and-configuration)
+to get those rules during SSR.
 
-Do not claim React Native support if `dotExplain()` reports dropped or
-unsupported properties.
+When the managed UI MCP adapter is connected, follow the
+[UI AI Guide's MCP section](https://github.com/HUA-Labs/hua-packages/blob/main/packages/hua-ui/AI_GUIDE.md#with-an-mcp-connection)
+for installed catalog discovery and component examples.
 
-Do not claim Flutter widget support from a recipe alone. A recipe still needs a
-renderer or codegen path.
+For Dot discovery and CSS tools, check `result.structuredContent.ok` before
+reading `data.webAuthoring` or `data.{className,css}`. An installation pinned
+to Dot MCP 0.2.0 can use `dot_complete({ partial: "p-" })` and `dot_resolve`.
+Read their JSON in `result.content[0].text`. If discovery or CSS generation
+is unavailable, the installed component example and the local Dot `/class`
+entry provide the same authoring path.
 
-`@hua-labs/dot/flutter` pre-binds `dot()`, `dotMap()`, and `dotExplain()` to
-the existing Flutter recipe adapter. Its versioned wire helper produces
-deterministic JSON-safe recipe data for a future Dart consumer; it does not add
-a Dart package, Flutter widgets, an SDUI renderer, or runtime execution proof.
-The subpath intentionally excludes the web-only `dotVariants` API and types.
-The executable field contract is the exported `FlutterRecipeWireEnvelope` in
-[`src/flutter-wire.ts`](https://github.com/HUA-Labs/hua-packages/blob/main/packages/hua-dot/src/flutter-wire.ts);
-do not copy its full field inventory into another guide.
+## Check the output for your target
 
-Do not claim Tailwind parity. The package has broad Tailwind-inspired coverage,
-but it intentionally has explicit unsupported, approximate, and recipe-only
-surfaces.
+Dot's utility vocabulary is Tailwind-inspired. Check the concrete token and
+value you plan to use. Capability families give you a starting point, and
+`dotExplain()` shows what the adapter returned for that input. If a Native
+property is dropped or approximated, choose a supported style or handle
+that behavior in the component. For custom utility support, keep parsing,
+resolution, adapter coverage and capability reporting in agreement.
 
-Do not claim npm release state from source files. Check the registry before
-saying a source package version is published.
+`@hua-labs/dot/flutter` binds `dot()`, `dotMap()` and `dotExplain()` to the
+Flutter recipe adapter. Its versioned wire helper produces deterministic,
+JSON-safe data for a Dart consumer. A Dart app supplies the renderer and can
+verify the recipe on its own target. See the
+[`FlutterRecipeWireEnvelope` type](https://github.com/HUA-Labs/hua-packages/blob/main/packages/hua-dot/src/flutter-wire.ts)
+for fields. For Web-only `dotVariants`, use its Web entry.
 
 ## Common Pitfalls
 
@@ -206,14 +180,10 @@ Semantic CSS variables still change without rebuilding engines. See
 [isolated engine instances](./DETAILED_GUIDE.md#isolated-engine-instances).
 
 Legacy `createDotConfig()` remains module-global and returns a detached config
-copy. **Public/older installations:** keep explicit `syncClassConfig()` after
-global setup unless the selected installed build is verified to include the fix.
-**Internal #3168 candidate:** global collecting `dotClass`/`dotCSS` read the active
-global configuration on each call, including app configuration applied later;
-manual sync is not needed to adopt that configuration. `syncClassConfig()` stays
-available to clear class compilation/cache and emission state for existing callers.
-No public npm version containing this change is selected here; the same manifest
-number alone is not evidence that an installed archive includes #3168.
+copy. Newer class builds read the active configuration when `dotClass` or
+`dotCSS` runs. If your installed version keeps the old setup-time config, call
+`syncClassConfig()` after global setup. That helper also clears class
+compilation and collected emission state.
 Legacy variant factories retain their setup-time/lazy-cache contract; recreate
 them after changing global configuration. Captured instance variants stay bound
 to their engine. Neither path is a generic state/deep merge or event controller;
@@ -241,16 +211,15 @@ see [declaration priority](./DETAILED_GUIDE.md#important-modifier).
 
 ### Target Values Need Their Own Contract
 
-Do not infer value grammar from a family's `native` capability level. Current
-absolute spacing/circular-radius conversion, fixed-base rem/em handling,
-font/leading context and opacity normalization have supported and omitted
-boundaries in the [adapter reference](./DETAILED_GUIDE.md#adaptnative).
-Unresolved expressions or unequal radius axes are not fabricated numeric data.
+Check the [Native adapter reference](./DETAILED_GUIDE.md#adaptnative) for the
+value forms a family accepts, including absolute spacing, circular radii,
+rem/em handling, font and line-height context, and opacity normalization.
+Use a supported value when an expression or unequal radius axes stay unresolved.
 
 Codegen consumes representable IR and emits source. IR fields, omitted values,
 Swift/Compose text, compiler acceptance and device geometry are separate results;
-see [code generation](./DETAILED_GUIDE.md#build-time-code-generation). Do not turn
-an adapter record or emitted string into a renderer claim.
+see [code generation](./DETAILED_GUIDE.md#build-time-code-generation).
+Check the compiler or renderer when your task depends on that result.
 
 ### Inline Styles Cannot Express Selectors
 
@@ -277,8 +246,8 @@ Check `dotExplain()` and the capability matrix.
 
 ### Arbitrary Values Are Guarded
 
-Arbitrary values exist, but unsafe values are rejected. Do not bypass this guard
-with string concatenation or untrusted user input.
+Use the supported arbitrary-value grammar for known design values. For user
+input, map choices to known tokens so the resolver can validate each value.
 
 ### Class Mode Is Still A CSS Surface
 
@@ -288,10 +257,9 @@ and SSR concerns. Use `dotRunInScope`, `dotRunInScopeAsync`, `dotFlush`, and
 
 ### Motion Belongs At The Right Layer
 
-Primitive animation tokens may resolve for web, but reusable motion systems
-should usually be semantic recipes in `@hua-labs/motion-core` or
-`@hua-labs/ui`. Do not force site-specific hero choreography into dot core
-unless the parser, adapter, accessibility, and fallback semantics are reviewed.
+Use primitive animation tokens for simple Web effects. For reusable entrances,
+gestures, or sequences, start with a recipe in `@hua-labs/motion-core` or
+`@hua-labs/ui` and choose the accessibility behavior and fallback in that layer.
 
 ## Troubleshooting
 
@@ -306,9 +274,9 @@ unless the parser, adapter, accessibility, and fallback semantics are reviewed.
 | Unknown token warning appears                      | Source token not recognized by resolver/class mode | Replace token, add reviewed support, or move to CSS/recipe layer.          |
 | Prettier changes package doc templates incorrectly | `scripts/templates/*.hbs`                          | Use `pnpm generate:docs --validate` as the correctness gate.               |
 
-## Verification Checklist For Agents
+## Verify a change
 
-Before reporting that a dot change is safe:
+Match your checks to the surface you changed:
 
 1. Run focused tests for the changed resolver, parser, adapter, class mode, or
    codegen path.
@@ -334,4 +302,4 @@ Package artifact changes should be verified with:
 cd packages/hua-dot && npm pack --dry-run --json
 ```
 
-Do not infer public release state from `package.json` alone.
+Use the registry version for published behavior and the installed archive for your project.

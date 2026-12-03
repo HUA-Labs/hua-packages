@@ -44,20 +44,20 @@ const GIT_ENV = Object.freeze({
 const GIT_HASH = /^[0-9a-f]{40}$/u;
 const SHA256 = /^[0-9a-f]{64}$/u;
 const REVIEWED_MAP_DIGEST =
-  "6ca0869abe0d3194340fe8ba1d53af61b8e6226bd7e88e8efd342bde2af6784c";
+  "9667579babd6c7d6cba85bc340afaa653115b3f05ff38de6ca152c39f37dd921";
 const REVIEWED_ARTIFACT_ROSTER_DIGEST =
-  "bc7808c5a1962170a4f397de74d20ff8057bf1bf842a874f94a301bc63328db8";
+  "fbaf77add96bb7dc9c14a70cc67924c2434a65aa572bec3a6f9e5bb1b95d5b98";
 const REVIEWED_TAR_STREAM_SHA256 =
-  "96dc53661fe5bc95d1fbfd263b34cbc1544943ab06a7b0cca619f83137265b35";
+  "6c4cad6df09d1f0b732db00f99c7b6d2446fbfa5805d06290543e7ff0563e533";
 const REVIEWED_PUBLIC_BASE = Object.freeze({
-  commit: "65fcb52f73a7e45287e10eb93bed50da2c5d84ee",
-  packageTree: "3cae424caf0e4d9d9ee2c20272d13ad64ac80401",
-  tree: "2396542649fc7f66ad1021701cb9319341d4c5d9",
+  commit: "5234a49f5faf12aaabc0571092ba7ca7ccb2d18d",
+  packageTree: "140abd3f36dc247e8a7743c67cd834a633b61a63",
+  tree: "15b70bd690b518dcd55884703c1e78c54de970c5",
 });
 const REVIEWED_SOURCE_AUTHORITY = Object.freeze({
-  commit: "bdef1120ea780fc06788873222fd554035bfab09",
-  packageTree: "7e07f8551e01194721945c7e5e6b5f011412ef15",
-  tree: "b6eb987cdceb0e6048b6b6e9b534f747b1dcc62d",
+  commit: "060139bfecd09f8509cdbc767cca50fbb522968b",
+  packageTree: "53c525f5388ad41ac80678fc04b69c96e441833d",
+  tree: "cc794fff5257edfa5deec169d050d068eed74dce",
 });
 const ALLOWED_DISPOSITIONS = new Set([
   "platform-exact",
@@ -274,7 +274,7 @@ function validateArtifact(artifact, rows) {
   );
   if (artifact.packageName !== "@hua-labs/dot-mcp")
     fail("invalid-package-name");
-  if (artifact.packageVersion !== "0.3.0") fail("invalid-package-version");
+  if (artifact.packageVersion !== "0.3.1") fail("invalid-package-version");
   if (!SHA256.test(artifact.sourceManifestSha256)) {
     fail("invalid-source-manifest-sha");
   }

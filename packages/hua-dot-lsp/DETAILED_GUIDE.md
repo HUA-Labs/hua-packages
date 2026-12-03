@@ -14,7 +14,7 @@ Use Node.js `^24.22.3 || ^26.13.1` for this release. Run `node --version`
 in the process that will install or run the package.
 
 ```sh
-npm install --engine-strict --save-dev --save-exact @hua-labs/dot-lsp@0.2.0
+npm install --engine-strict --save-dev --save-exact @hua-labs/dot-lsp@0.2.1
 ```
 
 Continue to [Installation & Setup](#installation--setup) for setup and examples.
@@ -66,7 +66,7 @@ The server exposes three capabilities:
 
 **Completion provider** — Scans the cursor position to determine whether it is inside a `dot(...)` call or `dot="..."` attribute. If so, it returns matching utility tokens from the bounded authoring projection. The response is capped at 500 items per request. Each result supplies a `textEdit` containing the full suggestion and the complete token range, including text after the cursor. The editor must not infer a language word range or replace a typed prefix with a suffix: hyphens and colons are part of a Dot token. Spaces, tabs and newlines separate completion tokens. Every catalogued base token is also expanded with each supported variant prefix, so the list covers `hover:p-4`, `dark:bg-white`, etc.
 
-**Hover provider** — Resolves the token under the cursor and returns a Markdown popup showing the token name and its CSS output. If the token is not in the bounded authoring projection, resolution falls back to the dot engine directly. No popup is shown when the engine produces no output.
+**Hover provider** — Resolves the token under the cursor and returns a Markdown popup showing the token name and its CSS output. Spaces, tabs, and line breaks separate hover tokens just as they do for completion. If the token is not in the bounded authoring projection, resolution falls back to the dot engine directly. No popup is shown when the engine produces no output.
 
 **Diagnostics provider** — Runs on file open/change and revalidates open documents
 when settings change. Unknown tokens produce `Warning`; a recognized incomplete
@@ -74,6 +74,8 @@ prefix may produce `Hint`. CSS-only variants in `dot()` calls warn that a render
 context is required. Configured target caveats are separate from token recognition.
 Variant/important prefixes are stripped for base-token resolution, which uses the
 same supplied project data as completion and hover.
+
+With a strict project configuration, diagnostics still show unknown tokens and capability caveats for the recognized styles in the same input. The application's strict runtime behavior stays in effect.
 
 ### Completion Catalog Ownership
 
@@ -97,7 +99,7 @@ The LSP initialize response includes a manifest-derived initialize server identi
 Install globally to make the `dot-lsp` binary available on your `PATH`:
 
 ```bash
-npm install --global --engine-strict @hua-labs/dot-lsp@0.2.0
+npm install --global --engine-strict @hua-labs/dot-lsp@0.2.1
 ```
 
 After installation, verify the binary is reachable:

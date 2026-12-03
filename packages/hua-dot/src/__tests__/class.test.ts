@@ -518,6 +518,27 @@ describe("dotClass — edge cases", () => {
     expect(dotClass(undefined)).toBe("");
   });
 
+  it.each(["hash", "atomic"] as const)(
+    "keeps dark on the target when combined with group and peer selectors in %s output",
+    (naming) => {
+      for (const [input, relation] of [
+        ["dark:group-hover:bg-blue-500", ".group:hover "],
+        ["group-hover:dark:bg-blue-500", ".group:hover "],
+        ["dark:peer-checked:bg-blue-500", ".peer:checked ~ "],
+        ["peer-checked:dark:bg-blue-500", ".peer:checked ~ "],
+      ]) {
+        const result = dotCSS(input, { naming });
+        expect(result.css).toContain(
+          `${relation}.${result.className}:is(.dark *) { background-color:`,
+        );
+        const media = dotCSS(input, { naming, darkMode: "media" });
+        expect(media.css).toContain("@media (prefers-color-scheme: dark)");
+        expect(media.css).toContain(`${relation}.${media.className} {`);
+        expect(media.css).not.toContain(":is(.dark *)");
+      }
+    },
+  );
+
   it("handles unknown variants gracefully (no crash)", () => {
     const { css } = dotCSS("banana:p-4");
     // Unknown variant → the utility should still resolve, variant is silently ignored

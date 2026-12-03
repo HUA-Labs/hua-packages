@@ -166,6 +166,27 @@ describe('useFadeIn', () => {
     expect(opacity._value).toBe(0.2)
   })
 
+  it.each(['stop', 'reset', 'start'] as const)(
+    'handles %s inside onStart and supports a later start',
+    (action) => {
+      const onComplete = vi.fn()
+      const onStart = vi.fn()
+      const { result } = renderHook(() => useFadeIn({ autoStart: false, onStart, onComplete }))
+      onStart.mockImplementationOnce(() => result.current[action]())
+
+      act(() => { result.current.start() })
+      expect(onStart).toHaveBeenCalledTimes(1)
+      expect(onComplete).toHaveBeenCalledTimes(action === 'start' ? 1 : 0)
+      expect(result.current.progress).toBe(action === 'start' ? 1 : 0)
+      expect(result.current.isAnimating).toBe(false)
+
+      onComplete.mockClear()
+      act(() => { result.current.start() })
+      expect(onComplete).toHaveBeenCalledTimes(1)
+      expect(result.current.progress).toBe(1)
+    },
+  )
+
   it('onStart callback is called when start() is invoked', () => {
     const onStart = vi.fn()
     const { result } = renderHook(() => useFadeIn({ autoStart: false, onStart }))

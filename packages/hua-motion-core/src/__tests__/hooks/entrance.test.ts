@@ -146,6 +146,30 @@ describe('useFadeIn', () => {
     },
   )
 
+  it.each(['stop', 'reset', 'start'] as const)(
+    'handles %s from onStart at zero delay and allows a later start',
+    (action) => {
+      const onComplete = vi.fn()
+      const onStart = vi.fn()
+      const { result } = renderHook(() => useFadeIn({
+        autoStart: false, delay: 0, onStart, onComplete,
+      }))
+      onStart.mockImplementationOnce(() => result.current[action]())
+
+      act(() => { result.current.start() })
+      expect(onStart).toHaveBeenCalledTimes(1)
+      expect(onComplete).toHaveBeenCalledTimes(action === 'start' ? 1 : 0)
+      expect(result.current.isVisible).toBe(action === 'start')
+      expect(result.current.progress).toBe(action === 'start' ? 1 : 0)
+      expect(result.current.isAnimating).toBe(false)
+
+      onComplete.mockClear()
+      act(() => { result.current.start() })
+      expect(onComplete).toHaveBeenCalledTimes(1)
+      expect(result.current.isVisible).toBe(true)
+    },
+  )
+
   it('lets onStart stop a delayed run before it completes', () => {
     vi.useFakeTimers()
     try {

@@ -20,7 +20,7 @@ features:
   - "Animation hooks, an opt-in app motion recipe preview, and a React-free motion catalog"
 
 installation: |-
-  npm install --engine-strict --save-exact @hua-labs/motion-core@3.0.0
+  npm install --engine-strict --save-exact @hua-labs/motion-core@3.0.1
 
 quickStart: |
   'use client';
@@ -60,7 +60,7 @@ apiNotes:
 
   # Entrance animations
   useFadeIn:
-    description: "Fade-in animation hook"
+    description: "Fade an element in on Web. Call useFadeIn<HTMLParagraphElement>({ duration: 400, autoStart: true }) in a client component and attach its ref and style to the paragraph. The duration is in milliseconds."
   useSlideUp:
     description: "Slide-up entrance animation"
   useSlideDown:
@@ -120,7 +120,7 @@ apiNotes:
     description: "Return React Native support rows derived from the motion intent manifest"
     kind: "function"
   getMotionIntentProjectionCatalog:
-    description: "Return JSON-serializable package-owned motion intent projection metadata for future SDUI/MCP consumers"
+    description: "Read package-owned motion intent data from the React-free /manifest entry. If the private Motion MCP adapter is already connected, use motion_discover for the app preview examples and motion_validate_app_recipe to check a recipe."
     kind: "function"
   motionIntentManifest:
     description: "Package-owned static motion intent manifest"
@@ -186,7 +186,7 @@ apiNotes:
 
   # Orchestration
   useOrchestration:
-    description: "rAF-based timeline engine with seek, speed, reverse support"
+    description: "Use a Web timeline to coordinate multiple motions with seek, speed and reverse. Step duration, absolute step delay and seek use seconds."
     kind: "hook"
   createSequenceTimeline:
     description: "Create sequential useOrchestration timeline steps with cumulative offsets"
@@ -201,7 +201,7 @@ apiNotes:
     description: "[DEPRECATED] Use useOrchestration instead. Multi-mode orchestrator (sequential/parallel/stagger) with dynamic step registration"
     kind: "hook"
   useSequence:
-    description: "[DEPRECATED] 2.x compatibility bridge for the legacy sequence hook API. Use useOrchestration for new timeline work; removal should only happen in a future major release."
+    description: "[DEPRECATED] Existing 2.x sequence callers can keep using the compatibility hook and its item delay in milliseconds. Start new timelines with useOrchestration. Any removal belongs in a future major release."
     kind: "hook"
 
   # Auto animations (looping)
@@ -373,7 +373,7 @@ apiNotes:
 
   # React Native hooks (import from /native)
   useFadeIn (native):
-    description: "Native fade-in using Animated.timing"
+    description: "Import useFadeIn from @hua-labs/motion-core/native, pass a duration in milliseconds, and apply the returned style to an Animated.View."
   useSlideUp (native):
     description: "Native slide-up using Animated.parallel"
   useSlideDown (native):

@@ -1,6 +1,6 @@
 {
   "name": "@hua-labs/ui",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "TypeScript-first React UI components with modular Web and React Native entry points",
   "main": "./dist/index.mjs",
   "module": "./dist/index.mjs",

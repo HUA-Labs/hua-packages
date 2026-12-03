@@ -641,10 +641,23 @@ export function _createClassRuntime(initialConfig: DotConfig, namespace = "") {
       variants: string[],
       baseClassName: string,
     ): { selectorStr: string; mediaWrappers: string[] } {
-      let sel = baseClassName;
+      // Keep the theme condition on the styled element when another
+      // variant introduces an ancestor or sibling selector.
+      const darkOnSubject =
+        options.variantMode === "selector" &&
+        options.darkMode !== "media" &&
+        variants.includes("dark") &&
+        variants.some(
+          (variant) =>
+            !bpSet.has(variant) &&
+            hasSelector(variant) &&
+            (variant.startsWith("group-") || variant.startsWith("peer-")),
+        );
+      let sel = darkOnSubject ? `${baseClassName}:is(.dark *)` : baseClassName;
       const mws: string[] = [];
       for (const variant of variants) {
         if (variant === "dark") {
+          if (darkOnSubject) continue;
           if (options.darkMode === "media") {
             mws.push("@media (prefers-color-scheme: dark)");
           } else {

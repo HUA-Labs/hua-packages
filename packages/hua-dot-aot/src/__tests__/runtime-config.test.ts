@@ -42,6 +42,24 @@ describe("runtime configuration stays at runtime across public transform paths",
     expect(transformSync(source, options)?.code).toContain('padding: "16px"');
   });
 
+  it("preserves an unresolved literal while extracting a separate valid call", () => {
+    const source = `import { dot } from "@hua-labs/dot";
+      export const mixed = dot("p-4 fake-utility");
+      export const fixed = dot("m-2");`;
+    const result = transformSource(source);
+    expect(result?.extractions).toBe(1);
+    expect(result?.code).toContain('dot("p-4 fake-utility")');
+    expect(result?.code).toContain('margin: "8px"');
+
+    const babel = transformSync(source, {
+      configFile: false,
+      babelrc: false,
+      plugins: [dotAotBabel],
+    })?.code;
+    expect(babel).toContain('dot("p-4 fake-utility")');
+    expect(babel).toContain('margin: "8px"');
+  });
+
   it("ignores erased type-only imports on the parser-backed path", () => {
     const source = `import {dot} from '@hua-labs/dot'; import type {createDotConfig} from '@hua-labs/dot'; export const style=dot('p-4');`;
     expect(transformSource(source)?.extractions).toBe(1);

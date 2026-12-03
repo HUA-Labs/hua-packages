@@ -34,7 +34,7 @@ readmeExamples: |-
 readmeMode: quickstart
 codeBlockLang: "js"
 installation: |-
-  npm install --engine-strict --save-exact @hua-labs/dot@0.4.0
+  npm install --engine-strict --save-exact @hua-labs/dot@0.4.1
 
 detailedGuide:
   path: "./DETAILED_GUIDE.md"

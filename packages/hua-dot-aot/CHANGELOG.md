@@ -1,5 +1,13 @@
 # @hua-labs/dot-aot
 
+## 0.3.1
+
+### Patch Changes
+
+- Generated named Web roles use the corrected Dot selector compiler. Vite, the parser-backed API, and Babel keep a call at runtime when its build-time resolution encounters an unrecognized utility. A separate valid literal still extracts. Dynamic options and expressions retain their runtime behavior.
+- Updated dependencies
+  - @hua-labs/dot@0.4.1
+
 ## 0.3.0
 
 ### Minor Changes

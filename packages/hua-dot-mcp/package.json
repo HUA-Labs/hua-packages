@@ -1,6 +1,6 @@
 {
   "name": "@hua-labs/dot-mcp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": false,
   "publishConfig": {
     "access": "public",
@@ -25,10 +25,10 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@hua-labs/dot": "workspace:0.4.0",
+    "@hua-labs/dot": "workspace:0.4.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.5",
-    "@hua-labs/dot-aot": "workspace:0.3.0"
+    "@hua-labs/dot-aot": "workspace:0.3.1"
   },
   "devDependencies": {
     "tsup": "^9.0.0",

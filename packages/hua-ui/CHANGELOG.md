@@ -1,5 +1,13 @@
 # @hua-labs/ui
 
+## 3.0.1
+
+### Patch Changes
+
+- The public /sdui V1 validator reports the path of malformed nodes, invalid props, children, style or event containers, and legacy fields in the same descriptor. Valid descriptors still use the same renderer. Render after validation succeeds and show the issue paths when validation fails. Modal, Drawer and Popover preserve an initial focus target that can receive focus or forwards it inside the panel. Otherwise they try the available controls and fall back to the panel. A heading can opt in with tabIndex -1. Escape returns focus to the trigger. The README shows public Web CSS and a responsive Box, then links to V1 validation and rendering. The UI MCP adapter remains internal.
+- Updated dependencies
+  - @hua-labs/dot@0.4.1
+
 ## 3.0.0
 
 Upgrade from the previous npm release, 2.4.1.

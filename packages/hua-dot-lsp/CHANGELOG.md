@@ -1,5 +1,13 @@
 # @hua-labs/dot-lsp
 
+## 0.2.1
+
+### Patch Changes
+
+- Hover returns the token under the cursor when utilities are separated by tabs or newlines. In strict projects, target diagnostics report a typo alongside caveats for the recognized styles in the same expression. Existing editor stdio setup and application strict behavior carry forward.
+- Updated dependencies
+  - @hua-labs/dot@0.4.1
+
 ## 0.2.0
 
 ### Minor Changes

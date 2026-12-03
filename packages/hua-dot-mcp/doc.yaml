@@ -2,14 +2,14 @@ overview: "Resolve, validate, and inspect Dot styles over MCP stdio."
 
 readmeIntro: |-
   Connect a local MCP client to inspect utility output, CSS and static
-  extraction. Call `tools/list` for all nine registered tools in 0.3.0.
+  extraction. Call `tools/list` to see the tools in your installed version.
   Use `dot_discover` or read `hua-dot://capabilities` for coverage and
   limits. The server returns data over stdio. Your application owns
   styling and rendering.
 
 readmeMode: quickstart
 installation: |-
-  npm install --engine-strict --save-exact @hua-labs/dot-mcp@0.3.0
+  npm install --engine-strict --save-exact @hua-labs/dot-mcp@0.3.1
 
 detailedGuide:
   path: "./DETAILED_GUIDE.md"
@@ -46,10 +46,10 @@ apiFilter: "notes-only"
 
 apiNotes:
   dot_resolve:
-    description: "Resolve selected-context style data. Params: input, target, dark, breakpoint. State maps use the package dotMap API. Use dot_css for selectors/media when the selected adapter lists it. No event handling or rendering."
+    description: "Get style data for one render context using input, target, dark and breakpoint. Use the package's dotMap for explicit state buckets. When the installed tool list includes dot_css, use it for hover or media-query CSS and apply that CSS in the host."
     kind: "function"
   dot_explain:
-    description: "Resolve styles and target adapter diagnostics. In 0.3.0, zero exclusions means no drops or approximations for resolved properties. Verify CSSOM, cascade and renderer behavior in the host."
+    description: "Read styles for the resolved output and report for adapter drops or approximations. On Web, report is empty. A zero-exclusion summary can appear even when a token was skipped. Use dot_validate to check token recognition, and verify CSS value acceptance, cascade and rendering in the browser."
     kind: "function"
   dot_flutter_wire:
     description: "Produce the canonical Flutter recipe wire string. Params: input, dark?, breakpoint?. Flutter is fixed; target selectors and other unknown members are rejected."
@@ -58,16 +58,16 @@ apiNotes:
     description: "Get suggestions for partial (string) and limit? (number, default 20). Version 0.3.0 also accepts data-only projectConfig and includes detail when it is provided."
     kind: "function"
   dot_capabilities:
-    description: "Query package-owned family-level AX guidance, not per-input grammar or renderer proof. Params: target?, category?, level?, family?, limit?, includeProperties?, includeExamples?, includeComposition?."
+    description: "Find supported utility families before choosing a token. Filter by target, category, level or family. Use limit, includeProperties, includeExamples and includeComposition to shape the result. Check a concrete input with dot_explain."
     kind: "function"
   dot_validate:
-    description: "Check token recognition via valid, errors and resolved_count. With non-empty input, an explicit target adds a report and summary. Empty or whitespace-only input omits both fields. In 0.3.0, validation errors take summary priority while target exclusions remain in the report."
+    description: "Check valid, errors and resolved_count first. With non-empty input that resolves and an explicit target, read report and summary for adapter caveats. Validation errors take priority in the summary. Empty input or a failed resolution can leave those two fields absent."
     kind: "function"
   dot_discover:
-    description: "Strict empty input returns package-backed tools, versions, engine-contract links, limits and host exclusions in hua.package-mcp.v1."
+    description: "Start here after tools/list. Pass {} for installed tools, versions, Dot documentation and host limits in hua.package-mcp.v1."
     kind: "function"
   dot_css:
-    description: "Params: input (max8192 characters), naming? (hash/atomic), darkMode? (class/media). Returns className/css in hua.package-mcp.v1; does not render a browser."
+    description: "Try input p-4 md:p-8, apply the returned className and load the css in your host. Input accepts up to 8192 characters. Choose naming (hash/atomic) and darkMode (class/media) as needed. The reply uses hua.package-mcp.v1."
     kind: "function"
   dot_aot_transform:
     description: "Params: source (max32768 characters/64KiB), target? (web/native/flutter), functionNames? (1–16 identifiers, max80 characters each). Returns code/extractions/changed in hua.package-mcp.v1. Dynamic or unparseable code may remain unchanged."

@@ -1,5 +1,5 @@
 {
-  "mapDigest": "2cda2a80d891b1ed3cd65111a302bc9f0a2d72edc113929a8fd54cc152f7a41e",
+  "mapDigest": "ca845798ba1ba7e4d40f957e5170237e45f06526b0fa18d81fa254e7f6be471a",
   "publicBase": {
     "commit": "65fcb52f73a7e45287e10eb93bed50da2c5d84ee",
     "packageTree": "ef168217dbfcf71e0f82a355f34f15c6ba9d3759",
@@ -2794,10 +2794,10 @@
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "bfe324c020be5aa258d39fc066675981446fdfa2e3e5aac866a53e7b658ec007",
+      "outputSha256": "c723799d9d15db4b730b1b1007c53845b713a20b321765d9886d484cbc478540",
       "path": "packages/hua-ui/src/lib/__tests__/accessible-overlay.test.tsx",
       "publicBaseSha256": null,
-      "sourceSha256": "bfe324c020be5aa258d39fc066675981446fdfa2e3e5aac866a53e7b658ec007"
+      "sourceSha256": "c723799d9d15db4b730b1b1007c53845b713a20b321765d9886d484cbc478540"
     },
     {
       "disposition": "platform-exact",
@@ -2826,10 +2826,10 @@
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "659a430d089be4fc23c9996b8c063c4ec350d1e763cafba035bea3db16e29b6f",
+      "outputSha256": "95841e10a2ef6d16d7f5949da609de36172f19eca0132de159a6ab483bf2a2b3",
       "path": "packages/hua-ui/src/lib/accessible-overlay.ts",
       "publicBaseSha256": null,
-      "sourceSha256": "659a430d089be4fc23c9996b8c063c4ec350d1e763cafba035bea3db16e29b6f"
+      "sourceSha256": "95841e10a2ef6d16d7f5949da609de36172f19eca0132de159a6ab483bf2a2b3"
     },
     {
       "disposition": "platform-exact",
@@ -3218,10 +3218,10 @@
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "aa005dfddd914d634e6f7a84d84fc9a5ef8e12ef9930710476379a89e90ae26f",
+      "outputSha256": "8497e9d4730b1b7ed5b9103c3b737ba731df6221df17d8194d543556efc3491f",
       "path": "packages/hua-ui/src/sdui/__tests__/validation-v1.test.ts",
       "publicBaseSha256": null,
-      "sourceSha256": "aa005dfddd914d634e6f7a84d84fc9a5ef8e12ef9930710476379a89e90ae26f"
+      "sourceSha256": "8497e9d4730b1b7ed5b9103c3b737ba731df6221df17d8194d543556efc3491f"
     },
     {
       "disposition": "platform-exact",
@@ -3290,10 +3290,10 @@
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "34abdd8f864db537251a926b38c1758f0dc3801a3d7cbe59e29af77f686308ae",
+      "outputSha256": "fb4db22d9deced7f99083723fa1b34d25ab0561e35c43229fa23c105a9055981",
       "path": "packages/hua-ui/src/sdui/validation.ts",
       "publicBaseSha256": null,
-      "sourceSha256": "34abdd8f864db537251a926b38c1758f0dc3801a3d7cbe59e29af77f686308ae"
+      "sourceSha256": "fb4db22d9deced7f99083723fa1b34d25ab0561e35c43229fa23c105a9055981"
     },
     {
       "disposition": "platform-exact",
@@ -3394,9 +3394,9 @@
   ],
   "schema": "hua-ui-source-authority.v1",
   "sourceAuthority": {
-    "commit": "b3716ca78d497da9e88d266976cc92d2b1204204",
-    "packageTree": "ce66a8782375e90e141ae0190ea447ce5133fdcc",
-    "sourceTree": "ef691312fa279b0461c39c2afe4b0a2335f91c09",
-    "tree": "f0dc854b017c05f9f6a0eecbb7cfe440531f8d99"
+    "commit": "70548e79ac910562a9defa83fc904ed4b218bdad",
+    "packageTree": "3d6b913d4706cb1f295a9ce410147e8c39476588",
+    "sourceTree": "75c2dcee12eb696fc6f737a943273bb92904788c",
+    "tree": "373fc06f3079b1e8d4b7e7ffd438f17443119120"
   }
 }

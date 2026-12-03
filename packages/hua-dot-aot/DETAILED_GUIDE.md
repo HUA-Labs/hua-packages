@@ -14,8 +14,8 @@ Use Node.js `^24.22.3 || ^26.13.1` for this release. Run `node --version`
 in the process that will install or run the package.
 
 ```sh
-npm install --engine-strict --save-exact @hua-labs/dot@0.4.0
-npm install --engine-strict --save-dev --save-exact @hua-labs/dot-aot@0.3.0
+npm install --engine-strict --save-exact @hua-labs/dot@0.4.1
+npm install --engine-strict --save-dev --save-exact @hua-labs/dot-aot@0.3.1
 ```
 
 Continue to [Installation & Setup](#installation--setup) for setup and examples.
@@ -107,6 +107,8 @@ Only the following bounded call shape is eligible. Everything else remains at ru
 | Nested call: `dot(getClass())`                    | Left as runtime |
 
 Malformed modules, unresolvable calls, unsupported option objects, and invalid plugin-level default targets are left intact. Only an absent or explicit `undefined` plugin target defaults to Web; an explicit `null` does not. Strings, comments, regular-expression literals, JSX text, and `new dot(...)` are syntax nodes rather than textual candidates, so they are never partially rewritten.
+
+A literal call stays at runtime if its build-time resolution encounters an unrecognized utility. Other resolvable calls in the same module can still be extracted. A recognized style dropped by a target adapter retains that adapter's existing output.
 
 ### Vite Plugin Lifecycle
 

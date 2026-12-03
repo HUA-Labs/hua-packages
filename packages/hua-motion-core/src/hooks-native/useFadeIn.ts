@@ -27,50 +27,67 @@ export function useFadeIn(options: NativeFadeInOptions = {}): NativeMotionReturn
   const [isAnimating, setIsAnimating] = useState(false)
   const [isVisible, setIsVisible] = useState(false)
   const [progress, setProgress] = useState(0)
-  const animRef = useRef<Animated.CompositeAnimation | null>(null)
+  const runRef = useRef<{ animation?: Animated.CompositeAnimation } | null>(null)
 
   const start = useCallback(() => {
-    if (isAnimating) return
+    if (runRef.current) return
+    const run: { animation?: Animated.CompositeAnimation } = {}
+    runRef.current = run
     setIsAnimating(true)
-    onStart?.()
+    try {
+      onStart?.()
+    } catch (error) {
+      if (runRef.current === run) {
+        runRef.current = null
+        setIsAnimating(false)
+      }
+      throw error
+    }
+    if (runRef.current !== run) return
 
-    animRef.current = Animated.timing(opacity, {
+    const animation = Animated.timing(opacity, {
       toValue: targetOpacity,
       duration,
       delay,
       easing,
       useNativeDriver,
     })
-    animRef.current.start(({ finished }) => {
+    run.animation = animation
+    animation.start(({ finished }) => {
+      if (runRef.current !== run) return
+      runRef.current = null
+      setIsAnimating(false)
       if (finished) {
         setIsVisible(true)
-        setIsAnimating(false)
         setProgress(1)
         onComplete?.()
       }
     })
-  }, [opacity, duration, delay, easing, useNativeDriver, targetOpacity, isAnimating, onStart, onComplete])
+  }, [opacity, duration, delay, easing, useNativeDriver, targetOpacity, onStart, onComplete])
 
-  const stop = useCallback(() => {
-    animRef.current?.stop()
-    setIsAnimating(false)
+  const cancel = useCallback(() => {
+    const run = runRef.current
+    runRef.current = null
+    run?.animation?.stop()
   }, [])
 
-  const reset = useCallback(() => {
-    animRef.current?.stop()
-    opacity.setValue(initialOpacity)
+  const stop = useCallback(() => {
+    cancel()
     setIsAnimating(false)
+  }, [cancel])
+
+  const reset = useCallback(() => {
+    stop()
+    opacity.setValue(initialOpacity)
     setIsVisible(false)
     setProgress(0)
-  }, [opacity, initialOpacity])
+  }, [stop, opacity, initialOpacity])
 
   useEffect(() => {
     if (autoStart) start()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    return () => { animRef.current?.stop() }
-  }, [])
+  useEffect(() => cancel, [cancel])
 
   return {
     style: { opacity },

@@ -45,6 +45,85 @@ describe("validateSDUIPageSchemaV1", () => {
     expect(validateSDUIPageSchemaV1(page())).toEqual([]);
   });
 
+  it("reports malformed node records and continues validating siblings", () => {
+    const invalid = page({
+      root: {
+        id: "form",
+        type: "Box",
+        children: [
+          null,
+          { id: "email", type: "Input", props: "invalid" },
+          {
+            id: "email",
+            type: "Input",
+            props: { className: "p-4" },
+            children: [[], 42],
+          },
+        ],
+      },
+    });
+
+    expect(validateSDUIPageSchemaV1(invalid)).toEqual([
+      "root.children[0]: node must be an object",
+      'root.children[1]: "props" must be an object',
+      "root.children[2].children[0]: node must be an object",
+      "root.children[2].children[1]: node must be an object",
+      'Duplicate node ID: "email"',
+      'Node "email": contains legacy "props.className" (use "style")',
+    ]);
+  });
+
+  it("rejects malformed children, style, and event containers", () => {
+    expect(
+      validateSDUIPageSchemaV1(
+        page({
+          root: {
+            id: "root",
+            type: "Box",
+            children: { id: "label", type: "Label", children: "Email" },
+            style: [],
+            events: [],
+          },
+        }),
+      ),
+    ).toEqual([
+      'root: "children" must be a string or an array of nodes',
+      'root: "style" must be an object',
+      'root: "events" must be an object',
+    ]);
+  });
+
+  it("reports invalid IDs alongside legacy fields and sibling issues", () => {
+    expect(
+      validateSDUIPageSchemaV1(
+        page({
+          root: {
+            id: "root",
+            type: "Box",
+            children: [
+              {
+                id: { toString: null },
+                type: "Input",
+                props: { className: "p-4" },
+              },
+              { id: "sibling" },
+            ],
+          },
+        }),
+      ),
+    ).toEqual([
+      'root.children[0]: "id" must be a string',
+      'root.children[1]: missing required field "type"',
+      'Node "unknown": contains legacy "props.className" (use "style")',
+    ]);
+  });
+
+  it("reports a non-object root", () => {
+    expect(validateSDUIPageSchemaV1(page({ root: [] }))).toEqual([
+      "root: node must be an object",
+    ]);
+  });
+
   it("accepts a 1.1.0 node with one catalog-backed motion intent", () => {
     const errors = validateSDUIPageSchemaV1(
       withRoot({

@@ -1,5 +1,15 @@
 # @hua-labs/dot-mcp
 
+## 0.3.1
+
+### Patch Changes
+
+- The public stdio server uses the corrected Dot CSS compiler and AOT extraction. When strict validation fails, dot_validate returns its validation payload with valid false, the token error, and no target report if resolution failed. Valid inputs still include target caveats. Start with tools/list for the nine registered tools. Use dot_discover and the capabilities resource for coverage and limits.
+- Updated dependencies
+- Updated dependencies
+  - @hua-labs/dot-aot@0.3.1
+  - @hua-labs/dot@0.4.1
+
 ## 0.3.0
 
 ### Minor Changes

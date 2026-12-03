@@ -381,7 +381,7 @@ export function extractStaticCalls(
       : options.target;
   const defaultTarget = admitConfiguredTarget(target);
   if (defaultTarget === null) return [];
-  const { dot } = createDot(options?.projectConfig);
+  const { dot } = createDot({ ...options?.projectConfig, strictMode: true });
 
   const results: ExtractedCall[] = [];
   walkAst(ast, (node) => {

@@ -6,7 +6,7 @@ Use Node.js `^24.22.3 || ^26.13.1` for this release. Run `node --version`
 in the process that will install or run the package.
 
 ```sh
-npm install --engine-strict --save-exact @hua-labs/dot@0.4.0
+npm install --engine-strict --save-exact @hua-labs/dot@0.4.1
 ```
 
 Continue to [Installation & Configuration](#installation--configuration) for setup and examples.
@@ -1267,6 +1267,13 @@ dotMap("ring-2 shadow-sm focus:ring-blue-500");
 dotCSS("grid space-y-4", { naming: "atomic" });
 // className: 'dot-grid dot-space-y-4'; computed display remains grid.
 ```
+
+In class-based dark mode, group and peer conditions still target the same
+element regardless of prefix order. For example,
+`dark:group-hover:bg-blue-500` applies to an element under a `.dark`
+ancestor when its `.group` ancestor is hovered. The theme can be set on
+the group or farther up the tree. This applies to hash and atomic selector
+output.
 
 Class mode (hash and atomic) now composes ring/shadow and gradient parts with
 private `--dot-c-*` CSS properties. Atomic mode keeps one class per token and

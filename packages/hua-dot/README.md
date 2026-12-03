@@ -19,7 +19,7 @@ recipe data for a consumer to render.
 Requires Node.js `^24.22.3 || ^26.13.1`.
 
 ```bash
-npm install --engine-strict --save-exact @hua-labs/dot@0.4.0
+npm install --engine-strict --save-exact @hua-labs/dot@0.4.1
 ```
 
 ## Quick Start

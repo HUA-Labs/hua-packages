@@ -201,7 +201,10 @@ export default function dotAotBabel(
       ? pluginOptions?.projectConfig?.runtime
       : pluginOptions.target;
   const defaultTarget = admitConfiguredTarget(target);
-  const { dot } = createDot(pluginOptions?.projectConfig);
+  const { dot } = createDot({
+    ...pluginOptions?.projectConfig,
+    strictMode: true,
+  });
   let runtimeConfigured = false;
 
   return {

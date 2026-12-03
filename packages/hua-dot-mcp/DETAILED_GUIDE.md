@@ -6,7 +6,7 @@ Use Node.js `^24.22.3 || ^26.13.1` for this release. Run `node --version`
 in the process that will install or run the package.
 
 ```sh
-npm install --engine-strict --save-exact @hua-labs/dot-mcp@0.3.0
+npm install --engine-strict --save-exact @hua-labs/dot-mcp@0.3.1
 ```
 
 Continue to [Installation & Setup](#installation--setup) for setup and examples.
@@ -667,6 +667,9 @@ Input:
   "resolved_count": 1
 }
 ```
+
+When strict project settings reject an unknown token, `dot_validate` returns `valid: false` with the token in `errors`. A target report is omitted if the styles could not be resolved. Valid target inputs still include their capability report.
+
 
 ---
 

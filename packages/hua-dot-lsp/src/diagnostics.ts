@@ -137,7 +137,11 @@ export function buildDotDiagnostics(
   const diagnostics: Diagnostic[] = [];
   const validLabels = new Set(completions.map((entry) => entry.label));
   const engine = options.projectConfig
-    ? createDot(options.projectConfig)
+    ? createDot({
+        ...options.projectConfig,
+        strictMode: false,
+        warnUnknown: false,
+      })
     : { dot, dotExplain };
   const target = options.target ?? options.projectConfig?.runtime;
 
