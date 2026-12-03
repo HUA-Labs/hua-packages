@@ -7,7 +7,7 @@ Resolve, validate, and inspect Dot styles over MCP stdio.
 [![license](https://img.shields.io/npm/l/@hua-labs/dot-mcp.svg)](https://github.com/HUA-Labs/hua-packages/blob/main/LICENSE)
 
 Connect a local MCP client to inspect utility output, CSS and static
-extraction. Call `tools/list` for all nine registered tools in 0.3.0.
+extraction. Call `tools/list` to see the tools in your installed version.
 Use `dot_discover` or read `hua-dot://capabilities` for coverage and
 limits. The server returns data over stdio. Your application owns
 styling and rendering.
@@ -17,7 +17,7 @@ styling and rendering.
 Requires Node.js `^24.22.3 || ^26.13.1`.
 
 ```bash
-npm install --engine-strict --save-exact @hua-labs/dot-mcp@0.3.0
+npm install --engine-strict --save-exact @hua-labs/dot-mcp@0.3.1
 ```
 
 ## Quick Start

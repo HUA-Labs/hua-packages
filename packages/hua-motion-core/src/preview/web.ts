@@ -81,12 +81,14 @@ export function useAppMotionRecipe<T extends HTMLElement>(
     )
       return;
     const media = view.matchMedia("(prefers-reduced-motion: reduce)");
-    let animation: Animation | undefined;
+    let feedbackRun:
+      | { animation: Animation; from: number; to: number }
+      | undefined;
     let pointer: number | undefined;
     let key: string | undefined;
     const cancel = () => {
-      animation?.cancel();
-      animation = undefined;
+      feedbackRun?.animation.cancel();
+      feedbackRun = undefined;
     };
     const reset = () => {
       pointer = undefined;
@@ -120,19 +122,26 @@ export function useAppMotionRecipe<T extends HTMLElement>(
       } else {
         disabledChanges.disconnect();
       }
-      const from = view.getComputedStyle(element).scale;
+      // Animate a multiplier over the host's CSS scale, including on release.
+      // Sample the old effect before cancelling it to keep interrupted presses smooth.
+      const progress =
+        feedbackRun?.animation.effect?.getComputedTiming().progress;
+      const from =
+        feedbackRun && progress != null
+          ? feedbackRun.from + (feedbackRun.to - feedbackRun.from) * progress
+          : 1;
+      const to = down ? pressedScale : 1;
       cancel();
-      animation = element.animate(
-        [
-          { scale: from === "none" ? "1" : from },
-          { scale: down ? String(pressedScale) : "1" },
-        ],
+      const animation = element.animate(
+        [{ scale: String(from) }, { scale: String(to) }],
         {
+          composite: "add",
           duration: durationMs,
           fill: down ? "forwards" : "none",
           easing: "ease-out",
         },
       );
+      feedbackRun = { animation, from, to };
     };
     const press = (e: PointerEvent) => {
       if (e.button !== 0 || !e.isPrimary || pointer !== undefined) return;

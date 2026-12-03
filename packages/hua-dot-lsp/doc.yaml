@@ -8,19 +8,19 @@ readmeIntro: |-
 
 readmeMode: quickstart
 installation: |-
-  npm install --engine-strict --save-dev --save-exact @hua-labs/dot-lsp@0.2.0
+  npm install --engine-strict --save-dev --save-exact @hua-labs/dot-lsp@0.2.1
 
 features:
-  - "Autocomplete — bounded project-aware authoring projection from @hua-labs/dot/authoring with configured tokens and breakpoint prefixes; each response is capped at 500 items and is not complete engine coverage or resolver/support authority"
+  - "Autocomplete — suggests project tokens and breakpoint prefixes from @hua-labs/dot/authoring, up to 500 items per response. Use hover or diagnostics to inspect the particular token and target you plan to use."
   - "Completion edits — explicit whole-token range and full suggestion preserve hyphens, variants, whitespace boundaries and mid-token replacement"
   - "Project Settings — validated JSON projectConfig at initialize or configuration update drives completion, hover and diagnostics without executing config files"
   - "Hover Preview — shows resolved CSS property values (e.g., p-4 → padding: 16px)"
   - "Diagnostics — warns on unknown utilities and context/target caveats; incomplete utility prefixes may be hints; revalidates on file or settings changes"
   - "Target Caveats — optional web/native/flutter diagnostics for dropped, approximated, and recipe-only output, annotated with package-owned AX family/category metadata"
   - "Pattern Detection — works inside dot(), dot='', dot={''}, and template literal forms"
-  - "Dependency Boundary — @hua-labs/dot is a direct runtime dependency used for hover fallback and diagnostics; consumers do not supply it as a peer"
-  - "Initialize Identity — manifest-derived initialize server identity reports dot-lsp with the exact build-manifest version and does not create a JavaScript import API"
-  - "Editor Distribution — the repository contains first-party VSIX source, but its release channel is channel-pending and this package does not claim Marketplace availability or a prebuilt VSIX"
+  - "Runtime dependency — the server includes @hua-labs/dot for hover fallback and diagnostics. Pass matching project settings when the app uses custom tokens."
+  - "Initialize identity — read the dot-lsp name and build-manifest version in the LSP response. Integrate through stdio."
+  - "Editor setup — connect the installed stdio binary from your editor. Building the first-party VSIX requires access to packages/hua-dot-vscode in HUA-platform. Marketplace and prebuilt VSIX distribution are pending."
 
 quickStart: |-
   ./node_modules/.bin/dot-lsp --stdio
@@ -40,7 +40,7 @@ apiFilter: "notes-only"
 
 apiNotes:
   dot-lsp:
-    description: "CLI binary — starts the LSP server via stdio transport. Provides completion, hover, and diagnostic capabilities for dot utility strings."
+    description: "Start the installed dot-lsp --stdio from your editor's LSP client. Hover over p-4 to see its resolved padding, and pass the app's JSON projectConfig so suggestions and diagnostics use the same tokens."
     kind: "variable"
 
 sections:
@@ -48,7 +48,7 @@ sections:
     content: |
       `@hua-labs/dot-lsp` is installed and executed as a CLI/LSP server package.
       Its public package surface is the `dot-lsp` binary, normally started with
-      `dot-lsp --stdio` by an editor client or a locally built first-party VSIX.
+      `dot-lsp --stdio` by an editor client.
       The package does not publish a stable JavaScript import API or TypeScript
       type surface; editor integrations should treat the stdio LSP protocol as
       the contract.
@@ -172,11 +172,10 @@ sections:
 
   - title: "Editor Integration"
     content: |
-      - **VS Code**: Use a compatible LSP client with `dot-lsp --stdio`, or build the first-party VSIX source from this repository.
+      - **VS Code**: Use a compatible LSP client with the installed `dot-lsp --stdio` binary.
       - **Neovim**: Configure `nvim-lspconfig` with `cmd = {"dot-lsp", "--stdio"}`
       - **Other editors**: Any LSP client can connect via `dot-lsp --stdio`
 
-      The first-party VSIX source is release-classified as channel-pending with
-      unresolved distribution authority. This package does not claim Marketplace
-      availability or a prebuilt VSIX. Source/build presence alone is not an
-      installation or publication claim.
+      To build the first-party VSIX, use `packages/hua-dot-vscode` in an accessible
+      HUA-platform checkout. The public package ships the stdio server. The
+      Marketplace and prebuilt VSIX distribution channels are pending.

@@ -62,8 +62,8 @@ export interface SDUIValidationOptions {
 interface V1Node {
   id?: string;
   type?: string;
-  props?: Record<string, unknown>;
-  children?: V1Node[] | string;
+  props?: unknown;
+  children?: unknown;
   style?: { tokens?: unknown[]; source?: string };
   motion?: unknown;
   when?: { rules?: unknown[]; operator?: string };
@@ -80,7 +80,7 @@ interface V1Node {
 interface V1PageSchema {
   schemaVersion?: string;
   id?: string;
-  root?: V1Node;
+  root?: unknown;
   title?: string;
   meta?: Record<string, unknown>;
   data?: Record<string, unknown>;
@@ -95,8 +95,10 @@ export function validateSDUIPageSchemaV1(
   schema: Record<string, unknown>,
   options: SDUIValidationOptions = {},
 ): string[] {
+  if (!isRecord(schema)) return ["Schema must be an object"];
+
   const errors: string[] = [];
-  const page = schema as unknown as V1PageSchema;
+  const page = schema as V1PageSchema;
   const schemaVersion = page.schemaVersion;
 
   if (!schemaVersion) {
@@ -135,11 +137,14 @@ export function validateSDUIPageSchemaV1(
 }
 
 function validateNode(
-  node: V1Node,
+  value: unknown,
   path: string,
   schemaVersion: string | undefined,
   options: SDUIValidationOptions,
 ): string[] {
+  if (!isRecord(value)) return [`${path}: node must be an object`];
+
+  const node = value as V1Node;
   const errors: string[] = [];
 
   if (!node.id) {
@@ -154,6 +159,10 @@ function validateNode(
     errors.push(`${path}: "type" must be a string`);
   }
 
+  if (node.props != null && !isRecord(node.props)) {
+    errors.push(`${path}: "props" must be an object`);
+  }
+
   if (Array.isArray(node.children)) {
     for (let i = 0; i < node.children.length; i++) {
       errors.push(
@@ -165,6 +174,8 @@ function validateNode(
         ),
       );
     }
+  } else if (node.children != null && typeof node.children !== "string") {
+    errors.push(`${path}: "children" must be a string or an array of nodes`);
   }
 
   if (
@@ -194,11 +205,11 @@ function validateNode(
 function validateStyle(node: V1Node, path: string): string[] {
   const errors: string[] = [];
 
-  if (!node.style) {
+  if (node.style == null) {
     return errors;
   }
 
-  if (typeof node.style !== "object") {
+  if (!isRecord(node.style)) {
     errors.push(`${path}: "style" must be an object`);
     return errors;
   }
@@ -385,11 +396,11 @@ function validateMotionIntent(
 function validateEvents(node: V1Node, path: string): string[] {
   const errors: string[] = [];
 
-  if (!node.events) {
+  if (node.events == null) {
     return errors;
   }
 
-  if (typeof node.events !== "object") {
+  if (!isRecord(node.events)) {
     errors.push(`${path}: "events" must be an object`);
     return errors;
   }
@@ -432,9 +443,11 @@ function validateEvents(node: V1Node, path: string): string[] {
   return errors;
 }
 
-function collectIds(node: V1Node): string[] {
+function collectIds(node: unknown): string[] {
+  if (!isRecord(node)) return [];
+
   const ids: string[] = [];
-  if (node.id) ids.push(node.id);
+  if (typeof node.id === "string" && node.id) ids.push(node.id);
   if (Array.isArray(node.children)) {
     for (const child of node.children) {
       ids.push(...collectIds(child));
@@ -443,9 +456,11 @@ function collectIds(node: V1Node): string[] {
   return ids;
 }
 
-function checkLegacyFields(node: V1Node): string[] {
+function checkLegacyFields(node: unknown): string[] {
+  if (!isRecord(node)) return [];
+
   const errors: string[] = [];
-  const nodeId = node.id ?? "unknown";
+  const nodeId = typeof node.id === "string" ? node.id : "unknown";
 
   if ("key" in node && node.key !== undefined) {
     errors.push(`Node "${nodeId}": contains legacy field "key" (use "id")`);
@@ -461,7 +476,7 @@ function checkLegacyFields(node: V1Node): string[] {
       `Node "${nodeId}": contains legacy field "condition" (use "when")`,
     );
   }
-  if (node.props && "className" in node.props) {
+  if (isRecord(node.props) && "className" in node.props) {
     errors.push(
       `Node "${nodeId}": contains legacy "props.className" (use "style")`,
     );

@@ -467,12 +467,24 @@ function focusInitialTarget(entry: OverlayEntry) {
     return;
   const panel = entry.panelRef.current;
   if (!panel) return;
+  const focusSettled = () =>
+    topOverlay() !== entry || panel.contains(panel.ownerDocument.activeElement);
   const requested = entry.initialFocusRef?.current;
-  const target =
-    requested && panel.contains(requested) && isAvailableFocusTarget(requested)
-      ? requested
-      : (getFocusableElements(panel)[0] ?? panel);
-  target.focus();
+  if (
+    requested &&
+    panel.contains(requested) &&
+    isAvailableFocusTarget(requested)
+  ) {
+    requested.focus();
+    if (focusSettled()) return;
+  }
+
+  for (const candidate of getFocusableElements(panel)) {
+    if (candidate === requested) continue;
+    candidate.focus();
+    if (focusSettled()) return;
+  }
+  panel.focus();
 }
 
 function restoreFocus(entry: OverlayEntry) {

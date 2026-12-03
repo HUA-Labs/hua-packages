@@ -1,5 +1,11 @@
 # @hua-labs/motion-core
 
+## 3.0.1
+
+### Patch Changes
+
+- On Web and React Native, stopping or resetting useFadeIn from onStart cancels the pending animation cleanly. A nested start retains one active start, and an animation can start again after cancellation. Web press preview multiplies the host CSS scale by pressedScale. A scale of 1.25 pressed with factor 0.96 becomes 1.2 and returns to 1.25 on release or cancel. The default host scale of 1 still presses at 0.96. For an absolute pressed scale, start from a host scale of 1. Existing timeline units carry forward. Orchestration step duration, absolute delay and seek use seconds. Loop wait, legacy sequence item delay and preview duration/stagger use milliseconds. The Flutter preview uses a shared recipe fixture and separate Dart companion. The Motion MCP adapter remains internal.
+
 ## 3.0.0
 
 Changes since the npm release 2.4.2.

@@ -1,7 +1,7 @@
 {
   "manifest": {
     "name": "@hua-labs/ui",
-    "version": "3.0.0",
+    "version": "3.0.1",
     "description": "TypeScript-first React UI components with modular Web and React Native entry points",
     "main": "./dist/index.mjs",
     "module": "./dist/index.mjs",
@@ -133,7 +133,7 @@
     ],
     "dependencies": {
       "@floating-ui/react": "^0.27.20",
-      "@hua-labs/dot": "0.4.0",
+      "@hua-labs/dot": "0.4.1",
       "@phosphor-icons/react": "^2.1.10",
       "clsx": "^2.1.1",
       "markdown-it": "14.3.3",
@@ -226,7 +226,7 @@
     },
     "devDependencies": {
       "@eslint/js": "^10.0.1",
-      "@hua-labs/motion-core": "3.0.0",
+      "@hua-labs/motion-core": "3.0.1",
       "@testing-library/jest-dom": "^7.0.1",
       "@testing-library/react": "^16.3.3",
       "@testing-library/user-event": "^14.6.7",
@@ -263,11 +263,11 @@
     "package/src/styles/toast.css": "343244d8f25dda29f4ee5997781a8b767af48d0c3877b99459950666a8164dc4",
     "package/src/styles/utilities.css": "6ea7def103a9661571e83fc4edc752a7ff6ef46a0802c84f2b062592094317a3",
     "package/src/styles/web.css": "dd20aaf6e4ef1773ec660fac9c063fa965022d7cd2d834734e08475baf61a72c",
-    "package/README.md": "520c6287c55628a85a16101f0856bcb0a386943e27d59382d0e6e8450bdd753a",
+    "package/README.md": "aafe5b346cc8e0bbf128010ac12d570451c6665ee1a3e405502a3a04dbd951ba",
     "package/LICENSE": "e62d1a6c3c6ca2c0edbae7c1892accb72aed1312a818aa038720262e74bfc17e",
-    "package/AI_GUIDE.md": "93fbfa80245531a1a88250f97c7859142aa6ddc9e4a8d3ecab334afe37bec5f5",
-    "package/DETAILED_GUIDE.md": "68104bf8076060db4fefeb88e74aceb668c60d91b36842f6b5fc0076696121f6",
-    "package/PUBLIC_GUIDE.md": "68104bf8076060db4fefeb88e74aceb668c60d91b36842f6b5fc0076696121f6",
-    "package/CHANGELOG.md": "780c8ba2a4c8c664151af34e56da119ff06189b18b7b81ead815422a2832745a"
+    "package/AI_GUIDE.md": "27fc805c83c101a1e22ba964dccd24c0266d84b3a7b69378124058ab11a541af",
+    "package/DETAILED_GUIDE.md": "43b3bfd12f4006fa2e8516fb2eb2d1f95ceb134d1eeb35097792850c1661b9bb",
+    "package/PUBLIC_GUIDE.md": "43b3bfd12f4006fa2e8516fb2eb2d1f95ceb134d1eeb35097792850c1661b9bb",
+    "package/CHANGELOG.md": "d6ffcaa5ff4c219cc4c01c1412480750d1c626c16cc3452a75deca5988ff970c"
   }
 }

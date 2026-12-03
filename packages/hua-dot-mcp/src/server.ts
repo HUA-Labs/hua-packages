@@ -1,6 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { createDot, dot, dotExplain, type DotInstance } from "@hua-labs/dot";
+import {
+  createDot,
+  dot,
+  dotExplain,
+  type DotInstance,
+} from "@hua-labs/dot";
 import {
   createDotAuthoring,
   parseDotProjectConfig,
@@ -429,6 +434,7 @@ export function createDotMcpServer() {
       const input = args.input.trim();
       const errors: string[] = [];
       let resolvedCount = 0;
+      let report: ReturnType<DotEngine["dotExplain"]>["report"] | undefined;
 
       if (!input) {
         return {
@@ -490,6 +496,9 @@ export function createDotMcpServer() {
             errors.push(`Failed to resolve: "${token}"`);
           }
         }
+        if (args.target) {
+          report = engine.dotExplain(input, targetOptions).report;
+        }
       } catch (err) {
         errors.push(
           `Parse error: ${err instanceof Error ? err.message : String(err)}`,
@@ -502,22 +511,18 @@ export function createDotMcpServer() {
         resolved_count: resolvedCount,
       };
 
-      if (args.target) {
-        const explain = engine.dotExplain(input, {
-          target: args.target as DotTarget,
-          dark: args.dark,
-          breakpoint: args.breakpoint,
-        });
-        const droppedCount = explain.report._dropped?.length ?? 0;
-        const approximatedCount = explain.report._approximated?.length ?? 0;
-
-        output.report = explain.report;
+      if (report) {
+        const droppedCount = report._dropped?.length ?? 0;
+        const approximatedCount = report._approximated?.length ?? 0;
+        output.report = report;
         output.summary =
           errors.length > 0
             ? "Input validation failed. See errors and the target report."
             : droppedCount > 0 || approximatedCount > 0
               ? `${droppedCount} properties dropped, ${approximatedCount} approximated`
               : "No target exclusions reported for resolved properties";
+      } else if (args.target && errors.length > 0) {
+        output.summary = "Input validation failed. See errors.";
       }
 
       return {

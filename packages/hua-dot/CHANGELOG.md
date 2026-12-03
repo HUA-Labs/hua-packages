@@ -1,5 +1,11 @@
 # @hua-labs/dot
 
+## 0.4.1
+
+### Patch Changes
+
+- Class-based dark styling combines with group and peer conditions in either prefix order. For example, dark group hover now works when the theme is on a group ancestor or higher in the tree. Hash and atomic class names and media dark mode retain their existing behavior. Web variants require installed class CSS or the supported UI provider path. React Native receives native style values. Flutter receives recipe data for a consumer to render.
+
 ## 0.4.0
 
 ### Minor Changes

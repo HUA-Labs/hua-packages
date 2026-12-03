@@ -7,8 +7,8 @@ readmeIntro: |-
 
 readmeMode: quickstart
 installation: |-
-  npm install --engine-strict --save-exact @hua-labs/dot@0.4.0
-  npm install --engine-strict --save-dev --save-exact @hua-labs/dot-aot@0.3.0
+  npm install --engine-strict --save-exact @hua-labs/dot@0.4.1
+  npm install --engine-strict --save-dev --save-exact @hua-labs/dot-aot@0.3.1
 
 detailedGuide:
   path: "./DETAILED_GUIDE.md"
@@ -43,11 +43,11 @@ apiFilter: notes-only
 
 apiNotes:
   extractStaticCalls:
-    description: "Parse a source module and return authorized, statically extractable named dot-import calls sorted last-to-first. Options include functionNames and the web/native/flutter default target. Parse failures and ambiguous bindings fail closed."
+    description: "Inspect what can be extracted before rewriting a module. Returns static calls bound to a named @hua-labs/dot import, last to first. Options include functionNames and the web/native/flutter default target. Unparseable modules and ambiguous bindings stay on the runtime path."
   transformSource:
-    description: "Apply parser-authorized extractions in one pass. Returns { code, extractions } or null if no changes. The source must contain an exact named dot import from @hua-labs/dot."
+    description: "Try a named dot import from @hua-labs/dot with a literal such as p-4. The transform returns { code, extractions }, or null when it leaves the module unchanged. Dynamic inputs can keep using the runtime resolver."
   compileWebStyles:
-    description: "Compile named roles with optional projectConfig and return classes, css, and runtimeEntries."
+    description: "Build responsive Web CSS for named roles. Pass the app's projectConfig for matching tokens, apply classes with the generated css, and render names in runtimeEntries through the runtime path."
     kind: function
   styleToObjectLiteral:
     description: "Serialize a resolved style object to a JS object literal string (with wrapping parentheses). Handles nested arrays and objects for RN/Flutter targets."

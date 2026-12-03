@@ -3,13 +3,13 @@
     "files": [
       {
         "path": "package/CHANGELOG.md",
-        "sha256": "2fb718e74538475dfb6a48143356c158c2ea07475b0e8c59f2ab5a1fa5cb844a",
-        "size": 2688
+        "sha256": "f017d1992e303a662adbd89cbca2333d9e56a04f4efe02ffaa5a228524593486",
+        "size": 3054
       },
       {
         "path": "package/DETAILED_GUIDE.md",
-        "sha256": "0fa7daf0436be45feb3b8aae5f64c102cbe148966daf3499dd306b8a33d6fd3b",
-        "size": 22950
+        "sha256": "5d0b63357f96277ccad701fa1a07d0b3bf54b31138e65da0ca1823222ca3b4ea",
+        "size": 23237
       },
       {
         "path": "package/LICENSE",
@@ -18,53 +18,53 @@
       },
       {
         "path": "package/README.md",
-        "sha256": "4b9bef51524da3ac0f1d092a5c7366b9aa1b85411d020537254d87c5184c1da3",
-        "size": 389
+        "sha256": "b09b2dc2ed77b2b9f845e3e8b1b6d95042bd28dc98b012570a3bbc6f55d025a6",
+        "size": 1044
       },
       {
         "path": "package/dist/index.js",
-        "sha256": "958828fc49a0c647b6130fefab3534731252df50af7dde52c90f593fdb429c44",
-        "size": 19872
+        "sha256": "7f3a2745de395495548c8ac4561815fd793dab2eeb61ea4552aa2864b6030138",
+        "size": 19472
       },
       {
         "path": "package/package.json",
-        "sha256": "26c4f564770a1ce62b0cb3147cfa30baac954d5db57dd93344f979d53a39c114",
+        "sha256": "e04fe3d30443eb9d261641dc754bbc94f11efa1024fec15edab5c14a84df24a5",
         "size": 1239
       }
     ],
     "packageName": "@hua-labs/dot-lsp",
-    "packageVersion": "0.2.0",
-    "packedManifestSha256": "26c4f564770a1ce62b0cb3147cfa30baac954d5db57dd93344f979d53a39c114",
+    "packageVersion": "0.2.1",
+    "packedManifestSha256": "e04fe3d30443eb9d261641dc754bbc94f11efa1024fec15edab5c14a84df24a5",
     "requiredTargets": ["package/dist/index.js"],
-    "rosterDigest": "036463bb2a0027389b5164e6d4a63f85f106cf7679a9c66b8ad4a4ec7535da93",
-    "sourceManifestSha256": "22a7cb2c487661b02f21627a68cdea8dabfa3b9ad175b0010a61c00f739bd762",
-    "tarStreamBytes": 53760,
-    "tarStreamSha256": "fa2db68d9e05b0101af4a96d6d7b3ea0cda881c3e245882c122d6363406d1383"
+    "rosterDigest": "90425db02b98d0d9cdbe6822d7f11c686bf50a9ffa1ada2b846a8806082e7c15",
+    "sourceManifestSha256": "7ba7493d4cc3b35b5a2448dc1e2a7911d4cbe507318ccffcf1435a4fed584c4b",
+    "tarStreamBytes": 55296,
+    "tarStreamSha256": "21840715c2fd74052819523de5c74ae8a54f1408273ffa145151cf518ea42015"
   },
   "authorityKind": "platform-dot-lsp-package-projection",
-  "mapDigest": "df9789ebc7477718a8d5f3eab20d264325af4ef19ba785fccfb4d2963c36e2c2",
+  "mapDigest": "19f9144a2bfa65f2f853cbf198911893471063f7b5de73e937eacce76a8dc608",
   "packagePath": "packages/hua-dot-lsp",
   "publicBase": {
-    "commit": "65fcb52f73a7e45287e10eb93bed50da2c5d84ee",
-    "packageTree": "b98847b9a781b90829f02d8620ac3fcde028477d",
-    "tree": "2396542649fc7f66ad1021701cb9319341d4c5d9"
+    "commit": "5234a49f5faf12aaabc0571092ba7ca7ccb2d18d",
+    "packageTree": "4cd3ac568f37b763102b9d7e83957a0705111431",
+    "tree": "15b70bd690b518dcd55884703c1e78c54de970c5"
   },
   "rows": [
     {
       "disposition": "derived-reviewed",
       "kind": "docs",
-      "outputSha256": "2fb718e74538475dfb6a48143356c158c2ea07475b0e8c59f2ab5a1fa5cb844a",
+      "outputSha256": "f017d1992e303a662adbd89cbca2333d9e56a04f4efe02ffaa5a228524593486",
       "path": "packages/hua-dot-lsp/CHANGELOG.md",
-      "publicBaseSha256": "39abd723b2605e69bff7ef340c43971d0b932365aa2427816d1d1756026c27d5",
+      "publicBaseSha256": "2fb718e74538475dfb6a48143356c158c2ea07475b0e8c59f2ab5a1fa5cb844a",
       "sourceSha256": "655fc9341396715490a382acf86771c54f348126899cd265e7fc40404ec0b80d"
     },
     {
-      "disposition": "platform-exact",
+      "disposition": "derived-reviewed",
       "kind": "docs",
-      "outputSha256": "0fa7daf0436be45feb3b8aae5f64c102cbe148966daf3499dd306b8a33d6fd3b",
+      "outputSha256": "5d0b63357f96277ccad701fa1a07d0b3bf54b31138e65da0ca1823222ca3b4ea",
       "path": "packages/hua-dot-lsp/DETAILED_GUIDE.md",
-      "publicBaseSha256": "d1c01fa57e6676f4472714a93ac947aab62c95af1c10996a5509e91c7499ca96",
-      "sourceSha256": "0fa7daf0436be45feb3b8aae5f64c102cbe148966daf3499dd306b8a33d6fd3b"
+      "publicBaseSha256": "0fa7daf0436be45feb3b8aae5f64c102cbe148966daf3499dd306b8a33d6fd3b",
+      "sourceSha256": "2522fa8f54bea8fcefa2eea11d255ec00e6b38592fb824ef7ad881bdcac55f2e"
     },
     {
       "disposition": "platform-exact",
@@ -75,27 +75,27 @@
       "sourceSha256": "e62d1a6c3c6ca2c0edbae7c1892accb72aed1312a818aa038720262e74bfc17e"
     },
     {
-      "disposition": "platform-exact",
+      "disposition": "derived-reviewed",
       "kind": "docs",
-      "outputSha256": "ef5b9a37d9bb7c81ca880c4e755eb3d8623c0b2c9e2a369685ba8683b88614bf",
+      "outputSha256": "b09b2dc2ed77b2b9f845e3e8b1b6d95042bd28dc98b012570a3bbc6f55d025a6",
       "path": "packages/hua-dot-lsp/README.md",
-      "publicBaseSha256": "e59449cbd2d4ee35129f82a851bfa51a2dc73dd465140b6c66d7c6d5a27f570e",
+      "publicBaseSha256": "ef5b9a37d9bb7c81ca880c4e755eb3d8623c0b2c9e2a369685ba8683b88614bf",
       "sourceSha256": "ef5b9a37d9bb7c81ca880c4e755eb3d8623c0b2c9e2a369685ba8683b88614bf"
     },
     {
-      "disposition": "platform-exact",
+      "disposition": "derived-reviewed",
       "kind": "docs",
-      "outputSha256": "bf207cd38618a377dc01c57a7b7e07e63b2fc9290bad6174343a6b32bcfd3832",
+      "outputSha256": "f330bbd68eef1455513cf9042f7f1d136054b611e6ba581ef62d6e84ef3f2430",
       "path": "packages/hua-dot-lsp/doc.yaml",
-      "publicBaseSha256": "f3194657b930be26570c378d695a54c42b709f2b7aa4cf7b160db70ee01b9351",
-      "sourceSha256": "bf207cd38618a377dc01c57a7b7e07e63b2fc9290bad6174343a6b32bcfd3832"
+      "publicBaseSha256": "bf207cd38618a377dc01c57a7b7e07e63b2fc9290bad6174343a6b32bcfd3832",
+      "sourceSha256": "fe68276e4555630eced1415c78bbc8db94f1bb265778483da4bdc603ab32eec7"
     },
     {
       "disposition": "derived-reviewed",
       "kind": "manifest",
-      "outputSha256": "22a7cb2c487661b02f21627a68cdea8dabfa3b9ad175b0010a61c00f739bd762",
+      "outputSha256": "7ba7493d4cc3b35b5a2448dc1e2a7911d4cbe507318ccffcf1435a4fed584c4b",
       "path": "packages/hua-dot-lsp/package.json",
-      "publicBaseSha256": "3d7e65e82465e2cf0903fa0dec866f819b47b6f342c9373fbafd071101c9da2a",
+      "publicBaseSha256": "22a7cb2c487661b02f21627a68cdea8dabfa3b9ad175b0010a61c00f739bd762",
       "sourceSha256": "53d54055f4eb47b0a949c3fa2d672d0c37a579a3718a092a6e2f647f1f027a54"
     },
     {
@@ -109,17 +109,17 @@
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "720b51752a8e0888b8d3ff3633ca1a783e05f3322550dcb5cac3427128a339ca",
+      "outputSha256": "ee4fc6bbd7d07c2f85d4925281e90fc21b435a686708699bcbe641a2ef562355",
       "path": "packages/hua-dot-lsp/src/__tests__/diagnostics.test.ts",
-      "publicBaseSha256": "7154582478cebbb0945d5619877a2a309341cbfbdbcc48f8a00c07725804a73e",
-      "sourceSha256": "720b51752a8e0888b8d3ff3633ca1a783e05f3322550dcb5cac3427128a339ca"
+      "publicBaseSha256": "720b51752a8e0888b8d3ff3633ca1a783e05f3322550dcb5cac3427128a339ca",
+      "sourceSha256": "ee4fc6bbd7d07c2f85d4925281e90fc21b435a686708699bcbe641a2ef562355"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
       "outputSha256": "44cdeacdca2a2470e59d638b0ab044c5752f44b8908982243945ce11260bcc09",
       "path": "packages/hua-dot-lsp/src/__tests__/dot-regions.test.ts",
-      "publicBaseSha256": null,
+      "publicBaseSha256": "44cdeacdca2a2470e59d638b0ab044c5752f44b8908982243945ce11260bcc09",
       "sourceSha256": "44cdeacdca2a2470e59d638b0ab044c5752f44b8908982243945ce11260bcc09"
     },
     {
@@ -135,7 +135,7 @@
       "kind": "test",
       "outputSha256": "baa6aa6c1b70a8f5c9230015f2a613e56d5da660bbb9cc2c90153f6bcaf7cc64",
       "path": "packages/hua-dot-lsp/src/__tests__/settings.test.ts",
-      "publicBaseSha256": "ab6db4623f7baa9f52cec745e217deed3658d89c99bbf39ef2d142b6e61c01f7",
+      "publicBaseSha256": "baa6aa6c1b70a8f5c9230015f2a613e56d5da660bbb9cc2c90153f6bcaf7cc64",
       "sourceSha256": "baa6aa6c1b70a8f5c9230015f2a613e56d5da660bbb9cc2c90153f6bcaf7cc64"
     },
     {
@@ -143,32 +143,32 @@
       "kind": "production",
       "outputSha256": "6b4559b2af3958d84e2878614166a0edb32ad2837cc30db25a058b2c62eea17f",
       "path": "packages/hua-dot-lsp/src/completions.ts",
-      "publicBaseSha256": "da1feed807b4b0dc8f4613fe6696375286c57ca0da24c78645d08d8a8be5d40b",
+      "publicBaseSha256": "6b4559b2af3958d84e2878614166a0edb32ad2837cc30db25a058b2c62eea17f",
       "sourceSha256": "6b4559b2af3958d84e2878614166a0edb32ad2837cc30db25a058b2c62eea17f"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "a91a2291889b914037826957e25bc77791ad744b3c3e8f15c92f0fde76d00a2c",
+      "outputSha256": "3945d288f6ce6b0a469a82b547d37d4d6dc198cb413ddbd2e9553022437d2515",
       "path": "packages/hua-dot-lsp/src/diagnostics.ts",
-      "publicBaseSha256": "ff761c93ab4d25bb37a8879b2944038898e77143f7945453560453e128a0d85c",
-      "sourceSha256": "a91a2291889b914037826957e25bc77791ad744b3c3e8f15c92f0fde76d00a2c"
+      "publicBaseSha256": "a91a2291889b914037826957e25bc77791ad744b3c3e8f15c92f0fde76d00a2c",
+      "sourceSha256": "3945d288f6ce6b0a469a82b547d37d4d6dc198cb413ddbd2e9553022437d2515"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
       "outputSha256": "1e41fe1b86ce2beadee85e271140c9d2e655f9f0ae016d847258faef9dc81761",
       "path": "packages/hua-dot-lsp/src/dot-regions.ts",
-      "publicBaseSha256": "3508241f0a55c92c3c335f43e3488e8eec552e51472771eee3d574aa48c46ac5",
+      "publicBaseSha256": "1e41fe1b86ce2beadee85e271140c9d2e655f9f0ae016d847258faef9dc81761",
       "sourceSha256": "1e41fe1b86ce2beadee85e271140c9d2e655f9f0ae016d847258faef9dc81761"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "40c4686825c3c36bcad35b6007b7d9a73edfc635a6427e2d183b57b6cc5de784",
+      "outputSha256": "857d5ca563c8ec1092a415aad674ad5eaba9517f2661f00cadd897ae0b0e5ef5",
       "path": "packages/hua-dot-lsp/src/index.ts",
-      "publicBaseSha256": "523221b8896449d9cc9a5f02ff1d55f64a948d9952656c022220b0ddc00bb5f6",
-      "sourceSha256": "40c4686825c3c36bcad35b6007b7d9a73edfc635a6427e2d183b57b6cc5de784"
+      "publicBaseSha256": "40c4686825c3c36bcad35b6007b7d9a73edfc635a6427e2d183b57b6cc5de784",
+      "sourceSha256": "857d5ca563c8ec1092a415aad674ad5eaba9517f2661f00cadd897ae0b0e5ef5"
     },
     {
       "disposition": "platform-exact",
@@ -183,7 +183,7 @@
       "kind": "production",
       "outputSha256": "db71a4ccdf0846fc3efa5f72bfc5b0ac7a3d843296acaf7f05f188325b96fd71",
       "path": "packages/hua-dot-lsp/src/settings.ts",
-      "publicBaseSha256": "25c21e9232a07ba94358d19fff374a3f4300f0ee9f4c15b611edd608ad0bdc3e",
+      "publicBaseSha256": "db71a4ccdf0846fc3efa5f72bfc5b0ac7a3d843296acaf7f05f188325b96fd71",
       "sourceSha256": "db71a4ccdf0846fc3efa5f72bfc5b0ac7a3d843296acaf7f05f188325b96fd71"
     },
     {
@@ -205,8 +205,8 @@
   ],
   "schema": "hua-dot-lsp-source-authority.v2",
   "sourceAuthority": {
-    "commit": "bdef1120ea780fc06788873222fd554035bfab09",
-    "packageTree": "13ad435853e19732d261b68280c510ef6c074e11",
-    "tree": "b6eb987cdceb0e6048b6b6e9b534f747b1dcc62d"
+    "commit": "93a0bfb1e0d235db0ff1a365596dbd9a143d1f20",
+    "packageTree": "6abddbf05e92469233e774523f2e2dc58b99d655",
+    "tree": "cebb7c50ddcca89d0f15d757775fc334161e6b2f"
   }
 }

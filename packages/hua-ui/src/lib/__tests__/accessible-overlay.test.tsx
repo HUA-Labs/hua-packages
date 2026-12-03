@@ -110,6 +110,69 @@ describe.each([Modal, Drawer])(
       );
     });
 
+    it("falls back when a visible requested target cannot receive focus", async () => {
+      const target = createRef<HTMLHeadingElement>();
+      render(
+        <Overlay
+          isOpen
+          onClose={vi.fn()}
+          closable={false}
+          initialFocusRef={target}
+          aria-label="Scope"
+        >
+          <h2 ref={target}>Heading</h2>
+          <button>First</button>
+        </Overlay>,
+      );
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "First" })).toHaveFocus(),
+      );
+    });
+
+    it("preserves focus forwarded by the requested target", async () => {
+      const heading = createRef<HTMLHeadingElement>();
+      const email = createRef<HTMLInputElement>();
+      render(
+        <Overlay
+          isOpen
+          onClose={vi.fn()}
+          closable={false}
+          initialFocusRef={heading}
+          aria-label="Scope"
+        >
+          <button>Back</button>
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            onFocus={() => email.current?.focus()}
+          >
+            Heading
+          </h2>
+          <input ref={email} aria-label="Email" />
+        </Overlay>,
+      );
+      await waitFor(() => expect(email.current).toHaveFocus());
+    });
+
+    it("tries the next control when the first eligible candidate cannot take focus", async () => {
+      render(
+        <Overlay isOpen onClose={vi.fn()} closable={false} aria-label="Scope">
+          <button
+            ref={(element) => {
+              if (element)
+                vi.spyOn(element, "focus").mockImplementation(() => {});
+            }}
+          >
+            Unavailable
+          </button>
+          <button>Available</button>
+        </Overlay>,
+      );
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Available" })).toHaveFocus(),
+      );
+    });
+
     it("wraps reverse Tab from an explicit negative initial target", async () => {
       const target = createRef<HTMLButtonElement>();
       render(

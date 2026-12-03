@@ -35,7 +35,7 @@ export function useFadeIn<T extends MotionElement = HTMLDivElement>(
   const [progress, setProgress] = useState(0);
   const [nodeReady, setNodeReady] = useState(false);
   const motionRef = useRef<number | null>(null);
-  const timeoutRef = useRef<number | null>(null);
+  const pendingStart = useRef<{ timeout?: number } | null>(null);
   const mountedRef = useRef(true);
   const startRef = useRef<() => void>(() => {});
 
@@ -57,12 +57,16 @@ export function useFadeIn<T extends MotionElement = HTMLDivElement>(
 
   // 모션 시작 함수
   const start = useCallback(() => {
-    if (!mountedRef.current || timeoutRef.current !== null) return;
+    if (!mountedRef.current || pendingStart.current) return;
 
+    // Claim the run before onStart, including starts with no timer.
+    const run: { timeout?: number } = {};
+    pendingStart.current = run;
     setIsAnimating(true);
     setProgress(0);
     const complete = () => {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || pendingStart.current !== run) return;
+      pendingStart.current = null;
       setIsVisible(true);
       setProgress(1);
       setIsAnimating(false);
@@ -70,27 +74,19 @@ export function useFadeIn<T extends MotionElement = HTMLDivElement>(
     };
 
     if (delay > 0) {
-      // Claim the delay before onStart, which can call start or stop itself.
-      const timeout = window.setTimeout(() => {
-        timeoutRef.current = null;
-        complete();
-      }, delay);
-      timeoutRef.current = timeout;
-      try {
-        onStart?.();
-      } catch (error) {
-        if (timeoutRef.current === timeout) {
-          window.clearTimeout(timeout);
-          timeoutRef.current = null;
-          setIsAnimating(false);
-        }
-        throw error;
-      }
-      return;
+      run.timeout = window.setTimeout(complete, delay);
     }
-
-    onStart?.();
-    complete();
+    try {
+      onStart?.();
+    } catch (error) {
+      if (pendingStart.current === run) {
+        pendingStart.current = null;
+        window.clearTimeout(run.timeout);
+        setIsAnimating(false);
+      }
+      throw error;
+    }
+    if (run.timeout === undefined) complete();
   }, [delay, onStart, onComplete]);
 
   // startRef 업데이트 (IntersectionObserver에서 안정적인 참조 사용)
@@ -98,10 +94,9 @@ export function useFadeIn<T extends MotionElement = HTMLDivElement>(
 
   // 모션 중단 함수
   const stop = useCallback(() => {
-    if (timeoutRef.current !== null) {
-      window.clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
+    const run = pendingStart.current;
+    pendingStart.current = null;
+    if (run?.timeout !== undefined) window.clearTimeout(run.timeout);
     if (motionRef.current) {
       cancelAnimationFrame(motionRef.current);
       motionRef.current = null;

@@ -16,7 +16,7 @@ an editor extension.
 Requires Node.js `^24.22.3 || ^26.13.1`.
 
 ```bash
-npm install --engine-strict --save-dev --save-exact @hua-labs/dot-lsp@0.2.0
+npm install --engine-strict --save-dev --save-exact @hua-labs/dot-lsp@0.2.1
 ```
 
 ## Quick Start

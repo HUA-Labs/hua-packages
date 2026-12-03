@@ -587,6 +587,23 @@ describe("buildDotDiagnostics", () => {
     ]);
   });
 
+  it("reports both a strict-project typo and the valid gradient target caveat", () => {
+    const source =
+      'const style = dot("bg-gradient-to-r from-red-500 to-blue-500 fake-utility");';
+    const doc = TextDocument.create("file:///test.ts", "typescript", 1, source);
+    const diagnostics = buildDotDiagnostics(
+      source,
+      doc.positionAt.bind(doc),
+      getAllCompletions(),
+      { target: "native", projectConfig: { strictMode: true } },
+    );
+    const messages = diagnostics.map(({ message }) => message);
+    expect(messages).toEqual([
+      expect.stringContaining("drops backgroundImage"),
+      expect.stringContaining("fake-utility"),
+    ]);
+  });
+
   it("emits one native gradient caveat without internal gradient keys", () => {
     const diagnostics = targetDiagnosticsFor(
       `const style = dot("bg-gradient-to-r from-red-500 via-yellow-500 via-30% to-blue-500");`,

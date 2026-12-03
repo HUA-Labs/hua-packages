@@ -21,7 +21,7 @@ step duration, absolute step delay and seek use seconds.
 Requires Node.js `^24.22.3 || ^26.13.1`.
 
 ```bash
-npm install --engine-strict --save-exact @hua-labs/motion-core@3.0.0
+npm install --engine-strict --save-exact @hua-labs/motion-core@3.0.1
 ```
 
 ## Quick Start

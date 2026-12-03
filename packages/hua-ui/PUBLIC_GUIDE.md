@@ -17,10 +17,10 @@
 In your app:
 
 ```sh
-npm install --engine-strict @hua-labs/ui@3.0.0
+npm install --engine-strict @hua-labs/ui@3.0.1
 ```
 
-UI brings its own `@hua-labs/dot@0.4.0` dependency. Add Dot directly if your app
+UI brings its own `@hua-labs/dot@0.4.1` dependency. Add Dot directly if your app
 imports it, as the V1 example below does.
 
 ## Box
@@ -62,7 +62,7 @@ With the default scale and breakpoints, this Box has 16px of padding below
 
 ## SDUI form validation
 
-For this example, run `npm install @hua-labs/dot@0.4.0` as well. Validate JSON
+For this example, run `npm install @hua-labs/dot@0.4.1` as well. Validate JSON
 before giving it to the renderer. The example renders two registered form
 fields inside a responsive Box. In Next.js App Router, keep the example in
 a client component and place the Web CSS import in the root layout as
@@ -119,7 +119,10 @@ export function App() {
 }
 ```
 
-An empty issues array means schema validation passed. Use
+An empty issues array means schema validation passed. Show the reported
+paths, such as `root.children[1]`, for malformed nodes or fields so authors can
+find the offending input. For example, wrap a child node in an array and
+use objects for props, style, and events. Use
 `getDefaultSDUIManifest` and `explainSDUITree` from `@hua-labs/ui/sdui` to
 inspect registered capabilities and diagnostics. The application owns
 submission, events, and data loading.
@@ -161,6 +164,14 @@ submission, events, and data loading.
 - Panel uses `props.style` for a named variant. Use the documented variant
   and V1 Dot style fields for their respective purposes. A valid V1 schema
   alone cannot establish that a CSS object is a valid Panel prop.
+
+### Overlay focus
+
+`Modal`, `Drawer`, and `Popover` use `initialFocusRef` when that element can
+receive focus. For deliberate focus on a heading, give it `tabIndex={-1}`.
+The overlay preserves focus that the requested target forwards inside the
+panel. If focus has not entered, the overlay tries its available controls
+in order and then the panel itself.
 
 ## Upgrade from 2.4.1
 

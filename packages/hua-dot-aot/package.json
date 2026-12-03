@@ -1,6 +1,6 @@
 {
   "name": "@hua-labs/dot-aot",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Build-time static extraction for @hua-labs/dot — Vite and Babel plugins",
   "license": "MIT",
   "main": "./dist/index.mjs",
@@ -38,7 +38,7 @@
   },
   "dependencies": {
     "@babel/parser": "^7.29.9",
-    "@hua-labs/dot": "workspace:0.4.0"
+    "@hua-labs/dot": "workspace:0.4.1"
   },
   "devDependencies": {
     "@babel/core": "^8.0.6",

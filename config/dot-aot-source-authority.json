@@ -3,13 +3,13 @@
     "files": [
       {
         "path": "package/CHANGELOG.md",
-        "sha256": "ddfc82dce1a3cb180b9d5f95e417f5cd30065e153a9ba672b02234f31c607344",
-        "size": 2540
+        "sha256": "7a568ab56df61a0656b3611d20b1392ac3e2c61ac1208e33de09677b8cf5d332",
+        "size": 2919
       },
       {
         "path": "package/DETAILED_GUIDE.md",
-        "sha256": "573edacbb71f3623f32c1ed91b1343ac65b3d8d738f17854e173a43d7bc8c560",
-        "size": 24226
+        "sha256": "033de4c9d66356b78fc1a3e159a35043eeff4f77311042bb4776164d44dd102e",
+        "size": 24477
       },
       {
         "path": "package/LICENSE",
@@ -18,8 +18,8 @@
       },
       {
         "path": "package/README.md",
-        "sha256": "148a96f4eda9e46215791e70f70d1b9e459dcebf17931ae8ede7d47173fbc476",
-        "size": 605
+        "sha256": "bad5ee95151b2d84d92ebc2cfd080d2af353d36719f8a4ab84785357dbe5bbc5",
+        "size": 1196
       },
       {
         "path": "package/dist/babel.d.mts",
@@ -28,23 +28,13 @@
       },
       {
         "path": "package/dist/babel.mjs",
-        "sha256": "13aa21e060911707c2409013681fd6ba112f39cf7f0ef603a67276456bcdb364",
-        "size": 4662
+        "sha256": "1175075a58299df0f820d320f5be93203bc912141af4950d10fd634ab8aa0048",
+        "size": 4697
       },
       {
         "path": "package/dist/babel.mjs.map",
-        "sha256": "68211f4e09f2bdcba364c144d1eef6d0991d2c0e02050a20fe78a8bc79727b35",
-        "size": 13063
-      },
-      {
-        "path": "package/dist/chunk-JTRGT2RV.mjs",
-        "sha256": "2b8b20ac4b5c2dd44ee1a1139c269ad6a51ae0b6f054ca996da768441b333c5f",
-        "size": 11105
-      },
-      {
-        "path": "package/dist/chunk-JTRGT2RV.mjs.map",
-        "sha256": "108bea1ed177305e347e2af98b4916a8b05035644ca7ee2fa8dc30d88e24d6ba",
-        "size": 28300
+        "sha256": "2f826c21551ad88d5f6efc17666fb6676d5cdf9acd836d04c97f3191d1ba7684",
+        "size": 13153
       },
       {
         "path": "package/dist/chunk-VYDB4B5Q.mjs",
@@ -57,13 +47,23 @@
         "size": 2861
       },
       {
+        "path": "package/dist/chunk-ZCPFWC56.mjs",
+        "sha256": "0638e3b280047700761bcf3beff05d1cee05b4307e06b93b8f664114b147a311",
+        "size": 11130
+      },
+      {
+        "path": "package/dist/chunk-ZCPFWC56.mjs.map",
+        "sha256": "078f583aea52a6c9a1d12d2a45006930aa028d69dc1a39aa167423c759923ad0",
+        "size": 28365
+      },
+      {
         "path": "package/dist/index.d.mts",
         "sha256": "4bdfdf90c7fc64687ec1a990fc9dd68fefaaa0c0eec9acff2f593c104dd97d42",
         "size": 2889
       },
       {
         "path": "package/dist/index.mjs",
-        "sha256": "0395516f3b3ed66cc3b72c54c8d7246d398398e29d5ccf7b002e7d1046faef93",
+        "sha256": "8d944925dec2336eecd629e8d12ab7115956c8914bea8441539c532e9d49c4ab",
         "size": 216
       },
       {
@@ -78,7 +78,7 @@
       },
       {
         "path": "package/dist/vite.mjs",
-        "sha256": "0cbf5ba0cf8369734017bc8f132f0df4589e6f3fd83317cfd45f2d064beb6454",
+        "sha256": "efe188446783afad7e47aded86678cc788a44cf00dd0b83c05627f0d65be4310",
         "size": 2036
       },
       {
@@ -88,13 +88,13 @@
       },
       {
         "path": "package/package.json",
-        "sha256": "b28ce0223292583f3d3721f6fd6f86a55c55679c3c731f1829d36783fb661157",
+        "sha256": "3376f9d8cffd52f65498d25fad0641eb4da4c3d0f5b46f951f5db9f152e13605",
         "size": 1695
       }
     ],
     "packageName": "@hua-labs/dot-aot",
-    "packageVersion": "0.3.0",
-    "packedManifestSha256": "b28ce0223292583f3d3721f6fd6f86a55c55679c3c731f1829d36783fb661157",
+    "packageVersion": "0.3.1",
+    "packedManifestSha256": "3376f9d8cffd52f65498d25fad0641eb4da4c3d0f5b46f951f5db9f152e13605",
     "requiredTargets": [
       "package/dist/babel.d.mts",
       "package/dist/babel.mjs",
@@ -103,35 +103,35 @@
       "package/dist/vite.d.mts",
       "package/dist/vite.mjs"
     ],
-    "rosterDigest": "6bf41917df7d87ee9319e96b18c3524eb473ee28c1bc198b5d1d26f2b625b254",
-    "sourceManifestSha256": "10f7f1e8050e55697d188ccb8f48ddf6ab492469cc760dbf0f4c8169043be996",
-    "tarStreamBytes": 119808,
-    "tarStreamSha256": "b0d3b1cb2f6c18ebe04db92b49551fb8dd48e8106a5b26aec38b979753a9a2d6"
+    "rosterDigest": "4e6947ae4c2745c9cdbf630b8dd799f83c0bd6a1e3d5cc63d82500782a70f71c",
+    "sourceManifestSha256": "fa2c0be9938f8493a5f40bf35e0c5d569a44fe5c2ec756a92044605d52f507a8",
+    "tarStreamBytes": 120832,
+    "tarStreamSha256": "3859352788e25f74e14ac7bc8f83bd94ad9727cbd662eaa2984a6363b119bd06"
   },
   "authorityKind": "platform-dot-aot-package-projection",
-  "mapDigest": "7205d713d575f06449a13745160f1567b03fa3ead13a1a1a569665e4a25b6e2a",
+  "mapDigest": "ba93299c8fdfb90df1f98af587842a2d87576aaf2effae1102a7650027223ba0",
   "packagePath": "packages/hua-dot-aot",
   "publicBase": {
-    "commit": "65fcb52f73a7e45287e10eb93bed50da2c5d84ee",
-    "packageTree": "b5009f90671724d31b4e43e34185e41ca80acfbb",
-    "tree": "2396542649fc7f66ad1021701cb9319341d4c5d9"
+    "commit": "5234a49f5faf12aaabc0571092ba7ca7ccb2d18d",
+    "packageTree": "ab757bcb7969d0e1beceaedf7d782edb4e13a6d1",
+    "tree": "15b70bd690b518dcd55884703c1e78c54de970c5"
   },
   "rows": [
     {
       "disposition": "derived-reviewed",
       "kind": "docs",
-      "outputSha256": "ddfc82dce1a3cb180b9d5f95e417f5cd30065e153a9ba672b02234f31c607344",
+      "outputSha256": "7a568ab56df61a0656b3611d20b1392ac3e2c61ac1208e33de09677b8cf5d332",
       "path": "packages/hua-dot-aot/CHANGELOG.md",
-      "publicBaseSha256": "c1648c98006cc8892a1ba7ba3fd3127b1b2a967778032973f71ffd0f3cf0aea2",
+      "publicBaseSha256": "ddfc82dce1a3cb180b9d5f95e417f5cd30065e153a9ba672b02234f31c607344",
       "sourceSha256": "14ae349bfcf46e9a37b74c700f46e756c7dd8cdf7aa0e70e7e32baf3537ac88a"
     },
     {
-      "disposition": "platform-exact",
+      "disposition": "derived-reviewed",
       "kind": "docs",
-      "outputSha256": "573edacbb71f3623f32c1ed91b1343ac65b3d8d738f17854e173a43d7bc8c560",
+      "outputSha256": "033de4c9d66356b78fc1a3e159a35043eeff4f77311042bb4776164d44dd102e",
       "path": "packages/hua-dot-aot/DETAILED_GUIDE.md",
-      "publicBaseSha256": "ae013e6d0853d12a2fb9794a80b693b13d66c683b8491d81e2d99cd56adb0e49",
-      "sourceSha256": "573edacbb71f3623f32c1ed91b1343ac65b3d8d738f17854e173a43d7bc8c560"
+      "publicBaseSha256": "573edacbb71f3623f32c1ed91b1343ac65b3d8d738f17854e173a43d7bc8c560",
+      "sourceSha256": "e8ebeb76636178a87934fbd5ef7644f03d26b650ff5f565612a76d5b8244a30e"
     },
     {
       "disposition": "platform-exact",
@@ -142,27 +142,27 @@
       "sourceSha256": "e62d1a6c3c6ca2c0edbae7c1892accb72aed1312a818aa038720262e74bfc17e"
     },
     {
-      "disposition": "platform-exact",
+      "disposition": "derived-reviewed",
       "kind": "docs",
-      "outputSha256": "13f47912771f6f5645aa806c0749098dfea9272325fdebc183ddb4041f62be6f",
+      "outputSha256": "bad5ee95151b2d84d92ebc2cfd080d2af353d36719f8a4ab84785357dbe5bbc5",
       "path": "packages/hua-dot-aot/README.md",
-      "publicBaseSha256": "5c68cca189d065a81bf4319e38b86660ce772b706cbd21a53038bb6b38067be8",
+      "publicBaseSha256": "13f47912771f6f5645aa806c0749098dfea9272325fdebc183ddb4041f62be6f",
       "sourceSha256": "13f47912771f6f5645aa806c0749098dfea9272325fdebc183ddb4041f62be6f"
     },
     {
       "disposition": "derived-reviewed",
       "kind": "docs",
-      "outputSha256": "21c14ebe5c388f4ac01f1d2c1518deb729f02abecdd083c35946f8447b8bfb9c",
+      "outputSha256": "dc1be6cbe0adb69c72cfc6e451f4e3e67453ab5792473626d2c6c668aae1b239",
       "path": "packages/hua-dot-aot/doc.yaml",
-      "publicBaseSha256": "c3e953a702bbde5efe9de3146acc1697928448fdaaa15e41202336cb99f60df2",
-      "sourceSha256": "b612d71cd4f7223c04b6662727813330d9004af1d26024538f84bd41bca89b83"
+      "publicBaseSha256": "21c14ebe5c388f4ac01f1d2c1518deb729f02abecdd083c35946f8447b8bfb9c",
+      "sourceSha256": "e6005806faf784de9f6584ec20ec9078cf827af8b2fc34fc4c6a0dd736fe2e04"
     },
     {
       "disposition": "derived-reviewed",
       "kind": "manifest",
-      "outputSha256": "10f7f1e8050e55697d188ccb8f48ddf6ab492469cc760dbf0f4c8169043be996",
+      "outputSha256": "fa2c0be9938f8493a5f40bf35e0c5d569a44fe5c2ec756a92044605d52f507a8",
       "path": "packages/hua-dot-aot/package.json",
-      "publicBaseSha256": "c947001fe959df3229978fb853c8aa90ea9f7fb2e2494b300f66e08fa219e3c2",
+      "publicBaseSha256": "10f7f1e8050e55697d188ccb8f48ddf6ab492469cc760dbf0f4c8169043be996",
       "sourceSha256": "b16666b01cb648a9ab09b72f24f30a929cbb92447a95ef73e776fd834d9aff05"
     },
     {
@@ -170,7 +170,7 @@
       "kind": "test",
       "outputSha256": "74080c9df3e4aaf5a0ba128998cfbde18f65e72761f80786d0cfbfdcc7b130a1",
       "path": "packages/hua-dot-aot/src/__tests__/ax-boundary.test.ts",
-      "publicBaseSha256": "d114eb80885338a25434ee69a677413c49ef862b92ea16d4d95cdc215add78dd",
+      "publicBaseSha256": "74080c9df3e4aaf5a0ba128998cfbde18f65e72761f80786d0cfbfdcc7b130a1",
       "sourceSha256": "74080c9df3e4aaf5a0ba128998cfbde18f65e72761f80786d0cfbfdcc7b130a1"
     },
     {
@@ -186,16 +186,16 @@
       "kind": "test",
       "outputSha256": "033ef7bc3189b1f36f3877449048fc409e3bbaf2025838c9b7f077b8be98ac7f",
       "path": "packages/hua-dot-aot/src/__tests__/extract.test.ts",
-      "publicBaseSha256": "060caadf555ab9176e522815c0891997711cdbf421ea19048c436faa0fd16db6",
+      "publicBaseSha256": "033ef7bc3189b1f36f3877449048fc409e3bbaf2025838c9b7f077b8be98ac7f",
       "sourceSha256": "033ef7bc3189b1f36f3877449048fc409e3bbaf2025838c9b7f077b8be98ac7f"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "500e2d53aef07bc978f2d9c581d794315be5dd458283aaec9329ffe7a91afb41",
+      "outputSha256": "2dc53cc06cb3ff5403061d93113fa6fed242b6d51e82cd31f2c8733d2a362bab",
       "path": "packages/hua-dot-aot/src/__tests__/runtime-config.test.ts",
-      "publicBaseSha256": null,
-      "sourceSha256": "500e2d53aef07bc978f2d9c581d794315be5dd458283aaec9329ffe7a91afb41"
+      "publicBaseSha256": "500e2d53aef07bc978f2d9c581d794315be5dd458283aaec9329ffe7a91afb41",
+      "sourceSha256": "2dc53cc06cb3ff5403061d93113fa6fed242b6d51e82cd31f2c8733d2a362bab"
     },
     {
       "disposition": "platform-exact",
@@ -208,25 +208,25 @@
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "c0f9157b799b18b4ccd763b7760d0ae49a999bccc9b2e5dfcecaf43c769f740d",
+      "outputSha256": "c120b7d2bf234a0f84b9f034a245974f684b430406b62643b4214147684b76b8",
       "path": "packages/hua-dot-aot/src/babel.ts",
-      "publicBaseSha256": "90af8e89350b3c8250863aeb23f71c946714f72662a1326e698d1eca712ca76e",
-      "sourceSha256": "c0f9157b799b18b4ccd763b7760d0ae49a999bccc9b2e5dfcecaf43c769f740d"
+      "publicBaseSha256": "c0f9157b799b18b4ccd763b7760d0ae49a999bccc9b2e5dfcecaf43c769f740d",
+      "sourceSha256": "c120b7d2bf234a0f84b9f034a245974f684b430406b62643b4214147684b76b8"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "6854e04158023ce8f7c451b547f1e731d40bd7dfc7af802e7832b84abfd21c33",
+      "outputSha256": "3aee0ad5fc730e367cf732085f48a9ca541e698e3f7b70267e98af583751940c",
       "path": "packages/hua-dot-aot/src/extract.ts",
-      "publicBaseSha256": "42e74dea86b31ee8c9df6583b543ab432898edaae1ceed8c21b53c169c1efb07",
-      "sourceSha256": "6854e04158023ce8f7c451b547f1e731d40bd7dfc7af802e7832b84abfd21c33"
+      "publicBaseSha256": "6854e04158023ce8f7c451b547f1e731d40bd7dfc7af802e7832b84abfd21c33",
+      "sourceSha256": "3aee0ad5fc730e367cf732085f48a9ca541e698e3f7b70267e98af583751940c"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
       "outputSha256": "e4874ac2d50cd36bc4bf410b09c772f8f14c32b6c96a828f0c4495ab71da1082",
       "path": "packages/hua-dot-aot/src/index.ts",
-      "publicBaseSha256": "3de8cc5b2aeb3fa2d96b2f6a1feaf06f39f0e1f8e7d62d5b3d399d271fefb26f",
+      "publicBaseSha256": "e4874ac2d50cd36bc4bf410b09c772f8f14c32b6c96a828f0c4495ab71da1082",
       "sourceSha256": "e4874ac2d50cd36bc4bf410b09c772f8f14c32b6c96a828f0c4495ab71da1082"
     },
     {
@@ -234,7 +234,7 @@
       "kind": "production",
       "outputSha256": "d704e19c8f9c59f4802da5442df22cbe6c90e424227afd8e554b981f1955c30a",
       "path": "packages/hua-dot-aot/src/runtime-config.ts",
-      "publicBaseSha256": null,
+      "publicBaseSha256": "d704e19c8f9c59f4802da5442df22cbe6c90e424227afd8e554b981f1955c30a",
       "sourceSha256": "d704e19c8f9c59f4802da5442df22cbe6c90e424227afd8e554b981f1955c30a"
     },
     {
@@ -242,7 +242,7 @@
       "kind": "production",
       "outputSha256": "906a42b95c2c22d6af72ea7766eaf80ff5c4bd8ec7d576dd6e369a881db6c0b7",
       "path": "packages/hua-dot-aot/src/vite.ts",
-      "publicBaseSha256": "88a70ec9387a3c4a8aad5faa40143f78577573c6eda5c0aeef79f5c5d2fb186d",
+      "publicBaseSha256": "906a42b95c2c22d6af72ea7766eaf80ff5c4bd8ec7d576dd6e369a881db6c0b7",
       "sourceSha256": "906a42b95c2c22d6af72ea7766eaf80ff5c4bd8ec7d576dd6e369a881db6c0b7"
     },
     {
@@ -250,7 +250,7 @@
       "kind": "production",
       "outputSha256": "4e5478fdb8e87ba14a3a00170d3ca653cbc1a6d439ae8fb20f4f5f8cda3d1b38",
       "path": "packages/hua-dot-aot/src/web.ts",
-      "publicBaseSha256": null,
+      "publicBaseSha256": "4e5478fdb8e87ba14a3a00170d3ca653cbc1a6d439ae8fb20f4f5f8cda3d1b38",
       "sourceSha256": "4e5478fdb8e87ba14a3a00170d3ca653cbc1a6d439ae8fb20f4f5f8cda3d1b38"
     },
     {
@@ -258,7 +258,7 @@
       "kind": "production",
       "outputSha256": "03b352543f916c13904b92e94fd88870e65ccc03298acbe3c0e665b2accfdb77",
       "path": "packages/hua-dot-aot/tests/packed-runtime-config.mjs",
-      "publicBaseSha256": null,
+      "publicBaseSha256": "03b352543f916c13904b92e94fd88870e65ccc03298acbe3c0e665b2accfdb77",
       "sourceSha256": "03b352543f916c13904b92e94fd88870e65ccc03298acbe3c0e665b2accfdb77"
     },
     {
@@ -280,8 +280,8 @@
   ],
   "schema": "hua-dot-aot-source-authority.v2",
   "sourceAuthority": {
-    "commit": "bdef1120ea780fc06788873222fd554035bfab09",
-    "packageTree": "271a716ffb0decb28e136de8d37399ae9ab25730",
-    "tree": "b6eb987cdceb0e6048b6b6e9b534f747b1dcc62d"
+    "commit": "93a0bfb1e0d235db0ff1a365596dbd9a143d1f20",
+    "packageTree": "c570a82129853d327fd774796b4980a746e66df3",
+    "tree": "cebb7c50ddcca89d0f15d757775fc334161e6b2f"
   }
 }

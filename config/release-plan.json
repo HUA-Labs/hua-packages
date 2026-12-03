@@ -1,38 +1,129 @@
 {
   "claim": null,
-  "planDigest": "4bf00727f69172cb0b400870fed0ca48cf19d01341c2cd80a7a77d779189c48c",
+  "planDigest": "3f862a2acde26169ee7203bc1bc55726605610c3951540be451c88d009caa625",
   "policy": {
     "platformCommit": "049aa34d8b6ea06316f126310ebc89a16b445e86",
     "policySha256": "5437a8de81b1f31bfc7dfc7a974314a22e5e8181ebcea24e6d67fc5cdb5a6a00",
     "registryBlob": "7127872f2f042cdaa2c2497500ae71e31d25ddac"
   },
-  "releases": [],
+  "releases": [
+    {
+      "changesets": [
+        {
+          "id": "installed-consumer-dot",
+          "sha256": "cafdd32a8b5eea6dc4e4adeeaeda8b9c8af775def030abd17d7914e6561aff96"
+        }
+      ],
+      "fromVersion": "0.4.0",
+      "manifestSha256": "7d319d4fa85f8b77ba4b44315b2225f9eb86511454b873ac27eeb22c99d7c25a",
+      "name": "@hua-labs/dot",
+      "path": "packages/hua-dot",
+      "sourceManifestSha256": "ef880483b6c454a5bf0aa0f9f8c305210989bba8c155e89f498033973d69b78f",
+      "toVersion": "0.4.1",
+      "type": "patch"
+    },
+    {
+      "changesets": [
+        {
+          "id": "installed-consumer-dot-aot",
+          "sha256": "e0a937a4c501fbe4b2cb356708f8f9dbb9b28f0dccadcdac514451514a2b6dea"
+        }
+      ],
+      "fromVersion": "0.3.0",
+      "manifestSha256": "fa2c0be9938f8493a5f40bf35e0c5d569a44fe5c2ec756a92044605d52f507a8",
+      "name": "@hua-labs/dot-aot",
+      "path": "packages/hua-dot-aot",
+      "sourceManifestSha256": "10f7f1e8050e55697d188ccb8f48ddf6ab492469cc760dbf0f4c8169043be996",
+      "toVersion": "0.3.1",
+      "type": "patch"
+    },
+    {
+      "changesets": [
+        {
+          "id": "installed-consumer-dot-lsp",
+          "sha256": "5ec229546744c0d4b72511b77f1f1bdc9a41c74100348e09c81aea3b09aa66ef"
+        }
+      ],
+      "fromVersion": "0.2.0",
+      "manifestSha256": "7ba7493d4cc3b35b5a2448dc1e2a7911d4cbe507318ccffcf1435a4fed584c4b",
+      "name": "@hua-labs/dot-lsp",
+      "path": "packages/hua-dot-lsp",
+      "sourceManifestSha256": "22a7cb2c487661b02f21627a68cdea8dabfa3b9ad175b0010a61c00f739bd762",
+      "toVersion": "0.2.1",
+      "type": "patch"
+    },
+    {
+      "changesets": [
+        {
+          "id": "installed-consumer-dot-mcp",
+          "sha256": "e2470aa7a5fe6bc7d6c9192967aedc1187162224986b6097bae2d2d79beeb7e0"
+        }
+      ],
+      "fromVersion": "0.3.0",
+      "manifestSha256": "0d138ffc9d0ba9878aa23717b3692aad1953711a51055b61635f7c6128b6567d",
+      "name": "@hua-labs/dot-mcp",
+      "path": "packages/hua-dot-mcp",
+      "sourceManifestSha256": "1d9ebeae494c4dd1c953aab4cd6c5b6705c1e51de9ebdfc480473f2ef6077566",
+      "toVersion": "0.3.1",
+      "type": "patch"
+    },
+    {
+      "changesets": [
+        {
+          "id": "installed-consumer-motion-core",
+          "sha256": "4c194748b6bea8f2192ff4ab2faff9f582af8b5ee1ac0c54fd45814bc5a18bbd"
+        }
+      ],
+      "fromVersion": "3.0.0",
+      "manifestSha256": "79adf51e1a5d9c957866c8ee5a81cbc2a0604ebfe7ff1f7741ff471f47b62d5f",
+      "name": "@hua-labs/motion-core",
+      "path": "packages/hua-motion-core",
+      "sourceManifestSha256": "be820dec810760bc0313f2b213d9c36e1d9012177caa4ffc3e3be0598aaa46c4",
+      "toVersion": "3.0.1",
+      "type": "patch"
+    },
+    {
+      "changesets": [
+        {
+          "id": "installed-consumer-ui",
+          "sha256": "859105f5e33e5c64db7dd9612675890c9a1634c868d6f9860630337f742f5289"
+        }
+      ],
+      "fromVersion": "3.0.0",
+      "manifestSha256": "207e81618b28992f3fb4b82453f80f6cfcb0c31ede3d7e9936c61820e68bdaad",
+      "name": "@hua-labs/ui",
+      "path": "packages/hua-ui",
+      "sourceManifestSha256": "c42413404993e9df4d06710ed3f5b4fd84cff2c5a4ca60f0e0fa41d035ceea65",
+      "toVersion": "3.0.1",
+      "type": "patch"
+    }
+  ],
   "schemaVersion": 1,
-  "status": "empty",
+  "status": "planned",
   "workspaceManifests": [
     {
       "name": "@hua-labs/dot",
       "path": "packages/hua-dot",
-      "sha256": "ef880483b6c454a5bf0aa0f9f8c305210989bba8c155e89f498033973d69b78f",
-      "version": "0.4.0"
+      "sha256": "7d319d4fa85f8b77ba4b44315b2225f9eb86511454b873ac27eeb22c99d7c25a",
+      "version": "0.4.1"
     },
     {
       "name": "@hua-labs/dot-aot",
       "path": "packages/hua-dot-aot",
-      "sha256": "10f7f1e8050e55697d188ccb8f48ddf6ab492469cc760dbf0f4c8169043be996",
-      "version": "0.3.0"
+      "sha256": "fa2c0be9938f8493a5f40bf35e0c5d569a44fe5c2ec756a92044605d52f507a8",
+      "version": "0.3.1"
     },
     {
       "name": "@hua-labs/dot-lsp",
       "path": "packages/hua-dot-lsp",
-      "sha256": "22a7cb2c487661b02f21627a68cdea8dabfa3b9ad175b0010a61c00f739bd762",
-      "version": "0.2.0"
+      "sha256": "7ba7493d4cc3b35b5a2448dc1e2a7911d4cbe507318ccffcf1435a4fed584c4b",
+      "version": "0.2.1"
     },
     {
       "name": "@hua-labs/dot-mcp",
       "path": "packages/hua-dot-mcp",
-      "sha256": "1d9ebeae494c4dd1c953aab4cd6c5b6705c1e51de9ebdfc480473f2ef6077566",
-      "version": "0.3.0"
+      "sha256": "0d138ffc9d0ba9878aa23717b3692aad1953711a51055b61635f7c6128b6567d",
+      "version": "0.3.1"
     },
     {
       "name": "@hua-labs/eslint-plugin-i18n",
@@ -79,8 +170,8 @@
     {
       "name": "@hua-labs/motion-core",
       "path": "packages/hua-motion-core",
-      "sha256": "be820dec810760bc0313f2b213d9c36e1d9012177caa4ffc3e3be0598aaa46c4",
-      "version": "3.0.0"
+      "sha256": "79adf51e1a5d9c957866c8ee5a81cbc2a0604ebfe7ff1f7741ff471f47b62d5f",
+      "version": "3.0.1"
     },
     {
       "name": "@hua-labs/security",
@@ -97,8 +188,8 @@
     {
       "name": "@hua-labs/ui",
       "path": "packages/hua-ui",
-      "sha256": "c42413404993e9df4d06710ed3f5b4fd84cff2c5a4ca60f0e0fa41d035ceea65",
-      "version": "3.0.0"
+      "sha256": "207e81618b28992f3fb4b82453f80f6cfcb0c31ede3d7e9936c61820e68bdaad",
+      "version": "3.0.1"
     },
     {
       "name": "@hua-labs/utils",

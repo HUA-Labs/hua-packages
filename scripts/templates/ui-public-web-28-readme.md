@@ -17,7 +17,7 @@ nodes on Web. Your app owns data and actions.
 Requires Node.js `^24.22.3 || ^26.13.1`.
 
 ```bash
-npm install --engine-strict @hua-labs/ui@3.0.0
+npm install --engine-strict @hua-labs/ui@3.0.1
 ```
 
 ## Quick Start
@@ -41,8 +41,10 @@ export function App() {
 }
 ```
 
-For a V1 descriptor, use `validateSDUIPageSchemaV1` and `SDUIRenderer`
-from `@hua-labs/ui/sdui`. Follow the guide's runnable schema example.
+For a V1 descriptor, use `validateSDUIPageSchemaV1` from
+`@hua-labs/ui/sdui` and render with `SDUIRenderer` when the issues list is empty.
+The [runnable V1 example](./DETAILED_GUIDE.md#sdui-form-validation) shows
+how to display validation issues.
 See the [public changelog](https://github.com/HUA-Labs/hua-packages/blob/main/packages/hua-ui/CHANGELOG.md)
 when upgrading.
 
