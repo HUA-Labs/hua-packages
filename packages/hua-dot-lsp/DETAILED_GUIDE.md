@@ -8,6 +8,17 @@ mission: M1082
 
 # @hua-labs/dot-lsp Detailed Guide
 
+## Supported environment and first run
+
+Use Node.js `^24.22.3 || ^26.13.1` for this release. Run `node --version`
+in the process that will install or run the package.
+
+```sh
+npm install --engine-strict --save-dev --save-exact @hua-labs/dot-lsp@0.2.0
+```
+
+Continue to [Installation & Setup](#installation--setup) for setup and examples.
+
 LSP server for the @hua-labs/dot style engine.
 
 ---
@@ -86,7 +97,7 @@ The LSP initialize response includes a manifest-derived initialize server identi
 Install globally to make the `dot-lsp` binary available on your `PATH`:
 
 ```bash
-npm install -g @hua-labs/dot-lsp
+npm install --global --engine-strict @hua-labs/dot-lsp@0.2.0
 ```
 
 After installation, verify the binary is reachable:
@@ -100,22 +111,10 @@ Press `Ctrl+C` to exit.
 
 ### Local Install
 
-Install as a dev dependency if you prefer to pin the version per project:
+Use the pinned project installation in [Supported environment and first run](#supported-environment-and-first-run). Point your editor at its executable:
 
 ```bash
-npm install --save-dev @hua-labs/dot-lsp
-```
-
-When using a local install, reference the binary by its full path in your editor configuration:
-
-```
-./node_modules/.bin/dot-lsp
-```
-
-or via `npx`:
-
-```bash
-npx dot-lsp --stdio
+./node_modules/.bin/dot-lsp --stdio
 ```
 
 ### Binary Name
@@ -137,7 +136,7 @@ settings-file schema):
 
 The client working directory must be the project containing that installation.
 For a global installation, use `dot-lsp` on the client's PATH instead. A registry
-install selects its published artifact, not this internal workspace candidate.
+install selects the version published in that registry.
 Inspect the selected manifest and initialize identity; do not infer publication
 or current features from these source docs.
 
@@ -151,7 +150,7 @@ or current features from these source docs.
 
 ### Project Configuration
 
-The current installed candidate accepts validated JSON `projectConfig` data in
+Version 0.2.0 accepts validated JSON `projectConfig` data in
 `initializationOptions.dot` or directly in `initializationOptions`. Pass the same
 data as the application and AOT build. It configures shared authoring completion,
 hover and diagnostic resolution; it does not execute application setup code.
@@ -413,6 +412,19 @@ file paths, so keep them private and do not attach raw logs without review.
 
 ---
 
+## Upgrade from 0.1.4
+
+Update the Node executable used by the editor and update the project's installed
+`dot-lsp`. The `dot-lsp --stdio` launch remains valid; the server reports its
+installed version in the initialize response. The direct Core dependency
+moves from 0.3.0 to 0.4.0.
+
+Pass JSON `initializationOptions.dot.projectConfig` when the project uses
+custom tokens or breakpoints. Configuration updates replace that snapshot.
+The server does not execute `dot.config` files. The CLI supports bounded
+completion, hover and diagnostics; the editor owns document activation and
+presentation. The first-party VSIX source remains channel-pending.
+
 ## Troubleshooting
 
 ### Server Not Starting
@@ -460,7 +472,7 @@ file paths, so keep them private and do not attach raw logs without review.
 
 ### Node.js Version Requirements
 
-The supported range is **Node.js `^24.22.3 || ^26.13.1`**: the minimum is 24.22.3 on the 24.x LTS line or 26.13.1 on the 26.x LTS line. Earlier patches (including 24.22.2 and 26.13.0), other majors and prereleases are unsupported. This internal candidate follows the [November 11, 2026 security releases](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases/); it does not change the support claims of previously published artifacts. Package managers may warn or refuse installation when engine enforcement is enabled. Runtime behavior outside the supported range is not guaranteed.
+The supported range is **Node.js `^24.22.3 || ^26.13.1`**: the minimum is 24.22.3 on the 24.x LTS line or 26.13.1 on the 26.x LTS line. Earlier patches (including 24.22.2 and 26.13.0), other majors and prereleases are unsupported. Version 0.2.0 follows the [November 11, 2026 security releases](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases/); it does not change the support claims of previously published artifacts. Package managers may warn or refuse installation when engine enforcement is enabled. Runtime behavior outside the supported range is not guaranteed.
 
 Check your version:
 

@@ -61,6 +61,7 @@ interface DocYaml {
   >;
   apiFilter?: "all" | "notes-only"; // 'notes-only' = only show exports in apiNotes
   readmeApiProjection?: "include" | "omit";
+  readmeMode?: "quickstart";
   related?: string[];
   sections?: Array<{ title: string; content: string }>;
   subpathExports?: Array<{ path: string; description: string }>;
@@ -135,6 +136,8 @@ interface PackageData {
   subpathExports?: Array<{ path: string; description: string }>;
   publicCoreProfile?: PublicCoreProfileProjection;
   projectedReadme?: string;
+  quickReadme: boolean;
+  aiGuideLink: string;
 }
 
 // ─── Constants ───────────────────────────────────────────────────────
@@ -158,6 +161,7 @@ const DOC_YAML_KEYS = new Set([
   "apiNotes",
   "apiFilter",
   "readmeApiProjection",
+  "readmeMode",
   "related",
   "sections",
   "subpathExports",
@@ -314,8 +318,6 @@ const UI_WEB_STYLE: PublicCoreProfileEntry = {
   manifestTarget: "./src/styles/web.css",
   tsup: null,
 };
-const UI_WEB_README =
-  "# HUA UI public candidate\n\nFor this candidate, start with the [installed public guide](./PUBLIC_GUIDE.md).\n";
 
 function loadUiWebProfile(
   packageDir: string,
@@ -359,13 +361,16 @@ function loadUiWebProfile(
     },
   };
   const expectedDevelopment = expected.devDependencies as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   if (expectedDevelopment?.["@hua-labs/motion-core"] !== undefined) {
     const workspaceDevelopment = manifest.devDependencies as
-      | Record<string, unknown>
-      | undefined;
-    const motionPath = join(ROOT, "packages", "hua-motion-core", "package.json");
+      Record<string, unknown> | undefined;
+    const motionPath = join(
+      ROOT,
+      "packages",
+      "hua-motion-core",
+      "package.json",
+    );
     assertRegularFile(motionPath, "UI 28-entry workspace Motion manifest");
     const motion = JSON.parse(readFileSync(motionPath, "utf8"));
     if (
@@ -399,13 +404,16 @@ function loadUiWebProfile(
       throw new Error(`UI 28-entry profile guide differs: ${file}`);
     }
   }
+  const readmePath = join(TEMPLATES_DIR, "ui-public-web-28-readme.md");
+  assertRegularFile(readmePath, "UI 28-entry README template");
+  const readme = readFileSync(readmePath, "utf8");
   if (
-    createHash("sha256").update(UI_WEB_README).digest("hex") !==
+    createHash("sha256").update(readme).digest("hex") !==
     assets?.["package/README.md"]
   ) {
     throw new Error("UI 28-entry profile README projection differs");
   }
-  return bytes;
+  return { bytes, readme };
 }
 
 function loadPublicCoreProfile(options: {
@@ -858,6 +866,9 @@ async function loadPackageData(dirName: string): Promise<PackageData | null> {
   // Parse doc.yaml
   const docYaml: DocYaml = parseYaml(readFileSync(docYamlPath, "utf-8"));
   assertExactKeys(docYaml, DOC_YAML_KEYS, `${dirName}: doc.yaml`);
+  if (docYaml.readmeMode !== undefined && docYaml.readmeMode !== "quickstart") {
+    throw new Error(`${dirName}: readmeMode must be quickstart`);
+  }
   if (
     docYaml.installation !== undefined &&
     typeof docYaml.installation !== "string"
@@ -921,7 +932,7 @@ async function loadPackageData(dirName: string): Promise<PackageData | null> {
     packageName: fullName,
     packageEngine: pkgJson.engines?.node,
     manifestExports: pkgJson.exports,
-    webProfile,
+    webProfile: webProfile?.bytes,
   });
   if (fullName === "@hua-labs/ui" && !publicCoreProfile) {
     throw new Error("hua-ui requires public-core-profile.json authority");
@@ -931,7 +942,7 @@ async function loadPackageData(dirName: string): Promise<PackageData | null> {
         detailedGuide: docYaml.detailedGuide,
         packageDir: pkgDir,
         packageFiles: pkgJson.files,
-        webProfile,
+        webProfile: webProfile?.bytes,
       })
     : (buildDocumentationAxProjection({
         detailedGuide: docYaml.detailedGuide,
@@ -1025,7 +1036,11 @@ async function loadPackageData(dirName: string): Promise<PackageData | null> {
           }))
       : docYaml.subpathExports,
     publicCoreProfile: publicCoreProfile?.projection,
-    projectedReadme: webProfile ? UI_WEB_README : undefined,
+    projectedReadme: webProfile?.readme,
+    quickReadme: docYaml.readmeMode === "quickstart",
+    aiGuideLink: (pkgJson.files ?? []).includes("AI_GUIDE.md")
+      ? "./AI_GUIDE.md"
+      : `https://github.com/HUA-Labs/hua-packages/blob/main/ai-docs/${aiYamlFilename(dirName)}`,
   };
 }
 

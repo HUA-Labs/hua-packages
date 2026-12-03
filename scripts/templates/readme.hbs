@@ -1,3 +1,30 @@
+{{#if quickReadme}}
+# {{fullName}}
+
+{{overview}}
+
+## Installation
+
+```bash
+{{#if installation}}
+{{{installation}}}
+{{else}}
+pnpm add {{fullName}}
+{{/if}}
+```
+
+## Quick Start
+
+```{{codeBlockLang}}
+{{{quickStart}}}
+```
+
+{{#if detailedGuide}}
+[Detailed Guide]({{{detailedGuide.link}}}) · [AI Guide]({{{aiGuideLink}}})
+{{else}}
+[AI Guide]({{{aiGuideLink}}})
+{{/if}}
+{{else}}
 # @hua-labs/{{shortName}}
 
 {{overview}}
@@ -109,3 +136,4 @@ The Detailed Guide is hosted in the public source repository and is not included
 ## License
 
 MIT — [HUA Labs](https://hua-labs.com)
+{{/if}}

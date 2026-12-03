@@ -32,7 +32,7 @@ Use the same project Dot configuration, preserve measured numeric `style.width`,
 and do not pin generated class names. `dot_discover`'s `webAuthoring` describes
 the advertised authoring contract. For ordinary DOM, load the returned CSS as
 well as applying the class; UI Box keeps its own `dot`/provider route.
-For the candidate adapter, check `result.structuredContent.ok`, then read
+For Dot MCP 0.3.0, check `result.structuredContent.ok`, then read
 `data.webAuthoring` for discovery or `data.{className,css}` for CSS. The pinned
 public `dot-mcp@0.2.0` completion (`partial`, not `prefix`) and resolution replies
 instead carry JSON in `result.content[0].text`; they do not provide `dot_css`.

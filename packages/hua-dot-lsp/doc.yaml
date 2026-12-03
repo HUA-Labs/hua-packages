@@ -1,4 +1,8 @@
-overview: "LSP server for the dot style engine — autocomplete, hover, and diagnostics for dot() utility strings in any editor."
+overview: "Run Dot completion, hover, and diagnostics in an editor over stdio."
+
+readmeMode: quickstart
+installation: |-
+  npm install --engine-strict --save-dev --save-exact @hua-labs/dot-lsp@0.2.0
 
 features:
   - "Autocomplete — bounded project-aware authoring projection from @hua-labs/dot/authoring with configured tokens and breakpoint prefixes; each response is capped at 500 items and is not complete engine coverage or resolver/support authority"
@@ -12,12 +16,8 @@ features:
   - "Initialize Identity — manifest-derived initialize server identity reports dot-lsp with the exact build-manifest version and does not create a JavaScript import API"
   - "Editor Distribution — the repository contains first-party VSIX source, but its release channel is channel-pending and this package does not claim Marketplace availability or a prebuilt VSIX"
 
-quickStart: |
-  # After the selected version/archive has been installed in this project:
+quickStart: |-
   ./node_modules/.bin/dot-lsp --stdio
-
-  # The LSP client sends initialize with optional JSON projectConfig data.
-  # First-party VSIX source exists in the platform workspace, but its distribution channel is pending.
 
 codeBlockLang: "bash"
 
@@ -81,13 +81,13 @@ sections:
 
       The client working directory must be the project containing that installation.
       For a global installation, use `dot-lsp` on the client's PATH instead. A registry
-      install selects its published artifact, not this internal workspace candidate.
+      install selects the version published in that registry.
       Inspect the selected manifest and initialize identity; do not infer publication
       or current features from these source docs.
 
   - title: Project Configuration
     content: |
-      The current installed candidate accepts validated JSON `projectConfig` data in
+      Version 0.2.0 accepts validated JSON `projectConfig` data in
       `initializationOptions.dot` or directly in `initializationOptions`. Pass the same
       data as the application and AOT build. It configures shared authoring completion,
       hover and diagnostic resolution; it does not execute application setup code.

@@ -1,270 +1,32 @@
-overview: "A collection of 60+ React animation hooks plus package-owned motion intent metadata. The root and native entries are React client runtimes; the /manifest subpath is a React-free server-safe metadata entry. The package bundles no external animation library, but consumers provide its declared React and target peers. Runtime performance depends on the component tree, device, browser or native host, and animation workload; the package does not promise a universal frame rate."
-docsUrl: "https://docs.hua-labs.com"
+overview: "React animation hooks and motion recipes for Web and React Native."
 detailedGuide:
   path: "./DETAILED_GUIDE.md"
   distribution: "packed"
-  description: "Entry selection, peer boundaries, reduced motion, and measured performance guidance"
+  description: "Supported environments, recipes, API contracts, and upgrade steps"
 
 features:
-  - "60+ animation hooks — Fade, slide, scale, scroll, interactions, gestures, orchestration"
-  - "Explicit entry boundaries — React root, React Native, and React-free manifest subpath"
-  - "No bundled animation library — React and target runtimes remain declared peers"
-  - "Ref-based Web hooks — style and lifecycle behavior without a universal performance guarantee"
-  - "SSR import boundary — root can resolve with React, while hooks and components remain client runtime APIs"
-  - "React Native — 10 native hooks via Animated API with an explicit react-native peer"
-  - "AX motion intent manifest — typed package-owned metadata for AI builders"
-  - "Motion intent projection catalog — JSON-serializable read-only contract for future SDUI/MCP consumers"
-  - "Native reduced motion bridge — boolean preference plus explicit readiness state"
+  - "Animation hooks, an opt-in app motion recipe preview, and a React-free motion catalog"
 
 installation: |-
-  # Published 2.4.2 declares Node >=20.0.0. Keep your existing pin until you can migrate.
-  # For the next release candidate, first use Node ^24.22.3 || ^26.13.1.
-  # Set it for local installs, CI, builds, and any Node server that loads the package.
-  node --version
-
-  # After the public version is selected and available in your registry:
-  # Set MOTION_CORE_VERSION to that exact version before running these commands.
-  npm view "@hua-labs/motion-core@${MOTION_CORE_VERSION:?Set the selected public Motion Core version}" engines.node
-  # Confirm this range accepts your Node version before installing.
-  npm install --engine-strict --save-exact "@hua-labs/motion-core@${MOTION_CORE_VERSION:?Set the selected public Motion Core version}"
+  # Use Node ^24.22.3 or ^26.13.1 and React 19 or later.
+  npm install --engine-strict --save-exact @hua-labs/motion-core@3.0.0
 
 quickStart: |
   'use client';
 
-  import { useFadeIn, useSlideUp } from '@hua-labs/motion-core';
+  import { useFadeIn } from '@hua-labs/motion-core';
 
-  function Hero() {
-    const fadeIn = useFadeIn({ duration: 800, autoStart: true });
-    const slideUp = useSlideUp({ delay: 200, autoStart: true });
-
-    return (
-      <div>
-        <h1 ref={fadeIn.ref} style={fadeIn.style}>Welcome</h1>
-        <p ref={slideUp.ref} style={slideUp.style}>Animated content</p>
-      </div>
-    );
+  export function Greeting() {
+    const fade = useFadeIn<HTMLParagraphElement>({ duration: 400, autoStart: true });
+    return <p ref={fade.ref} style={fade.style}>Hello, motion.</p>;
   }
 
+readmeApiProjection: omit
+
 sections:
-  - title: "Runtime And Entry Boundaries"
+  - title: "AI Guide"
     content: |
-      Choose the entry from the runtime that will execute it:
-
-      | Import | Runtime boundary | Required peer at execution |
-      | --- | --- | --- |
-      | `@hua-labs/motion-core` | React/Web client hooks, components, profiles, engines, and metadata | `react`; `react-dom` remains optional and is not imported by the package root |
-      | `@hua-labs/motion-core/native` | React Native Animated hooks and the shared non-DOM engine surface | `react` and `react-native` |
-      | `@hua-labs/motion-core/manifest` | Static motion intent manifest and projection catalog | none; `./manifest` is the React-free server-safe metadata entry |
-
-      The package root may be resolved by an SSR build when React is present,
-      but its hooks and components execute on the client. It is not a
-      peer-absent server utility. The explicit `./manifest` entry is the
-      peer-absent server-safe choice. The `react-native` export condition on the
-      package root resolves to the same runtime family as `./native`.
-
-      Built ESM root and native entry files carry `"use client"`. CJS outputs,
-      shared chunks, and the complete manifest import graph do not.
-
-  - title: "2.x Sequence Compatibility"
-    content: |
-      `useSequence` remains available in the 2.x line as a deprecated compatibility bridge for existing applications that imported it from `@hua-labs/motion-core`.
-
-      New code should use `useOrchestration`, which is the supported timeline API for seek, speed, reverse playback, and explicit timeline steps. Existing `useSequence` users can keep their current imports while planning a migration; removal should only happen in a future major release with a separate migration window.
-
-      The preserved 2.x exports are:
-
-      - `useSequence`
-      - `SequenceConfig`
-      - `OrchestrationConfig`
-      - `SequenceOrchestrationConfig`
-
-      Copyable migration recipe:
-
-      The legacy `useSequence` item delay and the `useFadeIn`/`useSlideUp`
-      hook durations are milliseconds. The `useOrchestration` step durations
-      and absolute start delays are seconds.
-
-      ```tsx
-      import {
-        useFadeIn,
-        useSlideUp,
-        useSequence,
-        useOrchestration
-      } from '@hua-labs/motion-core';
-
-      function LegacySequence() {
-        const sequence = useSequence([
-          { hook: () => useFadeIn({ autoStart: false }) },
-          { hook: () => useSlideUp({ autoStart: false }), delay: 150 }
-        ]);
-
-        return <button onClick={sequence.start}>Play</button>;
-      }
-
-      function OrchestratedSequence() {
-        const fade = useFadeIn({ autoStart: false, duration: 400 });
-        const slide = useSlideUp({ autoStart: false, duration: 400 });
-        const timeline = useOrchestration({
-          autoStart: false,
-          timeline: [
-            { id: 'fade', duration: 0.4, onStart: fade.start },
-            { id: 'slide', duration: 0.4, delay: 0.15, onStart: slide.start }
-          ]
-        });
-
-        return (
-          <>
-            <div ref={fade.ref} style={fade.style}>Title</div>
-            <div ref={slide.ref} style={slide.style}>Body</div>
-            <button onClick={timeline.play}>Play</button>
-          </>
-        );
-      }
-      ```
-
-      Control mapping:
-
-      - `sequence.start()` -> `timeline.play()`
-      - `sequence.stop()` -> `timeline.stop()`
-      - `sequence.pause()` -> `timeline.pause()`
-      - `sequence.resume()` -> `timeline.play()` after pause. Playback
-        continues from the paused position without restarting step callbacks.
-      - `sequence.reset()` -> `timeline.reset()`
-
-  - title: "Timeline Recipe Helpers"
-    content: |
-      Use timeline recipe helpers when `useOrchestration` is the right engine but hand-writing offsets makes the timeline harder to read.
-
-      ```tsx
-      import {
-        createSequenceTimeline,
-        createStaggerTimeline,
-        createParallelTimeline,
-        useOrchestration
-      } from '@hua-labs/motion-core';
-
-      const sequence = createSequenceTimeline(['title', 'body', 'cta'], {
-        duration: 0.3,
-        gap: 0.08,
-        ease: 'ease-out'
-      });
-
-      const stagger = createStaggerTimeline(['card-1', 'card-2', 'card-3'], {
-        duration: 0.3,
-        staggerDelay: 0.08
-      });
-
-      const parallel = createParallelTimeline(['image', 'caption'], {
-        duration: 0.45
-      });
-
-      function StaggerExample() {
-        const timeline = useOrchestration({ autoStart: false, timeline: stagger });
-        return <button onClick={timeline.play}>Play stagger</button>;
-      }
-      ```
-
-      These helpers return plain `MotionStep[]` values for `useOrchestration`.
-      Recipe durations, gaps, delays, and stagger delays are seconds. The
-      stagger starts at 0, 80, and 160 ms and ends at 460 ms. The start offsets
-      are measured from the beginning of the timeline. The orchestration
-      timeline's optional total `duration` and `seek(time)` use seconds too.
-      `useOrchestration`'s `loopDelay` and the separate `useStagger` hook's
-      `duration` and `staggerDelay` are milliseconds.
-      With `loop: true`, `loopCount` counts additional passes after the
-      first play. Zero plays once, and `-1` repeats indefinitely.
-      The finite run completes once after the final pass. Stop and reset
-      cancel a pending repeat.
-      They do not replace hooks, callbacks, or direct timeline authoring. Use
-      direct `useOrchestration` steps when each item needs custom callbacks;
-      use recipe helpers when the timeline shape is the main repetition.
-
-      For a stagger that leaves content visible before hydration in
-      reduced-motion mode and stops when the preference changes, see the
-      [complete React example](./DETAILED_GUIDE.md#sequence-compatibility).
-
-  - title: "AX Motion Intent Manifest"
-    content: |
-      `@hua-labs/motion-core` owns a typed static motion intent manifest for AI builders and future projection layers.
-
-      ```tsx
-      import {
-        getMotionIntentManifest,
-        getNativeMotionParityTable
-      } from '@hua-labs/motion-core';
-
-      const intents = getMotionIntentManifest();
-      const nativeParity = getNativeMotionParityTable();
-      ```
-
-      The manifest separates target availability from support level:
-
-      - targets: `web`, `native`, `sdui`, and `mcp`;
-      - support levels: `direct`, `selected-subset`, `manifest-only`, `planned`, or `unsupported`;
-      - SDUI is `manifest-only`: schema `1.1.0` can declare catalog-backed motion intent metadata, but renderer execution remains a later adapter gate;
-      - MCP is `manifest-only` until a later read-only resource/tool projects this package-owned metadata.
-
-      For consumers that need a stable projection shape, use the JSON-serializable catalog:
-
-      ```tsx
-      import {
-        getMotionIntentProjectionCatalog
-      } from '@hua-labs/motion-core';
-
-      const catalog = getMotionIntentProjectionCatalog();
-      ```
-
-      The projection includes the schema version, source package name, intent metadata, hook references, profile keys, and per-target support. It is still package-owned metadata: it does not generate SDUI schemas, expose MCP resources, probe runtime state, or grant App-live route authority.
-
-  - title: "React Native Motion Parity"
-    content: |
-      The native entry point is a selected React Native Animated subset, not full web parity.
-
-      Direct native hooks currently cover fade, slide directions, and scale. Bounce, spring, pulse, and stagger are represented as selected subset behavior. Orchestration is manifest-only on native until a dedicated RN orchestration hook exists.
-
-      Native consumers can read reduced-motion preference through
-      `AccessibilityInfo`. Use the state form when the initial asynchronous
-      readiness boundary matters:
-
-      ```tsx
-      import { Animated, Text } from 'react-native';
-      import {
-        useFadeIn,
-        useReducedMotionState
-      } from '@hua-labs/motion-core/native';
-
-      function NativeCard() {
-        const fade = useFadeIn({ duration: 400, autoStart: true });
-        const { prefersReducedMotion, isReady } = useReducedMotionState();
-
-        return (
-          <Animated.View style={fade.style}>
-            <Text>
-              {!isReady ? 'Checking preference' : prefersReducedMotion ? 'Static' : 'Animated'}
-            </Text>
-          </Animated.View>
-        );
-      }
-      ```
-
-      `useReducedMotionState` exposes readiness while
-      `AccessibilityInfo.isReduceMotionEnabled()` resolves and then listens for
-      `reduceMotionChanged`. `useReducedMotion()` remains the boolean convenience
-      form and initially returns `false` until that asynchronous read completes.
-
-  - title: "Performance Evidence Limits"
-    content: |
-      The Web hooks use a mix of React state, refs, CSS transitions,
-      `requestAnimationFrame`, timers, observers, and direct element style
-      updates. The exact path depends on the selected hook. The package does not
-      guarantee a universal frame rate or that every hook bypasses React
-      reconciliation.
-
-      Measure the actual component tree on the target browser or native host.
-      Use `usePerformanceMonitor` as a diagnostic input, not as proof that a
-      workload is fast. Limit concurrent work, clean up observers and timers,
-      respect reduced-motion preference, and profile long lists or complex
-      orchestration on representative devices.
+      [Motion Core AI guide](https://github.com/HUA-Labs/hua-packages/blob/main/ai-docs/motion-core.ai.yaml)
 
 subpathExports:
   - path: "native"

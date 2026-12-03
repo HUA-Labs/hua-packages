@@ -8,7 +8,7 @@ package:
   description: "Build-time static extraction for @hua-labs/dot — Vite and Babel plugins"
   license: "MIT"
 
-overview: "Build-time static extraction for @hua-labs/dot. Replaces authorized static dot() calls with pre-computed style objects while leaving ambiguous or dynamic calls at runtime. Provides a parser-backed Vite transform and a Babel plugin for explicit Babel pipelines such as Metro. AOT output follows the @hua-labs/dot resolver and AX catalog; this package does not define independent capability truth."
+overview: "Extract statically verified Dot styles in Vite or Babel builds."
 
 exports:
   main:

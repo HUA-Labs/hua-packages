@@ -4,6 +4,29 @@
 
 ### Minor Changes
 
+- Added `/authoring` for bounded project-aware token completion and inspection.
+  The root, class, native, Flutter, and codegen entries and the `dot-codegen`
+  command continue to work. Use `createDot(config)` for independent engine instances.
+- CSS generation resolves project configuration on the first call. Configured
+  classes keep separate cache identities, and class and inline resolution agree
+  for shared settings such as `rounded-lg`. Regenerate CSS and markup together
+  after changing config and use the returned class name.
+- Request-scoped Node CSS collection isolates overlapping requests, including
+  the first synchronous call after import. The production Next Docs comparison
+  observed distinct initial-request rules and correct styles across client
+  navigation. Use explicit scopes for concurrency and the matching stylesheet
+  or Shadow Root. Edge rendering remains outside that observation.
+- Resolver updates cover composition and priority, state maps, geometry and
+  units, gradients, shadows, and Web `tabular-nums`. Inspect adapter drops and
+  approximations using `dotExplain`. Flutter wire output remains recipe data.
+  Native core drops `tabular-nums`; a target-specific Text host can support it.
+- Cached style output is deeply frozen. Copy values before applying explicit
+  overrides. For example, spread `dot("p-4")` into a new object; the installed
+  example retains the 16px base value. Copy nested state/recipe values at the
+  level you change.
+- All four Dot packages move from Node `>=20.16.0` to
+  `^24.22.3 || ^26.13.1`. Upgrade development, CI and SSR before installing.
+
 - 6c7fbd8: Update Dot's project-aware CSS and authoring tools, ship the AOT guide and expose the installed MCP discovery contract.
 
 ## 0.3.0

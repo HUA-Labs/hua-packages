@@ -2,14 +2,61 @@
 
 ## 3.0.0
 
-### Major Changes
+Upgrade from the previous npm release, 2.4.1.
 
-- ebbf138: Adopt the public UI 3.0.0 major release alongside the matching Dot family.
+### Added and improved
 
-### Patch Changes
+- Added the public `@hua-labs/ui/styles/web.css` entry for React Web. Pair it
+  with `WebStylesProvider` for responsive, state, and theme Dot on supported
+  hosts. Apps can compose those tokens with their own Web classes and explicit
+  styles. UI uses Dot 0.4.0.
+- Expanded public Web class support on form controls, feedback, navigation,
+  overlays, dashboard cards and tables, Kanban parts, and landing sections.
+  The detailed guide explains the style inputs and the host-specific boundaries.
+- Added explicit Landing and ActionToolbar styling inputs alongside legacy
+  calls. Updated responsive styling on supported form and overlay hosts,
+  Avatar image and fallback, code displays, theme and language controls,
+  motion cards, and Carousel.
+- The retained `@hua-labs/ui/sdui` entry exposes V1 schema validation,
+  manifest/host diagnostics, and rendering examples. Registered Web host
+  handling now covers more form, layout, feedback, navigation, and overlay
+  paths. Verified examples include Box with Label/Input, the Card family
+  and Header/Spacer. Check the manifest for your node and the host's style
+  capabilities.
+- Updated Select form, keyboard and accessible-name behavior, and fixed
+  YearlyHeatmap dropping the current day in a 53-week leap-year edge case.
+  Added the missing React DOM peer classification for Web portal entry points.
+- Shipped a public quick start, an installed detailed guide, and an AI guide
+  that does not require the internal UI MCP adapter.
 
-- Updated dependencies [6c7fbd8]
-  - @hua-labs/dot@0.4.0
+### Compatibility and migration
+
+- Node `^24.22.3 || ^26.13.1` replaces `>=20.16.0`. React 19 remains the
+  minimum. The optional React Native peer now starts at 0.78.0. Use matching
+  React DOM for Web. The optional Motion Core minimum is now 2.4.1.
+  Stable Motion Core 3.0.0 is in range. Existing in-range stable versions
+  can be retained. A 3.0.0 prerelease is outside the declared peer range.
+- All 27 public import paths from 2.4.1 remain; `/styles/web.css` makes 28.
+  The V1 validator is exposed by `/sdui`; `/sdui/validation` and `/ax`
+  remain workspace-only. Register an app-provided Lucide resolver if using
+  Lucide icons. See the detailed guide for optional Kanban peers.
+- Add a visible associated `Label` or an explicit `aria-label` to every
+  Select. Native options continue to use the browser's picker.
+- Markdown raw HTML is escaped. Review snapshots and content that relied on
+  raw markup rendering. Directional overrides can change the shape of a
+  merged style object; compare computed values or the resulting longhands.
+- Existing legacy Dot inputs on Landing and ActionToolbar still work.
+  Prefer the new explicit Dot and app class props when adding styles.
+
+### Support boundaries
+
+The Web provider example and V1 form are available through the public install.
+Conditional and SDUI styles vary by host. For example, the Web Checkbox row
+and Switch track keep base padding for the tested breakpoint pair, and
+Tooltip and Popover apply node Dot to the wrapper. The V1 host examples
+document Panel's named style variants and where to check computed styles.
+Native picker appearance and device behavior depend on the runtime. The UI MCP adapter remains internal. See
+the [upgrade guide](./DETAILED_GUIDE.md#upgrade-from-241) for steps and examples.
 
 ## 2.4.1
 

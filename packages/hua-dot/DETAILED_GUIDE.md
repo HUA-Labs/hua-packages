@@ -1,5 +1,16 @@
 # @hua-labs/dot — Detailed Guide
 
+## Supported environment and first run
+
+Use Node.js `^24.22.3 || ^26.13.1` for this release. Run `node --version`
+in the process that will install or run the package.
+
+```sh
+npm install --engine-strict --save-exact @hua-labs/dot@0.4.0
+```
+
+Continue to [Installation & Configuration](#installation--configuration) for setup and examples.
+
 Complete technical reference for the cross-platform style engine.
 
 ---
@@ -59,9 +70,7 @@ It is not a request-isolated pure function across configuration changes.
 
 ## Installation & Configuration
 
-```bash
-pnpm add @hua-labs/dot
-```
+Install the pinned release in [Supported environment and first run](#supported-environment-and-first-run), then configure the engine as needed.
 
 ### Default usage (no config needed)
 
@@ -158,9 +167,8 @@ createDotConfig({
 overrides and creates fresh input/token caches. It does not incrementally merge
 with the previous call. `createDotConfig()` restores defaults. Configuration is
 shared by consumers of that module instance, not request-local. Do not mutate the
-returned config/tokens directly; call the public setter instead. Class consumers
-on public/older installations keep explicit `syncClassConfig()` after setup.
-The internal #3168 candidate instead lets global collecting `dotClass`/`dotCSS`
+returned config/tokens directly; call the public setter instead. Class consumers on 0.3.0 keep explicit `syncClassConfig()` after setup.
+Version 0.4.0 lets global collecting `dotClass`/`dotCSS`
 read the active configuration automatically; see the
 [version-scoped class setup](#request-scopes-and-configuration) before omitting sync.
 
@@ -224,7 +232,7 @@ Use `dot("tabular-nums")` for an inline style or
 Both emit `font-variant-numeric: tabular-nums`. Numeric glyph alignment
 depends on the font's tabular figures.
 
-The installed candidate's MCP `dot_validate` recognizes the token and
+Dot MCP 0.3.0's `dot_validate` recognizes the token and
 `dot_resolve` returns `fontVariantNumeric: "tabular-nums"` for web.
 
 | Target | Output for `tabular-nums` |
@@ -1369,9 +1377,8 @@ collector: concurrent SSR isolation is **not** guaranteed there. Browser calls
 use the existing shared style injection path. This is not per-request theme
 configuration; `createDotConfig`/`syncClassConfig` remain global setup.
 
-**Installation boundary:** retain explicit sync for public/older archives unless
-their selected source/release is verified to contain the change. The internal
-#3168 candidate makes global collecting `dotClass` and `dotCSS` read the active
+**Installation boundary:** retain explicit sync on 0.3.0. Version 0.4.0
+makes global collecting `dotClass` and `dotCSS` read the active
 global configuration on every call, including settings applied after the class
 entry was loaded. Manual sync is not required for that configuration update;
 the exported `syncClassConfig()` still clears class compilation/cache and emission
@@ -1379,12 +1386,9 @@ state for compatible callers. It does not turn configuration into request-local
 state or remove styles already inserted into a browser. The portable example
 keeps the call so it also works on the earlier setup contract.
 
-No public npm release containing #3168 is selected by this guide. Verify the
-installed artifact, not just its manifest number, before applying candidate-only
-behavior. Isolated `createDot(config)` engines remain captured; changing the
+Isolated `createDot(config)` engines retain their initial configuration. Changing the
 legacy global configuration does not reconfigure them. Legacy variant factories
-still need recreation after global setup changes. Utility support depends on
-the installed Dot build. Web builds that include #3174 support
+still need recreation after global setup changes. Version 0.4.0 supports
 [`tabular-nums`](#tabular-numerals-on-web) with the default configuration.
 
 ### DotClassOptions
@@ -2088,3 +2092,27 @@ validation, full percentage/expression grammar or target/device rendering.
 Swift retains approximate additional lineSpacing for multipliers above1;
 Compose still does not emit IR line height. Unchanged compiler/device matrices
 are not implied. DS001 semantic density/font policy remains application-owned.
+
+## Upgrade from 0.3.0
+
+- Move development, CI and Node SSR to the supported Node range before updating.
+  The root, class, native, Flutter and codegen entries and the `dot-codegen`
+  executable remain available. Use `@hua-labs/dot/authoring` for editor suggestions.
+- Copy a resolved value before adding overrides. For example,
+  `{ ...dot("p-4"), padding: "19px" }` preserves the cached 16px result.
+  Copy nested objects too if you need to modify them.
+- Keep the same project settings in SSR and the browser. CSS resolves changed
+  settings on the first call, and class identities can change with settings.
+  Regenerate CSS and markup together and use the returned class name.
+  Use `createDot(config)` for independently configured instances.
+- Collect overlapping Node requests in separate
+  `dotRunInScope` or `dotRunInScopeAsync` calls. Mount the returned CSS in
+  the document or matching Shadow Root. See the class-mode section for
+  configuration, scoping and request boundaries. Scope collection does not
+  isolate singleton configuration. Edge and other framework hosts need their
+  own verification.
+- Use a breakpoint for inline responsive resolution, or load generated CSS for
+  viewport updates. Use `dotExplain` for approximations and dropped styles.
+  Flutter output is recipe data, and native adapters have target-specific limits.
+  `tabular-nums` resolves on Web; Native core output drops it. Flutter Text's
+  consumer-specific support does not extend to arbitrary Flutter hosts.

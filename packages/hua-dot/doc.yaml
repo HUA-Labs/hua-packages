@@ -1,4 +1,9 @@
-overview: "Cross-platform utility style engine for Web, React Native, and Flutter. Parses Tailwind-inspired utility strings into web style objects or target-specific style/recipe data. Zero runtime dependencies and framework-agnostic; browser CSS resources and native renderers remain consumer responsibilities."
+overview: "Resolve utility strings to Web, React Native, or Flutter style data."
+
+readmeMode: quickstart
+codeBlockLang: "js"
+installation: |-
+  npm install --engine-strict --save-exact @hua-labs/dot@0.4.0
 
 detailedGuide:
   path: "./DETAILED_GUIDE.md"
@@ -6,7 +11,7 @@ detailedGuide:
   description: "Flutter entry, recipe wire, target boundaries, and advanced style-engine guidance"
 
 features:
-  - "[Web migration ownership](./DETAILED_GUIDE.md#ui-web-migration-boundary): DOM class CSS and request-scoped SSR remain separate from a UI provider and candidate release selection."
+  - "[Web migration ownership](./DETAILED_GUIDE.md#ui-web-migration-boundary): DOM class CSS and request-scoped SSR remain separate from a UI provider."
   # ── Core Styling ──
   - "dot() — utility string → CSSProperties (or RN StyleSheet / FlutterRecipe via adapter)"
   - "Broad utility coverage — spacing, colors, typography, layout, sizing, border, flexbox, z-index, shadow, opacity, transform, transition, animation, backdrop, positioning, grid, ring, filter, interactivity, line-clamp, mix-blend, gradient, object-fit, float, table, list, scroll, touch-action, will-change, word-break, isolation, bg-clip, font-smoothing, divide"
@@ -68,105 +73,10 @@ features:
   - "clearDotCache() — clear borrowed-result input/token caches; createDotConfig already creates fresh caches"
   - "Build-time codegen subpath and dot-codegen CLI — explicit definitions to bounded SwiftUI/Compose source mappings; scalar transform units normalize, unresolved offsets are omitted; compile with the target SDK"
 
-quickStart: |
-  import { dot, dotMap, dotExplain, createDotConfig, adaptFlutter,
-           CAPABILITY_MATRIX, PROPERTY_TO_FAMILY } from '@hua-labs/dot';
+quickStart: |-
+  import { dot } from "@hua-labs/dot";
 
-  // Basic usage
-  const style = dot('p-4 flex items-center bg-primary-500 text-white rounded-lg');
-  // { padding: '16px', display: 'flex', alignItems: 'center', ... }
-
-  // React Native target (explicit)
-  dot('p-4 rounded-lg shadow-lg rotate-45', { target: 'native' });
-  // { padding: 16, borderRadius: 8, shadowColor: '#000000', ..., transform: [{ rotate: '45deg' }] }
-
-  // React Native via native subpath (auto target)
-  // import { dot } from '@hua-labs/dot/native';
-  // dot('p-4 rounded-lg') → { padding: 16, borderRadius: 8 }
-
-  // Flutter target → FlutterRecipe
-  const recipe = dot('p-4 bg-blue-500 rounded-lg', { target: 'flutter' });
-  // { padding: { top: 16, right: 16, bottom: 16, left: 16 },
-  //   decoration: { color: '#0079b1', borderRadius: { topLeft: 8, ... } } }
-
-  // adaptFlutter() directly
-  adaptFlutter({ padding: '16px', backgroundColor: '#3b82f6', borderRadius: '8px' });
-  // → FlutterRecipe
-
-  // Flutter pre-bound entry + versioned JSON wire data
-  // import { dot, createFlutterRecipeWire, serializeFlutterRecipeWire }
-  //   from '@hua-labs/dot/flutter';
-  // dot('p-4 rounded-lg') → FlutterRecipe
-  // serializeFlutterRecipeWire(createFlutterRecipeWire('p-4 cursor-pointer'))
-  // → deterministic hua.dot.flutter.recipe v1 JSON (recipe data, not widgets)
-
-  // Gradient
-  dot('bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500');
-  // { backgroundImage: 'linear-gradient(to right, #0079b1, #8650c5, #b33b8a)' }
-
-  // Dark mode
-  dot('bg-white dark:bg-gray-900', { dark: true });
-  // { backgroundColor: '#121418' }
-
-  // Responsive (mobile-first cascade)
-  dot('p-4 md:p-8 lg:p-12', { breakpoint: 'lg' });
-  // { padding: '48px' }
-
-  // Custom breakpoints
-  createDotConfig({ breakpoints: ['tablet', 'desktop'] });
-  dot('p-4 tablet:p-8', { breakpoint: 'tablet' });
-  // { padding: '32px' }
-
-  // State variants (hover/focus/active)
-  dotMap('bg-white hover:bg-gray-100 focus:bg-gray-200');
-  // { base: { backgroundColor: '#ffffff' }, hover: { backgroundColor: '#dee1e4' }, focus: { backgroundColor: '#c1c4c8' } }
-
-  // Ring + shadow composition (merged into one boxShadow string)
-  dot('ring-2 shadow-md');
-  // { boxShadow: '0 0 0 2px ..., 0 4px 6px -1px rgba(0,0,0,0.1)' }
-
-  // Capability reporting
-  dotExplain('p-4 blur-md grid grid-cols-3', { target: 'native' });
-  // { styles: { padding: 16 }, report: { _dropped: ['filter','gridTemplateColumns'], _capabilities: {...} } }
-
-  // Capability matrix lookup
-  CAPABILITY_MATRIX['gradient'];  // { web: 'native', native: 'unsupported', flutter: 'recipe-only' }
-  PROPERTY_TO_FAMILY['backgroundImage'];  // 'gradient'
-
-  // Interactivity
-  dot('cursor-pointer select-none pointer-events-auto');
-  // { cursor: 'pointer', userSelect: 'none', pointerEvents: 'auto' }
-
-  // Arbitrary values
-  dot('w-[300px] bg-[#ff0000] p-[2rem]');
-  // { width: '300px', backgroundColor: '#ff0000', padding: '2rem' }
-
-  // Opacity modifier
-  dot('bg-primary-500/50 text-gray-900/80');
-  // { backgroundColor: 'rgb(43 108 214 / 0.5)', color: 'rgb(18 20 24 / 0.8)' }
-
-  // Ring (focus ring styling)
-  dotMap('ring-2 focus:ring-blue-500');
-  // { base: { boxShadow: '0 0 0 2px var(--color-ring)' }, focus: { boxShadow: '0 0 0 2px #0079b1' } }
-
-  // Space + line-clamp
-  dot('flex flex-col space-y-4 line-clamp-3');
-  // { display: 'flex', flexDirection: 'column', rowGap: '16px', overflow: 'hidden', ... }
-
-  // Negative values + transform accumulation
-  dot('-m-4 rotate-45 scale-110');
-  // { margin: '-16px', transform: 'rotate(45deg) scale(1.1)' }
-
-  // !important modifier
-  dot('!p-4 !bg-white');
-  // { padding: '16px !important', backgroundColor: '#ffffff !important' }
-
-  // Custom tokens
-  createDotConfig({
-    theme: { colors: { brand: { 500: '#6630E6' } }, spacing: { '18': '72px' } },
-  });
-  dot('bg-brand-500 p-18');
-  // { backgroundColor: '#6630E6', padding: '72px' }
+  console.log(dot("p-4").padding); // 16px
 
 related:
   - "hua"
@@ -183,7 +93,7 @@ sections:
       [Detailed Guide](./DETAILED_GUIDE.md#request-scopes-and-configuration) and
       include returned CSS in that response. The selected UI package's Web Styles
       Migration guide separates its provider/CSS setup, compatibility classDot,
-      historical public pins and candidate source. A workspace version, MCP tool
+      historical public pins and the current API. A workspace version, MCP tool
       result or source import is not tarball/installed-browser release proof.
   - title: "Native source generation"
     content: |
@@ -255,7 +165,7 @@ sections:
       install CSS. MCP consumers start with `tools/list`. Published
       `dot-mcp@0.2.0` exposes `dot_complete` for suggestions. If the selected
       adapter exposes `dot_discover` and `dot_css`, use them to inspect
-      candidate capabilities and CSS. The editor subpath is a separate API. Check runtime values
+      the installed 0.3.0 capabilities and CSS. The editor subpath is a separate API. Check runtime values
       and target rendering independently.
 
   - title: "AI / Operator Guide"

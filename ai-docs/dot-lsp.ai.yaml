@@ -8,7 +8,7 @@ package:
   description: "LSP server for the dot style engine — autocomplete, hover, diagnostics"
   license: "MIT"
 
-overview: "LSP server for the dot style engine — autocomplete, hover, and diagnostics for dot() utility strings in any editor."
+overview: "Run Dot completion, hover, and diagnostics in an editor over stdio."
 
 exports:
   main:

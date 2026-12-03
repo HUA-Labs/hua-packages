@@ -8,7 +8,7 @@ package:
   description: "HUA Motion Core - Essential animation hooks for React developers"
   license: "MIT"
 
-overview: "A collection of 60+ React animation hooks plus package-owned motion intent metadata. The root and native entries are React client runtimes; the /manifest subpath is a React-free server-safe metadata entry. The package bundles no external animation library, but consumers provide its declared React and target peers. Runtime performance depends on the component tree, device, browser or native host, and animation workload; the package does not promise a universal frame rate."
+overview: "React animation hooks and motion recipes for Web and React Native."
 
 exports:
   main:
@@ -361,15 +361,7 @@ exports:
       description: "Server-safe static motion intent manifest and projection catalog without React hook/runtime exports"
 
 features:
-  - "60+ animation hooks — Fade, slide, scale, scroll, interactions, gestures, orchestration"
-  - "Explicit entry boundaries — React root, React Native, and React-free manifest subpath"
-  - "No bundled animation library — React and target runtimes remain declared peers"
-  - "Ref-based Web hooks — style and lifecycle behavior without a universal performance guarantee"
-  - "SSR import boundary — root can resolve with React, while hooks and components remain client runtime APIs"
-  - "React Native — 10 native hooks via Animated API with an explicit react-native peer"
-  - "AX motion intent manifest — typed package-owned metadata for AI builders"
-  - "Motion intent projection catalog — JSON-serializable read-only contract for future SDUI/MCP consumers"
-  - "Native reduced motion bridge — boolean preference plus explicit readiness state"
+  - "Animation hooks, an opt-in app motion recipe preview, and a React-free motion catalog"
 
 ax:
   schemaVersion: "hua-package-ax.v1"

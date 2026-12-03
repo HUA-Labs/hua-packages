@@ -1,5 +1,16 @@
 # @hua-labs/dot-mcp Detailed Guide
 
+## Supported environment and first run
+
+Use Node.js `^24.22.3 || ^26.13.1` for this release. Run `node --version`
+in the process that will install or run the package.
+
+```sh
+npm install --engine-strict --save-exact @hua-labs/dot-mcp@0.3.0
+```
+
+Continue to [Installation & Setup](#installation--setup) for setup and examples.
+
 MCP server for the [@hua-labs/dot](https://www.npmjs.com/package/@hua-labs/dot) style engine.
 
 ---
@@ -82,25 +93,20 @@ error envelope instead of assuming every response reached package code.
 
 ## Installation & Setup
 
-Choose the published adapter version for the project and set `DOT_MCP_VERSION`
-to that exact version. From the project directory run:
+Start `./node_modules/.bin/dot-mcp` in the MCP client's stdio
+configuration and call `tools/list`. Version 0.3.0 lists nine tools:
+`dot_resolve`, `dot_explain`, `dot_flutter_wire`, `dot_complete`,
+`dot_capabilities`, `dot_validate`, `dot_discover`, `dot_css` and
+`dot_aot_transform`.
 
-```sh
-npm install --save-exact "@hua-labs/dot-mcp@${DOT_MCP_VERSION:?Set DOT_MCP_VERSION to the selected published version}"
-```
+Call `dot_discover` with `{}` or read `hua-dot://capabilities`. Both expose
+the same installed coverage data. Call `dot_css` with
+`{"input":"p-4 md:p-8"}` to inspect class names, padding and the media rule.
+The application must install the stylesheet. See the client configuration
+below for the stdio launch shape.
 
-For a local release candidate, install the three matching archives instead. Set
-each variable to its absolute tarball path:
-
-```sh
-npm install --save-exact "$DOT_CORE_TGZ" "$DOT_AOT_TGZ" "$DOT_MCP_TGZ"
-```
-
-Both installations provide `./node_modules/.bin/dot-mcp`. Point your MCP client at
-that executable and inspect `tools/list`. Published 0.2.0 declares Node.js
->=20.16.0 and lists six tools. The nine-tool build requires Node.js
-`^24.22.3 || ^26.13.1`. When `dot_discover` is listed, call it with `{}`
-or read the `hua-dot://capabilities` resource for the installed build.
+The previous 0.2.0 supports Node.js `>=20.16.0` and reports the first six
+tools only. It has no discovery resource or CSS/AOT operations.
 
 ---
 
@@ -122,17 +128,17 @@ enveloped payloads must be distinguished below.
 2. Calls the appropriate dot engine function (`dot()`, `dotExplain()`, or validation logic), delegates Flutter wire bytes to `@hua-labs/dot/flutter`, or reads the shared Dot authoring catalog.
 3. Serializes the result to a JSON string and returns it inside the MCP `content` array.
 
-The platform candidate uses the default Dot settings when the request omits project data.
+Version 0.3.0 uses the default Dot settings when the request omits project data.
 Its `dot_complete`, `dot_resolve`, `dot_explain`, `dot_validate`, `dot_css`, and
 `dot_aot_transform` accept the same data-only `projectConfig` object as the
 LSP and AOT build. For BIT exports, pass the selected mode's Dot configuration
 object. Configuration is scoped to the request.
 
-Use advertised `dot_discover` to find candidate tools and read their diagnostic
+Use advertised `dot_discover` to find the installed tools and read their diagnostic
 limits. For a specific input, use `dot_validate` to check token recognition and
 `dot_explain` to read styles and target exclusions. Both diagnostic tools return
 JSON in `content[0].text`. Discovery uses the `hua.package-mcp.v1` envelope. See
-the [web and Native example](#candidate-example-web-and-native-numerals).
+the [web and Native example](#example-web-and-native-numerals).
 
 ### Engine contract for agents
 
@@ -257,7 +263,7 @@ Resolve a dot utility string and get a capability report showing what works, wha
 }
 ```
 
-The installed candidate returns `No target exclusions reported for resolved properties`
+Version 0.3.0 returns `No target exclusions reported for resolved properties`
 when no properties were dropped or approximated. Otherwise `summary` reports both
 counts. The report can also include notes about recipe-only properties.
 
@@ -350,8 +356,8 @@ Failures return `isError: true` with a bounded error message.
 Get completion suggestions for a partial dot utility token.
 
 Published 0.2.0 supports basic completion with `partial` and `limit`.
-The platform candidate uses the bounded `@hua-labs/dot/authoring` catalog
-shared with the LSP. When the candidate receives `projectConfig`, suggestions
+Version 0.3.0 uses the bounded `@hua-labs/dot/authoring` catalog
+shared with the LSP. When 0.3.0 receives `projectConfig`, suggestions
 include `detail` from that request's catalog. Use `dot_resolve` or
 `dot_explain` to check utility behavior on a particular target.
 
@@ -361,7 +367,7 @@ include `detail` from that request's catalog. Use `dot_resolve` or
 | --------------- | -------- | -------- | -------------------------------------------------------------------------- |
 | `partial`       | `string` | Yes      | Partial token to complete, e.g. `"p-"`, `"bg-"`, `"flex"`, `"text-"`       |
 | `limit`         | `number` | No       | Maximum suggestions to return (default: `20`)                              |
-| `projectConfig` | `object` | No       | Candidate only. Data-only Dot configuration shared with the build and LSP. |
+| `projectConfig` | `object` | No       | 0.3.0. Data-only Dot configuration shared with the build and LSP. |
 
 **Matching Logic:**
 
@@ -597,9 +603,9 @@ Input:
 }
 ```
 
-#### Candidate example: web and Native numerals
+#### Example: web and Native numerals
 
-Use a candidate containing `tabular-nums`. Call each tool with the input shown
+Use 0.3.0. Call each tool with the input shown
 and parse `content[0].text` as JSON.
 
 | Tool           | Input                                                         | Relevant result                                                                                                   |
@@ -810,6 +816,20 @@ The `report._dropped` list shows which properties from Step 2 are absent on the 
 Discover available tokens in a category to replace dropped properties.
 
 ---
+
+## Upgrade from 0.2.0
+
+Upgrade Node in the process that launches the MCP server and update any
+client pin to 0.3.0. The project-local `dot-mcp` stdio command remains valid.
+0.3.0 installs Core 0.4.0 and AOT 0.3.0 as direct dependencies.
+
+Use version-specific discovery. The previous 0.2.0 listed six tools and
+provided no `hua-dot://capabilities` resource. Version 0.3.0 keeps the six
+tool names and adds discovery, CSS and AOT. Basic resolution/completion
+continue using the legacy JSON text payload. Read `structuredContent.data`
+from the new success envelope and check `structuredContent.ok`. Schema and
+protocol errors can occur before a handler. Use the local binary command and
+`tools/list` when a client's result differs from the examples.
 
 ## Troubleshooting
 

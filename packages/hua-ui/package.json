@@ -127,7 +127,8 @@
     "src/styles",
     "src/components/icons",
     "src/components/icons-bold",
-    "PUBLIC_GUIDE.md"
+    "PUBLIC_GUIDE.md",
+    "CHANGELOG.md"
   ],
   "dependencies": {
     "@floating-ui/react": "^0.27.20",
