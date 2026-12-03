@@ -621,6 +621,34 @@ test("UI 27- and 28-entry profiles reject each other's manifest", () => {
   assert.match(docs.ai, /@hua-labs\/ui\/styles\/web\.css/u);
   assert.doesNotMatch(docs.ai, /future_major_engine_stop/u);
 
+  const template = join(
+    root,
+    "scripts",
+    "templates",
+    "ui-public-web-28-readme.md",
+  );
+  const projectedReadme = readFileSync(template, "utf8");
+  const packedProfile = JSON.parse(
+    readFileSync(join(root, "config", "ui-public-web-28.json"), "utf8"),
+  );
+  assert.notEqual(
+    createHash("sha256").update(projectedReadme).digest("hex"),
+    packedProfile.assets["package/README.md"],
+  );
+  writeFileSync(template, projectedReadme + "\nDifferent README.\n");
+  const changedTemplate = runWriter(root, [
+    "--package",
+    "hua-ui",
+    "--validate",
+  ]);
+  assert.equal(changedTemplate.status, 1);
+  assert.match(
+    changedTemplate.stdout + changedTemplate.stderr,
+    /UI 28-entry profile README projection differs/u,
+  );
+  assert.deepEqual(output(root, "hua-ui"), docs);
+  writeFileSync(template, projectedReadme);
+
   const unmarked = { ...manifest };
   delete unmarked.huaUiProfile;
   const legacyExports = Object.fromEntries(
@@ -695,7 +723,10 @@ test("current UI docs derive the exact retained profile without copyable deferre
   for (const target of ["DETAILED_GUIDE.md", "AI_GUIDE.md"]) {
     assert.ok(readme.includes(`(./${target})`), target);
   }
-  assert.match(readme, /hua-packages\/blob\/main\/packages\/hua-ui\/CHANGELOG\.md/);
+  assert.match(
+    readme,
+    /hua-packages\/blob\/main\/packages\/hua-ui\/CHANGELOG\.md/,
+  );
   assert.match(readme, /@hua-labs\/ui\/styles\/web\.css/);
   assert.match(readme, /@hua-labs\/ui\/sdui/);
   assert.match(doc, /^readmeApiProjection: omit$/mu);
@@ -762,7 +793,7 @@ test("current public package outputs remain byte-identical under validate", () =
 test("writer, AX adapter, and README template bytes are review-locked", () => {
   const expected = {
     "scripts/generate-docs.ts":
-      "8be82ad2372aaa27745800d33a8f39b2d4d32e00a7be82fcfe3661a4ef2777fd",
+      "57c7187e5d0f0aac528ce5016c069be85c2c41bc24c4349b8fbf226605d1dc8e",
     "scripts/package-ax.mjs":
       "7a7f39b3473c23f6752c44d06af5b5c31ca4216eaf37fc351557ff03b686c154",
     "scripts/templates/ai-yaml.hbs":

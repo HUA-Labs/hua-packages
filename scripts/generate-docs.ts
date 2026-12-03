@@ -317,6 +317,9 @@ function collectManifestTargetStrings(
 }
 
 const UI_WEB_PROFILE = "public-web-28";
+// The repository README can advance independently of the published archive.
+const UI_WEB_README_PROJECTION_SHA256 =
+  "6fa4d89bbf04d3d00945e517d8cb2e8bd72f110dc226fbb2cbe1c7962d07d471";
 const UI_WEB_ENGINE = "^24.22.3 || ^26.13.1";
 const UI_WEB_STYLE: PublicCoreProfileEntry = {
   subpath: "./styles/web.css",
@@ -416,7 +419,7 @@ function loadUiWebProfile(
   const readme = readFileSync(readmePath, "utf8");
   if (
     createHash("sha256").update(readme).digest("hex") !==
-    assets?.["package/README.md"]
+    UI_WEB_README_PROJECTION_SHA256
   ) {
     throw new Error("UI 28-entry profile README projection differs");
   }
