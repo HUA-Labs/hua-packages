@@ -575,6 +575,12 @@ test("UI 27- and 28-entry profiles reject each other's manifest", () => {
   const dir = join(root, "packages", "hua-ui");
   const real = join(REPO_ROOT, "packages", "hua-ui");
   writePackage(root, "hua-ui");
+  const motionDir = join(root, "packages", "hua-motion-core");
+  mkdirSync(motionDir);
+  copyFileSync(
+    join(REPO_ROOT, "packages", "hua-motion-core", "package.json"),
+    join(motionDir, "package.json"),
+  );
   const manifest = JSON.parse(readFileSync(join(real, "package.json"), "utf8"));
   const legacy = JSON.parse(
     readFileSync(join(real, "public-core-profile.json"), "utf8"),
@@ -755,7 +761,7 @@ test("writer, AX adapter, and README template bytes are review-locked", () => {
     "scripts/generate-docs.ts":
       "e74df83c5ff2554b67e39aa1055aacb7ddb6adc19c13eed733702f7fa612ed85",
     "scripts/package-ax.mjs":
-      "a73be6d67ebe4e2a5deaec56bd33fc99f6ee00bcc09c6bbda5bfc90e3fbb431f",
+      "7a7f39b3473c23f6752c44d06af5b5c31ca4216eaf37fc351557ff03b686c154",
     "scripts/templates/ai-yaml.hbs":
       "e81c8f59366255daef321c5724b81f274899d2e034c3c77ab78e62dcb6fa95e5",
     "scripts/templates/readme.hbs":
