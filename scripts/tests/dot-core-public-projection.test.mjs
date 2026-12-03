@@ -360,7 +360,7 @@ test("duplicate and path-escaped map rows reject before Git authority", () => {
 test("an ordinary clean tracked package is admitted", () => {
   const result = runChecker();
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /188 rows/u);
+  assert.match(result.stdout, /259 rows/u);
 });
 
 test("a hidden tracked-byte change is rejected as a non-ordinary index", () => {

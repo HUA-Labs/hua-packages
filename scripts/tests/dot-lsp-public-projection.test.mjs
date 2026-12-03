@@ -542,7 +542,7 @@ test("missing, extra, duplicate, shuffled, oversize, and escaped rows reject", (
 test("an ordinary clean tracked package is admitted", () => {
   const result = runChecker();
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /18 rows/u);
+  assert.match(result.stdout, /19 rows/u);
 });
 
 test("a one-byte generated or product-doc tamper rejects without leaking bytes", () => {
