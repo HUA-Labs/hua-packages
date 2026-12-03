@@ -236,16 +236,20 @@ its single parent and changes only `config/release-plan.json`. Before the
 OIDC-capable job can be admitted, the authority gate additionally requires one
 unique merged PR association, exact `main` base/source, exact deterministic
 `release/claim-<source>` branch, exact PR-head tree and current merge commit,
-and a latest exact-head approval from a human GitHub user distinct from the PR
-author. The transition PR author may be the exact `github-actions[bot]` actor,
-but bot reviewers and user/bot type mismatches fail closed.
+and one of two approval records. When `devindown` (GitHub user ID `210951248`)
+opens the transition PR manually and squash-merges it, GitHub's recorded human
+author and merger establish the solo operator's authorization. For every other
+author/merger pair, require the latest exact-head approval from a human GitHub
+user distinct from the PR author. The transition PR author may be the
+`github-actions[bot]` actor when automation opens it.
 Historical stale review entries are admitted only as bounded input: the latest
 review ID per human actor owns that actor's state, so a fresh exact-head
 reapproval replaces an older stale approval while a later non-approval replaces
 an earlier approval.
-Zero, self-only, stale, wrong-head, wrong-branch, duplicate, or head-drifting
-associations fail closed. Any claim or PR failure happens before an
-OIDC-capable job, npm credentials, or publish.
+Without the designated operator's merge, missing, self-only, stale, and bot
+reviews do not authorize a transition. Wrong-head, wrong-branch, duplicate,
+and head-drifting associations fail closed for either approval path. Any claim
+or PR failure happens before an OIDC-capable job, npm credentials, or publish.
 
 A separate publish job is the only job with `id-token: write`. It runs only for
 the reviewed claim merge, never on the planned run that created the PR. A
@@ -313,10 +317,10 @@ main in `publishing`; the failed run cannot overwrite release authority.
 Squash-merging the plan-only closure PR restores exact empty authority. The
 follow-up prepare gate recognizes the publishing-to-empty plan-only parent
 transition and applies the same unique merged-PR, deterministic
-`release/close-<claim>` branch, exact-head independent-approval, tree, merge,
-and remote-head checks. That merge's follow-up workflow has no publishing
-claim, starts no OIDC job, receives no npm token, and executes zero publish
-commands. Operator
+`release/close-<claim>` branch, exact-head approval, tree, merge, and remote-head
+checks, including the same designated solo-operator approval. That merge's
+follow-up workflow has no publishing claim, starts no OIDC job, receives no npm
+token, and executes zero publish commands. Operator
 reconciliation is required before another release if either reviewed
 transition is not merged.
 

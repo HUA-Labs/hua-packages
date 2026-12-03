@@ -2549,6 +2549,51 @@ test("GitHub Actions bot claim authors require an exact human approval", () => {
   );
 });
 
+test("the designated solo operator can authorize their own exact claim and closure by squash merge", () => {
+  const operator = { login: "devindown", type: "User", id: 210951248 };
+  for (const kind of ["claim", "close"]) {
+    const transition = githubTransition(kind);
+    const authority = githubAuthorityFixture(transition);
+    authority.pullRequest.user = operator;
+    authority.pullRequest.merged_by = operator;
+    authority.reviews = [];
+    assert.equal(
+      validateGitHubReleaseAuthority(authority, transition).status,
+      "protected",
+    );
+
+    authority.headCommit.tree.sha = "7".repeat(40);
+    assertCode(
+      () => validateGitHubReleaseAuthority(authority, transition),
+      "external-policy-blocked",
+    );
+  }
+});
+
+test("the solo merge rule requires the designated human as both author and merger", () => {
+  const transition = githubTransition("claim");
+  const operator = { login: "devindown", type: "User", id: 210951248 };
+  const otherUser = { login: "other-user", type: "User", id: 42 };
+  const bot = { login: "github-actions[bot]", type: "Bot", id: operator.id };
+  for (const [author, merger] of [
+    [operator, undefined],
+    [operator, otherUser],
+    [otherUser, operator],
+    [otherUser, otherUser],
+    [bot, operator],
+    [operator, bot],
+  ]) {
+    const authority = githubAuthorityFixture(transition);
+    authority.pullRequest.user = author;
+    authority.pullRequest.merged_by = merger;
+    authority.reviews = [];
+    assertCode(
+      () => validateGitHubReleaseAuthority(authority, transition),
+      "external-policy-blocked",
+    );
+  }
+});
+
 test("transition authority reduces stale review history to each actor's latest state", () => {
   const transition = githubTransition("claim");
 
