@@ -4,6 +4,21 @@
 
 ### Minor Changes
 
+- Retains the six existing tool names and adds `dot_discover`, `dot_css` and
+  `dot_aot_transform`. The installed 0.3.0 binary lists nine tools and serves
+  `hua-dot://capabilities`. Installed discovery and resource data matched.
+  The CSS example returned 16px padding and a responsive query for
+  `p-4 md:p-8`. The application owns stylesheet application.
+- Admits validated data-only project settings in the relevant tool schemas.
+  Completion uses the Core authoring catalog; target diagnostics retain
+  dropped/approximated detail. Existing basic payloads remain JSON text.
+  New tools use a structured envelope. AOT is bounded and neither evaluates
+  input code nor transforms ambiguous runtime calls. Flutter wire is recipe data.
+- Uses Core 0.4.0 and AOT 0.3.0 as direct dependencies. Retain the local
+  `dot-mcp` stdio command and update client pins. Inspect `tools/list` before
+  calling additions. 0.2.0 has neither discovery resource nor CSS/AOT tools.
+- Requires Node `^24.22.3 || ^26.13.1`, up from `>=20.16.0`.
+
 - 6c7fbd8: Update Dot's project-aware CSS and authoring tools, ship the AOT guide and expose the installed MCP discovery contract.
 
 ### Patch Changes

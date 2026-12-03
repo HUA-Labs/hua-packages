@@ -44,20 +44,20 @@ const GIT_ENV = Object.freeze({
 const GIT_HASH = /^[0-9a-f]{40}$/u;
 const SHA256 = /^[0-9a-f]{64}$/u;
 const REVIEWED_MAP_DIGEST =
-  "a9fac8c3855a49fc355fd8c4c6d3e9b323e75bbc4a7361d5d72ba6cc383d26d1";
+  "1d67948b5b30a178b93b7011ca89ea1f8815831fd899aa455d6174a86d8f27a7";
 const REVIEWED_ARTIFACT_ROSTER_DIGEST =
-  "bc8d1f3b4ddc3a35952ecf5d69d29b05f0e448b163039ae2cc78fb71043a7966";
+  "036463bb2a0027389b5164e6d4a63f85f106cf7679a9c66b8ad4a4ec7535da93";
 const REVIEWED_TAR_STREAM_SHA256 =
-  "225b8330c61e9db5a003b84caec53cad7bf7d97d1904aa84dbcc88f9c1984ad8";
+  "fa2db68d9e05b0101af4a96d6d7b3ea0cda881c3e245882c122d6363406d1383";
 const REVIEWED_PUBLIC_BASE = Object.freeze({
   commit: "65fcb52f73a7e45287e10eb93bed50da2c5d84ee",
   packageTree: "b98847b9a781b90829f02d8620ac3fcde028477d",
   tree: "2396542649fc7f66ad1021701cb9319341d4c5d9",
 });
 const REVIEWED_SOURCE_AUTHORITY = Object.freeze({
-  commit: "b8333a99dbb1ed8f2c0e4838a2a5c32f447418cd",
-  packageTree: "d260cc8541d7a73a13c646a339989417d4979b3b",
-  tree: "bdcc376a980be6e584197fabef19ecb4fb042c7a",
+  commit: "f78b8c70fc6240d772fd8cf88f6cfab0cadd9625",
+  packageTree: "b1fb2356913f28787dd34e0e20a55df3c95b3852",
+  tree: "240a074b5833c971a9b8e64e1b660823347a6c03",
 });
 const ALLOWED_DISPOSITIONS = new Set([
   "platform-exact",

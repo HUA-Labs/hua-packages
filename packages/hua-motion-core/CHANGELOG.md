@@ -2,9 +2,27 @@
 
 ## 3.0.0
 
-### Major Changes
+Changes since the npm release 2.4.2.
 
-- 9e4af0b: Upgrade Node to ^24.22.3 or ^26.13.1 and, for Native consumers, React Native to 0.78 or later before upgrading Motion Core. React 19 or later remains required. Web consumers can keep using the root entry. Native consumers can use the react-native root condition or the explicit /native entry with DOM-free declarations. This release includes Web hook lifecycle fixes, a React-free /manifest entry and opt-in Web and Native app motion recipes for fade, stagger and press feedback. The preview timing fields use milliseconds and preview APIs may change.
+### Compatibility and migration
+
+- Install with Node `^24.22.3 || ^26.13.1` in local development, CI, builds, and any server that loads Motion Core. npm 2.4.2 allowed Node `>=20.0.0`. React remains `>=19.0.0`. If your app uses React DOM, keep it at 19 or later and aligned with React. The optional React Native peer moves from `>=0.73.0` to `>=0.78.0`.
+- Keep Web imports at `@hua-labs/motion-core` and use the `/native` subpath or the root React Native export condition for Native. ESM and CommonJS consumers resolve format-specific declarations. Native types work without DOM globals, including the shared page motion types. Native interpolation and Animated style types now align with the supported React Native peer.
+- `useMotion` values accept numbers or strings. Convert other values explicitly. `usePerformanceMonitor().fps` can be `null` during SSR. Native `MotionStateManager.initializeElement` accepts the page motion configuration as its second argument. See the [migration examples](./DETAILED_GUIDE.md#migration-and-troubleshooting).
+
+### Features and fixes
+
+- Added the React-free `/manifest` entry with a typed motion intent catalog, target support, execution boundaries, and surface metadata. Added the Web timeline recipe helpers alongside the deprecated `useSequence`. Existing timeline helpers still use seconds. Added Native reduced-motion preference and readiness to the Native entry.
+- Added opt-in app recipes for fade on mount, keyed stagger, and press-scale feedback through `/preview`, `/preview/web`, and `/preview/native`. The exported JSON fixture provides the same examples for both targets. Preview timing fields `durationMs` and `staggerDelayMs` use milliseconds. New keys animate in order, retained keys retain their hosts, and release or cancellation returns to neutral scale. Reduced motion shows the final state immediately and the host handles actions and focus.
+- Fixed duplicate delayed starts and stale completions in Web fade, scale, slide, and bounce. The directional slide wrappers retain fixed directions. Auto Fade, Scale, and Slide run once per enable when repetition is off. AutoPlay pauses during the initial delay and clears pending work on stop or unmount. Typewriter restarts and handles changes to text. Pulse, Repeat, CountUp, and frame-driven hooks clear expired or cancelled work. Orchestration resumes, replays, and honors finite repetitions.
+- Fixed scroll reveal when the target attaches after the first render, progress when resize removes the scrollable range, exact element-progress endpoints, idle direction after a small trailing move, and superseded scroll-toggle callbacks. Smooth scroll resumes after re-enabling.
+- Fixed gesture cancellation on stop and reset, drag-release ownership, pending mouse frames after leaving the target, the keyboard toggle event phase and key release, React focus-in and focus-out handlers, pointer and hover feedback, and Web and Native stagger behavior with reduced motion.
+
+### Preview and verification limits
+
+- App recipes are a preview. The Flutter companion consumes the same explicit neutral fixtures and uses a linear curve. Web and Native can differ at intermediate frames. See the [Flutter example and input limits](./DETAILED_GUIDE.md#flutter-preview-consumer). The adapter and Dart examples come from the companion source. The npm archive contains the shared JSON fixture.
+- Verified examples include Web entrance and keyed rows, Native press feedback and DOM-free declarations, and server-side metadata. The Web hook checks included browser fixtures. Native used hosted React Native tests, and Flutter used a host test engine and Chromium touch input. Physical iOS and Android rendering remains unverified.
+- Public consumers use the installed Core catalog and validator. Motion MCP discovery was verified through the private adapter for teams with access.
 
 ## 2.4.2
 

@@ -575,6 +575,12 @@ test("UI 27- and 28-entry profiles reject each other's manifest", () => {
   const dir = join(root, "packages", "hua-ui");
   const real = join(REPO_ROOT, "packages", "hua-ui");
   writePackage(root, "hua-ui");
+  const motionDir = join(root, "packages", "hua-motion-core");
+  mkdirSync(motionDir);
+  copyFileSync(
+    join(REPO_ROOT, "packages", "hua-motion-core", "package.json"),
+    join(motionDir, "package.json"),
+  );
   const manifest = JSON.parse(readFileSync(join(real, "package.json"), "utf8"));
   const legacy = JSON.parse(
     readFileSync(join(real, "public-core-profile.json"), "utf8"),
@@ -589,6 +595,10 @@ test("UI 27- and 28-entry profiles reject each other's manifest", () => {
     copyFileSync(join(real, file), join(dir, file));
   }
   mkdirSync(join(root, "config"));
+  copyFileSync(
+    join(REPO_ROOT, "scripts", "templates", "ui-public-web-28-readme.md"),
+    join(root, "scripts", "templates", "ui-public-web-28-readme.md"),
+  );
   copyFileSync(
     join(REPO_ROOT, "config", "ui-public-web-28.json"),
     join(root, "config", "ui-public-web-28.json"),
@@ -682,7 +692,9 @@ test("current UI docs derive the exact retained profile without copyable deferre
   ]);
   assert.ok(manifest.files.includes("DETAILED_GUIDE.md"));
   assert.ok(!manifest.files.includes("public-core-profile.json"));
-  assert.match(readme, /\[installed public guide\]\(\.\/PUBLIC_GUIDE\.md\)/u);
+  for (const target of ["DETAILED_GUIDE.md", "AI_GUIDE.md", "CHANGELOG.md"]) {
+    assert.ok(readme.includes(`(./${target})`), target);
+  }
   assert.match(doc, /^readmeApiProjection: omit$/mu);
   assert.ok(Buffer.byteLength(readme, "utf8") < 8 * 1024);
   assert.ok(readme.trimEnd().split("\n").length < 80);
@@ -747,13 +759,13 @@ test("current public package outputs remain byte-identical under validate", () =
 test("writer, AX adapter, and README template bytes are review-locked", () => {
   const expected = {
     "scripts/generate-docs.ts":
-      "e4bcdc8e19036c5533cdb6136c04753edb036221e79e0c656237fb0b86707587",
+      "e74df83c5ff2554b67e39aa1055aacb7ddb6adc19c13eed733702f7fa612ed85",
     "scripts/package-ax.mjs":
-      "a73be6d67ebe4e2a5deaec56bd33fc99f6ee00bcc09c6bbda5bfc90e3fbb431f",
+      "7a7f39b3473c23f6752c44d06af5b5c31ca4216eaf37fc351557ff03b686c154",
     "scripts/templates/ai-yaml.hbs":
       "e81c8f59366255daef321c5724b81f274899d2e034c3c77ab78e62dcb6fa95e5",
     "scripts/templates/readme.hbs":
-      "ab36804c28e5394e892aa2169abbe6c825f80d5bcbf96a762849e48f82b23c7e",
+      "f9af3acb2d7bbb6abec7cd0c1372159f523e7cb736850ed63c5b9fc9f2b69269",
   };
   for (const [path, digest] of Object.entries(expected)) {
     const bytes = readFileSync(join(REPO_ROOT, path));

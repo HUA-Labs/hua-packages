@@ -4,6 +4,18 @@
 
 ### Minor Changes
 
+- Uses Core 0.4.0. Existing root, Vite and Babel imports remain available,
+  and the optional Vite peer remains `>=5`.
+- Adds `compileWebStyles` for named roles and accepts a data-only
+  `projectConfig` across supported extraction paths. The build and the runtime
+  must use the same token definitions; keep dynamic or later-configured
+  consumers at runtime if the build cannot reproduce that config.
+- Parser- and binding-aware admission leaves unverified, malformed and dynamic
+  calls unchanged. The README's named-import `dot("p-4")` extracts one style
+  with 16px padding. AOT shares Core target limits. Next.js SWC does not run the
+  Babel entry without a Babel pipeline.
+- Requires Node `^24.22.3 || ^26.13.1`, up from `>=20.16.0`.
+
 - 6c7fbd8: Update Dot's project-aware CSS and authoring tools, ship the AOT guide and expose the installed MCP discovery contract.
 
 ### Patch Changes

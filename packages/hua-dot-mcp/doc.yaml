@@ -1,4 +1,8 @@
-overview: "Stdio MCP server for Dot. Published 0.2.0 exposes six tools. A separately installed platform candidate can expose discovery, CSS and AOT tools when they appear in tools/list."
+overview: "Resolve, validate, and inspect Dot styles over MCP stdio."
+
+readmeMode: quickstart
+installation: |-
+  npm install --engine-strict --save-exact @hua-labs/dot-mcp@0.3.0
 
 detailedGuide:
   path: "./DETAILED_GUIDE.md"
@@ -10,27 +14,20 @@ features:
   - "dot_explain — resolve + capability report (dropped/approximated properties per target)"
   - "dot_flutter_wire — produce the canonical versioned Flutter recipe wire bytes owned by @hua-labs/dot/flutter"
   - "dot_complete — autocomplete suggestions with category labels (prefix + substring matching)"
-  - "Published completion — basic token suggestions from dot_complete in npm 0.2.0"
-  - "Candidate completion — shares the Dot authoring catalog with LSP and can include detail for supplied projectConfig"
+  - "0.2.0 completion — basic token suggestions from dot_complete"
+  - "0.3.0 completion — shares the Dot authoring catalog with LSP and can include detail for supplied projectConfig"
   - "dot_capabilities — query the package-owned AX capability catalog without resolving styles"
   - "dot_validate — check utility strings for unrecognized tokens"
-  - "Candidate only: dot_discover — package/tool coverage and host exclusions"
-  - "Candidate only: dot_css — request-local CSS generation using the public Dot class entry"
-  - "Candidate only: dot_aot_transform — bounded in-memory source transformation without source evaluation"
-  - "Candidate only: hua-dot://capabilities — read-only JSON resource describing tool coverage and limits"
+  - "0.3.0: dot_discover — package/tool coverage and host exclusions"
+  - "0.3.0: dot_css — request-local CSS generation using the public Dot class entry"
+  - "0.3.0: dot_aot_transform — bounded in-memory source transformation without source evaluation"
+  - "0.3.0: hua-dot://capabilities — read-only JSON resource describing tool coverage and limits"
   - "Cross-platform support — web, native (React Native), and flutter targets"
   - "MCP error boundary — SDK or schema validation can fail before a registered handler; handler error text is not universal"
 
-installation: |-
-  # Set DOT_MCP_VERSION to the exact published version you want to install.
-  npm install --save-exact "@hua-labs/dot-mcp@${DOT_MCP_VERSION:?Set DOT_MCP_VERSION to the selected published version}"
-
 quickStart: |-
-  # Start the project-local server using stdio.
   ./node_modules/.bin/dot-mcp
-
-  # Inspect tools/list in your MCP client. The historical 0.2.0 lists six tools.
-  # On the nine-tool adapter, call dot_discover with {} or read hua-dot://capabilities.
+  # In your MCP client, call tools/list, then dot_discover with {}.
 
 codeBlockLang: "bash"
 
@@ -45,19 +42,19 @@ apiNotes:
     description: "Resolve selected-context style data. Params: input, target, dark, breakpoint. State maps use the package dotMap API. Use dot_css for selectors/media when the selected adapter lists it. No event handling or rendering."
     kind: "function"
   dot_explain:
-    description: "Resolve styles and target adapter diagnostics. In the candidate, zero exclusions means no drops or approximations for resolved properties. Verify CSSOM, cascade and renderer behavior in the host."
+    description: "Resolve styles and target adapter diagnostics. In 0.3.0, zero exclusions means no drops or approximations for resolved properties. Verify CSSOM, cascade and renderer behavior in the host."
     kind: "function"
   dot_flutter_wire:
     description: "Produce the canonical Flutter recipe wire string. Params: input, dark?, breakpoint?. Flutter is fixed; target selectors and other unknown members are rejected."
     kind: "function"
   dot_complete:
-    description: "Get suggestions for partial (string) and limit? (number, default 20). The candidate also accepts data-only projectConfig and includes detail when it is provided."
+    description: "Get suggestions for partial (string) and limit? (number, default 20). Version 0.3.0 also accepts data-only projectConfig and includes detail when it is provided."
     kind: "function"
   dot_capabilities:
     description: "Query package-owned family-level AX guidance, not per-input grammar or renderer proof. Params: target?, category?, level?, family?, limit?, includeProperties?, includeExamples?, includeComposition?."
     kind: "function"
   dot_validate:
-    description: "Check token recognition via valid, errors and resolved_count. With non-empty input, an explicit target adds a report and summary. Empty or whitespace-only input omits both fields. Candidate validation errors take summary priority while target exclusions remain in the report."
+    description: "Check token recognition via valid, errors and resolved_count. With non-empty input, an explicit target adds a report and summary. Empty or whitespace-only input omits both fields. In 0.3.0, validation errors take summary priority while target exclusions remain in the report."
     kind: "function"
   dot_discover:
     description: "Strict empty input returns package-backed tools, versions, engine-contract links, limits and host exclusions in hua.package-mcp.v1."
@@ -84,13 +81,13 @@ sections:
   - title: "Inspect an installed adapter"
     content: |
       Pin the selected CLI version and use the client's normal stdio setup.
-      Call `tools/list` before choosing a tool. Published `dot-mcp@0.2.0`
+      Call `tools/list` before choosing a tool. The previous `dot-mcp@0.2.0`
       provides `dot_resolve`, `dot_explain`, `dot_flutter_wire`, `dot_complete`,
       `dot_capabilities` and `dot_validate`. Use `dot_complete` for suggestions
       and `dot_resolve` for style data. This installed version does not expose
       the discovery envelope, CSS/AOT tools or capabilities resource below.
 
-      When the installed adapter lists the additional tools, call
+      In 0.3.0, use the additional tools reported by tools/list. Call
       `dot_discover` with an empty object. Then use `dot_css` with a finite
       literal such as `p-4 md:p-8` to inspect CSS and its media query. The
       application owns stylesheet installation, inline styles and browser checks.
@@ -100,7 +97,7 @@ sections:
       UI import discovery belongs to the optional private UI adapter and its
       reviewed installed-authority seal.
 
-  - title: "Platform candidate tools and resource"
+  - title: "0.3.0 tools and resource"
     content: |
       The six legacy tools keep their existing payload shapes. The three additional
       tools `dot_discover`, `dot_css`, `dot_aot_transform` use `hua.package-mcp.v1`:
@@ -139,9 +136,9 @@ sections:
       entry owns the executable recipe schema and canonical bytes.
 
       Published 0.2.0 supports plain `partial` and `limit` completion. In the
-      platform candidate, `dot_complete` uses `createDotAuthoring` from
+      0.3.0, `dot_complete` uses `createDotAuthoring` from
       `@hua-labs/dot/authoring`, the same owner used by the LSP. Pass a data-only
-      `projectConfig` when the installed tool schema exposes it. The candidate
+      `projectConfig` when the installed tool schema exposes it. Version 0.3.0
       then builds the catalog for that request and includes a `detail` string
       with each suggestion. Completion does not prove target rendering.
 
@@ -154,7 +151,7 @@ sections:
     content: |
       **Published dot_complete:** `{ "partial": "p-4", "limit": 1 }`.
 
-      **Candidate dot_complete with project settings:**
+      **0.3.0 dot_complete with project settings:**
 
       ```json
       {
@@ -164,7 +161,7 @@ sections:
       }
       ```
 
-      The candidate suggestion for `p-4` includes `detail: "padding: 40px"`.
+      The 0.3.0 suggestion for `p-4` includes `detail: "padding: 40px"`.
       Use the same project settings in the build and LSP when comparing tokens.
 
       **dot_resolve:**
@@ -200,7 +197,7 @@ sections:
       → { "valid": false, "errors": ["Unrecognized or unsupported utility: \"bg-bogus\""], "resolved_count": 2 }
       ```
 
-      **Candidate target diagnostics:** pass `tabular-nums` as `input` and
+      **0.3.0 target diagnostics:** pass `tabular-nums` as `input` and
       `web` as `target` to `dot_explain` to read `styles.fontVariantNumeric`.
       With target `native`, `dot_validate` returns `valid: true` for that input
       with `fontVariantNumeric` in `report._dropped` for style-only output.
@@ -209,7 +206,7 @@ sections:
       data for a Text consumer. A typo makes `valid` false and leaves the target
       report available. Read the diagnostic payloads in
       `content[0].text` even when `dot_discover` is available. See the
-      [candidate examples](./DETAILED_GUIDE.md#candidate-example-web-and-native-numerals).
+      [examples](./DETAILED_GUIDE.md#example-web-and-native-numerals).
 
       **dot_capabilities:**
       ```json

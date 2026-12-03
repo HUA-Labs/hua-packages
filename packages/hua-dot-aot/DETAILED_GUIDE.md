@@ -8,6 +8,18 @@ mission: M1082
 
 # @hua-labs/dot-aot Detailed Guide
 
+## Supported environment and first run
+
+Use Node.js `^24.22.3 || ^26.13.1` for this release. Run `node --version`
+in the process that will install or run the package.
+
+```sh
+npm install --engine-strict --save-exact @hua-labs/dot@0.4.0
+npm install --engine-strict --save-dev --save-exact @hua-labs/dot-aot@0.3.0
+```
+
+Continue to [Installation & Setup](#installation--setup) for setup and examples.
+
 Build-time static extraction for @hua-labs/dot.
 
 ---
@@ -120,13 +132,9 @@ When a qualifying node is found, the visitor replaces it with an `ObjectExpressi
 
 ## Installation & Setup
 
-### Basic Installation
+Install the pinned Core and AOT versions in [Supported environment and first run](#supported-environment-and-first-run), then configure the build below.
 
-```bash
-pnpm add @hua-labs/dot-aot
-```
-
-Peer dependency: `vite >=5.0.0` (only required when using the Vite plugin).
+The Vite plugin also requires `vite >=5.0.0`.
 
 ### Vite
 
@@ -580,6 +588,19 @@ export function Button({ label }: { label: string }) {
 Metro resolves the Babel plugin per-file. The `target: "native"` option ensures all serialized values are React Native-compatible (numeric pixel values, no CSS variables).
 
 ---
+
+## Upgrade from 0.2.0
+
+Upgrade Node and Core together. The previous package used Core 0.3.0. The new
+package directly depends on Core 0.4.0 and retains the root, Vite and Babel
+entries. Vite is an optional peer at `>=5`.
+
+Pass the same data-only `projectConfig` to the client runtime and the static
+extraction or named-role CSS build. For tokens configured later at runtime,
+leave the consumer at runtime instead of using a mismatched static result.
+The parser only extracts admitted literal calls from verified Dot bindings.
+An unchanged dynamic or ambiguous call is an expected fallback. Use the Vite
+plugin only in Vite, or the Babel plugin in a configured Babel pipeline.
 
 ## Troubleshooting
 

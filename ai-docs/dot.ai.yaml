@@ -8,7 +8,7 @@ package:
   description: "Cross-platform style engine — utility strings to Web CSSProperties / RN StyleSheet / Swift / Compose"
   license: "MIT"
 
-overview: "Cross-platform utility style engine for Web, React Native, and Flutter. Parses Tailwind-inspired utility strings into web style objects or target-specific style/recipe data. Zero runtime dependencies and framework-agnostic; browser CSS resources and native renderers remain consumer responsibilities."
+overview: "Resolve utility strings to Web, React Native, or Flutter style data."
 
 exports:
   main:
@@ -232,7 +232,7 @@ exports:
         description: "Generate semantic color token mappings for use with createDotConfig. Maps token names to CSS variable references (e.g. 'background' → 'var(--color-background)'). Accepts an optional { prefix } object as the first argument to override the default '--color' prefix."
 
 features:
-  - "[Web migration ownership](./DETAILED_GUIDE.md#ui-web-migration-boundary): DOM class CSS and request-scoped SSR remain separate from a UI provider and candidate release selection."
+  - "[Web migration ownership](./DETAILED_GUIDE.md#ui-web-migration-boundary): DOM class CSS and request-scoped SSR remain separate from a UI provider."
   - "dot() — utility string → CSSProperties (or RN StyleSheet / FlutterRecipe via adapter)"
   - "Broad utility coverage — spacing, colors, typography, layout, sizing, border, flexbox, z-index, shadow, opacity, transform, transition, animation, backdrop, positioning, grid, ring, filter, interactivity, line-clamp, mix-blend, gradient, object-fit, float, table, list, scroll, touch-action, will-change, word-break, isolation, bg-clip, font-smoothing, divide"
   - "Arbitrary values — w-[300px], bg-[#ff0000], p-[2rem]"

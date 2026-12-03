@@ -1,4 +1,9 @@
-overview: "Build-time static extraction for @hua-labs/dot. Replaces authorized static dot() calls with pre-computed style objects while leaving ambiguous or dynamic calls at runtime. Provides a parser-backed Vite transform and a Babel plugin for explicit Babel pipelines such as Metro. AOT output follows the @hua-labs/dot resolver and AX catalog; this package does not define independent capability truth."
+overview: "Extract statically verified Dot styles in Vite or Babel builds."
+
+readmeMode: quickstart
+installation: |-
+  npm install --engine-strict --save-exact @hua-labs/dot@0.4.0
+  npm install --engine-strict --save-dev --save-exact @hua-labs/dot-aot@0.3.0
 
 detailedGuide:
   path: "./DETAILED_GUIDE.md"
@@ -19,14 +24,12 @@ features:
   - "Runtime configuration boundary — modules importing createDotConfig or a Dot namespace stay runtime rather than freezing default tokens"
   - "styleToObjectLiteral — handles nested structures (RN transform arrays, Flutter recipe objects)"
 
-codeBlockLang: js
-quickStart: |
+codeBlockLang: "js"
+quickStart: |-
   import { transformSource } from "@hua-labs/dot-aot";
 
-  const source = 'import { dot } from "@hua-labs/dot"; export const style = dot("p-4");';
-  const result = transformSource(source);
+  const result = transformSource('import { dot } from "@hua-labs/dot"; export const style = dot("p-4");');
   console.log(result.extractions); // 1
-  console.log(result.code); // The generated style has 16px padding.
 
 related:
   - "dot"

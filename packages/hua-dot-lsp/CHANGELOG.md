@@ -4,6 +4,19 @@
 
 ### Minor Changes
 
+- Uses Core 0.4.0 and its bounded project-aware authoring catalog. JSON
+  `initializationOptions.dot.projectConfig` enables configured tokens and
+  breakpoint prefixes across completion, hover and diagnostics. Updates
+  replace a snapshot. No project code is executed.
+- Whole-token completion edits preserve variants and handle mid-token input.
+  Hover reports style values and diagnostics report target caveats. The
+  installed `dot-lsp --stdio` launch and initialize identity still apply.
+  The 500-result completion cap and target limits apply independently of editor
+  integration. The first-party VSIX remains channel-pending.
+- Update the Node path used by the editor from the old `>=20.16.0` contract
+  to `^24.22.3 || ^26.13.1`. Install the version in the project and point the
+  editor at its local executable.
+
 - 6c7fbd8: Update Dot's project-aware CSS and authoring tools, ship the AOT guide and expose the installed MCP discovery contract.
 
 ### Patch Changes
