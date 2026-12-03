@@ -204,7 +204,7 @@
     "tarStreamSha256": "991a6bbfa9bb8fda5a3ec0445c4898c984c3c04c3c21471e11652705a8924899"
   },
   "authorityKind": "platform-dot-package-projection",
-  "mapDigest": "0c9642b8921141e98eff59f9e70e9cfde39a1fcc5b34ca17e7c91dec3527fa42",
+  "mapDigest": "9d45bafc59c45b52c2b0ffb2b0ff4dba383f0b4932810d55bd53f5293996afcb",
   "packagePath": "packages/hua-dot",
   "publicBase": {
     "commit": "65fcb52f73a7e45287e10eb93bed50da2c5d84ee",
@@ -255,18 +255,18 @@
     {
       "disposition": "platform-exact",
       "kind": "docs",
-      "outputSha256": "6403de96709ed5ee8fe69737eeace10b255ed2c7dc916aabfb08a9a204718aea",
+      "outputSha256": "1fbd63d4981f1c6edd52a65395512b46a842e392d50aa08ff4b714e9218bea5e",
       "path": "packages/hua-dot/README.md",
       "publicBaseSha256": "afa7d02e996d47b8dd1411216a7350101fa0a7797012dc95689b41caf01af781",
-      "sourceSha256": "6403de96709ed5ee8fe69737eeace10b255ed2c7dc916aabfb08a9a204718aea"
+      "sourceSha256": "1fbd63d4981f1c6edd52a65395512b46a842e392d50aa08ff4b714e9218bea5e"
     },
     {
       "disposition": "platform-exact",
       "kind": "docs",
-      "outputSha256": "a77da80519893091b1d15d28ddecdb23a1872402d7d64a57662b8d5e5163fc5b",
+      "outputSha256": "ffa29d9d7de851663b5875e8fdf07fc75b0826a31c2579129334bf5ecdaca426",
       "path": "packages/hua-dot/doc.yaml",
       "publicBaseSha256": "e45bb40153d169127f53705818a2058fdf404812c3ca2be5886a2ea28b48b1cd",
-      "sourceSha256": "a77da80519893091b1d15d28ddecdb23a1872402d7d64a57662b8d5e5163fc5b"
+      "sourceSha256": "ffa29d9d7de851663b5875e8fdf07fc75b0826a31c2579129334bf5ecdaca426"
     },
     {
       "disposition": "derived-reviewed",
@@ -2287,8 +2287,8 @@
   ],
   "schema": "hua-dot-core-source-authority.v2",
   "sourceAuthority": {
-    "commit": "f78b8c70fc6240d772fd8cf88f6cfab0cadd9625",
-    "packageTree": "f9dd39b033d23e651c39259638b302a2567da6c0",
-    "tree": "240a074b5833c971a9b8e64e1b660823347a6c03"
+    "commit": "bdef1120ea780fc06788873222fd554035bfab09",
+    "packageTree": "60aeb7ddf0f01b28095307fac8f8d76bd1c78aed",
+    "tree": "b6eb987cdceb0e6048b6b6e9b534f747b1dcc62d"
   }
 }

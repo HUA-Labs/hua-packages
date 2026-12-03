@@ -2,7 +2,17 @@
 
 Extract statically verified Dot styles in Vite or Babel builds.
 
+[![npm version](https://img.shields.io/npm/v/@hua-labs/dot-aot.svg)](https://www.npmjs.com/package/@hua-labs/dot-aot)
+[![npm monthly downloads](https://img.shields.io/npm/dm/@hua-labs/dot-aot.svg)](https://www.npmjs.com/package/@hua-labs/dot-aot)
+[![license](https://img.shields.io/npm/l/@hua-labs/dot-aot.svg)](https://github.com/HUA-Labs/hua-packages/blob/main/LICENSE)
+
+Precompute literal Dot styles in Vite or Babel and ship style objects.
+The transform reads source at build time. Dynamic calls and ambiguous
+imports stay on the runtime path.
+
 ## Installation
+
+Requires Node.js `^24.22.3 || ^26.13.1`.
 
 ```bash
 npm install --engine-strict --save-exact @hua-labs/dot@0.4.0

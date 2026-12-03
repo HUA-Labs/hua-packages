@@ -1,5 +1,10 @@
 overview: "Extract statically verified Dot styles in Vite or Babel builds."
 
+readmeIntro: |-
+  Precompute literal Dot styles in Vite or Babel and ship style objects.
+  The transform reads source at build time. Dynamic calls and ambiguous
+  imports stay on the runtime path.
+
 readmeMode: quickstart
 installation: |-
   npm install --engine-strict --save-exact @hua-labs/dot@0.4.0

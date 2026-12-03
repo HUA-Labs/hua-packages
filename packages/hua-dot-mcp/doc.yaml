@@ -1,5 +1,12 @@
 overview: "Resolve, validate, and inspect Dot styles over MCP stdio."
 
+readmeIntro: |-
+  Connect a local MCP client to inspect utility output, CSS and static
+  extraction. Call `tools/list` for all nine registered tools in 0.3.0.
+  Use `dot_discover` or read `hua-dot://capabilities` for coverage and
+  limits. The server returns data over stdio. Your application owns
+  styling and rendering.
+
 readmeMode: quickstart
 installation: |-
   npm install --engine-strict --save-exact @hua-labs/dot-mcp@0.3.0

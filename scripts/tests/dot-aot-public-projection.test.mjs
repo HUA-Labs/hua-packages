@@ -465,7 +465,7 @@ test("missing, extra, duplicate, shuffled, oversize, and escaped rows reject", (
 test("an ordinary clean tracked package is admitted", () => {
   const result = runChecker();
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /16 rows/u);
+  assert.match(result.stdout, /20 rows/u);
 });
 
 test("a platform-local classification leak in derived public doc rejects", () => {

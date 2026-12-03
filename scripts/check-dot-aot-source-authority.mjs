@@ -44,7 +44,7 @@ const GIT_ENV = Object.freeze({
 const GIT_HASH = /^[0-9a-f]{40}$/u;
 const SHA256 = /^[0-9a-f]{64}$/u;
 const REVIEWED_MAP_DIGEST =
-  "54a28d8ba2f8f821e0bb1a05dc636506ffa8f4946b951467fe6603ed4904b68f";
+  "7205d713d575f06449a13745160f1567b03fa3ead13a1a1a569665e4a25b6e2a";
 const REVIEWED_ARTIFACT_ROSTER_DIGEST =
   "6bf41917df7d87ee9319e96b18c3524eb473ee28c1bc198b5d1d26f2b625b254";
 const REVIEWED_TAR_STREAM_SHA256 =
@@ -55,9 +55,9 @@ const REVIEWED_PUBLIC_BASE = Object.freeze({
   tree: "2396542649fc7f66ad1021701cb9319341d4c5d9",
 });
 const REVIEWED_SOURCE_AUTHORITY = Object.freeze({
-  commit: "f78b8c70fc6240d772fd8cf88f6cfab0cadd9625",
-  packageTree: "9aa97ebf2bc9783eb766d16069b6837a6d014494",
-  tree: "240a074b5833c971a9b8e64e1b660823347a6c03",
+  commit: "bdef1120ea780fc06788873222fd554035bfab09",
+  packageTree: "271a716ffb0decb28e136de8d37399ae9ab25730",
+  tree: "b6eb987cdceb0e6048b6b6e9b534f747b1dcc62d",
 });
 const ALLOWED_DISPOSITIONS = new Set([
   "platform-exact",

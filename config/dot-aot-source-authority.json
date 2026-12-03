@@ -109,7 +109,7 @@
     "tarStreamSha256": "b0d3b1cb2f6c18ebe04db92b49551fb8dd48e8106a5b26aec38b979753a9a2d6"
   },
   "authorityKind": "platform-dot-aot-package-projection",
-  "mapDigest": "54a28d8ba2f8f821e0bb1a05dc636506ffa8f4946b951467fe6603ed4904b68f",
+  "mapDigest": "7205d713d575f06449a13745160f1567b03fa3ead13a1a1a569665e4a25b6e2a",
   "packagePath": "packages/hua-dot-aot",
   "publicBase": {
     "commit": "65fcb52f73a7e45287e10eb93bed50da2c5d84ee",
@@ -144,18 +144,18 @@
     {
       "disposition": "platform-exact",
       "kind": "docs",
-      "outputSha256": "148a96f4eda9e46215791e70f70d1b9e459dcebf17931ae8ede7d47173fbc476",
+      "outputSha256": "13f47912771f6f5645aa806c0749098dfea9272325fdebc183ddb4041f62be6f",
       "path": "packages/hua-dot-aot/README.md",
       "publicBaseSha256": "5c68cca189d065a81bf4319e38b86660ce772b706cbd21a53038bb6b38067be8",
-      "sourceSha256": "148a96f4eda9e46215791e70f70d1b9e459dcebf17931ae8ede7d47173fbc476"
+      "sourceSha256": "13f47912771f6f5645aa806c0749098dfea9272325fdebc183ddb4041f62be6f"
     },
     {
       "disposition": "derived-reviewed",
       "kind": "docs",
-      "outputSha256": "5e43a0495cef1eb43e9340ddaa815e7521741361fde92b3ab4df0892abaadeed",
+      "outputSha256": "21c14ebe5c388f4ac01f1d2c1518deb729f02abecdd083c35946f8447b8bfb9c",
       "path": "packages/hua-dot-aot/doc.yaml",
       "publicBaseSha256": "c3e953a702bbde5efe9de3146acc1697928448fdaaa15e41202336cb99f60df2",
-      "sourceSha256": "942194aac1b743a03eafae9565bb5b9d1eea55fe930faa507ad32997f6ae7e0d"
+      "sourceSha256": "b612d71cd4f7223c04b6662727813330d9004af1d26024538f84bd41bca89b83"
     },
     {
       "disposition": "derived-reviewed",
@@ -280,8 +280,8 @@
   ],
   "schema": "hua-dot-aot-source-authority.v2",
   "sourceAuthority": {
-    "commit": "f78b8c70fc6240d772fd8cf88f6cfab0cadd9625",
-    "packageTree": "9aa97ebf2bc9783eb766d16069b6837a6d014494",
-    "tree": "240a074b5833c971a9b8e64e1b660823347a6c03"
+    "commit": "bdef1120ea780fc06788873222fd554035bfab09",
+    "packageTree": "271a716ffb0decb28e136de8d37399ae9ab25730",
+    "tree": "b6eb987cdceb0e6048b6b6e9b534f747b1dcc62d"
   }
 }
