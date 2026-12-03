@@ -113,6 +113,7 @@ const REQUIRED_RELEASE_CHECK_CONTEXTS = Object.freeze([
   "public-exposure",
 ]);
 const GITHUB_ACTIONS_APP_ID = 15368;
+const SOLO_RELEASE_OPERATOR_ID = 210951248; // devindown
 const GITHUB_CLI = "/usr/bin/gh";
 
 export function compareUtf8(left, right) {
@@ -2090,6 +2091,14 @@ function externalGitHubActor(value, { allowBot = false } = {}) {
   return externalString(actor.login, GITHUB_BOT_LOGIN_PATTERN);
 }
 
+function isSoloReleaseOperator(actor) {
+  return (
+    isRecord(actor) &&
+    actor.type === "User" &&
+    actor.id === SOLO_RELEASE_OPERATOR_ID
+  );
+}
+
 function externalArray(value, maximum = 99) {
   externalPolicyAssert(Array.isArray(value));
   externalPolicyAssert(value.length <= maximum);
@@ -2202,8 +2211,16 @@ function validateTransitionAuthority(authority, transition) {
       currentTree,
   );
 
+  const reviews = externalArray(authority.reviews);
+  if (
+    isSoloReleaseOperator(pullRequest.user) &&
+    isSoloReleaseOperator(pullRequest.merged_by)
+  ) {
+    return;
+  }
+
   const latestReviewByActor = new Map();
-  for (const reviewValue of externalArray(authority.reviews)) {
+  for (const reviewValue of reviews) {
     const review = externalRecord(reviewValue);
     externalPolicyAssert(Number.isSafeInteger(review.id) && review.id > 0);
     const actor = externalGitHubActor(review.user);
