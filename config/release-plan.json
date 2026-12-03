@@ -1,110 +1,14 @@
 {
-  "claim": {
-    "artifactManifestSha256": "d4cdf29d75000f8c782d07a9c5285fbf605021593d7ccb4e7e6ff395620a1f08",
-    "branch": "main",
-    "runId": "47075708108",
-    "sourceHead": "e51b5e12f27b3f3988e4e4f84d8b0b58ff55bf0e"
-  },
-  "planDigest": "f5f0f1f39850dc991dcda3ad463d7dd503b41c4a6d266eee3053df87f693a37f",
+  "claim": null,
+  "planDigest": "4bf00727f69172cb0b400870fed0ca48cf19d01341c2cd80a7a77d779189c48c",
   "policy": {
     "platformCommit": "049aa34d8b6ea06316f126310ebc89a16b445e86",
     "policySha256": "5437a8de81b1f31bfc7dfc7a974314a22e5e8181ebcea24e6d67fc5cdb5a6a00",
     "registryBlob": "7127872f2f042cdaa2c2497500ae71e31d25ddac"
   },
-  "releases": [
-    {
-      "changesets": [
-        {
-          "id": "dot-family-consumer-upgrade",
-          "sha256": "3ada9d1db2807a93e7c7dcf299e03dd0fecd852724c0dcd4a2a991765e063a93"
-        }
-      ],
-      "fromVersion": "0.3.0",
-      "manifestSha256": "ef880483b6c454a5bf0aa0f9f8c305210989bba8c155e89f498033973d69b78f",
-      "name": "@hua-labs/dot",
-      "path": "packages/hua-dot",
-      "sourceManifestSha256": "87322b2316e24537bff5ad7d44841577cf73d6e74d4bb7cb4f1d9e59f5f3a94d",
-      "toVersion": "0.4.0",
-      "type": "minor"
-    },
-    {
-      "changesets": [
-        {
-          "id": "dot-family-consumer-upgrade",
-          "sha256": "3ada9d1db2807a93e7c7dcf299e03dd0fecd852724c0dcd4a2a991765e063a93"
-        }
-      ],
-      "fromVersion": "0.2.0",
-      "manifestSha256": "10f7f1e8050e55697d188ccb8f48ddf6ab492469cc760dbf0f4c8169043be996",
-      "name": "@hua-labs/dot-aot",
-      "path": "packages/hua-dot-aot",
-      "sourceManifestSha256": "dcafbc5e45844c5d0614182ea208f9910d2db2e2069b5bdef739347bbaf4ae4c",
-      "toVersion": "0.3.0",
-      "type": "minor"
-    },
-    {
-      "changesets": [
-        {
-          "id": "dot-family-consumer-upgrade",
-          "sha256": "3ada9d1db2807a93e7c7dcf299e03dd0fecd852724c0dcd4a2a991765e063a93"
-        }
-      ],
-      "fromVersion": "0.1.4",
-      "manifestSha256": "22a7cb2c487661b02f21627a68cdea8dabfa3b9ad175b0010a61c00f739bd762",
-      "name": "@hua-labs/dot-lsp",
-      "path": "packages/hua-dot-lsp",
-      "sourceManifestSha256": "39431f55345b5f02792de8a4fdccda5980d1e56c7dee6791fcc99f24528deedc",
-      "toVersion": "0.2.0",
-      "type": "minor"
-    },
-    {
-      "changesets": [
-        {
-          "id": "dot-family-consumer-upgrade",
-          "sha256": "3ada9d1db2807a93e7c7dcf299e03dd0fecd852724c0dcd4a2a991765e063a93"
-        }
-      ],
-      "fromVersion": "0.2.0",
-      "manifestSha256": "1d9ebeae494c4dd1c953aab4cd6c5b6705c1e51de9ebdfc480473f2ef6077566",
-      "name": "@hua-labs/dot-mcp",
-      "path": "packages/hua-dot-mcp",
-      "sourceManifestSha256": "fea61de196014be22414468b9296ab62b56005bfce81effd02465564c1b9380b",
-      "toVersion": "0.3.0",
-      "type": "minor"
-    },
-    {
-      "changesets": [
-        {
-          "id": "motion-core-web-native-major",
-          "sha256": "f416d4277e118d812c8debc07146abc1f43b4e5e0ff27fad0adef57fea1b648e"
-        }
-      ],
-      "fromVersion": "2.4.2",
-      "manifestSha256": "be820dec810760bc0313f2b213d9c36e1d9012177caa4ffc3e3be0598aaa46c4",
-      "name": "@hua-labs/motion-core",
-      "path": "packages/hua-motion-core",
-      "sourceManifestSha256": "88a0ae7769d034b667ab1f77f9650f9136cf62e3c341d354b5767e64a4ac9e87",
-      "toVersion": "3.0.0",
-      "type": "major"
-    },
-    {
-      "changesets": [
-        {
-          "id": "ui-public-major",
-          "sha256": "7421588f85c5c1c4b9db4c51e3234e71d83ad1f12f63ac9a94d9963d9b56e2d2"
-        }
-      ],
-      "fromVersion": "2.4.1",
-      "manifestSha256": "c42413404993e9df4d06710ed3f5b4fd84cff2c5a4ca60f0e0fa41d035ceea65",
-      "name": "@hua-labs/ui",
-      "path": "packages/hua-ui",
-      "sourceManifestSha256": "49692a4fbef3ad6dfbc7c70abff3a36b1915d6f50ebfb634e6ab5afdd4091d66",
-      "toVersion": "3.0.0",
-      "type": "major"
-    }
-  ],
+  "releases": [],
   "schemaVersion": 1,
-  "status": "publishing",
+  "status": "empty",
   "workspaceManifests": [
     {
       "name": "@hua-labs/dot",
