@@ -62,10 +62,13 @@ general CSS support.
 Web keeps the root entry. Native uses `/native` or the React Native export
 condition. Native ESM and CJS declarations work without DOM globals.
 `/manifest` provides React-free metadata. `useSequence` remains deprecated
-and available; use `useOrchestration` for new timelines. Legacy timelines
-use seconds, while the opt-in fade, keyed stagger and press preview uses
-milliseconds. Reduced motion shows the final state immediately and the host
-owns actions and focus. Web preview hooks run in a client component.
+and available. Use `useOrchestration` for new timelines. Its step duration,
+absolute step delay, and seek position use seconds. Its `loopDelay` and
+the legacy `useSequence` item delay use milliseconds. The opt-in fade,
+keyed stagger, and press preview also uses milliseconds for `durationMs`
+and `staggerDelayMs`. Reduced motion shows the final state immediately
+and the host owns actions and focus. Web preview hooks run in a client
+component.
 
 Flutter preview uses the companion Dart source and the shared JSON fixture.
 The npm package ships the fixture. Physical iOS and Android rendering was
