@@ -3,23 +3,26 @@
 React animation hooks and motion recipes for Web and React Native.
 
 [![npm version](https://img.shields.io/npm/v/@hua-labs/motion-core.svg)](https://www.npmjs.com/package/@hua-labs/motion-core)
-[![npm downloads](https://img.shields.io/npm/dm/@hua-labs/motion-core.svg)](https://www.npmjs.com/package/@hua-labs/motion-core)
+[![npm monthly downloads](https://img.shields.io/npm/dm/@hua-labs/motion-core.svg)](https://www.npmjs.com/package/@hua-labs/motion-core)
 [![license](https://img.shields.io/npm/l/@hua-labs/motion-core.svg)](https://github.com/HUA-Labs/hua-packages/blob/main/LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-19-blue)](https://reactjs.org/)
 
-## Features
+Add entrance, interaction and timeline motion in React 19. Use client
+hooks on Web and `@hua-labs/motion-core/native` with React Native 0.78 or
+later. The opt-in recipe preview supports Web and React Native. The
+separate Flutter adapter uses the shared fixture shipped at
+`@hua-labs/motion-core/preview/app-motion-recipes.v1.json`.
 
-- **Animation hooks, an opt-in app motion recipe preview, and a React-free motion catalog**
+Hook durations such as `useFadeIn`, `loopDelay`, legacy `useSequence`
+item delay and preview timing use milliseconds. `useOrchestration`
+step duration, absolute step delay and seek use seconds.
 
 ## Installation
 
+Requires Node.js `^24.22.3 || ^26.13.1`.
+
 ```bash
-# Use Node ^24.22.3 or ^26.13.1 and React 19 or later.
 npm install --engine-strict --save-exact @hua-labs/motion-core@3.0.0
 ```
-
-> Peer dependencies: react >=19.0.0, react-dom >=19.0.0, react-native >=0.78.0
 
 ## Quick Start
 
@@ -35,16 +38,4 @@ export function Greeting() {
 
 ```
 
-## Detailed Guide
-
-[Detailed Guide](./DETAILED_GUIDE.md) — Supported environments, recipes, API contracts, and upgrade steps.
-
-The Detailed Guide is included in the package tarball.
-
-## AI Guide
-
-[Motion Core AI guide](https://github.com/HUA-Labs/hua-packages/blob/main/ai-docs/motion-core.ai.yaml)
-
-## License
-
-MIT — [HUA Labs](https://hua-labs.com)
+[Detailed Guide](./DETAILED_GUIDE.md) · [AI Guide](https://github.com/HUA-Labs/hua-packages/blob/main/ai-docs/motion-core.ai.yaml)

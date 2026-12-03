@@ -4,11 +4,22 @@ detailedGuide:
   distribution: "packed"
   description: "Supported environments, recipes, API contracts, and upgrade steps"
 
+readmeMode: quickstart
+readmeIntro: |-
+  Add entrance, interaction and timeline motion in React 19. Use client
+  hooks on Web and `@hua-labs/motion-core/native` with React Native 0.78 or
+  later. The opt-in recipe preview supports Web and React Native. The
+  separate Flutter adapter uses the shared fixture shipped at
+  `@hua-labs/motion-core/preview/app-motion-recipes.v1.json`.
+
+  Hook durations such as `useFadeIn`, `loopDelay`, legacy `useSequence`
+  item delay and preview timing use milliseconds. `useOrchestration`
+  step duration, absolute step delay and seek use seconds.
+
 features:
   - "Animation hooks, an opt-in app motion recipe preview, and a React-free motion catalog"
 
 installation: |-
-  # Use Node ^24.22.3 or ^26.13.1 and React 19 or later.
   npm install --engine-strict --save-exact @hua-labs/motion-core@3.0.0
 
 quickStart: |

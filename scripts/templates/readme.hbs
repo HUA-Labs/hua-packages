@@ -3,7 +3,22 @@
 
 {{overview}}
 
+{{#if npmBadges}}
+[![npm version](https://img.shields.io/npm/v/{{fullName}}.svg)](https://www.npmjs.com/package/{{fullName}})
+[![npm monthly downloads](https://img.shields.io/npm/dm/{{fullName}}.svg)](https://www.npmjs.com/package/{{fullName}})
+[![license](https://img.shields.io/npm/l/{{fullName}}.svg)](https://github.com/HUA-Labs/hua-packages/blob/main/LICENSE)
+
+{{/if}}
+{{#if readmeIntro}}
+{{{readmeIntro}}}
+
+{{/if}}
 ## Installation
+
+{{#if nodeEngine}}
+Requires Node.js `{{nodeEngine}}`.
+
+{{/if}}
 
 ```bash
 {{#if installation}}
@@ -15,9 +30,13 @@ pnpm add {{fullName}}
 
 ## Quick Start
 
+{{#if readmeExamples}}
+{{{readmeExamples}}}
+{{else}}
 ```{{codeBlockLang}}
 {{{quickStart}}}
 ```
+{{/if}}
 
 {{#if detailedGuide}}
 [Detailed Guide]({{{detailedGuide.link}}}) · [AI Guide]({{{aiGuideLink}}})

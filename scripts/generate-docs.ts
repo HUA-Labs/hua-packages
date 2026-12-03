@@ -62,6 +62,8 @@ interface DocYaml {
   apiFilter?: "all" | "notes-only"; // 'notes-only' = only show exports in apiNotes
   readmeApiProjection?: "include" | "omit";
   readmeMode?: "quickstart";
+  readmeIntro?: string;
+  readmeExamples?: string;
   related?: string[];
   sections?: Array<{ title: string; content: string }>;
   subpathExports?: Array<{ path: string; description: string }>;
@@ -137,6 +139,9 @@ interface PackageData {
   publicCoreProfile?: PublicCoreProfileProjection;
   projectedReadme?: string;
   quickReadme: boolean;
+  npmBadges: boolean;
+  readmeIntro?: string;
+  readmeExamples?: string;
   aiGuideLink: string;
 }
 
@@ -162,6 +167,8 @@ const DOC_YAML_KEYS = new Set([
   "apiFilter",
   "readmeApiProjection",
   "readmeMode",
+  "readmeIntro",
+  "readmeExamples",
   "related",
   "sections",
   "subpathExports",
@@ -869,6 +876,18 @@ async function loadPackageData(dirName: string): Promise<PackageData | null> {
   if (docYaml.readmeMode !== undefined && docYaml.readmeMode !== "quickstart") {
     throw new Error(`${dirName}: readmeMode must be quickstart`);
   }
+  for (const field of ["readmeIntro", "readmeExamples"] as const) {
+    if (docYaml[field] === undefined) continue;
+    if (
+      docYaml.readmeMode !== "quickstart" ||
+      typeof docYaml[field] !== "string" ||
+      !docYaml[field].trim()
+    ) {
+      throw new Error(
+        `${dirName}: ${field} must be non-empty Markdown in quickstart mode`,
+      );
+    }
+  }
   if (
     docYaml.installation !== undefined &&
     typeof docYaml.installation !== "string"
@@ -1038,6 +1057,9 @@ async function loadPackageData(dirName: string): Promise<PackageData | null> {
     publicCoreProfile: publicCoreProfile?.projection,
     projectedReadme: webProfile?.readme,
     quickReadme: docYaml.readmeMode === "quickstart",
+    npmBadges: true,
+    readmeIntro: docYaml.readmeIntro,
+    readmeExamples: docYaml.readmeExamples,
     aiGuideLink: (pkgJson.files ?? []).includes("AI_GUIDE.md")
       ? "./AI_GUIDE.md"
       : `https://github.com/HUA-Labs/hua-packages/blob/main/ai-docs/${aiYamlFilename(dirName)}`,

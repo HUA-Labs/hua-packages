@@ -1,5 +1,11 @@
 overview: "Run Dot completion, hover, and diagnostics in an editor over stdio."
 
+readmeIntro: |-
+  Connect the local binary as your editor's stdio language server. Hover
+  over `p-4` in a Dot expression to see `padding: 16px`. Pass project tokens
+  as JSON settings. The server does not execute your config files or ship
+  an editor extension.
+
 readmeMode: quickstart
 installation: |-
   npm install --engine-strict --save-dev --save-exact @hua-labs/dot-lsp@0.2.0

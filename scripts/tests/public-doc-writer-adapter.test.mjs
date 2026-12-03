@@ -692,9 +692,12 @@ test("current UI docs derive the exact retained profile without copyable deferre
   ]);
   assert.ok(manifest.files.includes("DETAILED_GUIDE.md"));
   assert.ok(!manifest.files.includes("public-core-profile.json"));
-  for (const target of ["DETAILED_GUIDE.md", "AI_GUIDE.md", "CHANGELOG.md"]) {
+  for (const target of ["DETAILED_GUIDE.md", "AI_GUIDE.md"]) {
     assert.ok(readme.includes(`(./${target})`), target);
   }
+  assert.match(readme, /hua-packages\/blob\/main\/packages\/hua-ui\/CHANGELOG\.md/);
+  assert.match(readme, /@hua-labs\/ui\/styles\/web\.css/);
+  assert.match(readme, /@hua-labs\/ui\/sdui/);
   assert.match(doc, /^readmeApiProjection: omit$/mu);
   assert.ok(Buffer.byteLength(readme, "utf8") < 8 * 1024);
   assert.ok(readme.trimEnd().split("\n").length < 80);
@@ -759,13 +762,13 @@ test("current public package outputs remain byte-identical under validate", () =
 test("writer, AX adapter, and README template bytes are review-locked", () => {
   const expected = {
     "scripts/generate-docs.ts":
-      "e74df83c5ff2554b67e39aa1055aacb7ddb6adc19c13eed733702f7fa612ed85",
+      "8be82ad2372aaa27745800d33a8f39b2d4d32e00a7be82fcfe3661a4ef2777fd",
     "scripts/package-ax.mjs":
       "7a7f39b3473c23f6752c44d06af5b5c31ca4216eaf37fc351557ff03b686c154",
     "scripts/templates/ai-yaml.hbs":
       "e81c8f59366255daef321c5724b81f274899d2e034c3c77ab78e62dcb6fa95e5",
     "scripts/templates/readme.hbs":
-      "f9af3acb2d7bbb6abec7cd0c1372159f523e7cb736850ed63c5b9fc9f2b69269",
+      "e6131dd8818ed8b2a9f3b9278850d1dfbfee038df70b0b97e970384a41418fd7",
   };
   for (const [path, digest] of Object.entries(expected)) {
     const bytes = readFileSync(join(REPO_ROOT, path));
