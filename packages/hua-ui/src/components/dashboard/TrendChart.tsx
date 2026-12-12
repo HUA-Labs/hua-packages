@@ -99,9 +99,15 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 }) => {
   const paletteColors = PRESET_PALETTES[palette] || PRESET_PALETTES.approval;
   const safeCategories = categories.length > 0 ? categories : ["—"];
-  const denominator = Math.max(safeCategories.length - 1, 1);
+  const count = Math.max(
+    safeCategories.length,
+    ...series.map((s) => s.data.length),
+  );
+  // A point sits in the center of its label column, including both endpoints.
+  const inset = count === 1 ? 0 : 50 / count;
 
   const values = series.flatMap((s) => s.data);
+  const minValue = Math.min(0, ...values);
   const maxValue = Math.max(...values, 10);
   const dataMax = values.length > 0 ? Math.max(...values) : 0;
 
@@ -130,8 +136,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         {series.map((s, index) => {
           const color = s.color || paletteColors[index % paletteColors.length];
           const points = s.data.map((point, i) => ({
-            x: (i / denominator) * 100,
-            y: 100 - (point / maxValue) * 100,
+            x: count === 1 ? 50 : (i / (count - 1)) * 100,
+            y: 100 - ((point - minValue) / (maxValue - minValue)) * 100,
             value: point,
             label:
               safeCategories[i] ??
@@ -147,48 +153,75 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x},${p.y}`)
             .join(" ");
 
-          const areaData = `${pathData} L 100,100 L 0,100 Z`;
+          const areaData = `${pathData} L ${points[points.length - 1].x},100 L ${points[0].x},100 Z`;
 
           return (
-            <svg
+            <div
               key={s.label}
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
               style={{
                 position: "absolute",
-                inset: 0,
-                height: "100%",
-                width: "100%",
+                inset: `5px ${inset}% 25px`,
+                pointerEvents: "none",
               }}
             >
-              {s.area && (
-                <path d={areaData} fill={color} opacity={0.08} stroke="none" />
+              <svg
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  overflow: "visible",
+                  height: "100%",
+                  width: "100%",
+                }}
+              >
+                {s.area && (
+                  <path
+                    d={areaData}
+                    fill={color}
+                    opacity={0.08}
+                    stroke="none"
+                  />
+                )}
+                <path
+                  d={pathData}
+                  fill="none"
+                  stroke={color}
+                  strokeWidth={2}
+                  vectorEffect="non-scaling-stroke"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+              </svg>
+              {showDots && (
+                <svg
+                  width="100%"
+                  height="100%"
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    overflow: "visible",
+                  }}
+                >
+                  {points.map((p, i) => (
+                    <circle
+                      key={`${s.label}-${i}`}
+                      cx={p.x + "%"}
+                      cy={p.y + "%"}
+                      r={3}
+                      pointerEvents="auto"
+                      fill="var(--color-card, #fff)"
+                      stroke={color}
+                      strokeWidth={1.5}
+                    >
+                      {showTooltip && (
+                        <title>{`${s.label} · ${p.label}: ${p.value.toLocaleString()}`}</title>
+                      )}
+                    </circle>
+                  ))}
+                </svg>
               )}
-              <path
-                d={pathData}
-                fill="none"
-                stroke={color}
-                strokeWidth={2}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-              {showDots &&
-                points.map((p, i) => (
-                  <circle
-                    key={`${s.label}-${i}`}
-                    cx={p.x}
-                    cy={p.y}
-                    r={1.2}
-                    fill="#fff"
-                    stroke={color}
-                    strokeWidth={0.8}
-                  >
-                    {showTooltip && (
-                      <title>{`${s.label} · ${p.label}: ${p.value.toLocaleString()}`}</title>
-                    )}
-                  </circle>
-                ))}
-            </svg>
+            </div>
           );
         })}
         <div
@@ -197,13 +230,24 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             left: 0,
             right: 0,
             bottom: 0,
-            display: "flex",
-            fontSize: "0.625rem",
-            color: "#94a3b8",
+            display: "grid",
+            gridTemplateColumns: `repeat(${count},minmax(0,1fr))`,
+            fontSize: "0.75rem",
+            lineHeight: "18px",
+            color: "var(--color-muted-foreground,#475569)",
           }}
         >
           {safeCategories.map((label, _idx) => (
-            <div key={label} style={{ flex: 1, textAlign: "center" }}>
+            <div
+              key={_idx}
+              title={label}
+              style={{
+                overflow: "hidden",
+                whiteSpace: "nowrap",
+                textOverflow: "ellipsis",
+                textAlign: "center",
+              }}
+            >
               {label}
             </div>
           ))}

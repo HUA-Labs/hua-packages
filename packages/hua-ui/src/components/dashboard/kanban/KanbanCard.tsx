@@ -1,5 +1,7 @@
 "use client";
 
+import { useControlFocus } from "../../useControlFocus";
+import { cardColors } from "../card-colors";
 import React, { useCallback, useState, useEffect, useMemo } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -83,9 +85,18 @@ const priorityLabels: Record<KanbanPriority, string> = {
  * Priority badge inline styles
  */
 const priorityBadgeStyles: Record<KanbanPriority, React.CSSProperties> = {
-  urgent: { backgroundColor: "#fee2e2", color: "#b91c1c" },
-  high: { backgroundColor: "#ffedd5", color: "#c2410c" },
-  medium: { backgroundColor: "#e0e7ff", color: "#0e7490" },
+  urgent: {
+    backgroundColor: cardColors("red").badgeBg,
+    color: cardColors("red").badgeText,
+  },
+  high: {
+    backgroundColor: cardColors("orange").badgeBg,
+    color: cardColors("orange").badgeText,
+  },
+  medium: {
+    backgroundColor: cardColors("indigo").badgeBg,
+    color: cardColors("indigo").badgeText,
+  },
   low: {
     backgroundColor: "var(--color-muted, #f3f4f6)",
     color: "var(--color-foreground, #374151)",
@@ -138,6 +149,7 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
   ) => {
     // Inject keyframes
     useCardKeyframes();
+    const focus = useControlFocus();
 
     const { deleteCard, variant, allowCardDrag, readOnly, onCardClick } =
       useKanban();
@@ -319,10 +331,11 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
     const cardStyle: React.CSSProperties = mergeStyles(
       {
         position: "relative",
+        overflowWrap: "anywhere",
         ...resolveDot("rounded-lg p-3 mb-2"),
         cursor: allowCardDrag ? "grab" : "default",
         transition: "all 200ms",
-        outline: isOver ? "1px solid var(--color-primary, #6366f1)" : undefined,
+        outline: isOver ? "1px solid var(--color-primary, #6366f1)" : focus.pointer ? "none" : undefined,
       },
       variantStyle,
       isDragging
@@ -351,6 +364,14 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
         tabIndex={0}
         style={cardStyle}
         {...props}
+        onFocus={(event) => {
+          focus.enter(event);
+          props.onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          if (event.target === event.currentTarget) focus.leave();
+          props.onBlur?.(event);
+        }}
         onClick={handleRootClick}
         onKeyDown={handleRootKeyDown}
         onMouseDown={handleRootMouseDown}
@@ -407,6 +428,8 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
             fontSize: "0.875rem",
             fontWeight: 500,
             color: "var(--color-card-foreground, #1f2937)",
+            marginTop: 0,
+            overflowWrap: "anywhere",
             ...resolveDot("pr-6 mb-1"),
           }}
         >
@@ -420,6 +443,7 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
               {
                 fontSize: "0.75rem",
                 color: "var(--color-muted-foreground, #6b7280)",
+                marginTop: 0,
                 ...resolveDot("mb-2"),
                 overflow: "hidden",
                 display: "-webkit-box",
@@ -546,7 +570,9 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
                   display: "flex",
                   alignItems: "center",
                   ...resolveDot("gap-0.5"),
-                  color: isOverdue ? "#ef4444" : "#9ca3af",
+                  color: isOverdue
+                    ? "var(--color-destructive,#b91c1c)"
+                    : "var(--color-muted-foreground,#475569)",
                 }}
               >
                 <Icon name="clock" size={12} />

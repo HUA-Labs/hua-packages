@@ -18,7 +18,7 @@ Use React 19 or later. React DOM 19 or later and React Native 0.78 or later are
 optional peers, required by the applications that use those runtimes.
 
 ```sh
-npm install --engine-strict --save-exact @hua-labs/motion-core@3.0.1
+npm install --engine-strict --save-exact @hua-labs/motion-core@3.1.0
 ```
 
 Add missing peers with your application's package manager and commit the updated
@@ -370,7 +370,7 @@ input. Physical iOS and Android behavior remains unverified.
 
 ### Sequence Compatibility
 
-`useSequence` remains available in 3.0.0 as a deprecated compatibility export.
+`useSequence` remains available in 3.1.0 as a deprecated compatibility export.
 Use `useOrchestration` for new timeline work and when migrating existing
 sequences. Its step durations and absolute
 start delays, optional total duration, and `seek(time)` use seconds.
@@ -542,6 +542,65 @@ motion.
 }
 ```
 
+### Pause a Web gradient
+
+In the updated Web hook, pause keeps the current CSS animation in place.
+The 3.0.1 hook does not preserve this position. Attach both `ref` and
+`style` to the same element. Use a separate button to read `progress`
+on demand if you need a snapshot of the current iteration.
+
+```tsx
+"use client";
+
+import { useGradient } from "@hua-labs/motion-core";
+
+export function GradientPreview() {
+  const gradient = useGradient<HTMLDivElement>({ duration: 6000 });
+  return (
+    <>
+      <div ref={gradient.ref} style={{ ...gradient.style, height: 80 }} />
+      <button type="button" onClick={gradient.start}>Start</button>
+      <button type="button" onClick={gradient.pause}>Pause</button>
+      <button type="button" onClick={gradient.resume}>Resume</button>
+      <button type="button" onClick={gradient.reset}>Reset</button>
+    </>
+  );
+}
+```
+
+Playback starts idle unless `autoStart` is true. The duration is in
+milliseconds. Both `stop()` and `reset()` return to the start. Progress
+is zero when idle or when the browser cannot report the animation timing.
+The hook does not request a React render on each frame. Keep decorative
+motion idle when the user prefers reduced motion.
+
+### Web preview adapters
+
+Use `@hua-labs/motion-core/preview/web` in a client module. These helpers
+are separate from the Native entry and require the 3.1.0 preview exports.
+
+- `useOfficialReveal` and `useOfficialStagger` take `durationMs` and optional
+  `delayMs`. The stagger also needs `count` and `staggerDelayMs`.
+- For `useOfficialElementProgress`, change `targetKey` when replacing the
+  tracked element. `getOfficialCountUpValue(target, visualProgress, completion)`
+  returns the rounded final value when visual progress is null.
+- `useOfficialTypingSequence` takes `active`, positive `characterMs` and
+  ordered lines with `id`, `text` and absolute `startMs` offsets. Remount
+  the host when replacing the translated lines.
+- `useSDUIWebEntrance(element, source, options)` takes a mount or visible
+  trigger and `durationMs`. Use the React-free manifest entry for parsing
+  before binding an effect to a host. Parsing alone does not render a node.
+
+```js
+import { parseSDUIWebMotionEffect } from "@hua-labs/motion-core/manifest";
+
+const result = parseSDUIWebMotionEffect(
+  { nodeId: "summary", intent: "fade", trigger: "mount", durationMs: 240 },
+  "effects[0]",
+);
+console.log(result.errors ?? result.effect);
+```
+
 ### Performance Evidence
 
 Motion Core uses multiple strategies. Some hooks expose CSS transition styles,
@@ -553,7 +612,15 @@ The package does not guarantee a universal frame rate. Frame rate depends on
 the selected hook, number of elements, component tree, device, browser or
 native host, concurrent work, and the application's own rendering cost.
 
-Use `usePerformanceMonitor` as a diagnostic input, not proof of performance.
+Use `usePerformanceMonitor` for a Web diagnostic. The initial browser
+value of 60 is a placeholder. Wait for `frameCount > 0` before displaying
+a measured rate. Each sample counts animation frames over at least one
+second. The hook reports rounded `fps`, the sample's `frameCount` and
+`isLowPerformance`. Below `threshold` (default 30), it calls
+`onPerformanceIssue(fps)`. The updated hook cancels the pending frame
+on unmount and when the threshold or callback changes. Use a stable
+callback to avoid restarting the loop. Version 3.0.1 can keep sampling
+after unmount.
 For a real release decision:
 
 - profile a representative production tree on target devices;
@@ -599,19 +666,19 @@ quality, physical accessibility, npm publication, or deployment state.
 
 ### Upgrade From Published 2.4.2
 
-Published `@hua-labs/motion-core@2.4.2` declares Node `>=20.0.0`. Motion Core 3.0.0 declares `^24.22.3 || ^26.13.1` in its package manifest.
+Published `@hua-labs/motion-core@2.4.2` declares Node `>=20.0.0`. Motion Core 3.1.0 declares `^24.22.3 || ^26.13.1` in its package manifest.
 Keep your 2.4.2 pin and lockfile until you can adopt these requirements.
 
 1. Select Node 24.22.3 or later within Node 24, or Node 26.13.1 or later within
    Node 26. Use that runtime for installation, CI, builds, and any Node server
    that loads Motion Core. The package engine applies to installs even when
    the application only uses the React-free `./manifest` entry.
-2. For 3.0.0, follow the
+2. For 3.1.0, follow the
    [README installation commands](./README.md#installation) with
    that exact version. Check its `engines.node` before installing with engine
    checks enabled. Review the resulting lockfile change.
 3. For React Native, upgrade the framework and native peer from 0.73 or later to
-   0.78 or later before installing Motion Core 3.0.0. React and React DOM peer
+   0.78 or later before installing Motion Core 3.1.0. React and React DOM peer
    floors stay at 19.
 4. Check the import or require used by your application and keep the relevant
    peers from [Choose An Entry](#choose-an-entry). React/Web uses the root,
@@ -628,7 +695,7 @@ metadata and timeline recipe helpers at the root.
   building the map. For example, set `opacity: visible ? 1 : 0`.
 - `usePerformanceMonitor().fps` is `number | null`. In server renders it
   returns `null`. Render a placeholder until a numeric value is available.
-  For example, use `fps === null ? "—" : fps.toFixed(0)`.
+  For example, use `fps === null || !frameCount ? "—" : fps.toFixed(0)`.
 - `MotionStateManager.initializeElement` in `./native` now types its second
   argument as page motion configuration. Pass the configuration you want
   applied, for example `initializeElement("card", { type: "card", entrance: "fadeIn" })`.

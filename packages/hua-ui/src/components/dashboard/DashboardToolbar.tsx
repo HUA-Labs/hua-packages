@@ -1,4 +1,5 @@
 "use client";
+import { dashboardLabels, type LabelOverrides } from "./dashboard-labels";
 
 import React from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
@@ -56,6 +57,14 @@ export interface DateRangeConfig {
   display?: string;
 }
 
+const copy = {
+  dateRange: ["날짜 범위", "Date range"],
+  choose: ["날짜 범위 선택", "Select date range"],
+  custom: ["사용자 지정...", "Custom..."],
+  refresh: ["새로고침", "Refresh"],
+  refreshData: ["데이터 새로고침", "Refresh data"],
+  updated: ["업데이트", "Updated"],
+} as const;
 /**
  * DashboardToolbar 컴포넌트의 props / DashboardToolbar component props
  * @typedef {Object} DashboardToolbarProps
@@ -74,6 +83,9 @@ export interface DashboardToolbarProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
   "title"
 > {
+  /** Overrides built-in text. Explicit content props take precedence. */
+  labels?: LabelOverrides<typeof copy>;
+  locale?: string;
   title?: React.ReactNode;
   description?: React.ReactNode;
   meta?: React.ReactNode;
@@ -200,6 +212,8 @@ export const DashboardToolbar = React.forwardRef<
 >(
   (
     {
+      locale = "ko-KR",
+      labels,
       title,
       description,
       meta,
@@ -215,6 +229,7 @@ export const DashboardToolbar = React.forwardRef<
     },
     ref,
   ) => {
+    const t = dashboardLabels(copy, locale, labels);
     const containerStyle: React.CSSProperties = {
       width: "100%",
       ...(variant === "cards" && {
@@ -283,10 +298,10 @@ export const DashboardToolbar = React.forwardRef<
                       variant="outline"
                       size="sm"
                       dot="gap-2"
-                      aria-label={`날짜 범위 선택: ${dateRange.display || "날짜 범위"}`}
+                      aria-label={`${t("choose")}: ${dateRange.display || t("dateRange")}`}
                     >
                       <Icon name="calendar" dot="w-4 h-4" />
-                      {dateRange.display || "날짜 범위"}
+                      {dateRange.display || t("dateRange")}
                     </Button>
                   }
                 >
@@ -303,7 +318,7 @@ export const DashboardToolbar = React.forwardRef<
                     ))}
                     {dateRange.onCustomRange && (
                       <DropdownItem onClick={dateRange.onCustomRange}>
-                        사용자 지정...
+                        {t("custom")}
                       </DropdownItem>
                     )}
                   </DropdownMenu>
@@ -313,12 +328,13 @@ export const DashboardToolbar = React.forwardRef<
                 <Button
                   variant="ghost"
                   size="sm"
-                  dot="gap-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  dot="gap-2"
+                  style={{ color: "var(--color-foreground, #334155)" }}
                   onClick={onRefresh}
-                  aria-label="데이터 새로고침"
+                  aria-label={t("refreshData")}
                 >
                   <Icon name="refresh" dot="w-4 h-4" />
-                  새로고침
+                  {t("refresh")}
                 </Button>
               )}
             </div>
@@ -348,7 +364,7 @@ export const DashboardToolbar = React.forwardRef<
               </div>
               {lastUpdated && (
                 <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
-                  업데이트: {lastUpdated}
+                  {t("updated")}: {lastUpdated}
                 </span>
               )}
             </div>

@@ -8,6 +8,8 @@ import type {
   SDUIAction,
   SDUIActionV1,
   SDUICondition,
+  SDUIConditionGroup,
+  SDUIConditionRule,
   SDUIEachBinding,
   SDUIEventHandlers,
   SDUIEventMap,
@@ -58,28 +60,100 @@ export function evaluateCondition(
   condition: SDUICondition,
   data: Record<string, unknown>,
 ): boolean {
-  const value = getByPath(data, condition.path);
+  return (
+    compareCondition(
+      getByPath(data, condition.path),
+      condition.operator,
+      condition.value,
+    ) ?? true
+  );
+}
 
-  switch (condition.operator) {
+function compareCondition(
+  value: unknown,
+  operator: SDUIConditionRule["operator"],
+  expected: unknown,
+): boolean | undefined {
+  switch (operator) {
     case "eq":
-      return value === condition.value;
+      return value === expected;
     case "neq":
-      return value !== condition.value;
+      return value !== expected;
     case "gt":
-      return typeof value === "number" && value > (condition.value as number);
+      return typeof value === "number" && value > (expected as number);
     case "lt":
-      return typeof value === "number" && value < (condition.value as number);
+      return typeof value === "number" && value < (expected as number);
     case "gte":
-      return typeof value === "number" && value >= (condition.value as number);
+      return typeof value === "number" && value >= (expected as number);
     case "lte":
-      return typeof value === "number" && value <= (condition.value as number);
+      return typeof value === "number" && value <= (expected as number);
     case "exists":
       return value !== undefined && value !== null;
     case "notExists":
       return value === undefined || value === null;
     default:
-      return true;
+      return undefined;
   }
+}
+
+function isConditionValueEmpty(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length === 0;
+  if (value !== null && typeof value === "object")
+    return Object.keys(value).length === 0;
+  return value === undefined || value === null || value === "";
+}
+
+function evaluateConditionRule(
+  rule: SDUIConditionRule,
+  data: Record<string, unknown>,
+): boolean | undefined {
+  if (!rule || typeof rule.field !== "string" || rule.field.length === 0)
+    return undefined;
+  const value = getByPath(data, rule.field);
+  const { operator, value: expected } = rule;
+
+  switch (operator) {
+    case "contains":
+    case "notContains": {
+      const contains =
+        (typeof value === "string" && value.includes(String(expected))) ||
+        (Array.isArray(value) && value.includes(expected));
+      return operator === "contains" ? contains : !contains;
+    }
+    case "startsWith":
+      return typeof value === "string" && value.startsWith(String(expected));
+    case "endsWith":
+      return typeof value === "string" && value.endsWith(String(expected));
+    case "empty":
+      return isConditionValueEmpty(value);
+    case "notEmpty":
+      return !isConditionValueEmpty(value);
+    default:
+      return compareCondition(value, operator, expected);
+  }
+}
+
+export function evaluateConditionGroup(
+  condition: SDUIConditionGroup,
+  data: Record<string, unknown>,
+): boolean {
+  const { rules, operator = "and" } = condition;
+  if (!Array.isArray(rules) || (operator !== "and" && operator !== "or"))
+    return false;
+  if (rules.length === 0) return true;
+
+  let matches = operator === "and";
+  for (const rule of rules) {
+    try {
+      const result = evaluateConditionRule(rule, data);
+      if (result === undefined) return false;
+      matches = operator === "and" ? matches && result : matches || result;
+    } catch {
+      // A wire value that cannot be coerced must not break the page.
+      return false;
+    }
+  }
+  return matches;
 }
 
 /**

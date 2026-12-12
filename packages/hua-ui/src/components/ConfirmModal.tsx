@@ -78,22 +78,21 @@ export interface ConfirmModalProps {
 // ──────────────────────────────────────────────
 
 const ICON_WRAP_BASE: React.CSSProperties = {
-  marginLeft: "auto",
-  marginRight: "auto",
+  flexShrink: 0,
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  height: "64px",
-  width: "64px",
+  height: "32px",
+  width: "32px",
   borderRadius: "9999px",
-  ...resolveDot("mb-6"),
 };
 
 const WARNING_BASE: React.CSSProperties = {
   fontSize: "0.875rem",
   fontWeight: 500,
   margin: 0,
-  ...resolveDot("mt-3"),
+  lineHeight: 1.625,
+  ...resolveDot("mt-2"),
 };
 
 const LOADING_WRAP: React.CSSProperties = {
@@ -407,6 +406,7 @@ const ConfirmModal = React.forwardRef<HTMLDivElement, ConfirmModalProps>(
         onClose={onClose}
         triggerRef={triggerRef}
         closable={false}
+        slotProps={{ positioner: { style: { alignItems: "safe center" } } }}
         closeOnEscape={canDismiss}
         closeOnOverlayClick={canDismiss}
         size={size}
@@ -416,25 +416,26 @@ const ConfirmModal = React.forwardRef<HTMLDivElement, ConfirmModalProps>(
       >
         <Box
           className={className}
-          dot="text-center"
+          dot="text-left"
           style={contentStyle}
           aria-busy={loading}
         >
-          {/* Icon */}
-          <div style={iconWrapStyle}>{icon}</div>
-
-          {/* Title */}
-          <Text
-            as="h3"
-            id={titleId}
-            dot="text-xl font-semibold text-foreground m-0 mb-4"
-          >
-            {title}
-          </Text>
+          <Box dot="flex items-center gap-3 mb-6">
+            <div style={iconWrapStyle}>{icon}</div>
+            {title && (
+              <Text
+                as="h2"
+                id={titleId}
+                dot="text-xl font-semibold text-foreground min-w-0 m-0"
+              >
+                {title}
+              </Text>
+            )}
+          </Box>
 
           {/* Message */}
           <Box dot="mb-6">
-            <Text as="p" id={messageId} dot="text-sm text-muted-foreground m-0">
+            <Text as="p" id={messageId} dot="text-base text-foreground m-0">
               {message}
             </Text>
 
@@ -452,7 +453,7 @@ const ConfirmModal = React.forwardRef<HTMLDivElement, ConfirmModalProps>(
               <Text
                 as="label"
                 htmlFor={inputId}
-                dot="block text-left text-sm font-medium text-foreground mb-3"
+                dot="block text-left text-sm font-medium text-foreground mb-2"
               >
                 {inputLabel || "확인 입력"}
               </Text>
@@ -462,6 +463,7 @@ const ConfirmModal = React.forwardRef<HTMLDivElement, ConfirmModalProps>(
                 inputMode={inputMode}
                 size="lg"
                 rounded="lg"
+                style={{ boxSizing: "border-box" }}
                 value={inputValue}
                 placeholder={inputPlaceholder}
                 onChange={(event) => onInputChange?.(event.target.value)}
@@ -470,7 +472,7 @@ const ConfirmModal = React.forwardRef<HTMLDivElement, ConfirmModalProps>(
           )}
 
           {/* Buttons */}
-          <Box dot="flex gap-3 justify-center">
+          <Box dot="flex flex-wrap gap-3 justify-end">
             {showCancel && (
               <Button
                 variant="outline"

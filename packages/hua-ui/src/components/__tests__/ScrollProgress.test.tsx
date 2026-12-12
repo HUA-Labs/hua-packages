@@ -86,11 +86,15 @@ describe("ScrollProgress", () => {
     expect(bar).toHaveStyle({ opacity: "0.5" });
   });
 
-  it("should have fixed z-50 positioning", () => {
-    const { container } = render(<ScrollProgress />);
+  it("stays below the sidebar portal by default and honors explicit layers", () => {
+    const { rerender } = render(<ScrollProgress />);
+    const bar = screen.getByRole("progressbar");
+    expect(bar).toHaveStyle({ position: "fixed", zIndex: "30" });
 
-    const bar = container.firstChild as HTMLElement;
-    // dot('fixed z-50') → { position: 'fixed', zIndex: '50' }
-    expect(bar).toHaveStyle({ position: "fixed", zIndex: "50" });
+    rerender(<ScrollProgress dot="z-10" />);
+    expect(bar.style.zIndex).toBe("10");
+
+    rerender(<ScrollProgress dot="z-10" style={{ zIndex: 65 }} />);
+    expect(bar.style.zIndex).toBe("65");
   });
 });

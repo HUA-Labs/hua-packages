@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { mergeStyles, resolveDot } from "../../../hooks/useDotMap";
+import { cardColors } from "../card-colors";
 import { Icon } from "../../Icon";
 import type { Color } from "../../../lib/types/common";
 import type { KanbanColumnHeaderProps } from "./types";
@@ -20,28 +21,6 @@ const colorDotStyleMap: Record<Color, React.CSSProperties> = {
   gray: { backgroundColor: "#6b7280" },
   cyan: { backgroundColor: "#06b6d4" },
   primary: { backgroundColor: "var(--color-primary, #06b6d4)" },
-};
-
-/**
- * Badge styles per color (light mode)
- */
-const colorBadgeStyleMap: Record<Color, React.CSSProperties> = {
-  blue: { backgroundColor: "rgba(239,246,255,0.3)", color: "#1d4ed8" },
-  purple: { backgroundColor: "rgba(250,245,255,0.3)", color: "#7e22ce" },
-  green: { backgroundColor: "rgba(240,253,244,0.3)", color: "#15803d" },
-  orange: { backgroundColor: "rgba(255,247,237,0.3)", color: "#c2410c" },
-  red: { backgroundColor: "rgba(254,242,242,0.3)", color: "#b91c1c" },
-  indigo: { backgroundColor: "rgba(238,242,255,0.3)", color: "#4338ca" },
-  pink: { backgroundColor: "rgba(253,242,248,0.3)", color: "#be185d" },
-  gray: {
-    backgroundColor: "var(--color-muted, rgba(249,250,251,0.3))",
-    color: "var(--color-muted-foreground, #374151)",
-  },
-  cyan: { backgroundColor: "rgba(236,254,255,0.3)", color: "#0e7490" },
-  primary: {
-    backgroundColor: "rgba(var(--color-primary-rgb, 6,182,212),0.1)",
-    color: "var(--color-primary, #0e7490)",
-  },
 };
 
 /**
@@ -77,7 +56,11 @@ export const KanbanColumnHeader = React.forwardRef<
 
     const color: Color = column.color || "gray";
     const dotStyle = colorDotStyleMap[color];
-    const badgeStyle = colorBadgeStyleMap[color];
+    const palette = cardColors(color);
+    const badgeStyle = {
+      backgroundColor: palette.badgeBg,
+      color: palette.badgeText,
+    };
     const wipBadgeStyle: React.CSSProperties = {
       backgroundColor: "#fef3c7",
       color: "#b45309",

@@ -73,7 +73,7 @@ describe("bridge subpath aliases", () => {
     const typeTargets = Object.values(packageJson.exports)
       .map((entry) => entry.types)
       .filter((target): target is string => typeof target === "string");
-    expect(typeTargets).toHaveLength(30);
+    expect(typeTargets).toHaveLength(34);
     expect(
       typeTargets.every(
         (target) => target.endsWith(".d.ts") || target.endsWith(".ts"),
@@ -105,7 +105,7 @@ describe("bridge subpath aliases", () => {
     ) as {
       entries: Array<{ subpath: string; kind: "javascript" | "asset" }>;
     };
-    // Platform stylesheet exports added after the reviewed public core profile.
+    // Platform exports added after the reviewed public core profile.
     const additionalStylesheets = [
       "./styles/button.css",
       "./styles/layout.css",
@@ -115,6 +115,10 @@ describe("bridge subpath aliases", () => {
       [
         ...profile.entries.map((entry) => entry.subpath),
         ...additionalStylesheets,
+        "./sdui/renderer",
+        "./sdui/hosts",
+        "./sdui/motion-web",
+        "./sdui/web-motion-validation",
       ].sort(),
     );
     expect(
@@ -131,7 +135,7 @@ describe("bridge subpath aliases", () => {
       records.filter((record) =>
         Object.hasOwn(packageJson.exports[record.export], "import"),
       ),
-    ).toHaveLength(30);
+    ).toHaveLength(34);
     expect(
       records.every((record) =>
         record.canonicalImport.startsWith("@hua-labs/ui"),

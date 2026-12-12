@@ -13,7 +13,7 @@ import { mergeStyles, resolveDot } from "../hooks/useDotMap";
  * @property {(date: Date | null) => void} [onChange] - 날짜 변경 핸들러 / Date change handler
  * @property {Date} [minDate] - 최소 날짜 / Minimum date
  * @property {Date} [maxDate] - 최대 날짜 / Maximum date
- * @property {string} [placeholder="날짜를 선택하세요"] - 플레이스홀더 / Placeholder
+ * @property {string} [placeholder] - 언어별 기본 안내를 대체 / Override the localized prompt
  * @property {boolean} [disabled=false] - 비활성화 상태 / Disabled state
  * @property {boolean} [error=false] - 에러 상태 / Error state
  * @property {string} [dateFormat="YYYY-MM-DD"] - 날짜 포맷 / Date format
@@ -25,6 +25,7 @@ export interface DatePickerProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
   "onChange"
 > {
+  mode?: "single";
   value?: Date | null;
   onChange?: (date: Date | null) => void;
   minDate?: Date;
@@ -47,6 +48,20 @@ export interface DatePickerProps extends Omit<
   /** trigger 버튼의 id (label htmlFor 연결용) / id for the trigger button (for label htmlFor linking) */
   triggerId?: string;
 }
+
+/** Local calendar days, inclusive and ordered. A partial range stays in the dialog. */
+export type DatePickerRange = readonly [start: Date, end: Date];
+export interface DateRangePickerProps extends Omit<
+  DatePickerProps,
+  "mode" | "value" | "onChange"
+> {
+  mode: "range";
+  value?: DatePickerRange | null;
+  onChange?: (range: DatePickerRange) => void;
+}
+
+const localDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
 const sizeStyles: Record<string, React.CSSProperties> = {
   sm: { height: "2rem", fontSize: "0.875rem", padding: "0 0.75rem" },
@@ -106,17 +121,26 @@ const getFirstDayOfMonth = (year: number, month: number): number => {
  *   placeholder="날짜 선택"
  * />
  *
- * @param {DatePickerProps} props - DatePicker 컴포넌트의 props / DatePicker component props
+ * @example
+ * // Controlled range. Escape or Cancel discards an unfinished selection.
+ * const [range, setRange] = React.useState<DatePickerRange | null>(null);
+ * <DatePicker mode="range" value={range} onChange={setRange} />
+ *
+ * @param {DatePickerProps | DateRangePickerProps} props - DatePicker 컴포넌트의 props / DatePicker component props
  * @returns {JSX.Element} DatePicker 컴포넌트 / DatePicker component
  */
-export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
+export const DatePicker = React.forwardRef<
+  HTMLDivElement,
+  DatePickerProps | DateRangePickerProps
+>(
   (
     {
+      mode,
       value,
       onChange,
       minDate,
       maxDate,
-      placeholder = "날짜를 선택하세요",
+      placeholder,
       disabled = false,
       error = false,
       dateFormat = "YYYY-MM-DD",
@@ -134,22 +158,96 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const autoTriggerId = useId();
     const finalTriggerId = triggerId || autoTriggerId;
 
+    const start = mode === "range" ? value?.[0] : value;
+    const [pending, setPending] = React.useState<Date | null>(null);
+    const [cursor, setCursor] = React.useState<Date | null>(null);
+    const activeDay = React.useRef<HTMLButtonElement>(null);
+    const moveFocus = React.useRef(false);
+    const activeMonth = React.useRef<HTMLButtonElement>(null);
+    const header = React.useRef<HTMLButtonElement>(null);
+
     const [isOpen, setIsOpen] = React.useState(false);
     const [currentMonth, setCurrentMonth] = React.useState(
-      value ? new Date(value.getFullYear(), value.getMonth()) : new Date(),
+      start ? localDay(start) : new Date(),
     );
     const [hoveredDate, setHoveredDate] = React.useState<Date | null>(null);
     const [viewMode, setViewMode] = React.useState<"days" | "months" | "years">(
       "days",
     );
 
-    const displayDate = value ? formatDate(value, dateFormat, locale) : "";
+    // Month/year buttons unmount when chosen. Restore keyboard focus to the
+    // next grid, or to the heading if the entire month is outside the bounds.
+    React.useLayoutEffect(() => {
+      if (moveFocus.current) {
+        const target = viewMode === "months" ? activeMonth : activeDay;
+        (target.current ?? header.current)?.focus();
+        moveFocus.current = false;
+      }
+    }, [cursor, viewMode]);
+
+    const ko = locale.startsWith("ko");
+    const ja = locale.startsWith("ja");
+    const hint =
+      placeholder ??
+      (ko ? "날짜를 선택하세요" : ja ? "日付を選択" : "Select a date");
+    const format = (date: Date) => formatDate(date, dateFormat, locale);
+    const displayDate =
+      mode === "range"
+        ? value?.map(format).join(" – ")
+        : value && format(value);
+
+    const min = mode === "range" && minDate ? localDay(minDate) : minDate;
+    const max = mode === "range" && maxDate ? localDay(maxDate) : maxDate;
+    const isDateDisabled = (date: Date) =>
+      Boolean((min && date < min) || (max && date > max));
 
     const handleDateSelect = (date: Date) => {
-      if (minDate && date < minDate) return;
-      if (maxDate && date > maxDate) return;
-      onChange?.(date);
+      if (disabled || isDateDisabled(date)) return;
+      if (mode === "range") {
+        if (!pending || isDateDisabled(pending)) {
+          moveFocus.current = true;
+          setPending(date);
+          setCursor(date);
+          setCurrentMonth(date);
+          return;
+        }
+        onChange?.(date < pending ? [date, pending] : [pending, date]);
+        setPending(null);
+      } else {
+        onChange?.(date);
+      }
       setIsOpen(false);
+    };
+
+    const navigateDay = (event: React.KeyboardEvent, date: Date) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const steps: Record<string, number> = {
+        ArrowLeft: -1,
+        ArrowRight: 1,
+        ArrowUp: -7,
+        ArrowDown: 7,
+        Home: -date.getDay(),
+        End: 6 - date.getDay(),
+      };
+      const next = localDay(date);
+      if (event.key === "PageUp" || event.key === "PageDown") {
+        const step =
+          (event.key === "PageUp" ? -1 : 1) * (event.shiftKey ? 12 : 1);
+        next.setMonth(next.getMonth() + step, 1);
+        next.setDate(
+          Math.min(
+            date.getDate(),
+            getDaysInMonth(next.getFullYear(), next.getMonth()),
+          ),
+        );
+      } else if (Object.prototype.hasOwnProperty.call(steps, event.key)) {
+        next.setDate(next.getDate() + steps[event.key]);
+      } else return;
+      event.preventDefault();
+      if (isDateDisabled(next)) return;
+      moveFocus.current = true;
+      setCurrentMonth(next);
+      setCursor(next);
     };
 
     const handlePrevMonth = () => {
@@ -171,11 +269,13 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     };
 
     const handleMonthSelect = (monthIndex: number) => {
+      moveFocus.current = true;
       setCurrentMonth(new Date(currentMonth.getFullYear(), monthIndex));
       setViewMode("days");
     };
 
     const handleYearSelect = (selectedYear: number) => {
+      moveFocus.current = true;
       setCurrentMonth(new Date(selectedYear, currentMonth.getMonth()));
       setViewMode("months");
     };
@@ -381,20 +481,12 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       }
     };
 
-    const isDateDisabled = (date: Date): boolean => {
-      if (minDate && date < minDate) return true;
-      if (maxDate && date > maxDate) return true;
-      return false;
-    };
-
-    const isDateSelected = (date: Date): boolean => {
-      if (!value) return false;
-      return (
-        date.getFullYear() === value.getFullYear() &&
-        date.getMonth() === value.getMonth() &&
-        date.getDate() === value.getDate()
-      );
-    };
+    // Compare local calendar days, including when a caller supplies timestamps.
+    const rangeStart = mode === "range" && (pending ?? value?.[0]);
+    const rangeEnd = mode === "range" && (pending ?? value?.[1]);
+    const first = rangeStart ? +localDay(rangeStart) : null;
+    const last = rangeEnd ? +localDay(rangeEnd) : null;
+    const single = mode !== "range" && value ? +localDay(value) : null;
 
     const isToday = (date: Date): boolean => {
       const today = new Date();
@@ -451,6 +543,15 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       calendarDays.push(new Date(year, month + 1, day));
     }
 
+    const enabledDays = calendarDays.filter(
+      (day): day is Date =>
+        !!day && day.getMonth() === month && !isDateDisabled(day),
+    );
+    const focusDay =
+      enabledDays.find(
+        (day) => +day === +(cursor ?? start ?? localDay(new Date())),
+      ) ?? enabledDays[0];
+
     const triggerButtonStyle: React.CSSProperties = mergeStyles(
       resolveDot("rounded-lg"),
       {
@@ -478,7 +579,7 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
         id={finalTriggerId}
         disabled={disabled}
         style={triggerButtonStyle}
-        aria-label={displayDate || placeholder}
+        aria-label={displayDate || hint}
       >
         <span
           style={{
@@ -488,7 +589,7 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
               : "var(--color-muted-foreground)",
           }}
         >
-          {displayDate || placeholder}
+          {displayDate || hint}
         </span>
         <Icon name="calendar" dot="ml-2 h-4 w-4" />
       </button>
@@ -504,20 +605,48 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           open={isOpen}
           onOpenChange={(open) => {
             setIsOpen(open);
-            if (open) setViewMode("days");
+            setPending(null);
+            if (open) {
+              setViewMode("days");
+              if (mode !== "range") return;
+              let target = localDay(start ?? new Date());
+              if (minDate && target < localDay(minDate))
+                target = localDay(minDate);
+              if (maxDate && target > localDay(maxDate))
+                target = localDay(maxDate);
+              setCursor(target);
+              setCurrentMonth(target);
+            }
           }}
+          initialFocusRef={activeDay}
           trigger={triggerButton}
           position="bottom"
           align="start"
           fullWidth
-          contentStyle={{ padding: 0 }}
+          contentStyle={{ padding: 0, width: "19.375rem" }}
         >
           <div
             style={mergeStyles(resolveDot("rounded-lg"), {
               backgroundColor: "var(--color-popover)",
+              maxHeight: "calc(100dvh - 18px)",
+              overflowY: "auto",
             })}
           >
             <div style={resolveDot("p-4")}>
+              {mode === "range" && (
+                <div
+                  role="status"
+                  style={{ fontSize: "0.875rem", marginBottom: 8 }}
+                >
+                  {pending
+                    ? `${format(pending)} · ${ko ? "종료일 선택" : ja ? "終了日を選択" : "Choose end date"}`
+                    : ko
+                      ? "시작일 선택"
+                      : ja
+                        ? "開始日を選択"
+                        : "Choose start date"}
+                </div>
+              )}
               {/* 헤더 */}
               <div
                 style={mergeStyles(resolveDot("mb-4"), {
@@ -576,6 +705,7 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 </button>
                 <button
                   type="button"
+                  ref={header}
                   onClick={handleHeaderClick}
                   style={mergeStyles(resolveDot("rounded-md py-1 px-3"), {
                     fontSize: "1.125rem",
@@ -658,7 +788,7 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                   <div
                     style={mergeStyles(resolveDot("gap-1 mb-2"), {
                       display: "grid",
-                      gridTemplateColumns: "repeat(7, 1fr)",
+                      gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
                     })}
                   >
                     {weekDays.map((day, index) => (
@@ -686,7 +816,7 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                   <div
                     style={mergeStyles(resolveDot("gap-1"), {
                       display: "grid",
-                      gridTemplateColumns: "repeat(7, 1fr)",
+                      gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
                     })}
                   >
                     {calendarDays.map((date, index) => {
@@ -694,7 +824,14 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
 
                       const isCurrentMonth = date.getMonth() === month;
                       const isDisabled = isDateDisabled(date);
-                      const isSelected = isDateSelected(date);
+                      const endpoint = +date === first || +date === last;
+                      const interior =
+                        first !== null &&
+                        last !== null &&
+                        +date > first &&
+                        +date < last;
+                      const isSelected =
+                        endpoint || interior || +date === single;
                       const isTodayDate = isToday(date);
                       const isMarked = isMarkedDate(date);
                       const isHovered =
@@ -712,23 +849,41 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                           alignItems: "center",
                           justifyContent: "center",
                           height: "2.25rem",
-                          width: "2.25rem",
+                          width: "100%",
+                          padding: 0,
                           fontSize: "0.875rem",
                           fontWeight: 500,
                           transition: "all 150ms",
                           border: "none",
                           cursor: isDisabled ? "not-allowed" : "pointer",
-                          outline: "none",
+                          color: "var(--color-foreground)",
                           backgroundColor: "transparent",
                           ...(!isCurrentMonth && !isSelected
                             ? { opacity: 0.3 }
                             : {}),
-                          ...(isSelected
+                        },
+                        endpoint
+                          ? {
+                              backgroundColor:
+                                "color-mix(in srgb, var(--color-primary) 25%, var(--color-popover-foreground, var(--color-foreground)))",
+                              color:
+                                "var(--color-popover, var(--color-background))",
+                              fontWeight: 700,
+                            }
+                          : interior
                             ? {
-                                backgroundColor: "var(--color-primary)",
-                                color: "#fff",
+                                backgroundColor:
+                                  "color-mix(in srgb, var(--color-primary) 18%, var(--color-popover, var(--color-background)))",
+                                color:
+                                  "var(--color-popover-foreground, var(--color-foreground))",
                               }
-                            : {}),
+                            : isSelected
+                              ? {
+                                  backgroundColor: "var(--color-primary)",
+                                  color: "#fff",
+                                }
+                              : {},
+                        {
                           ...(isTodayDate && !isSelected
                             ? {
                                 boxShadow:
@@ -749,6 +904,10 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                         <button
                           key={index}
                           type="button"
+                          ref={date === focusDay ? activeDay : undefined}
+                          tabIndex={date === focusDay ? 0 : -1}
+                          aria-pressed={isSelected}
+                          onKeyDown={(event) => navigateDay(event, date)}
                           disabled={isDisabled}
                           onClick={() => handleDateSelect(date)}
                           onMouseEnter={() => setHoveredDate(date)}
@@ -774,7 +933,7 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                                 height: "6px",
                                 borderRadius: "9999px",
                                 backgroundColor: isSelected
-                                  ? "#fff"
+                                  ? "currentColor"
                                   : "var(--color-primary)",
                               }}
                             />
@@ -815,6 +974,7 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                       <button
                         key={index}
                         type="button"
+                        ref={isCurrentMonthSelected ? activeMonth : undefined}
                         onClick={() => handleMonthSelect(index)}
                         onMouseEnter={(e) => {
                           if (!isCurrentMonthSelected)
@@ -899,6 +1059,7 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 })}
               >
                 <Button
+                  type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => {
@@ -913,6 +1074,20 @@ export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 >
                   {todayText}
                 </Button>
+                {mode === "range" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    dot="w-full mt-2"
+                    onClick={() => {
+                      setPending(null);
+                      setIsOpen(false);
+                    }}
+                  >
+                    {ko ? "취소" : ja ? "キャンセル" : "Cancel"}
+                  </Button>
+                )}
               </div>
             </div>
           </div>

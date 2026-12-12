@@ -35,9 +35,9 @@ export function useGradient<T extends MotionElement = HTMLDivElement>(
   } = options
 
   const ref = useRef<T>(null)
-  const [isAnimating, setIsAnimating] = useState(autoStart)
-  const [isVisible, setIsVisible] = useState(true)
-  const [motionProgress, setMotionProgress] = useState(0)
+  const [playback, setPlayback] = useState<'idle' | 'running' | 'paused'>(
+    autoStart ? 'running' : 'idle'
+  )
 
   // SSR 가드: 키프레임은 useEffect 내에서만 생성
   useEffect(() => {
@@ -54,59 +54,39 @@ export function useGradient<T extends MotionElement = HTMLDivElement>(
     return {
       background,
       backgroundSize,
-      animation: isAnimating ? `gradientShift ${duration}ms ${easing} infinite` : 'none',
-      backgroundPosition: isAnimating ? undefined : `${motionProgress}% 50%`
+      backgroundPosition: '0% 50%',
+      animation: playback === 'idle' ? 'none' : `gradientShift ${duration}ms ${easing} infinite`,
+      animationPlayState: playback === 'paused' ? 'paused' : 'running'
     } as React.CSSProperties
-  }, [colors, direction, size, duration, easing, isAnimating, motionProgress])
+  }, [colors, direction, size, duration, easing, playback])
 
-  const start = useCallback(() => {
-    setIsAnimating(true)
-  }, [])
-
+  const start = useCallback(() => setPlayback('running'), [])
   const pause = useCallback(() => {
-    setIsAnimating(false)
+    setPlayback(current => current === 'running' ? 'paused' : current)
   }, [])
-
-  const resume = useCallback(() => {
-    setIsAnimating(true)
-  }, [])
-
-  const reset = useCallback(() => {
-    setIsAnimating(false)
-    setMotionProgress(0)
-  }, [])
-
-  const stop = useCallback(() => {
-    setIsAnimating(false)
-  }, [])
+  const stop = useCallback(() => setPlayback('idle'), [])
 
   useEffect(() => {
-    if (!isAnimating) {
-      const interval = setInterval(() => {
-        setMotionProgress(prev => {
-          const newProgress = prev + (100 / (duration / 16))
-          return newProgress >= 100 ? 0 : newProgress
-        })
-      }, 16)
-
-      return () => clearInterval(interval)
-    }
-  }, [isAnimating, duration])
-
-  useEffect(() => {
-    setIsAnimating(autoStart)
+    setPlayback(autoStart ? 'running' : 'idle')
   }, [autoStart])
 
   return {
     ref,
-    isVisible,
-    isAnimating,
+    isVisible: true,
+    isAnimating: playback === 'running',
     style,
-    progress: motionProgress / 100,
+    // Sample the current CSS iteration on demand, without a React render loop.
+    get progress() {
+      if (playback === 'idle') return 0
+      const animation = ref.current?.getAnimations?.().find(
+        item => 'animationName' in item && item.animationName === 'gradientShift'
+      )
+      return animation?.effect?.getComputedTiming().progress ?? 0
+    },
     start,
     pause,
-    resume,
-    reset,
+    resume: start,
+    reset: stop,
     stop
   }
 }

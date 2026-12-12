@@ -42,7 +42,7 @@ const PANEL_BASE_STYLE: React.CSSProperties = {
   maxHeight: "calc(100dvh - 16px)",
   width: "max-content",
   overflowY: "auto",
-  ...resolveDot("py-2 rounded-lg"),
+  ...resolveDot("rounded-lg"),
   ...createGlassStyle("light"),
   backgroundColor: "var(--context-menu-bg, var(--color-popover, #fff))",
   color: "var(--context-menu-foreground, var(--color-popover-foreground))",
@@ -121,10 +121,6 @@ const LABEL_STYLE: React.CSSProperties = {
   color: "var(--context-menu-label-color, var(--color-muted-foreground))",
   textTransform: "uppercase" as const,
   letterSpacing: "0.05em",
-};
-
-const GROUP_STYLE: React.CSSProperties = {
-  ...resolveDot("py-1"),
 };
 
 // ---------------------------------------------------------------------------
@@ -571,7 +567,7 @@ const ContextMenuGroup = React.forwardRef<
   ContextMenuGroupProps
 >(({ dot: dotProp, style, children, ...props }, ref) => {
   const computedStyle = useMemo(
-    () => mergeStyles(GROUP_STYLE, resolveDot(dotProp), style),
+    () => mergeStyles(resolveDot(dotProp), style),
     [dotProp, style],
   );
 

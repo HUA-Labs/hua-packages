@@ -26,7 +26,6 @@ import { Box as PrimitiveBox } from "../components/Box";
 import { Text as PrimitiveText } from "../components/Text";
 
 // 기본 컴포넌트들
-import { Button } from "../components/Button";
 import {
   Card,
   CardHeader,
@@ -69,7 +68,6 @@ import { Pressable } from "../components/Pressable";
 
 // Batch A2 — Navigation
 import { Breadcrumb } from "../components/Breadcrumb";
-import { Pagination } from "../components/Pagination";
 import { Navigation } from "../components/Navigation";
 import { PageNavigation } from "../components/PageNavigation";
 import { DotNav } from "../components/advanced/DotNav";
@@ -97,141 +95,30 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from "../components/Accordion";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "../components/Tabs";
 
-// ── Helpers ──────────────────────────────────────────────
-
-/** dot 토큰 조합 (falsy 자동 필터) */
-function buildDot(...parts: (string | false | undefined | null)[]): string {
-  return parts.filter(Boolean).join(" ");
-}
-
-const justifyDot: Record<string, string> = {
-  start: "justify-start",
-  center: "justify-center",
-  end: "justify-end",
-  between: "justify-between",
-};
-const alignDot: Record<string, string> = {
-  start: "items-start",
-  center: "items-center",
-  end: "items-end",
-  stretch: "items-stretch",
-};
-const textAlignDot = {
-  left: "text-left",
-  center: "text-center",
-  right: "text-right",
-  inherit: "",
-};
-
-type TextAlign = keyof typeof textAlignDot;
-
-/** 임의값 style props → CSSProperties */
-function buildCustomStyle(
-  base: React.CSSProperties | undefined,
-  overrides: {
-    backgroundColor?: string;
-    padding?: string | number;
-    margin?: string | number;
-    borderRadius?: string | number;
-    border?: string;
-  },
-): React.CSSProperties | undefined {
-  const s: React.CSSProperties = {
-    ...base,
-    ...(overrides.backgroundColor && {
-      backgroundColor: overrides.backgroundColor,
-    }),
-    ...(overrides.padding !== undefined && {
-      padding:
-        typeof overrides.padding === "number"
-          ? `${overrides.padding}px`
-          : overrides.padding,
-    }),
-    ...(overrides.margin !== undefined && {
-      margin:
-        typeof overrides.margin === "number"
-          ? `${overrides.margin}px`
-          : overrides.margin,
-    }),
-    ...(overrides.borderRadius !== undefined && {
-      borderRadius:
-        typeof overrides.borderRadius === "number"
-          ? `${overrides.borderRadius}px`
-          : overrides.borderRadius,
-    }),
-    ...(overrides.border && { border: overrides.border }),
-  };
-  return Object.keys(s).length > 0 ? s : undefined;
-}
-
-/** 타이포그래피 style props */
-interface TypographyStyleProps {
-  fontSize?: string;
-  lineHeight?: string;
-  fontWeight?: string;
-  letterSpacing?: string;
-}
-
-function buildTypoStyle(
-  base: React.CSSProperties | undefined,
-  t: TypographyStyleProps,
-): React.CSSProperties | undefined {
-  const extra: React.CSSProperties = {};
-  if (t.fontSize) extra.fontSize = t.fontSize;
-  if (t.lineHeight) extra.lineHeight = t.lineHeight;
-  if (t.fontWeight) extra.fontWeight = t.fontWeight;
-  if (t.letterSpacing) extra.letterSpacing = t.letterSpacing;
-  if (Object.keys(extra).length === 0) return base;
-  return base ? { ...base, ...extra } : extra;
-}
+import {
+  Box,
+  Button,
+  H1,
+  H2,
+  Image,
+  Link,
+  Pagination as SDUIPagination,
+  Section,
+  Tabs as SDUITabs,
+  Text,
+  type HeadingProps,
+} from "./hosts";
+import {
+  alignDot,
+  buildCustomStyle,
+  buildDot,
+  buildTypoStyle,
+  justifyDot,
+  textAlignDot,
+} from "./host-style";
 
 // ── Layout ──────────────────────────────────────────────
-
-const Box: React.FC<{
-  justify?: "start" | "center" | "end" | "between";
-  align?: "start" | "center" | "end" | "stretch";
-  backgroundColor?: string;
-  padding?: string | number;
-  margin?: string | number;
-  borderRadius?: string | number;
-  border?: string;
-  dot?: string;
-  style?: React.CSSProperties;
-  children?: React.ReactNode;
-}> = ({
-  children,
-  justify,
-  align,
-  style,
-  backgroundColor,
-  padding,
-  margin,
-  borderRadius,
-  border,
-  dot: dotProp,
-  ...rest
-}) => (
-  <PrimitiveBox
-    dot={buildDot(
-      (justify || align) && "flex",
-      justify && justifyDot[justify],
-      align && alignDot[align],
-      dotProp,
-    )}
-    style={buildCustomStyle(style, {
-      backgroundColor,
-      padding,
-      margin,
-      borderRadius,
-      border,
-    })}
-    {...rest}
-  >
-    {children}
-  </PrimitiveBox>
-);
 
 const Spacer: React.FC<{ size?: number; dot?: string }> = ({
   size = 16,
@@ -313,16 +200,6 @@ const Grid: React.FC<{
   </PrimitiveBox>
 );
 
-const Section: React.FC<{
-  dot?: string;
-  style?: React.CSSProperties;
-  children?: React.ReactNode;
-}> = ({ children, dot: dotProp, ...rest }) => (
-  <PrimitiveBox as="section" dot={buildDot("py-10", dotProp)} {...rest}>
-    {children}
-  </PrimitiveBox>
-);
-
 const Divider: React.FC<
   React.HTMLAttributes<HTMLHRElement> & {
     dot?: string;
@@ -346,81 +223,6 @@ const Divider: React.FC<
 
 // ── Typography ──────────────────────────────────────────
 
-const variantDotMap: Record<string, string> = {
-  body: "text-foreground",
-  muted: "text-muted-foreground text-sm",
-  lead: "text-xl text-muted-foreground",
-};
-
-const Text: React.FC<
-  {
-    variant?: "body" | "muted" | "lead";
-    align?: TextAlign;
-    dot?: string;
-    style?: React.CSSProperties;
-    children?: React.ReactNode;
-  } & TypographyStyleProps
-> = ({
-  children,
-  variant = "body",
-  align = "center",
-  style,
-  fontSize,
-  lineHeight,
-  fontWeight,
-  letterSpacing,
-  dot: dotProp,
-  ...rest
-}) => (
-  <PrimitiveText
-    as="p"
-    dot={buildDot(variantDotMap[variant], textAlignDot[align], dotProp)}
-    style={buildTypoStyle(style, {
-      fontSize,
-      lineHeight,
-      fontWeight,
-      letterSpacing,
-    })}
-    {...rest}
-  >
-    {children}
-  </PrimitiveText>
-);
-
-type HeadingProps = {
-  align?: TextAlign;
-  dot?: string;
-  style?: React.CSSProperties;
-  children?: React.ReactNode;
-} & TypographyStyleProps;
-
-const H1: React.FC<HeadingProps> = ({
-  children,
-  align = "center",
-  style,
-  fontSize,
-  lineHeight,
-  fontWeight,
-  letterSpacing,
-  dot: dotProp,
-  ...rest
-}) => (
-  <PrimitiveText
-    as="h1"
-    dot={buildDot("text-4xl font-bold", textAlignDot[align], dotProp)}
-    style={buildTypoStyle(style, {
-      fontSize,
-      lineHeight,
-      fontWeight,
-      letterSpacing,
-    })}
-    {...rest}
-  >
-    {children}
-  </PrimitiveText>
-);
-
-// Badge binds only these string fallbacks (plus numeric opacity) to variables.
 const badgeMappedSlots = new Set([
   "backgroundColor",
   "borderColor",
@@ -1000,32 +802,6 @@ export function useSDUIWebStyleHost(
   );
 }
 
-const H2: React.FC<HeadingProps> = ({
-  children,
-  align = "center",
-  style,
-  fontSize,
-  lineHeight,
-  fontWeight,
-  letterSpacing,
-  dot: dotProp,
-  ...rest
-}) => (
-  <PrimitiveText
-    as="h2"
-    dot={buildDot("text-3xl font-bold", textAlignDot[align], dotProp)}
-    style={buildTypoStyle(style, {
-      fontSize,
-      lineHeight,
-      fontWeight,
-      letterSpacing,
-    })}
-    {...rest}
-  >
-    {children}
-  </PrimitiveText>
-);
-
 const H3: React.FC<HeadingProps> = ({
   children,
   align = "center",
@@ -1076,46 +852,6 @@ const H4: React.FC<HeadingProps> = ({
   >
     {children}
   </PrimitiveText>
-);
-
-const Link: React.FC<{
-  href?: string;
-  target?: string;
-  rel?: string;
-  dot?: string;
-  style?: React.CSSProperties;
-  children?: React.ReactNode;
-}> = ({ children, href = "#", dot: dotProp, style, ...rest }) => {
-  const isExternal = href.startsWith("http://") || href.startsWith("https://");
-  return (
-    <a
-      href={href}
-      style={mergeStyles(resolveDot(buildDot("text-primary", dotProp)), style)}
-      {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      {...rest}
-    >
-      {children}
-    </a>
-  );
-};
-
-const Image: React.FC<{
-  src?: string;
-  alt?: string;
-  width?: number | string;
-  height?: number | string;
-  dot?: string;
-  style?: React.CSSProperties;
-}> = ({ alt = "", dot: dotProp, style, ...rest }) => (
-  <img
-    alt={alt}
-    style={mergeStyles(
-      { maxWidth: "100%", height: "auto" },
-      resolveDot(dotProp),
-      style,
-    )}
-    {...rest}
-  />
 );
 
 function iconWrapperStyle(value: unknown): React.CSSProperties | undefined {
@@ -1310,51 +1046,6 @@ const SDUIAccordion: React.FC<{
   );
 };
 
-/**
- * SDUI용 간단한 Tabs - 데이터 기반
- */
-interface SimpleTabItem {
-  label: string;
-  content: string;
-  value?: string;
-}
-
-const SDUITabs: React.FC<{
-  dot?: unknown;
-  tabs?: SimpleTabItem[];
-  defaultValue?: string;
-  variant?: "default" | "pills" | "underline" | "cards";
-}> = ({ dot, tabs = [], defaultValue, variant = "default" }) => {
-  const firstValue = tabs[0]?.value || "tab-0";
-
-  return (
-    <Tabs
-      dot={typeof dot === "string" ? dot : undefined}
-      defaultValue={defaultValue || firstValue}
-      variant={variant}
-    >
-      <TabsList>
-        {tabs.map((tab, index) => {
-          const value = tab.value || `tab-${index}`;
-          return (
-            <TabsTrigger key={value} value={value}>
-              {tab.label}
-            </TabsTrigger>
-          );
-        })}
-      </TabsList>
-      {tabs.map((tab, index) => {
-        const value = tab.value || `tab-${index}`;
-        return (
-          <TabsContent key={value} value={value}>
-            {tab.content}
-          </TabsContent>
-        );
-      })}
-    </Tabs>
-  );
-};
-
 // ── Batch A1 — Layout SDUI wrappers ─────────────────────────────────────────
 
 const SDUIStack: React.FC<{
@@ -1516,36 +1207,6 @@ const SDUIBreadcrumb: React.FC<{
     {children}
   </Breadcrumb>
 );
-
-const SDUIPagination: React.FC<{
-  totalPages?: number;
-  variant?: "default" | "outlined" | "minimal";
-  size?: "sm" | "md" | "lg";
-  shape?: "square" | "circle";
-  dot?: string;
-  [key: string]: unknown;
-}> = ({
-  totalPages = 10,
-  variant = "default",
-  size = "md",
-  shape = "square",
-  dot: dotProp,
-  ...rest
-}) => {
-  const [currentPage, setCurrentPage] = useState(1);
-  return (
-    <Pagination
-      currentPage={currentPage}
-      totalPages={totalPages}
-      onPageChange={setCurrentPage}
-      variant={variant}
-      size={size}
-      shape={shape}
-      dot={dotProp}
-      {...(rest as React.HTMLAttributes<HTMLDivElement>)}
-    />
-  );
-};
 
 const SDUINavigation: React.FC<{
   defaultValue?: string;

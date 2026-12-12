@@ -31,7 +31,7 @@ const THUMB_BASE: React.CSSProperties = {
   pointerEvents: "none",
   position: "absolute",
   borderRadius: "9999px",
-  backgroundColor: "white",
+  backgroundColor: "var(--hua-switch-thumb, white)",
   boxShadow:
     "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)",
   top: "50%",
@@ -108,32 +108,34 @@ const VARIANT_UNCHECKED: Record<VariantKey, React.CSSProperties> = {
 };
 
 const VARIANT_CHECKED: Record<VariantKey, React.CSSProperties> = {
-  default: { backgroundColor: "var(--color-primary)" },
+  default: { backgroundColor: "var(--color-primary, #2563eb)" },
   outline: {
-    backgroundColor: "var(--color-primary)",
+    backgroundColor: "var(--color-primary, #2563eb)",
     border: "2px solid var(--color-primary)",
   },
-  filled: { backgroundColor: "var(--color-primary)" },
+  filled: { backgroundColor: "var(--color-primary, #2563eb)" },
   glass: {
     ...createGlassStyle("light"),
-    backgroundColor: "rgba(var(--color-primary-rgb, 99, 102, 241), 0.50)",
-    border: "1px solid rgba(var(--color-primary-rgb, 99, 102, 241), 0.30)",
+    backgroundColor:
+      "color-mix(in srgb, var(--color-primary, #2563eb) 75%, var(--color-background, white))",
+    border: "1px solid var(--color-primary, #2563eb)",
   },
 };
 
 // State overrides (error / success)
 const STATE_UNCHECKED_ERROR: React.CSSProperties = {
   backgroundColor:
-    "color-mix(in srgb, var(--color-destructive) 20%, transparent)",
+    "color-mix(in srgb, var(--color-destructive, #dc2626) 20%, transparent)",
 };
 const STATE_CHECKED_ERROR: React.CSSProperties = {
-  backgroundColor: "var(--color-destructive)",
+  backgroundColor: "var(--color-destructive, #dc2626)",
 };
 const STATE_UNCHECKED_SUCCESS: React.CSSProperties = {
-  backgroundColor: "color-mix(in srgb, var(--color-success) 20%, transparent)",
+  backgroundColor:
+    "color-mix(in srgb, var(--color-success, #15803d) 20%, transparent)",
 };
 const STATE_CHECKED_SUCCESS: React.CSSProperties = {
-  backgroundColor: "var(--color-success)",
+  backgroundColor: "var(--color-success, #15803d)",
 };
 
 // Focus ring — imported from shared focus.ts
@@ -247,6 +249,8 @@ const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
       onChange,
       onFocus,
       onBlur,
+      "aria-invalid": ariaInvalid,
+      "aria-describedby": ariaDescribedBy,
       dot: dotProp,
       className,
       style,
@@ -300,6 +304,8 @@ const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
         TRACK_SIZES[size],
         unchecked,
         {
+          "--hua-selection-fill":
+            style?.backgroundColor ?? checked.backgroundColor,
           "--hua-switch-checked-background": checked.backgroundColor,
           "--hua-switch-checked-border": checked.border ?? "none",
           backgroundColor: `var(--hua-switch-background, ${unchecked.backgroundColor})`,
@@ -341,9 +347,12 @@ const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
               controlledChecked === undefined ? defaultChecked : undefined
             }
             disabled={disabled}
-            aria-invalid={error}
+            aria-invalid={error || (ariaInvalid ?? false)}
             aria-labelledby={label ? labelId : undefined}
-            aria-describedby={descriptionId}
+            aria-describedby={
+              [descriptionId, ariaDescribedBy].filter(Boolean).join(" ") ||
+              undefined
+            }
             role="switch"
             onChange={handleChange}
             onFocus={handleFocus}

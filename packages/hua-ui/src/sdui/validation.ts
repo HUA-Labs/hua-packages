@@ -57,6 +57,8 @@ export interface SDUIValidationOptions {
    * Validation fails closed for any `motion` slot when this is absent.
    */
   motionProjectionCatalog?: SDUIMotionProjectionCatalogLike;
+  /** Opt-in executable Web contract supplied by the installed Motion Core. */
+  validateWebMotion?: (schema: Record<string, unknown>) => readonly string[];
 }
 
 interface V1Node {
@@ -132,6 +134,10 @@ export function validateSDUIPageSchemaV1(
   }
 
   errors.push(...checkLegacyFields(page.root));
+  if (schema.webMotion !== undefined) {
+    if (options.validateWebMotion) errors.push(...options.validateWebMotion(schema));
+    else errors.push("webMotion: requires the installed Web motion validator");
+  }
 
   return errors;
 }

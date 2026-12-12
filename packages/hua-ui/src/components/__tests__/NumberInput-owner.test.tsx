@@ -98,3 +98,137 @@ describe.each(["horizontal", "vertical"] as const)(
     });
   },
 );
+
+describe.each(["horizontal", "vertical"] as const)(
+  "NumberInput %s signed input",
+  (buttonLayout) => {
+    it.each([0, 2])(
+      "rejects minus edits without committing min=%i",
+      async (min) => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+        render(
+          <NumberInput
+            buttonLayout={buttonLayout}
+            defaultValue={7}
+            min={min}
+            onChange={onChange}
+          />,
+        );
+        const input = screen.getByRole("textbox");
+        await user.click(input);
+        await user.keyboard("{Home}-");
+        expect(input).toHaveValue("7");
+        await user.keyboard("{Control>}a{/Control}");
+        await user.paste("-2.5");
+        expect(input).toHaveValue("7");
+        fireEvent.change(input, { target: { value: "7-1" } });
+        expect(onChange).not.toHaveBeenCalled();
+        await user.clear(input);
+        await user.type(input, "-");
+        expect(input).toHaveValue("");
+        expect(onChange).not.toHaveBeenCalled();
+        await user.tab();
+        expect(input).toHaveValue("7");
+      },
+    );
+
+    it("keeps a positive minimum from replacing the prefix of 12.5", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <NumberInput
+          buttonLayout={buttonLayout}
+          defaultValue={7}
+          min={2}
+          onChange={onChange}
+        />,
+      );
+      const input = screen.getByRole("textbox");
+      await user.clear(input);
+      await user.type(input, "1");
+      expect(input).toHaveValue("1");
+      expect(onChange).not.toHaveBeenCalled();
+      await user.keyboard("2.5");
+      await user.tab();
+      expect(input).toHaveValue("12.5");
+      expect(onChange).toHaveBeenNthCalledWith(1, 12);
+      expect(onChange).toHaveBeenLastCalledWith(12.5);
+    });
+
+    it.each(["{Tab}", "{Enter}", "{ArrowDown}", "{ArrowUp}"])(
+      "resolves a below-minimum decimal on %s",
+      async (key) => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+        render(
+          <NumberInput
+            buttonLayout={buttonLayout}
+            defaultValue={7}
+            min={2}
+            step={0.5}
+            onChange={onChange}
+          />,
+        );
+        const input = screen.getByRole("textbox");
+        await user.clear(input);
+        await user.type(input, "1.5");
+        expect(input).toHaveValue("1.5");
+        expect(onChange).not.toHaveBeenCalled();
+        await user.keyboard(key);
+        const expected = key === "{ArrowUp}" ? 2.5 : 2;
+        expect(input).toHaveValue(String(expected));
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expected);
+      },
+    );
+
+    it.each([undefined, -5])(
+      "allows signed decimals with min=%s",
+      async (min) => {
+        const user = userEvent.setup();
+        render(<NumberInput buttonLayout={buttonLayout} min={min} />);
+        const input = screen.getByRole("textbox");
+        await user.clear(input);
+        await user.type(input, "-0.05");
+        expect(input).toHaveValue("-0.05");
+        expect(input).toBeValid();
+        await user.clear(input);
+        await user.paste("-3");
+        expect(input).toHaveValue("-3");
+      },
+    );
+
+    it("preserves decimal edits and bounds both forms of stepping", async () => {
+      const user = userEvent.setup();
+      render(<NumberInput buttonLayout={buttonLayout} min={0} step={0.5} />);
+      const input = screen.getByRole("textbox");
+      await user.clear(input);
+      await user.type(input, "1.25");
+      expect(input).toHaveValue("1.25");
+      await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+      expect(input).toHaveValue("0");
+      expect(screen.getByRole("button", { name: "Decrease" })).toBeDisabled();
+      await user.click(screen.getByRole("button", { name: "Increase" }));
+      expect(input).toHaveValue("0.5");
+    });
+  },
+);
+
+it("keeps the parent authoritative when editing a controlled decimal", async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <NumberInput value={4} min={0} onChange={onChange} />,
+  );
+  const input = screen.getByRole("textbox");
+  await user.clear(input);
+  await user.paste("-0.5");
+  expect(input).toHaveValue("");
+  expect(onChange).not.toHaveBeenCalled();
+  await user.type(input, "4.");
+  expect(input).toHaveValue("4.");
+  rerender(<NumberInput value={8} min={0} onChange={onChange} />);
+  expect(input).toHaveValue("8");
+  rerender(<NumberInput value={4} min={0} onChange={onChange} />);
+  expect(input).toHaveValue("4");
+});

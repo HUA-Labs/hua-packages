@@ -1,6 +1,15 @@
 "use client";
 
 import React, { useMemo } from "react";
+import {
+  arrow,
+  autoUpdate,
+  flip,
+  offset as gap,
+  shift,
+  useFloating,
+  useMergeRefs,
+} from "@floating-ui/react";
 import { resolveDot } from "../hooks/useDotMap";
 import { useWebRecipeStyle } from "./web-recipe-style";
 import { Slot } from "../lib/Slot";
@@ -25,39 +34,13 @@ const BASE_PANEL: React.CSSProperties = {
 
 // ─── Position helpers ─────────────────────────────────────────────────────────
 
-function getPanelPositionStyle(
-  position: "top" | "bottom" | "left" | "right",
-  offset: number | string,
-): React.CSSProperties {
-  switch (position) {
-    case "top":
-      return { bottom: "100%", marginBottom: offset };
-    case "bottom":
-      return { top: "100%", marginTop: offset };
-    case "left":
-      return { right: "100%", marginRight: offset };
-    case "right":
-      return { left: "100%", marginLeft: offset };
-  }
-}
-
-function getPanelAlignStyle(
-  position: "top" | "bottom" | "left" | "right",
-  align: "start" | "center" | "end",
-): React.CSSProperties {
-  const isVertical = position === "top" || position === "bottom";
-
-  if (align === "start") {
-    return isVertical ? { left: 0 } : { top: 0 };
-  }
-  if (align === "end") {
-    return isVertical ? { right: 0 } : { bottom: 0 };
-  }
-  // center
-  return isVertical
-    ? { left: "50%", transform: "translateX(-50%)" }
-    : { top: "50%", transform: "translateY(-50%)" };
-}
+const ANCHORED_PANEL: React.CSSProperties = {
+  ...BASE_PANEL,
+  boxSizing: "border-box",
+  width: "max-content",
+  maxWidth: "calc(100vw - 16px)",
+  minWidth: "min(200px, 100vw - 16px)",
+};
 
 /** CSS border-trick arrow pointing toward the trigger */
 function getArrowStyle(
@@ -327,28 +310,43 @@ const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
       [fullWidth],
     );
 
-    const panelBase = useMemo(
-      () => ({
-        ...BASE_PANEL,
-        ...getPanelPositionStyle(position, "var(--hua-popover-offset)"),
-        ...getPanelAlignStyle(position, align),
-      }),
-      [position, align],
-    );
+    // Keep dismissal and focus with the shared overlay. Only geometry belongs
+    // to Floating UI. A horizontal trigger may have no space on either side.
+    const arrowRef = React.useRef<HTMLDivElement>(null);
+    const { refs, floatingStyles, placement, middlewareData } = useFloating({
+      open: isOpen,
+      placement: align === "center" ? position : `${position}-${align}`,
+      transform: false,
+      whileElementsMounted: autoUpdate,
+      middleware: [
+        gap(offset),
+        flip({
+          padding: 8,
+          crossAxis: false,
+          fallbackAxisSideDirection: "end",
+        }),
+        shift({ padding: 8, crossAxis: true }),
+        arrow({ element: arrowRef, padding: 8 }),
+      ],
+    });
+    const anchorRef = useMergeRefs([triggerElementRef, refs.setReference]);
+    const panelRef = useMergeRefs([popoverRef, refs.setFloating]);
+    const side = placement.split("-")[0] as typeof position;
     const panel = useWebRecipeStyle({
       part: "popover-panel",
-      base: panelBase,
-      fallbackState: getPanelPositionStyle(position, offset),
+      base: ANCHORED_PANEL,
       dot: contentDot,
       style: contentStyle,
     });
-    const panelStyle: React.CSSProperties & {
-      "--hua-popover-offset"?: string;
-    } = panel.enabled
-      ? { "--hua-popover-offset": `${offset}px`, ...panel.style }
-      : panel.style;
-
-    const arrowStyle = useMemo(() => getArrowStyle(position), [position]);
+    const arrowStyle = getArrowStyle(side);
+    if (middlewareData.arrow?.x != null) {
+      arrowStyle.left = middlewareData.arrow.x;
+      arrowStyle.transform = "none";
+    }
+    if (middlewareData.arrow?.y != null) {
+      arrowStyle.top = middlewareData.arrow.y;
+      arrowStyle.transform = "none";
+    }
 
     return (
       <div ref={ref} className={root.className} style={root.style} {...props}>
@@ -362,7 +360,7 @@ const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
         >
           {slottableTrigger ? (
             <Slot
-              ref={triggerElementRef}
+              ref={anchorRef}
               role={nativeInteractiveTrigger ? undefined : "button"}
               tabIndex={
                 nativeInteractiveTrigger ? undefined : disabled ? -1 : 0
@@ -373,7 +371,7 @@ const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
             </Slot>
           ) : (
             <span
-              ref={triggerElementRef}
+              ref={anchorRef}
               role="button"
               tabIndex={disabled ? -1 : 0}
               {...triggerSemantics}
@@ -386,7 +384,7 @@ const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
         {/* 팝오버 패널 */}
         {isOpen && (
           <div
-            ref={popoverRef}
+            ref={panelRef}
             role="dialog"
             id={panelId}
             tabIndex={-1}
@@ -395,14 +393,14 @@ const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
               contentLabelledBy ?? (contentLabel ? undefined : triggerId)
             }
             aria-describedby={contentDescribedBy}
-            data-position={position}
+            data-position={side}
             data-align={align}
             className={panel.className}
-            style={panelStyle}
+            style={{ ...floatingStyles, ...panel.style }}
           >
             {panel.resources}
             {/* 화살표 */}
-            <div aria-hidden="true" style={arrowStyle} />
+            <div ref={arrowRef} aria-hidden="true" style={arrowStyle} />
 
             {/* 내용 */}
             <div style={{ position: "relative", zIndex: 10 }}>{children}</div>

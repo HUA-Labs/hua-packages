@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type RefObject } from "react";
 import { subscribeScroll } from "../utils/sharedScroll";
 
 export interface ElementProgressOptions {
@@ -42,18 +42,28 @@ export interface ElementProgressReturn<T extends HTMLElement = HTMLElement> {
 export function useElementProgress<T extends HTMLElement = HTMLElement>(
   options: ElementProgressOptions = {},
 ): ElementProgressReturn<T> {
+  const ref = useRef<T>(null);
+  return { ref, ...useElementProgressForHost(options, ref) };
+}
+
+/** @internal Shares progress tracking with adapters that react to host changes. */
+export function useElementProgressForHost<T extends HTMLElement>(
+  options: ElementProgressOptions,
+  ref: RefObject<T | null> | null,
+  host?: { node: T } | null,
+): Pick<ElementProgressReturn<T>, "progress" | "isInView"> {
   const { start = 0, end = 1, clamp = true } = options;
 
-  const ref = useRef<T>(null);
-  const [progress, setProgress] = useState(0);
-  const [isInView, setIsInView] = useState(false);
-
-  // Refs to avoid stale closure comparisons and skip redundant setState calls
-  const progressRef = useRef(0);
-  const isInViewRef = useRef(false);
+  const initial = { host: undefined, progress: 0, isInView: false };
+  const [measurement, setMeasurement] = useState<{
+    host: typeof host;
+    progress: number;
+    isInView: boolean;
+  }>(initial);
+  const lastMeasurement = useRef(measurement);
 
   useEffect(() => {
-    const el = ref.current;
+    const el = host?.node ?? ref?.current;
     if (!el || typeof window === "undefined") return;
 
     const calculate = () => {
@@ -77,16 +87,16 @@ export function useElementProgress<T extends HTMLElement = HTMLElement>(
 
       // Publish exact clamped endpoints even when the last movement was small.
       const threshold = clamp && (clamped === 0 || clamped === 1) ? 0 : 0.005;
-      if (Math.abs(clamped - progressRef.current) > threshold) {
-        progressRef.current = clamped;
-        setProgress(clamped);
-      }
-
-      // Only update isInView state when it actually changes
-      const nowInView = elementBottom > 0 && elementTop < vh;
-      if (nowInView !== isInViewRef.current) {
-        isInViewRef.current = nowInView;
-        setIsInView(nowInView);
+      const previous = lastMeasurement.current;
+      const changedHost = previous.host !== host;
+      const progress = changedHost || Math.abs(clamped - previous.progress) > threshold
+        ? clamped
+        : previous.progress;
+      const isInView = elementBottom > 0 && elementTop < vh;
+      if (changedHost || progress !== previous.progress || isInView !== previous.isInView) {
+        const next = { host, progress, isInView };
+        lastMeasurement.current = next;
+        setMeasurement(next);
       }
     };
 
@@ -95,7 +105,8 @@ export function useElementProgress<T extends HTMLElement = HTMLElement>(
 
     // Subscribe to shared scroll/resize listener (rAF-batched)
     return subscribeScroll(calculate);
-  }, [start, end, clamp]);
+  }, [start, end, clamp, ref, host]);
 
-  return { ref, progress, isInView };
+  const { progress, isInView } = measurement.host === host ? measurement : initial;
+  return { progress, isInView };
 }

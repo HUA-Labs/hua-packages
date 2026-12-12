@@ -5,6 +5,7 @@
  *
  * 탭 기반 컬러 피커 (의존성 없음)
  * - Tailwind 탭: Tailwind CSS 프리셋 팔레트
+ * - DOT 탭 (선택): 기본 DOT 색상 토큰
  * - Custom 탭: HSL 슬라이더 + HEX 입력
  *
  * @example
@@ -14,6 +15,7 @@
  */
 
 import React, { useState, useRef, useCallback, useEffect } from "react";
+import { createDot } from "@hua-labs/dot";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 
 export interface ColorPickerProps {
@@ -27,11 +29,46 @@ export interface ColorPickerProps {
   dot?: string;
   /** 추가 인라인 스타일 */
   style?: React.CSSProperties;
+  /** Add the DOT palette alongside Tailwind and Custom. Defaults to false. */
+  showDotPalette?: boolean;
   /** 비활성화 여부 */
   disabled?: boolean;
 }
 
-type TabType = "tailwind" | "custom";
+const tabs = { tailwind: "Tailwind", dot: "DOT", custom: "Custom" } as const;
+type TabType = keyof typeof tabs;
+
+// Public default DOT scales, including the primary, secondary and success aliases.
+// Resolve colors with an isolated runtime so the host's configured tokens stay intact.
+const dotFamilies = [
+  "steel",
+  "slate",
+  "gray",
+  "zinc",
+  "neutral",
+  "stone",
+  "rose",
+  "red",
+  "orange",
+  "amber",
+  "yellow",
+  "lime",
+  "grass",
+  "green",
+  "emerald",
+  "teal",
+  "cyan",
+  "blue",
+  "indigo",
+  "violet",
+  "purple",
+  "fuchsia",
+  "pink",
+  "primary",
+  "secondary",
+  "success",
+];
+const dotShades = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 
 // Tailwind 팔레트 프리셋
 const TAILWIND_PALETTE = {
@@ -463,18 +500,107 @@ function HueSlider({
   );
 }
 
-/**
- * Tailwind 프리셋 탭
- */
-function TailwindTab({
-  currentColor,
-  onColorSelect,
-  disabled,
-}: {
+interface PaletteProps {
   currentColor: string;
   onColorSelect: (color: string) => void;
   disabled?: boolean;
-}) {
+}
+
+function DotPalette({
+  currentColor,
+  onColorSelect,
+  disabled,
+  ref,
+}: PaletteProps & { ref: React.Ref<HTMLDivElement> }) {
+  const [palette] = useState(() => {
+    const { dot } = createDot();
+    return dotFamilies.map((name) => ({
+      name,
+      shades: dotShades.map((shade) => {
+        const token = `${name}-${shade}`;
+        const color = dot(`bg-${token}`).backgroundColor;
+        return { token, shade, color };
+      }),
+    }));
+  });
+  const [browsing, setBrowsing] = useState<string>();
+  const selected = currentColor.toLowerCase();
+  const family =
+    palette.find(({ name }) => name === browsing) ??
+    palette.find(({ shades }) =>
+      shades.some(({ color }) => color === selected),
+    ) ??
+    palette[0];
+
+  return (
+    <div ref={ref} style={{ display: "grid", gap: 8 }}>
+      <select
+        aria-label="DOT palette"
+        disabled={disabled}
+        value={family.name}
+        onChange={(event) => setBrowsing(event.target.value)}
+        style={{
+          color: "inherit",
+          background: "var(--color-background, Canvas)",
+          minHeight: 36,
+        }}
+      >
+        {palette.map(({ name }) => (
+          <option key={name}>{name}</option>
+        ))}
+      </select>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(48px, 1fr))",
+          gap: 4,
+        }}
+      >
+        {family.shades.map(({ token, shade, color }) => {
+          if (typeof color !== "string" || !isValidColor(color)) return null;
+          const pressed = selected === color;
+          return (
+            <button
+              key={shade}
+              type="button"
+              disabled={disabled}
+              title={`${token} · ${color}`}
+              aria-label={`${token} ${color}`}
+              aria-pressed={pressed}
+              onClick={() => onColorSelect(color)}
+              style={{
+                display: "grid",
+                gap: 4,
+                padding: 4,
+                color: "inherit",
+                borderRadius: 6,
+                background: "transparent",
+                border: pressed
+                  ? "2px solid currentColor"
+                  : "2px solid transparent",
+                cursor: disabled ? "not-allowed" : "pointer",
+                opacity: disabled ? 0.5 : 1,
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  background: color,
+                  height: 24,
+                  borderRadius: 3,
+                  boxShadow: "inset 0 0 0 1px #80808066",
+                }}
+              />
+              {shade}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function TailwindTab({ currentColor, onColorSelect, disabled }: PaletteProps) {
   return (
     <div
       style={mergeStyles(resolveDot("gap-2"), {
@@ -720,12 +846,43 @@ function CustomTab({
 /**
  * ColorPicker 컴포넌트
  *
- * 탭 기반 컬러 피커로 Tailwind CSS 프리셋과 커스텀 HSL 피커를 제공합니다.
+ * Tailwind와 Custom 탭에 선택적으로 DOT 팔레트를 추가합니다.
  */
 export const ColorPicker = React.forwardRef<HTMLDivElement, ColorPickerProps>(
-  ({ value, onChange, className, dot: dotProp, style, disabled = false }, ref) => {
+  (
+    {
+      value,
+      onChange,
+      className,
+      dot: dotProp,
+      style,
+      showDotPalette = false,
+      disabled = false,
+    },
+    ref,
+  ) => {
     const dotStyle = dotProp ? resolveDot(dotProp) : undefined;
     const [activeTab, setActiveTab] = useState<TabType>("tailwind");
+    const tailwindTab = useRef<HTMLButtonElement>(null);
+    const dotTab = useRef<HTMLButtonElement>(null);
+    const dotPanel = useRef<HTMLDivElement>(null);
+    // Keep DOT mounted until focus can leave the disappearing controls.
+    const [dotMounted, setDotMounted] = useState(showDotPalette);
+    React.useLayoutEffect(() => {
+      if (dotMounted === showDotPalette) return;
+      if (!showDotPalette) {
+        const tab = dotTab.current;
+        const focused = tab?.ownerDocument.activeElement;
+        if (
+          focused &&
+          (focused === tab || dotPanel.current?.contains(focused))
+        ) {
+          tailwindTab.current?.focus({ preventScroll: true });
+        }
+        if (activeTab === "dot") setActiveTab("tailwind");
+      }
+      setDotMounted(showDotPalette);
+    }, [showDotPalette, dotMounted, activeTab]);
 
     const currentColor = isValidColor(value) ? value : "#3b82f6";
     // A proposal supplies HSL precision only once its exact color is selected.
@@ -798,66 +955,46 @@ export const ColorPicker = React.forwardRef<HTMLDivElement, ColorPickerProps>(
               "color-mix(in srgb, var(--color-muted) 50%, transparent)",
           })}
         >
-          <button
-            type="button"
-            aria-pressed={activeTab === "tailwind"}
-            disabled={disabled}
-            onClick={() => setActiveTab("tailwind")}
-            style={mergeStyles(resolveDot("py-1 px-2"), {
-              flex: 1,
-              fontSize: "0.75rem",
-              fontWeight: 500,
-              borderRadius: "0.25rem",
-              border: "none",
-              cursor: disabled ? "not-allowed" : "pointer",
-              transition: "colors 150ms",
-              backgroundColor:
-                activeTab === "tailwind"
-                  ? "var(--color-background)"
-                  : "transparent",
-              color:
-                activeTab === "tailwind"
-                  ? "var(--color-foreground)"
-                  : "var(--color-muted-foreground)",
-              boxShadow:
-                activeTab === "tailwind"
-                  ? "0 1px 2px 0 rgba(0,0,0,0.05)"
-                  : "none",
-              opacity: disabled ? 0.5 : 1,
-            })}
-          >
-            Tailwind
-          </button>
-          <button
-            type="button"
-            aria-pressed={activeTab === "custom"}
-            disabled={disabled}
-            onClick={() => setActiveTab("custom")}
-            style={mergeStyles(resolveDot("py-1 px-2"), {
-              flex: 1,
-              fontSize: "0.75rem",
-              fontWeight: 500,
-              borderRadius: "0.25rem",
-              border: "none",
-              cursor: disabled ? "not-allowed" : "pointer",
-              transition: "colors 150ms",
-              backgroundColor:
-                activeTab === "custom"
-                  ? "var(--color-background)"
-                  : "transparent",
-              color:
-                activeTab === "custom"
-                  ? "var(--color-foreground)"
-                  : "var(--color-muted-foreground)",
-              boxShadow:
-                activeTab === "custom"
-                  ? "0 1px 2px 0 rgba(0,0,0,0.05)"
-                  : "none",
-              opacity: disabled ? 0.5 : 1,
-            })}
-          >
-            Custom
-          </button>
+          {(Object.keys(tabs) as TabType[]).map((tab) =>
+            tab === "dot" && !dotMounted ? null : (
+              <button
+                key={tab}
+                ref={
+                  tab === "tailwind"
+                    ? tailwindTab
+                    : tab === "dot"
+                      ? dotTab
+                      : undefined
+                }
+                type="button"
+                aria-pressed={activeTab === tab}
+                disabled={disabled}
+                onClick={() => setActiveTab(tab)}
+                style={mergeStyles(resolveDot("py-1 px-2"), {
+                  flex: 1,
+                  fontSize: "0.75rem",
+                  fontWeight: 500,
+                  borderRadius: "0.25rem",
+                  border: "none",
+                  cursor: disabled ? "not-allowed" : "pointer",
+                  transition: "colors 150ms",
+                  backgroundColor:
+                    activeTab === tab
+                      ? "var(--color-background)"
+                      : "transparent",
+                  color:
+                    activeTab === tab
+                      ? "var(--color-foreground)"
+                      : "var(--color-muted-foreground)",
+                  boxShadow:
+                    activeTab === tab ? "0 1px 2px 0 rgba(0,0,0,0.05)" : "none",
+                  opacity: disabled ? 0.5 : 1,
+                })}
+              >
+                {tabs[tab]}
+              </button>
+            ),
+          )}
         </div>
 
         {/* 현재 색상 미리보기 */}
@@ -899,6 +1036,13 @@ export const ColorPicker = React.forwardRef<HTMLDivElement, ColorPickerProps>(
         {/* 탭 콘텐츠 */}
         {activeTab === "tailwind" ? (
           <TailwindTab
+            currentColor={currentColor}
+            onColorSelect={handleColorSelect}
+            disabled={disabled}
+          />
+        ) : activeTab === "dot" ? (
+          <DotPalette
+            ref={dotPanel}
             currentColor={currentColor}
             onColorSelect={handleColorSelect}
             disabled={disabled}

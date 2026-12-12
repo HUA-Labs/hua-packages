@@ -1,4 +1,9 @@
 "use client";
+import {
+  dashboardLabels,
+  isEnglish,
+  type LabelOverrides,
+} from "./dashboard-labels";
 
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
@@ -29,6 +34,11 @@ export interface ActivityItem {
   metadata?: Record<string, unknown>;
 }
 
+const copy = {
+  activities: ["활동 내역", "Activity"],
+  showMore: ["더 많은 활동 보기", "Show more activity"],
+  more: ["{count}개 더", "{count} more"],
+} as const;
 /**
  * ActivityFeed 컴포넌트의 props / ActivityFeed component props
  * @typedef {Object} ActivityFeedProps
@@ -44,6 +54,9 @@ export interface ActivityItem {
  * @property {React.CSSProperties} [style] - 인라인 스타일 / Inline style
  */
 export interface ActivityFeedProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Overrides built-in text. Explicit content props take precedence. */
+  labels?: LabelOverrides<typeof copy>;
+  locale?: string;
   title?: string;
   items: ActivityItem[];
   emptyMessage?: string;
@@ -245,11 +258,16 @@ const EMPTY_TEXT_STYLE: React.CSSProperties = {
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 interface ActivityItemRowProps {
+  locale: string;
   item: ActivityItem;
   isLast: boolean;
 }
 
-const ActivityItemRow: React.FC<ActivityItemRowProps> = ({ item, isLast }) => {
+const ActivityItemRow: React.FC<ActivityItemRowProps> = ({
+  locale,
+  item,
+  isLast,
+}) => {
   const [isHovered, setIsHovered] = useState(false);
   const clickable = Boolean(item.onClick);
 
@@ -339,7 +357,7 @@ const ActivityItemRow: React.FC<ActivityItemRowProps> = ({ item, isLast }) => {
                 : undefined
           }
         >
-          {formatRelativeTime(item.timestamp)}
+          {formatRelativeTime(item.timestamp, locale)}
         </time>
       </p>
     </div>
@@ -389,13 +407,17 @@ const ActivityItemRow: React.FC<ActivityItemRowProps> = ({ item, isLast }) => {
 export const ActivityFeed = React.forwardRef<HTMLDivElement, ActivityFeedProps>(
   (
     {
+      locale = "ko-KR",
+      labels,
       title,
       items,
-      emptyMessage = "활동 내역이 없습니다.",
+      emptyMessage = isEnglish(locale)
+        ? "No activity yet."
+        : "활동 내역이 없습니다.",
       showHeader = true,
       maxItems,
       onViewAll,
-      viewAllLabel = "전체 보기",
+      viewAllLabel = isEnglish(locale) ? "View all" : "전체 보기",
       emptyState,
       dot: dotProp,
       style,
@@ -403,10 +425,15 @@ export const ActivityFeed = React.forwardRef<HTMLDivElement, ActivityFeedProps>(
     },
     ref,
   ) => {
+    const t = dashboardLabels(copy, locale, labels);
     const [viewAllHovered, setViewAllHovered] = useState(false);
     const [moreHovered, setMoreHovered] = useState(false);
 
     const displayItems = maxItems ? items.slice(0, maxItems) : items;
+    const more = t("more").replace(
+      "{count}",
+      String(items.length - (maxItems || 0)),
+    );
     const hasMore = maxItems && items.length > maxItems;
 
     const containerStyle = useMemo(
@@ -435,7 +462,7 @@ export const ActivityFeed = React.forwardRef<HTMLDivElement, ActivityFeedProps>(
               <button
                 type="button"
                 onClick={onViewAll}
-                aria-label={`${viewAllLabel} - ${title || "활동 내역"}`}
+                aria-label={`${viewAllLabel} - ${title || t("activities")}`}
                 style={viewAllStyle}
                 onMouseEnter={() => setViewAllHovered(true)}
                 onMouseLeave={() => setViewAllHovered(false)}
@@ -451,6 +478,7 @@ export const ActivityFeed = React.forwardRef<HTMLDivElement, ActivityFeedProps>(
           <div style={LIST_STYLE}>
             {displayItems.map((item, index) => (
               <ActivityItemRow
+                locale={locale}
                 key={item.id}
                 item={item}
                 isLast={index === displayItems.length - 1 && !hasMore}
@@ -463,15 +491,13 @@ export const ActivityFeed = React.forwardRef<HTMLDivElement, ActivityFeedProps>(
                 <button
                   type="button"
                   onClick={onViewAll}
-                  aria-label={`더 많은 활동 보기 - ${items.length - (maxItems || 0)}개 더`}
+                  aria-label={`${t("showMore")} - ${more}`}
                   style={moreBtnStyle}
                   onMouseEnter={() => setMoreHovered(true)}
                   onMouseLeave={() => setMoreHovered(false)}
                 >
-                  <span>더 많은 활동 보기</span>
-                  <span style={{ ...resolveDot("ml-1") }}>
-                    ({items.length - (maxItems || 0)}개 더)
-                  </span>
+                  <span>{t("showMore")}</span>
+                  <span style={{ ...resolveDot("ml-1") }}>({more})</span>
                   <span style={{ ...resolveDot("ml-1") }}>→</span>
                 </button>
               </div>

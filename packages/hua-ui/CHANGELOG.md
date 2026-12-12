@@ -1,5 +1,11 @@
 # @hua-labs/ui
 
+## 3.1.0
+
+### Minor Changes
+
+- Add range selection to DatePicker, optional DOT colors to ColorPicker, custom SVG and motion options to LoadingSpinner, selectable CodeBlock headers, and container-scoped DotNav. Improve keyboard focus, contrast, overlays, dashboard controls, and localized feedback.
+
 ## 3.0.1
 
 ### Patch Changes

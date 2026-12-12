@@ -319,7 +319,7 @@ function collectManifestTargetStrings(
 const UI_WEB_PROFILE = "public-web-28";
 // The repository README can advance independently of the published archive.
 const UI_WEB_README_PROJECTION_SHA256 =
-  "aafe5b346cc8e0bbf128010ac12d570451c6665ee1a3e405502a3a04dbd951ba";
+  "3ff4f2d15a4156d3f67678c463a0fd3b8b68b39111188cf101cc4bf2ae7f3e0e";
 const UI_WEB_ENGINE = "^24.22.3 || ^26.13.1";
 const UI_WEB_STYLE: PublicCoreProfileEntry = {
   subpath: "./styles/web.css",

@@ -154,6 +154,8 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
       disabled,
       onFocus,
       onBlur,
+      "aria-invalid": ariaInvalid,
+      "aria-describedby": ariaDescribedBy,
       ...props
     },
     ref,
@@ -177,9 +179,9 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
 
     // State border color overrides
     const stateBorderColor = error
-      ? "var(--color-destructive)"
+      ? "var(--color-destructive, #dc2626)"
       : success
-        ? "var(--color-success)"
+        ? "var(--color-success, #15803d)"
         : undefined;
 
     // Computed circle (outer) style
@@ -198,14 +200,15 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
         },
         CIRCLE_SIZE[size],
         VARIANT_BASE[variant],
-        stateBorderColor ? { borderColor: stateBorderColor } : undefined,
         isHovered && !disabled ? CONTROL_HOVER_BORDER : undefined,
+        stateBorderColor ? { borderColor: stateBorderColor } : undefined,
         isFocused ? { boxShadow: focusShadow } : undefined,
       );
       return {
         ...unchecked,
         "--hua-radio-selected-color":
-          stateBorderColor ?? "var(--color-primary)",
+          stateBorderColor ?? "var(--color-primary, #2563eb)",
+        "--hua-selection-fill": "var(--color-primary, #2563eb)",
         borderColor: `var(--hua-radio-border, ${unchecked.borderColor})`,
       } as React.CSSProperties;
     }, [
@@ -224,7 +227,10 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
         mergeStyles(
           {
             borderRadius: "50%",
-            backgroundColor: "var(--color-primary)",
+            backgroundColor: "var(--hua-selection-fill)",
+            // A local backing keeps the dot legible even over translucent glass.
+            boxShadow:
+              "0 0 0 2px var(--hua-selection-ink, var(--color-primary-foreground, white))",
             transition: TRANSITIONS.normal,
             opacity: "var(--hua-native-mark, 0)",
             transform: "scale(var(--hua-native-mark, 0))",
@@ -251,10 +257,13 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
             className={className}
             style={SR_ONLY_STYLE}
             ref={ref}
-            aria-invalid={error}
+            aria-invalid={error || (ariaInvalid ?? false)}
             aria-label={!label ? props["aria-label"] : undefined}
             aria-labelledby={label ? labelId : undefined}
-            aria-describedby={descriptionId}
+            aria-describedby={
+              [descriptionId, ariaDescribedBy].filter(Boolean).join(" ") ||
+              undefined
+            }
             role="radio"
             disabled={disabled}
             readOnly={needsReadOnly || props.readOnly}
@@ -269,15 +278,16 @@ const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
             {...props}
             data-hua-radio-input=""
           />
-          <div
+          <label
+            htmlFor={radioId}
             style={circleStyle}
             data-hua-radio-circle=""
             aria-hidden="true"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
           >
-            <div style={innerDotStyle} />
-          </div>
+            <span style={innerDotStyle} />
+          </label>
         </div>
         {(label || description) && (
           <div style={LABEL_COL_STYLE}>

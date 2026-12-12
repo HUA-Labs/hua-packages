@@ -1,4 +1,5 @@
 "use client";
+import { dashboardLabels, type LabelOverrides } from "./dashboard-labels";
 
 import React from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
@@ -18,6 +19,17 @@ export interface BarChartData {
   highlight?: boolean;
 }
 
+const copy = {
+  total: ["총", "Total"],
+  average: ["평균", "Average"],
+  max: ["최고", "Maximum"],
+  chart: ["막대 그래프 차트", "Bar chart"],
+  summary: [
+    "{title} - 총 {count}개 항목, 최대값 {max}",
+    "{title} - items: {count}, maximum: {max}",
+  ],
+  suffix: ["차트", "chart"],
+} as const;
 /**
  * BarChart 컴포넌트의 props / BarChart component props
  * @typedef {Object} BarChartProps
@@ -34,6 +46,9 @@ export interface BarChartData {
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  */
 export interface BarChartProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Overrides built-in text. Explicit content props take precedence. */
+  labels?: LabelOverrides<typeof copy>;
+  locale?: string;
   data: BarChartData[];
   title?: string;
   height?: number;
@@ -140,6 +155,8 @@ const colorSchemeValues = {
 export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
   (
     {
+      locale = "ko-KR",
+      labels,
       data,
       title,
       height = 200,
@@ -156,6 +173,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
     },
     ref,
   ) => {
+    const t = dashboardLabels(copy, locale, labels);
     const colors = colorSchemeValues[colorScheme];
 
     // 성능 최적화: max 값 계산을 useMemo로 메모이제이션
@@ -170,14 +188,17 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
       [data],
     );
 
-    // 성능 최적화: chartLabel 계산을 useMemo로 메모이제이션
-    // Performance optimization: Memoize chartLabel calculation with useMemo
-    const chartLabel = React.useMemo(() => {
-      return title
-        ? `${title} 차트 - 총 ${data.length}개 항목, 최대값 ${dataMax.toLocaleString()}`
-        : `막대 그래프 차트 - 총 ${data.length}개 항목, 최대값 ${dataMax.toLocaleString()}`;
-    }, [title, data.length, dataMax]);
-
+    const chartLabel = t("summary").replace(
+      /\{(title|count|max)\}/g,
+      (_, key) =>
+        key === "title"
+          ? title
+            ? `${title} ${t("suffix")}`
+            : t("chart")
+          : key === "count"
+            ? String(data.length)
+            : dataMax.toLocaleString(locale),
+    );
     const [hoveredIndex, setHoveredIndex] = React.useState<number | null>(null);
     const _chartId = React.useId();
 
@@ -221,6 +242,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
               style={{
                 position: "absolute",
                 inset: 0,
+                pointerEvents: "none",
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "space-between",
@@ -232,8 +254,6 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                   style={{
                     borderTop: "1px solid var(--color-border, #e5e7eb)",
                     opacity: 0.3,
-                    marginTop:
-                      percent === 0 ? 0 : `${(percent / 100) * height - 1}px`,
                   }}
                 />
               ))}
@@ -297,7 +317,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                         zIndex: 10,
                       }}
                     >
-                      {item.label}: {item.value.toLocaleString()}
+                      {item.label}: {item.value.toLocaleString(locale)}
                       <div
                         style={{
                           position: "absolute",
@@ -329,7 +349,7 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                             : "var(--color-muted-foreground, #6b7280)",
                       }}
                     >
-                      {item.value.toLocaleString()}
+                      {item.value.toLocaleString(locale)}
                     </div>
                   )}
 
@@ -412,16 +432,20 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
             }}
           >
             <div>
-              총:{" "}
-              {data.reduce((sum, item) => sum + item.value, 0).toLocaleString()}
+              {t("total")}:{" "}
+              {data
+                .reduce((sum, item) => sum + item.value, 0)
+                .toLocaleString(locale)}
             </div>
             <div>
-              평균:{" "}
+              {t("average")}:{" "}
               {Math.round(
                 data.reduce((sum, item) => sum + item.value, 0) / data.length,
-              ).toLocaleString()}
+              ).toLocaleString(locale)}
             </div>
-            <div>최고: {dataMax.toLocaleString()}</div>
+            <div>
+              {t("max")}: {dataMax.toLocaleString(locale)}
+            </div>
           </div>
         )}
       </div>

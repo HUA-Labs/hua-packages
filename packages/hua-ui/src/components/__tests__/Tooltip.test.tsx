@@ -534,7 +534,7 @@ describe("Tooltip", () => {
     expect(tooltip.style.backgroundColor).toBeTruthy();
   });
 
-  it("should render with light variant having popover background", () => {
+  it("keeps the light surface and arrow independent of the ambient popover", () => {
     render(
       <Tooltip content="Tooltip text" variant="light" delay={0}>
         <button>Hover me</button>
@@ -549,8 +549,12 @@ describe("Tooltip", () => {
     });
 
     const tooltip = screen.getByText("Tooltip text");
-    // light variant uses CSS variable for background
-    expect(tooltip).toBeInTheDocument();
+    expect(tooltip.style.backgroundColor).toBe(
+      "var(--tooltip-light-bg, #ffffff)",
+    );
+    expect(tooltip.style.color).toBe(
+      "var(--tooltip-light-foreground, #0f172a)",
+    );
     expect(tooltip.style.border).toBeTruthy();
   });
 

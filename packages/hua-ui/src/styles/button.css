@@ -176,41 +176,44 @@
   :where(.hua-button[data-hua-button-variant="gradient"][data-hua-button-gradient="pink"]) {
     background-image: linear-gradient(to right, #ec4899, #f43f5e);
   }
-  :where(.hua-button[data-hua-button-variant="default"]:not([data-hua-button-disabled]):focus) {
+  :where(.hua-button[data-hua-button-variant="default"]:not([data-hua-button-disabled]):focus-visible:not([data-hua-button-pointer])) {
     outline: none;
     box-shadow: 0 0 0 1px var(--hua-project-color-ring, var(--color-ring));
   }
-  :where(.hua-button[data-hua-button-variant="destructive"]:not([data-hua-button-disabled]):focus) {
+  :where(.hua-button[data-hua-button-variant="destructive"]:not([data-hua-button-disabled]):focus-visible:not([data-hua-button-pointer])) {
     outline: none;
     box-shadow: 0 0 0 1px var(--hua-project-color-destructive, var(--color-destructive));
   }
-  :where(.hua-button[data-hua-button-variant="outline"]:not([data-hua-button-disabled]):focus) {
+  :where(.hua-button[data-hua-button-variant="outline"]:not([data-hua-button-disabled]):focus-visible:not([data-hua-button-pointer])) {
     outline: none;
     box-shadow: 0 0 0 1px var(--hua-project-color-ring, var(--color-ring));
   }
-  :where(.hua-button[data-hua-button-variant="secondary"]:not([data-hua-button-disabled]):focus) {
+  :where(.hua-button[data-hua-button-variant="secondary"]:not([data-hua-button-disabled]):focus-visible:not([data-hua-button-pointer])) {
     outline: none;
     box-shadow: 0 0 0 1px var(--hua-project-color-ring, var(--color-ring));
   }
-  :where(.hua-button[data-hua-button-variant="ghost"]:not([data-hua-button-disabled]):focus) {
+  :where(.hua-button[data-hua-button-variant="ghost"]:not([data-hua-button-disabled]):focus-visible:not([data-hua-button-pointer])) {
     outline: none;
     box-shadow: 0 0 0 1px var(--hua-project-color-ring, var(--color-ring));
   }
-  :where(.hua-button[data-hua-button-variant="link"]:not([data-hua-button-disabled]):focus) {
+  :where(.hua-button[data-hua-button-variant="link"]:not([data-hua-button-disabled]):focus-visible:not([data-hua-button-pointer])) {
     outline: none;
     box-shadow: 0 0 0 1px var(--hua-project-color-ring, var(--color-ring));
   }
-  :where(.hua-button[data-hua-button-variant="gradient"]:not([data-hua-button-disabled]):focus) {
+  :where(.hua-button[data-hua-button-variant="gradient"]:not([data-hua-button-disabled]):focus-visible:not([data-hua-button-pointer])) {
     outline: none;
     box-shadow: 0 0 0 1px var(--hua-project-color-ring, var(--color-ring));
   }
-  :where(.hua-button[data-hua-button-variant="neon"]:not([data-hua-button-disabled]):focus) {
+  :where(.hua-button[data-hua-button-variant="neon"]:not([data-hua-button-disabled]):focus-visible:not([data-hua-button-pointer])) {
     outline: none;
     box-shadow: 0 0 0 1px var(--hua-project-color-ring, var(--color-ring));
   }
-  :where(.hua-button[data-hua-button-variant="glass"]:not([data-hua-button-disabled]):focus) {
+  :where(.hua-button[data-hua-button-variant="glass"]:not([data-hua-button-disabled]):focus-visible:not([data-hua-button-pointer])) {
     outline: none;
     box-shadow: 0 0 0 1px var(--hua-project-color-ring, var(--color-ring));
+  }
+  :where(.hua-button[data-hua-button-pointer]:not([data-hua-button-disabled]):focus) {
+    outline: none;
   }
   :where(.hua-button[data-hua-button-variant="default"]:not([data-hua-button-disabled]):hover) {
     background-color: var(--hua-button-primary-hover, color-mix(in srgb, var(--hua-project-color-primary, var(--color-primary)) 88%, black));

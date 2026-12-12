@@ -1,4 +1,10 @@
 "use client";
+import {
+  dashboardLabels,
+  isEnglish,
+  type LabelOverrides,
+  transactionLabels,
+} from "./dashboard-labels";
 
 import React from "react";
 import { Drawer, DrawerHeader, DrawerContent, DrawerFooter } from "../Drawer";
@@ -10,30 +16,24 @@ import type { TransactionStatus } from "./TransactionsTable";
 
 const STATUS_STYLES: Record<
   TransactionStatus,
-  { label: string; badgeStyle: React.CSSProperties }
+  { badgeStyle: React.CSSProperties }
 > = {
   approved: {
-    label: "승인",
     badgeStyle: { backgroundColor: "#d1fae5", color: "#065f46" },
   },
   pending: {
-    label: "대기",
     badgeStyle: { backgroundColor: "#fef3c7", color: "#92400e" },
   },
   failed: {
-    label: "실패",
     badgeStyle: { backgroundColor: "#ffe4e6", color: "#9f1239" },
   },
   refunded: {
-    label: "환불",
     badgeStyle: { backgroundColor: "#e0f2fe", color: "#075985" },
   },
   cancelled: {
-    label: "취소",
     badgeStyle: { backgroundColor: "#f1f5f9", color: "#334155" },
   },
   review: {
-    label: "검토중",
     badgeStyle: { backgroundColor: "#ede9fe", color: "#5b21b6" },
   },
 };
@@ -143,6 +143,37 @@ export interface TransactionEvent {
   actor?: string;
 }
 
+const copy = {
+  ...transactionLabels,
+  noMerchant: ["가맹점 정보 없음", "Merchant unavailable"],
+  noMethod: ["결제수단 미지정", "No payment method"],
+  summaryName: ["거래 요약 정보", "Transaction summary"],
+  amount: ["거래 금액", "Transaction amount"],
+  created: ["생성", "Created"],
+  summary: ["요약", "Summary"],
+  noCustomer: ["고객 정보 없음", "Customer unavailable"],
+  detailsName: ["거래 세부 정보", "Transaction details"],
+  details: ["세부 정보", "Details"],
+  settlement: ["정산 정보", "Settlement information"],
+  completed: ["정산 완료", "Settled"],
+  processing: ["처리 중", "Processing"],
+  settlementStatus: ["정산 상태", "Settlement status"],
+  settlementAmount: ["정산 금액", "Settlement amount"],
+  scheduled: ["예정일", "Scheduled date"],
+  account: ["계좌", "Account"],
+  payout: ["예상 지급", "Expected payout"],
+  feesName: ["수수료 내역", "Fee breakdown"],
+  fees: ["수수료", "Fees"],
+  log: ["이벤트 로그", "Event log"],
+  empty: ["이벤트가 없습니다", "No events"],
+  emptyDescription: [
+    "승인/정산 등 상태 변화가 발생하면 자동으로 표시됩니다.",
+    "Events appear when the approval or settlement status changes.",
+  ],
+  events: ["이벤트 목록", "Events"],
+  actor: ["실행자", "Actor"],
+  close: ["닫기", "Close drawer"],
+} as const;
 /**
  * TransactionDetailDrawer 컴포넌트의 props / TransactionDetailDrawer component props
  * @typedef {Object} TransactionDetailDrawerProps
@@ -165,6 +196,9 @@ export interface TransactionDetailDrawerProps extends Pick<
   React.AriaAttributes,
   "aria-label" | "aria-labelledby" | "aria-describedby"
 > {
+  /** Overrides built-in text. Explicit content props take precedence. */
+  labels?: LabelOverrides<typeof copy>;
+  locale?: string;
   open: boolean;
   onClose: () => void;
   /** Visible title, used as the dialog name unless an explicit ARIA name is supplied. */
@@ -177,7 +211,7 @@ export interface TransactionDetailDrawerProps extends Pick<
   actions?: React.ReactNode;
   summary?: React.ReactNode;
   loading?: boolean;
-  locale?: string;
+
   defaultCurrency?: string;
   emptyState?: React.ReactNode;
   dot?: string;
@@ -291,9 +325,11 @@ const getSettlementBadgeStyle = (
 export const TransactionDetailDrawer: React.FC<
   TransactionDetailDrawerProps
 > = ({
+  locale = "ko-KR",
+  labels,
   open,
   onClose,
-  title = "거래 상세",
+  title = isEnglish(locale) ? "Transaction details" : "거래 상세",
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
@@ -305,12 +341,12 @@ export const TransactionDetailDrawer: React.FC<
   actions,
   summary,
   loading = false,
-  locale = "ko-KR",
   defaultCurrency = "KRW",
   emptyState,
   dot: dotProp,
   className,
 }) => {
+  const t = dashboardLabels(copy, locale, labels);
   const titleId = `transaction-detail-title-${React.useId()}`;
   const statusStyle = transaction && STATUS_STYLES[transaction.status];
 
@@ -332,7 +368,11 @@ export const TransactionDetailDrawer: React.FC<
       }
       aria-describedby={ariaDescribedBy}
     >
-      <DrawerHeader onClose={onClose} style={{ flexShrink: 0 }}>
+      <DrawerHeader
+        closeButtonLabel={t("close")}
+        onClose={onClose}
+        style={{ flexShrink: 0 }}
+      >
         <div
           style={{
             display: "flex",
@@ -393,13 +433,13 @@ export const TransactionDetailDrawer: React.FC<
                   ...statusStyle.badgeStyle,
                 }}
               >
-                {statusStyle.label}
+                {transaction && t(transaction.status)}
               </span>
             )}
           </div>
           <p style={{ fontSize: "0.875rem", color: "#64748b" }}>
-            {transaction?.merchant ?? "가맹점 정보 없음"} ·{" "}
-            {transaction?.method ?? "결제수단 미지정"}
+            {transaction?.merchant ?? t("noMerchant")} ·{" "}
+            {transaction?.method ?? t("noMethod")}
           </p>
         </div>
       </DrawerHeader>
@@ -441,7 +481,7 @@ export const TransactionDetailDrawer: React.FC<
                 ...resolveDot("gap-4"),
                 gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
               }}
-              aria-label="거래 요약 정보"
+              aria-label={t("summaryName")}
             >
               <div
                 style={{
@@ -457,7 +497,7 @@ export const TransactionDetailDrawer: React.FC<
                     color: "#94a3b8",
                   }}
                 >
-                  거래 금액
+                  {t("amount")}
                 </p>
                 <p
                   style={{
@@ -473,7 +513,7 @@ export const TransactionDetailDrawer: React.FC<
                   )}
                 </p>
                 <p style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
-                  생성{" "}
+                  {t("created")}{" "}
                   <time
                     dateTime={
                       transaction?.createdAt instanceof Date
@@ -501,12 +541,12 @@ export const TransactionDetailDrawer: React.FC<
                     color: "#94a3b8",
                   }}
                 >
-                  요약
+                  {t("summary")}
                 </p>
                 {summary ?? (
                   <p style={{ fontSize: "0.875rem", color: "#475569" }}>
-                    {transaction?.customer ?? "고객 정보 없음"} /{" "}
-                    {transaction?.method ?? "결제수단 미지정"}
+                    {transaction?.customer ?? t("noCustomer")} /{" "}
+                    {transaction?.method ?? t("noMethod")}
                   </p>
                 )}
               </div>
@@ -515,7 +555,7 @@ export const TransactionDetailDrawer: React.FC<
             {metadata.length > 0 && (
               <section
                 style={sectionStyle}
-                aria-label="거래 세부 정보"
+                aria-label={t("detailsName")}
                 role="region"
               >
                 <h3
@@ -526,7 +566,7 @@ export const TransactionDetailDrawer: React.FC<
                     color: "var(--color-foreground, #0f172a)",
                   }}
                 >
-                  세부 정보
+                  {t("details")}
                 </h3>
                 <dl
                   style={{
@@ -579,7 +619,7 @@ export const TransactionDetailDrawer: React.FC<
             {settlement && (
               <section
                 style={sectionStyle}
-                aria-label="정산 정보"
+                aria-label={t("settlement")}
                 role="region"
               >
                 <div
@@ -598,7 +638,7 @@ export const TransactionDetailDrawer: React.FC<
                         color: "var(--color-foreground, #0f172a)",
                       }}
                     >
-                      정산 정보
+                      {t("settlement")}
                     </h3>
 
                     {settlement.note && (
@@ -616,9 +656,9 @@ export const TransactionDetailDrawer: React.FC<
                         fontWeight: 500,
                         ...getSettlementBadgeStyle(settlement.status),
                       }}
-                      aria-label={`정산 상태: ${settlement.status}`}
+                      aria-label={`${t("settlementStatus")}: ${t(settlement.status)}`}
                     >
-                      {settlement.status}
+                      {t(settlement.status)}
                     </span>
                   )}
                 </div>
@@ -637,7 +677,7 @@ export const TransactionDetailDrawer: React.FC<
                         color: "#94a3b8",
                       }}
                     >
-                      정산 금액
+                      {t("settlementAmount")}
                     </dt>
                     <dd style={{ fontSize: "0.875rem", color: "#334155" }}>
                       {formatAmount(
@@ -655,7 +695,7 @@ export const TransactionDetailDrawer: React.FC<
                         color: "#94a3b8",
                       }}
                     >
-                      예정일
+                      {t("scheduled")}
                     </dt>
                     <dd style={{ fontSize: "0.875rem", color: "#334155" }}>
                       {settlement.scheduledDate && (
@@ -682,7 +722,7 @@ export const TransactionDetailDrawer: React.FC<
                           color: "#94a3b8",
                         }}
                       >
-                        계좌
+                        {t("account")}
                       </dt>
                       <dd style={{ fontSize: "0.875rem", color: "#334155" }}>
                         {settlement.bankAccount}
@@ -698,7 +738,7 @@ export const TransactionDetailDrawer: React.FC<
                           color: "#94a3b8",
                         }}
                       >
-                        예상 지급
+                        {t("payout")}
                       </dt>
                       <dd style={{ fontSize: "0.875rem", color: "#334155" }}>
                         {settlement.expectedPayout}
@@ -712,7 +752,7 @@ export const TransactionDetailDrawer: React.FC<
             {fees.length > 0 && (
               <section
                 style={sectionStyle}
-                aria-label="수수료 내역"
+                aria-label={t("feesName")}
                 role="region"
               >
                 <h3
@@ -723,7 +763,7 @@ export const TransactionDetailDrawer: React.FC<
                     color: "var(--color-foreground, #0f172a)",
                   }}
                 >
-                  수수료
+                  {t("fees")}
                 </h3>
                 <dl
                   style={{
@@ -764,11 +804,7 @@ export const TransactionDetailDrawer: React.FC<
               </section>
             )}
 
-            <section
-              style={sectionStyle}
-              aria-label="이벤트 로그"
-              role="region"
-            >
+            <section style={sectionStyle} aria-label={t("log")} role="region">
               <h3
                 style={{
                   ...resolveDot("mb-4"),
@@ -777,14 +813,14 @@ export const TransactionDetailDrawer: React.FC<
                   color: "var(--color-foreground, #0f172a)",
                 }}
               >
-                이벤트 로그
+                {t("log")}
               </h3>
               {events.length === 0 ? (
                 (emptyState ?? (
                   <DashboardEmptyState
                     icon="activity"
-                    title="이벤트가 없습니다"
-                    description="승인/정산 등 상태 변화가 발생하면 자동으로 표시됩니다."
+                    title={t("empty")}
+                    description={t("emptyDescription")}
                     size="sm"
                   />
                 ))
@@ -796,7 +832,7 @@ export const TransactionDetailDrawer: React.FC<
                     ...resolveDot("gap-3"),
                   }}
                   role="list"
-                  aria-label="이벤트 목록"
+                  aria-label={t("events")}
                 >
                   {events.map((event) => (
                     <li
@@ -855,9 +891,9 @@ export const TransactionDetailDrawer: React.FC<
                               color: "#94a3b8",
                               ...resolveDot("mt-1"),
                             }}
-                            aria-label={`실행자: ${event.actor}`}
+                            aria-label={`${t("actor")}: ${event.actor}`}
                           >
-                            by {event.actor}
+                            {t("actor")}: {event.actor}
                           </p>
                         )}
                       </div>

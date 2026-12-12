@@ -22,7 +22,7 @@ import { composeRefs } from "../../lib/Slot";
  * @property {string} [dot] - dot utility string for additional styles
  * @property {React.CSSProperties} [style] - inline style overrides
  */
-export interface TextRevealProps extends React.HTMLAttributes<HTMLDivElement> {
+interface TextRevealOptions {
   text: string;
   revealColor?: string;
   hiddenColor?: string;
@@ -30,7 +30,21 @@ export interface TextRevealProps extends React.HTMLAttributes<HTMLDivElement> {
   byWord?: boolean;
   byChar?: boolean;
   dot?: string;
-  style?: React.CSSProperties;
+}
+
+export interface TextRevealProps extends TextRevealOptions, React.HTMLAttributes<HTMLDivElement> {
+  as?: "div";
+}
+
+interface TextRevealHeadingProps extends TextRevealOptions, React.HTMLAttributes<HTMLHeadingElement> {
+  as: "h2";
+}
+
+interface TextRevealComponent extends React.ForwardRefExoticComponent<
+  TextRevealProps & React.RefAttributes<HTMLDivElement>
+> {
+  (props: TextRevealHeadingProps & React.RefAttributes<HTMLHeadingElement>): React.ReactNode;
+  (props: TextRevealProps & React.RefAttributes<HTMLDivElement>): React.ReactNode;
 }
 
 /**
@@ -55,9 +69,13 @@ export interface TextRevealProps extends React.HTMLAttributes<HTMLDivElement> {
  *   revealColor="#3b82f6"
  * />
  */
-const TextReveal = React.forwardRef<HTMLDivElement, TextRevealProps>(
+const TextReveal: TextRevealComponent = React.forwardRef<
+  HTMLElement,
+  TextRevealProps | TextRevealHeadingProps
+>(
   (
     {
+      as: Tag = "div",
       text,
       dot: dotProp,
       revealColor = "currentColor",
@@ -70,7 +88,7 @@ const TextReveal = React.forwardRef<HTMLDivElement, TextRevealProps>(
     },
     ref,
   ) => {
-    const containerRef = useRef<HTMLDivElement>(null);
+    const containerRef = useRef<HTMLElement>(null);
     const [progress, setProgress] = useState(0);
     const mergedRef = useMemo(() => composeRefs(ref, containerRef), [ref]);
 
@@ -132,7 +150,7 @@ const TextReveal = React.forwardRef<HTMLDivElement, TextRevealProps>(
         window.removeEventListener("scroll", handleScroll);
         window.removeEventListener("resize", handleScroll);
       };
-    }, [updateProgress, prefersReducedMotion]);
+    }, [Tag, updateProgress, prefersReducedMotion]);
 
     const containerStyle = useMemo(
       () => mergeStyles({ fontWeight: 500 }, resolveDot(dotProp), style),
@@ -204,9 +222,9 @@ const TextReveal = React.forwardRef<HTMLDivElement, TextRevealProps>(
     };
 
     return (
-      <div ref={mergedRef} style={containerStyle} {...props}>
+      <Tag ref={mergedRef} style={containerStyle} {...props}>
         {renderText()}
-      </div>
+      </Tag>
     );
   },
 );

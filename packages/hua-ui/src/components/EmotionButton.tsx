@@ -1,5 +1,6 @@
 "use client";
 
+import { useControlFocus } from "./useControlFocus";
 import React, { useState, useMemo } from "react";
 import { mergeStyles } from "../hooks/useDotMap";
 import { composeRefs } from "../lib/Slot";
@@ -68,7 +69,8 @@ const EmotionButton = React.forwardRef<HTMLButtonElement, EmotionButtonProps>(
     ref,
   ) => {
     const [isHovered, setIsHovered] = useState(false);
-    const [isFocused, setIsFocused] = useState(false);
+    const focus = useControlFocus();
+    const isFocused = focus.visible;
 
     const sizeStyles: Record<string, React.CSSProperties> = {
       sm: { width: "2rem", height: "2rem", fontSize: "0.875rem" },
@@ -143,11 +145,11 @@ const EmotionButton = React.forwardRef<HTMLButtonElement, EmotionButtonProps>(
           onMouseLeave?.(e);
         }}
         onFocus={(e) => {
-          setIsFocused(true);
+          focus.enter(e);
           onFocus?.(e);
         }}
         onBlur={(e) => {
-          setIsFocused(false);
+          focus.leave();
           onBlur?.(e);
         }}
         {...props}

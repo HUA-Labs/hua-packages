@@ -1,5 +1,6 @@
 "use client";
 
+import { useControlFocus } from "./useControlFocus";
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 
@@ -451,7 +452,8 @@ const NavigationItem = React.forwardRef<HTMLButtonElement, NavigationItemProps>(
     const scale = selectedScale ?? owner?.scale ?? "medium";
     const active = selectedActive ?? owner?.value === value;
     const [isHovered, setIsHovered] = useState(false);
-    const [isFocused, setIsFocused] = useState(false);
+    const focus = useControlFocus();
+    const isFocused = focus.visible;
 
     const computedStyle = useMemo(
       (): React.CSSProperties =>
@@ -505,11 +507,11 @@ const NavigationItem = React.forwardRef<HTMLButtonElement, NavigationItemProps>(
           onMouseLeave?.(event);
         }}
         onFocus={(event) => {
-          setIsFocused(true);
+          focus.enter(event);
           onFocus?.(event);
         }}
         onBlur={(event) => {
-          setIsFocused(false);
+          focus.leave();
           onBlur?.(event);
         }}
       >

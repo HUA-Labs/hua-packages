@@ -1,4 +1,5 @@
 "use client";
+import { dashboardLabels, type LabelOverrides } from "./dashboard-labels";
 
 import React from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
@@ -43,6 +44,24 @@ export interface MerchantListItem {
   metadata?: Array<{ label: string; value: React.ReactNode }>;
 }
 
+const copy = {
+  normal: ["정상", "Healthy"],
+  warning: ["감시", "Watch"],
+  critical: ["위험", "Critical"],
+  empty: ["가맹점이 없습니다", "No merchants"],
+  description: [
+    "검색어를 변경하거나 새로운 가맹점을 온보딩하세요.",
+    "Try a different search or add a merchant.",
+  ],
+  list: ["가맹점 목록", "Merchants"],
+  status: ["상태", "Status"],
+  health: ["건강 상태", "Health"],
+  volume: ["거래량", "Volume"],
+  approval: ["승인률", "Approval rate"],
+  details: ["클릭하여 상세 정보 보기", "View details"],
+  category: ["카테고리 미정", "No category"],
+  region: ["지역 정보 없음", "No region"],
+} as const;
 /**
  * MerchantList 컴포넌트의 props / MerchantList component props
  * @typedef {Object} MerchantListProps
@@ -59,12 +78,15 @@ export interface MerchantListProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
   "onSelect"
 > {
+  /** Overrides built-in text. Explicit content props take precedence. */
+  labels?: LabelOverrides<typeof copy>;
+  locale?: string;
   items: MerchantListItem[];
   isLoading?: boolean;
   filters?: React.ReactNode;
   emptyState?: React.ReactNode;
   onMerchantSelect?: (merchant: MerchantListItem) => void;
-  locale?: string;
+
   defaultCurrency?: string;
   dot?: string;
 }
@@ -73,12 +95,6 @@ const HEALTH_BADGE_STYLES: Record<MerchantHealth, React.CSSProperties> = {
   normal: { backgroundColor: "#ecfdf5", color: "#047857" },
   warning: { backgroundColor: "#fffbeb", color: "#b45309" },
   critical: { backgroundColor: "#fff1f2", color: "#be123c" },
-};
-
-const HEALTH_LABELS: Record<MerchantHealth, string> = {
-  normal: "정상",
-  warning: "감시",
-  critical: "위험",
 };
 
 const formatPercent = (value?: number) => {
@@ -138,17 +154,19 @@ const formatVolume = (value?: number, currency?: string, locale = "ko-KR") => {
  * @returns {JSX.Element} MerchantList 컴포넌트 / MerchantList component
  */
 export const MerchantList: React.FC<MerchantListProps> = ({
+  locale = "ko-KR",
+  labels,
   items,
   isLoading = false,
   filters,
   emptyState,
   onMerchantSelect,
-  locale = "ko-KR",
   defaultCurrency = "KRW",
   dot,
   style,
   ...props
 }) => {
+  const t = dashboardLabels(copy, locale, labels);
   const hasItems = items.length > 0;
 
   return (
@@ -192,8 +210,8 @@ export const MerchantList: React.FC<MerchantListProps> = ({
           (emptyState ?? (
             <DashboardEmptyState
               icon="store"
-              title="가맹점이 없습니다"
-              description="검색어를 변경하거나 새로운 가맹점을 온보딩하세요."
+              title={t("empty")}
+              description={t("description")}
               size="sm"
               style={{ ...resolveDot("py-6") }}
             />
@@ -206,7 +224,7 @@ export const MerchantList: React.FC<MerchantListProps> = ({
               ...resolveDot("gap-3"),
             }}
             role="list"
-            aria-label="가맹점 목록"
+            aria-label={t("list")}
           >
             {items.map((merchant) => {
               const approval = formatPercent(merchant.approvalRate);
@@ -219,10 +237,10 @@ export const MerchantList: React.FC<MerchantListProps> = ({
                 ? HEALTH_BADGE_STYLES[merchant.health]
                 : undefined;
               const healthLabel = merchant.health
-                ? HEALTH_LABELS[merchant.health]
+                ? t(merchant.health)
                 : undefined;
 
-              const merchantLabel = `${merchant.name}${merchant.status ? `, 상태: ${merchant.status}` : ""}${merchant.health ? `, 건강 상태: ${healthLabel}` : ""}${volume ? `, 거래량: ${volume}` : ""}${approval ? `, 승인률: ${approval}` : ""}`;
+              const merchantLabel = `${merchant.name}${merchant.status ? `, ${t("status")}: ${merchant.status}` : ""}${merchant.health ? `, ${t("health")}: ${healthLabel}` : ""}${volume ? `, ${t("volume")}: ${volume}` : ""}${approval ? `, ${t("approval")}: ${approval}` : ""}`;
 
               return (
                 <div key={merchant.id} role="listitem">
@@ -237,7 +255,7 @@ export const MerchantList: React.FC<MerchantListProps> = ({
                     disabled={!onMerchantSelect}
                     aria-label={
                       onMerchantSelect
-                        ? `${merchantLabel} - 클릭하여 상세 정보 보기`
+                        ? `${merchantLabel} - ${t("details")}`
                         : merchantLabel
                     }
                     style={{
@@ -330,8 +348,8 @@ export const MerchantList: React.FC<MerchantListProps> = ({
                           )}
                         </div>
                         <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
-                          {merchant.category ?? "카테고리 미정"} ·{" "}
-                          {merchant.region ?? "지역 정보 없음"}
+                          {merchant.category ?? t("category")} ·{" "}
+                          {merchant.region ?? t("region")}
                         </div>
                       </div>
                       <div
@@ -348,7 +366,7 @@ export const MerchantList: React.FC<MerchantListProps> = ({
                           <div
                             style={{ fontSize: "0.75rem", color: "#64748b" }}
                           >
-                            승인률 {approval}
+                            {t("approval")} {approval}
                           </div>
                         )}
                       </div>

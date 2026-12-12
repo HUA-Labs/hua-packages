@@ -373,9 +373,12 @@ export const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
           ? "flex h-full justify-center p-4 items-center"
           : "flex h-full justify-center p-4 items-start pt-16",
         slotProps?.positioner,
+        // Keep the header reachable when the added gap makes the panel taller than the viewport.
+        centered && title ? { alignItems: "safe center" } : undefined,
       );
     const { resources: contentRules, ...contentStyle } = useModalHostStyle(
-      title ? "relative z-10 px-6 mb-6" : "relative z-10 p-6",
+      // Let the first block’s top margin collapse with the default header gap.
+      title ? "relative z-10 px-6 mt-6 mb-6" : "relative z-10 p-6",
       slotProps?.content,
     );
 

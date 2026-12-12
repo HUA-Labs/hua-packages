@@ -86,19 +86,12 @@ const VARIANT_STYLES: Record<string, React.CSSProperties> = {
     boxShadow: "0 4px 6px -1px rgba(0,0,0,0.4), 0 2px 4px -1px rgba(0,0,0,0.3)",
   },
   light: {
-    backgroundColor: "var(--color-popover, #ffffff)",
-    color: "var(--color-popover-foreground, #0f172a)",
-    border: "1px solid var(--color-border, rgba(226,232,240,1))",
+    backgroundColor: "var(--tooltip-light-bg, #ffffff)",
+    color: "var(--tooltip-light-foreground, #0f172a)",
+    border: "1px solid var(--tooltip-light-border, #e2e8f0)",
     boxShadow:
       "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05)",
   },
-};
-
-// Arrow color per variant+position (the "colored" side of the border trick)
-const ARROW_COLOR: Record<string, string> = {
-  default: "rgba(31, 41, 55, 0.95)",
-  dark: "rgba(17, 24, 39, 0.97)",
-  light: "var(--color-popover, #ffffff)",
 };
 
 // ---------------------------------------------------------------------------
@@ -109,7 +102,7 @@ function getArrowStyle(
   position: TooltipProps["position"],
   variant: TooltipProps["variant"] = "default",
 ): React.CSSProperties {
-  const color = ARROW_COLOR[variant ?? "default"];
+  const color = VARIANT_STYLES[variant].backgroundColor;
   const transparent = "transparent";
   const size = 5;
 

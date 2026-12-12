@@ -16,7 +16,7 @@ import { joinWebClassNames } from "../lib/web-classname";
 const ROOT_PADDING_SIDES = ["Top", "Right", "Bottom", "Left"] as const;
 const desktopLabel = dotCSS("hidden sm:inline");
 const mobileLabel = dotCSS("sm:hidden");
-const selectLabel = dotCSS("hidden sm:inline ml-1.5 sm:ml-2");
+const selectLabel = dotCSS("inline ml-1.5 sm:ml-2");
 
 /**
  * ActionButton 인터페이스
@@ -242,6 +242,8 @@ const ActionToolbarComponent = React.forwardRef<
     },
     ref,
   ) => {
+    const english = props.lang?.split("-")[0] === "en";
+    const allSelected = totalCount > 0 && selectedCount === totalCount;
     const conditionalTokens = React.useMemo(
       () =>
         dotProp
@@ -309,7 +311,7 @@ const ActionToolbarComponent = React.forwardRef<
           onClick={action.onClick}
           disabled={action.disabled || loading}
           dot={[
-            "flex-1 sm:flex-initial",
+            "w-full sm:w-auto flex-1 sm:flex-initial",
             Object.prototype.hasOwnProperty.call(action, "dot")
               ? action.dot
               : action.className,
@@ -366,24 +368,39 @@ const ActionToolbarComponent = React.forwardRef<
       >
         {web.resources}
         {isSelectMode ? (
-          <div style={dot("flex flex-wrap items-center gap-2")}>
-            {/* 전체 선택/해제 버튼 */}
+          <div style={dot("w-full min-w-0 flex flex-wrap items-center gap-2")}>
+            <span role="status" style={{ fontVariantNumeric: "tabular-nums" }}>
+              {selectedCount} / {totalCount}
+            </span>
             {onToggleSelectAll && (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={onToggleSelectAll}
+                disabled={loading || totalCount === 0}
                 dot="flex-1 sm:flex-initial min-w-[100px]"
               >
                 <Icon
-                  name={selectedCount === totalCount ? "square" : "check"}
+                  name={allSelected ? "square" : "check"}
                   dot="h-4 w-4 sm:h-3.5 sm:w-3.5 mr-1 sm:mr-1.5"
                 />
                 <span className={desktopLabel.className}>
-                  {selectedCount === totalCount ? "전체 해제" : "전체 선택"}
+                  {allSelected
+                    ? english
+                      ? "Clear all"
+                      : "전체 해제"
+                    : english
+                      ? "Select all"
+                      : "전체 선택"}
                 </span>
                 <span className={mobileLabel.className}>
-                  {selectedCount === totalCount ? "해제" : "전체"}
+                  {allSelected
+                    ? english
+                      ? "Clear"
+                      : "해제"
+                    : english
+                      ? "All"
+                      : "전체"}
                 </span>
               </Button>
             )}
@@ -401,24 +418,34 @@ const ActionToolbarComponent = React.forwardRef<
                 onClick={onCancelSelect}
                 dot="flex-1 sm:flex-initial min-w-[80px]"
               >
-                취소
+                {english ? "Cancel" : "취소"}
               </Button>
             )}
           </div>
         ) : (
-          <div style={dot("flex flex-wrap items-center gap-2")}>
+          <div style={dot("w-full min-w-0 flex flex-wrap items-center gap-2")}>
             {/* 선택 모드 진입 버튼 */}
             {onToggleSelectMode && (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={onToggleSelectMode}
-                disabled={totalCount === 0}
+                disabled={loading || totalCount === 0}
                 dot="flex-1 sm:flex-initial min-w-[80px] sm:min-w-[auto] px-2 sm:px-3"
-                title={totalCount === 0 ? "항목이 없습니다" : "여러 항목 선택"}
+                title={
+                  totalCount === 0
+                    ? english
+                      ? "No items"
+                      : "항목이 없습니다"
+                    : english
+                      ? "Select items"
+                      : "여러 항목 선택"
+                }
               >
                 <Icon name="check" dot="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span className={selectLabel.className}>선택</span>
+                <span className={selectLabel.className}>
+                  {english ? "Select" : "선택"}
+                </span>
               </Button>
             )}
 

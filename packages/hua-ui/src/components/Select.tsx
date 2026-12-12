@@ -1,5 +1,6 @@
 "use client";
 
+import { useControlFocus } from "./useControlFocus";
 import React, { useState, useMemo, useId, useEffect } from "react";
 import { dotVariants } from "@hua-labs/dot";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
@@ -238,7 +239,8 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     }, [props.multiple]);
 
     const [isHovered, setIsHovered] = useState(false);
-    const [isFocused, setIsFocused] = useState(false);
+    const focus = useControlFocus();
+    const isFocused = focus.visible;
 
     const isDisabled = props.disabled ?? false;
     const isInvalid =
@@ -324,12 +326,23 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         }
       }
 
-      return mergeStyles(base, stateStyles);
+      if (focus.pointer && (isInvalid || success)) {
+        stateStyles = {
+          ...stateStyles,
+          "--hua-select-focus-color": stateStyles.borderColor,
+        } as CSSProperties;
+      }
+      return mergeStyles(
+        base,
+        focus.pointer ? { outline: "none" } : undefined,
+        stateStyles,
+      );
     }, [
       variant,
       size,
       isHovered,
       isFocused,
+      focus.pointer,
       isDisabled,
       isInvalid,
       success,
@@ -363,7 +376,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         );
     const chevronPosition: CSSProperties = {
       right: `${chevronRight}px`,
-      transform: `translateY(-50%) rotate(var(--hua-select-chevron-rotation, ${isFocused ? "180deg" : "0deg"}))`,
+      transform: `translateY(-50%) rotate(var(--hua-select-chevron-rotation, ${isFocused || focus.pointer ? "180deg" : "0deg"}))`,
     };
 
     return (
@@ -408,11 +421,25 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             onMouseLeave?.(e);
           }}
           onFocus={(e) => {
-            setIsFocused(true);
+            // A native base-select picker moves focus to an option and back.
+            // Preserve the input modality across that internal round trip.
+            if (
+              !(
+                e.relatedTarget instanceof Node &&
+                e.currentTarget.contains(e.relatedTarget)
+              )
+            )
+              focus.enter(e);
             onFocus?.(e);
           }}
           onBlur={(e) => {
-            setIsFocused(false);
+            if (
+              !(
+                e.relatedTarget instanceof Node &&
+                e.currentTarget.contains(e.relatedTarget)
+              )
+            )
+              focus.leave();
             onBlur?.(e);
           }}
           {...props}

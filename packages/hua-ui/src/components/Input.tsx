@@ -19,7 +19,16 @@ import type { CSSProperties } from "react";
 import { Box } from "./Box";
 import { useWebDotStyles } from "./DotStyleContext";
 import { formWebStyle } from "./form-web-style";
+import { webRecipeStyle } from "./web-recipe-style";
 import { joinWebClassNames } from "../lib/web-classname";
+
+// Native inputs can ignore the inherited body color. Keep this default in
+// the recipe layer so a caller's class can still set the value color.
+const valueForeground = { color: "var(--color-foreground)" };
+const standaloneForeground = webRecipeStyle(
+  "input-foreground",
+  valueForeground,
+);
 
 export const inputVariantStyles = dotVariants({
   base: "flex w-full border border-solid",
@@ -149,7 +158,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       [variant, rounded, size, hasIcon, web.configVersion],
     );
     const shared = useMemo(
-      () => (web.enabled ? formWebStyle("input", base) : null),
+      () =>
+        web.enabled
+          ? formWebStyle("input", { ...valueForeground, ...base })
+          : null,
       [base, web.enabled],
     );
 
@@ -203,9 +215,11 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       style,
     ]);
 
+    const recipe =
+      shared ?? (variant === "glass" ? null : standaloneForeground);
     const inputElement = (
       <>
-        {shared?.resource}
+        {recipe?.resource}
         {web.resources}
         <input
           type={type}
@@ -213,7 +227,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           style={computedStyle}
           ref={ref}
           aria-invalid={emittedAriaInvalid}
-          className={joinWebClassNames(shared?.id, web.className, className)}
+          className={joinWebClassNames(recipe?.id, web.className, className)}
           data-hua-web-field={shared ? "input" : undefined}
           data-hua-form-tone={
             shared

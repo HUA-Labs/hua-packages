@@ -63,6 +63,19 @@ function getInitialTransform(motionType: ScrollRevealMotionType, slideDistance: 
  * </div>
  */
 export function useStagger(options: UseStaggerOptions): UseStaggerReturn {
+  const reducedMotion = useReducedMotionPreference()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const result = useStaggerWithPreference(options, reducedMotion, containerRef)
+  return { ...result, containerRef }
+}
+
+/** @internal Reuses the stagger observer with the host's preference snapshot. */
+export function useStaggerWithPreference(
+  options: UseStaggerOptions,
+  reducedMotion: boolean | undefined,
+  containerRef: RefObject<HTMLDivElement | null> | null,
+  host?: HTMLDivElement | null,
+): Pick<UseStaggerReturn, 'styles' | 'isVisible'> {
   const profile = useMotionProfile()
   const {
     count,
@@ -74,8 +87,6 @@ export function useStagger(options: UseStaggerOptions): UseStaggerReturn {
     easing = profile.base.easing,
   } = options
 
-  const containerRef = useRef<HTMLDivElement>(null)
-  const reducedMotion = useReducedMotionPreference()
   const [hasRevealed, setHasRevealed] = useState(false)
   const isVisible = reducedMotion === true || hasRevealed
 
@@ -86,14 +97,15 @@ export function useStagger(options: UseStaggerOptions): UseStaggerReturn {
       setHasRevealed(true)
       return
     }
-    if (!containerRef.current) return
+    const element = host ?? containerRef?.current
+    if (!element) return
     return observeElement(
-      containerRef.current,
+      element,
       (entry) => { if (entry.isIntersecting) setHasRevealed(true) },
       { threshold },
       true // once — 첫 intersection 후 자동 정리
     )
-  }, [hasRevealed, reducedMotion, threshold])
+  }, [containerRef, hasRevealed, host, reducedMotion, threshold])
 
   const slideDistance = profile.entrance.slide.distance
   const scaleFrom = profile.entrance.scale.from
@@ -124,7 +136,6 @@ export function useStagger(options: UseStaggerOptions): UseStaggerReturn {
   }, [count, isVisible, reducedMotion, staggerDelay, baseDelay, duration, easing, initialTransform])
 
   return {
-    containerRef,
     styles,
     isVisible,
   }

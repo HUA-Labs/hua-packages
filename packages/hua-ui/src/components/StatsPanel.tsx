@@ -107,7 +107,7 @@ export const StatsPanel = React.forwardRef<HTMLDivElement, StatsPanelProps>(
     ref,
   ) => {
     const baseCardClass =
-      "rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-strong)] shadow-sm transition-colors";
+      "min-w-0 rounded-2xl border border-border bg-card text-card-foreground shadow-sm transition-colors";
 
     const accentStyles: Record<
       NonNullable<StatsPanelItem["accent"]>,
@@ -121,33 +121,33 @@ export const StatsPanel = React.forwardRef<HTMLDivElement, StatsPanelProps>(
     > = {
       primary: {
         card: `${baseCardClass} ring-1 ring-[rgba(0,82,204,0.18)] dark:ring-[rgba(59,130,246,0.28)] bg-gradient-to-br from-[rgba(0,82,204,0.08)] via-transparent to-transparent dark:from-[rgba(59,130,246,0.18)]`,
-        label: "text-[var(--brand-primary)]",
-        value: "text-[var(--text-strong)]",
-        icon: "text-[var(--brand-primary)]",
+        label: "text-card-foreground",
+        value: "text-card-foreground",
+        icon: "text-card-foreground",
         iconWrapper: "bg-[rgba(0,82,204,0.12)] dark:bg-[rgba(59,130,246,0.25)]",
       },
       secondary: {
         card: `${baseCardClass} ring-1 ring-[rgba(11,122,91,0.18)] dark:ring-[rgba(52,211,153,0.25)] bg-gradient-to-br from-[rgba(0,200,151,0.08)] via-transparent to-transparent dark:from-[rgba(52,211,153,0.16)]`,
-        label: "text-[var(--brand-secondary)]",
-        value: "text-[var(--text-strong)]",
-        icon: "text-[var(--brand-secondary)]",
+        label: "text-card-foreground",
+        value: "text-card-foreground",
+        icon: "text-card-foreground",
         iconWrapper:
           "bg-[rgba(0,200,151,0.12)] dark:bg-[rgba(52,211,153,0.22)]",
       },
       warning: {
         card: `${baseCardClass} ring-1 ring-[rgba(245,158,11,0.2)] dark:ring-[rgba(251,191,36,0.32)] bg-gradient-to-br from-[rgba(245,158,11,0.1)] via-transparent to-transparent dark:from-[rgba(251,191,36,0.2)]`,
-        label: "text-amber-600",
-        value: "text-[var(--text-strong)]",
-        icon: "text-amber-600",
+        label: "text-card-foreground",
+        value: "text-card-foreground",
+        icon: "text-card-foreground",
         iconWrapper:
           "bg-[rgba(245,158,11,0.15)] dark:bg-[rgba(251,191,36,0.25)]",
       },
       neutral: {
         card: baseCardClass,
-        label: "text-[var(--text-muted)]",
-        value: "text-[var(--text-strong)]",
-        icon: "text-[var(--text-muted)]",
-        iconWrapper: "bg-[var(--surface-muted)]",
+        label: "text-muted-foreground",
+        value: "text-card-foreground",
+        icon: "text-muted-foreground",
+        iconWrapper: "bg-muted",
       },
     };
 
@@ -181,25 +181,15 @@ export const StatsPanel = React.forwardRef<HTMLDivElement, StatsPanelProps>(
                   key={i}
                   style={{
                     ...dot(
-                      "rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6",
+                      "min-w-0 rounded-2xl border border-border bg-card p-6",
                     ),
                     width: "auto",
                     height: "auto",
                   }}
                 >
-                  <div
-                    style={dot(
-                      "mb-2 h-4 w-20 rounded bg-[var(--surface-muted)]/80",
-                    )}
-                  />
-                  <div
-                    style={dot(
-                      "mb-1 h-8 w-24 rounded bg-[var(--surface-muted)]/80",
-                    )}
-                  />
-                  <div
-                    style={dot("h-3 w-32 rounded bg-[var(--surface-muted)]/80")}
-                  />
+                  <div style={dot("mb-2 h-4 w-20 rounded bg-muted/80")} />
+                  <div style={dot("mb-1 h-8 w-24 rounded bg-muted/80")} />
+                  <div style={dot("h-3 w-32 rounded bg-muted/80")} />
                 </Skeleton>
               ))
             : items.map((item, index) => (

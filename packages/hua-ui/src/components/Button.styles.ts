@@ -175,10 +175,15 @@ export function generateButtonCss() {
       ),
     ...Object.entries(variants.variant).map(([variant]) =>
       rule(
-        button(attr("variant", variant), enabled, ":focus"),
+        button(
+          attr("variant", variant),
+          enabled,
+          ":focus-visible:not([data-hua-button-pointer])",
+        ),
         getFocusRing(variant),
       ),
     ),
+    rule(button(attr("pointer"), enabled, ":focus"), { outline: "none" }),
     ...Object.entries(VARIANT_HOVER).map(([variant, styles]) =>
       rule(button(attr("variant", variant), enabled, ":hover"), styles),
     ),

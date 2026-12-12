@@ -106,6 +106,9 @@ export interface CodeBlockProps {
   lineNumberColumns?: number;
   /** Hide the header when its title and actions are owned by the surrounding UI. */
   showHeader?: boolean;
+  /** Header decoration only. Defaults to mac for default and plain for compact.
+   * Ignored when showHeader is false. */
+  headerVariant?: "mac" | "plain";
   /** Wrap long source lines while preserving whitespace and source numbering. */
   wrap?: boolean;
   /** 복사 버튼 표시 여부 */
@@ -176,6 +179,7 @@ export function CodeBlock({
   copySuccessMessage,
   copyLabel = "Copy code",
   variant = "default",
+  headerVariant = variant === "compact" ? "plain" : "mac",
   className,
   dot: dotProp,
   style,
@@ -401,13 +405,17 @@ export function CodeBlock({
               display: "flex",
               alignItems: "center",
               ...resolveDot(isCompact ? "gap-2" : "gap-3"),
-              ...(isCompact ? resolveDot("min-w-0 flex-1") : undefined),
+              minWidth: 0,
+              overflowWrap: "anywhere",
+              flex: 1,
             }}
           >
             {/* Traffic lights (macOS 스타일) */}
-            {!isCompact && (
+            {headerVariant === "mac" && (
               <div
+                aria-hidden="true"
                 style={{
+                  flexShrink: 0,
                   display: "flex",
                   alignItems: "center",
                   ...resolveDot("gap-1.5"),
@@ -442,7 +450,7 @@ export function CodeBlock({
                 />
               </div>
             )}
-            {isCompact && !filename && !language && (
+            {headerVariant === "plain" && !filename && !language && (
               <span style={languageLabelStyle}>Code</span>
             )}
             {filename && <span style={filenameLabelStyle}>{filename}</span>}
@@ -451,16 +459,19 @@ export function CodeBlock({
             )}
             {language && filename && (
               <span
-                style={
-                  isCompact
+                style={{
+                  ...(isCompact
                     ? languageLabelStyle
-                    : isDark
-                      ? { fontSize: "0.75rem", color: "#8b949e" }
-                      : {
-                          fontSize: "0.75rem",
-                          color: "var(--color-muted-foreground)",
-                        }
-                }
+                    : {
+                        fontSize: "0.75rem",
+                        color: isDark
+                          ? "#8b949e"
+                          : "var(--color-muted-foreground)",
+                      }),
+                  // Reserve a readable language label beside long filenames.
+                  flexShrink: 0,
+                  maxWidth: "40%",
+                }}
               >
                 {language}
               </span>
@@ -584,7 +595,7 @@ function CopyButton({
     ...resolveDot(
       compact ? compactLayout.roles.copyAction : "w-8 h-8 rounded-md",
     ),
-    ...(compact ? resolveDot("shrink-0") : undefined),
+    flexShrink: 0,
     transition: "all 200ms",
     border: "none",
     cursor: "pointer",

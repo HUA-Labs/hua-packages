@@ -60,7 +60,11 @@ export type { SliderProps } from "./components/Slider";
 
 // Advanced form inputs
 export { DatePicker } from "./components/DatePicker";
-export type { DatePickerProps } from "./components/DatePicker";
+export type {
+  DatePickerProps,
+  DatePickerRange,
+  DateRangePickerProps,
+} from "./components/DatePicker";
 export { Upload } from "./components/Upload";
 export type {
   UploadProps,

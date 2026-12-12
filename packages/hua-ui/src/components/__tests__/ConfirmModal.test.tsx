@@ -4,6 +4,30 @@ import userEvent from '@testing-library/user-event';
 import { ConfirmModal } from '../ConfirmModal';
 
 describe('ConfirmModal', () => {
+  it('aligns the confirmation heading, fields and actions with the modal body', () => {
+    render(
+      <ConfirmModal
+        isOpen
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+        title="Remove"
+        message="Review this record."
+        warning="Cannot undo."
+        showInput
+        inputLabel="Enter DELETE"
+      />,
+    );
+    const heading = screen.getByRole('heading', { level: 2, name: 'Remove' });
+    expect(heading.parentElement).toHaveStyle({ marginBottom: '24px' });
+    expect(heading.parentElement?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText('Cannot undo.')).toHaveStyle({ marginTop: '8px' });
+    expect(screen.getByRole('textbox')).toHaveStyle({ boxSizing: 'border-box' });
+    expect(screen.getByRole('button', { name: '확인' }).parentElement).toHaveStyle({
+      justifyContent: 'flex-end',
+      flexWrap: 'wrap',
+    });
+  });
+
   it('keeps an opted-in busy confirmation open and restores dismissal after loading', async () => {
     const onClose = vi.fn();
     const onConfirm = vi.fn();

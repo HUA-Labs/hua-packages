@@ -26,3 +26,10 @@ export type {
   MotionIntentProjectionSupport,
   MotionIntentProjectionSupportMap,
 } from "./motionIntentProjection";
+
+export {
+  parseSDUIWebMotionEffect,
+  SDUI_WEB_MOTION_VERSION,
+  sduiWebMotionCatalog,
+  type SDUIWebMotionEffect,
+} from "./sduiWebMotion";

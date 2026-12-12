@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
 import { Icon } from "../Icon";
 import type { IconName } from "../../lib/icons";
+import { cardColors, surface, ink } from "./card-colors";
 import type { Color } from "../../lib/types/common";
 
 /**
@@ -46,6 +47,9 @@ export interface StatCardProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const BASE_CARD: React.CSSProperties = {
   ...resolveDot("p-6 rounded-3xl"),
+  color: ink,
+  minWidth: 0,
+  overflowWrap: "anywhere",
   border: "1px solid",
   transition: "box-shadow 200ms ease-in-out",
 };
@@ -68,29 +72,30 @@ type Variant = "default" | "gradient" | "outline" | "elevated";
 
 function getCardBg(color: Color, variant: Variant): React.CSSProperties {
   const c = color;
+  const palette = cardColors(c);
   switch (variant) {
     case "default":
       return {
-        backgroundColor: `var(--stat-card-${c}-default-bg)`,
-        borderColor: `var(--stat-card-${c}-default-border)`,
+        backgroundColor: `var(--stat-card-${c}-default-bg, ${palette.defaultBg})`,
+        borderColor: `var(--stat-card-${c}-default-border, ${palette.defaultBorder})`,
       };
     case "gradient":
       return {
-        background: `linear-gradient(135deg, var(--stat-card-${c}-gradient-from), var(--stat-card-${c}-gradient-to))`,
-        borderColor: `var(--stat-card-${c}-gradient-border)`,
+        background: `linear-gradient(135deg, var(--stat-card-${c}-gradient-from, ${palette.from}), var(--stat-card-${c}-gradient-to, ${palette.to}))`,
+        borderColor: `var(--stat-card-${c}-gradient-border, ${palette.from})`,
         ...GRADIENT_CARD_EXTRAS,
       };
     case "outline":
       return {
         backgroundColor: "transparent",
-        borderColor: `var(--stat-card-${c}-outline-border)`,
+        borderColor: `var(--stat-card-${c}-outline-border, ${palette.iconText})`,
         borderWidth: "2px",
-        color: `var(--stat-card-${c}-outline-text)`,
+        color: `var(--stat-card-${c}-outline-text, ${ink})`,
       };
     case "elevated":
       return {
-        backgroundColor: `var(--stat-card-${c}-elevated-bg)`,
-        borderColor: `var(--stat-card-${c}-elevated-border)`,
+        backgroundColor: `var(--stat-card-${c}-elevated-bg, ${surface})`,
+        borderColor: `var(--stat-card-${c}-elevated-border, var(--color-border,#dce1e7))`,
         ...ELEVATED_CARD_EXTRAS,
       };
   }
@@ -116,8 +121,8 @@ function getIconContainerStyle(
   }
   return {
     ...base,
-    backgroundColor: `var(--stat-card-${color}-icon-bg)`,
-    color: `var(--stat-card-${color}-icon-color)`,
+    backgroundColor: `var(--stat-card-${color}-icon-bg, ${cardColors(color).iconBg})`,
+    color: `var(--stat-card-${color}-icon-color, ${cardColors(color).iconText})`,
   };
 }
 
@@ -139,8 +144,8 @@ function getBadgeStyle(color: Color, isGradient: boolean): React.CSSProperties {
   }
   return {
     ...base,
-    backgroundColor: `var(--stat-card-${color}-badge-bg)`,
-    color: `var(--stat-card-${color}-badge-text)`,
+    backgroundColor: `var(--stat-card-${color}-badge-bg, ${cardColors(color).badgeBg})`,
+    color: `var(--stat-card-${color}-badge-text, ${cardColors(color).badgeText})`,
   };
 }
 
@@ -222,8 +227,8 @@ export const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
     const emptyCardStyle = useMemo(
       (): React.CSSProperties => ({
         ...resolveDot("rounded-xl p-6"),
-        border: "1px solid var(--stat-card-empty-border)",
-        backgroundColor: "var(--stat-card-empty-bg)",
+        border: "1px solid var(--stat-card-empty-border, var(--color-border))",
+        backgroundColor: "var(--stat-card-empty-bg, var(--color-card))",
         ...resolveDot(dotProp),
         ...style,
       }),
@@ -233,7 +238,11 @@ export const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
     // Empty state
     if (!loading && (value === null || value === undefined || value === "")) {
       return emptyState ? (
-        <div ref={ref} style={mergeStyles(resolveDot(dotProp), style)} {...props}>
+        <div
+          ref={ref}
+          style={mergeStyles(resolveDot(dotProp), style)}
+          {...props}
+        >
           {emptyState}
         </div>
       ) : (
@@ -242,7 +251,8 @@ export const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
             style={{
               fontSize: "0.875rem",
               fontWeight: 500,
-              color: "var(--stat-card-empty-title)",
+              color:
+                "var(--stat-card-empty-title, var(--color-card-foreground))",
               margin: 0,
             }}
           >
@@ -251,7 +261,8 @@ export const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
           <p
             style={{
               fontSize: "0.875rem",
-              color: "var(--stat-card-empty-text)",
+              color:
+                "var(--stat-card-empty-text, var(--color-muted-foreground))",
               margin: "0.5rem 0 0",
             }}
           >
@@ -269,20 +280,22 @@ export const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
       fontWeight: 700,
       ...resolveDot("mb-1"),
       margin: "0 0 0.25rem",
-      color: isGradient ? "white" : "var(--stat-card-value-color)",
+      color: isGradient
+        ? "white"
+        : "var(--stat-card-value-color, var(--color-card-foreground))",
     };
 
     const descStyle: React.CSSProperties = {
       fontSize: "0.875rem",
       color: isGradient
         ? "rgba(255,255,255,0.9)"
-        : "var(--stat-card-desc-color)",
+        : "var(--stat-card-desc-color, var(--color-muted-foreground))",
       margin: 0,
     };
 
     const loadingBarStyle: React.CSSProperties = {
       ...resolveDot("h-10 rounded-md mb-2"),
-      backgroundColor: "var(--stat-card-loading-bg)",
+      backgroundColor: "var(--stat-card-loading-bg, var(--color-muted))",
       animation: "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite",
     };
 
@@ -345,8 +358,8 @@ export const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
                 fontWeight: 500,
                 color:
                   trend.positive !== false
-                    ? "var(--stat-card-trend-pos)"
-                    : "var(--stat-card-trend-neg)",
+                    ? "var(--stat-card-trend-pos, color-mix(in srgb, #059669 30%, var(--color-card-foreground,#172033)))"
+                    : "var(--stat-card-trend-neg, color-mix(in srgb, #dc2626 30%, var(--color-card-foreground,#172033)))",
               }}
             >
               {trend.positive !== false ? "↑" : "↓"} {Math.abs(trend.value)}%
@@ -356,7 +369,7 @@ export const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
                 fontSize: "0.75rem",
                 color: isGradient
                   ? "rgba(255,255,255,0.7)"
-                  : "var(--stat-card-trend-muted)",
+                  : "var(--stat-card-trend-muted, var(--color-muted-foreground))",
               }}
             >
               {trend.label}

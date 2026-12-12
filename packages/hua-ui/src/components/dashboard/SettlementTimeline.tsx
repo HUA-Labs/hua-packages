@@ -1,4 +1,5 @@
 "use client";
+import { dashboardLabels, type LabelOverrides } from "./dashboard-labels";
 
 import React from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
@@ -37,6 +38,25 @@ export interface SettlementTimelineItem {
   icon?: IconName;
 }
 
+const copy = {
+  completed: ["정산 완료", "Settled"],
+  processing: ["처리 중", "Processing"],
+  pending: ["대기", "Pending"],
+  failed: ["실패", "Failed"],
+  title: ["정산 타임라인", "Settlement timeline"],
+  description: [
+    "처리 단계별 상태와 금액을 확인하세요.",
+    "Check the status and amount at each step.",
+  ],
+  empty: ["정산 단계가 없습니다", "No settlement steps"],
+  emptyDescription: [
+    "정산 요청이 생성되면 자동으로 단계가 채워집니다.",
+    "Steps appear when a settlement is requested.",
+  ],
+  status: ["상태", "Status"],
+  amount: ["금액", "Amount"],
+  date: ["날짜", "Date"],
+} as const;
 /**
  * SettlementTimeline 컴포넌트의 props / SettlementTimeline component props
  * @typedef {Object} SettlementTimelineProps
@@ -48,9 +68,12 @@ export interface SettlementTimelineItem {
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  */
 export interface SettlementTimelineProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Overrides built-in text. Explicit content props take precedence. */
+  labels?: LabelOverrides<typeof copy>;
+  locale?: string;
   items: SettlementTimelineItem[];
   highlightedId?: string;
-  locale?: string;
+
   defaultCurrency?: string;
   emptyState?: React.ReactNode;
   dot?: string;
@@ -62,7 +85,7 @@ const STATUS_CONFIG: Record<
     dotColor: string;
     borderColor: string;
     textColor: string;
-    label: string;
+
     shadow?: string;
   }
 > = {
@@ -70,27 +93,23 @@ const STATUS_CONFIG: Record<
     dotColor: "#10b981",
     borderColor: "rgba(167,243,208,1)",
     textColor: "#047857",
-    label: "정산 완료",
     shadow: "0 0 8px rgba(16,185,129,0.5)",
   },
   processing: {
     dotColor: "#0ea5e9",
     borderColor: "rgba(186,230,253,1)",
     textColor: "#0369a1",
-    label: "처리 중",
     shadow: "0 0 8px rgba(14,165,233,0.5)",
   },
   pending: {
     dotColor: "#fbbf24",
     borderColor: "rgba(253,230,138,1)",
     textColor: "#b45309",
-    label: "대기",
   },
   failed: {
     dotColor: "#f43f5e",
     borderColor: "rgba(253,205,211,1)",
     textColor: "#be123c",
-    label: "실패",
   },
 };
 
@@ -166,15 +185,17 @@ const formatDate = (value?: string | Date, locale = "ko-KR") => {
  * @returns {JSX.Element} SettlementTimeline 컴포넌트 / SettlementTimeline component
  */
 export const SettlementTimeline: React.FC<SettlementTimelineProps> = ({
+  locale = "ko-KR",
+  labels,
   items,
   highlightedId,
-  locale = "ko-KR",
   defaultCurrency = "KRW",
   emptyState,
   dot,
   style,
   ...props
 }) => {
+  const t = dashboardLabels(copy, locale, labels);
   const hasItems = items.length > 0;
 
   return (
@@ -206,10 +227,10 @@ export const SettlementTimeline: React.FC<SettlementTimelineProps> = ({
               color: "var(--color-foreground, #0f172a)",
             }}
           >
-            정산 타임라인
+            {t("title")}
           </p>
           <p style={{ fontSize: "0.75rem", color: "#64748b" }}>
-            처리 단계별 상태와 금액을 확인하세요.
+            {t("description")}
           </p>
         </div>
       </div>
@@ -218,8 +239,8 @@ export const SettlementTimeline: React.FC<SettlementTimelineProps> = ({
         (emptyState ?? (
           <DashboardEmptyState
             icon="calendar-clock"
-            title="정산 단계가 없습니다"
-            description="정산 요청이 생성되면 자동으로 단계가 채워집니다."
+            title={t("empty")}
+            description={t("emptyDescription")}
             size="sm"
           />
         ))
@@ -231,7 +252,7 @@ export const SettlementTimeline: React.FC<SettlementTimelineProps> = ({
             ...resolveDot("gap-4"),
           }}
           role="list"
-          aria-label="정산 타임라인"
+          aria-label={t("title")}
         >
           {items.map((item, index) => {
             const statusConfig = STATUS_CONFIG[item.status];
@@ -244,7 +265,7 @@ export const SettlementTimeline: React.FC<SettlementTimelineProps> = ({
             const isHighlighted = highlightedId === item.id;
             const showConnector = index !== items.length - 1;
 
-            const itemLabel = `${item.title}, 상태: ${statusConfig.label}${amount ? `, 금액: ${amount}` : ""}${date ? `, 날짜: ${date.label}` : ""}`;
+            const itemLabel = `${item.title}, ${t("status")}: ${t(item.status)}${amount ? `, ${t("amount")}: ${amount}` : ""}${date ? `, ${t("date")}: ${date.label}` : ""}`;
 
             return (
               <li
@@ -275,7 +296,7 @@ export const SettlementTimeline: React.FC<SettlementTimelineProps> = ({
                       transform: isHighlighted ? "scale(1.1)" : undefined,
                       flexShrink: 0,
                     }}
-                    aria-label={`${statusConfig.label} 상태`}
+                    aria-label={`${t(item.status)} ${t("status")}`}
                   />
                   {showConnector && (
                     <span
@@ -327,7 +348,7 @@ export const SettlementTimeline: React.FC<SettlementTimelineProps> = ({
                         color: statusConfig.textColor,
                       }}
                     >
-                      {statusConfig.label}
+                      {t(item.status)}
                     </span>
                     {item.meta && (
                       <span style={{ fontSize: "0.75rem", color: "#64748b" }}>

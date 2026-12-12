@@ -382,8 +382,10 @@ export interface SDUIRendererProps {
   schema: SDUIRuntimeNode | SDUIRuntimePageSchema;
   /** 컴포넌트 레지스트리 (기본 제공 + 커스텀) */
   components?: SDUIComponentRegistry;
-  /** 초기 데이터 */
+  /** Initial writable state, applied when the renderer mounts. */
   data?: Record<string, unknown>;
+  /** Live read-only values. Each supplied top-level key shadows the writable state. */
+  bindingData?: Readonly<Record<string, unknown>>;
   /** 액션 핸들러 (커스텀 액션용) */
   onAction?: (action: SDUIAction) => void;
   /** 네비게이션 핸들러 */

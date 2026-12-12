@@ -39,3 +39,40 @@ export function useNavigationWebStyle({
     ),
   };
 }
+
+// Keep the ring inside the scrollport. Native focus-visible follows changes
+// of input modality even while focus stays on the same button.
+export const navigationFocus = webRecipeStyle("navigation-focus", {}, [
+  [":focus-visible[data-hua-pointer-focus]", { outline: "none" }],
+  [
+    ":focus-visible:not([data-hua-pointer-focus])",
+    { outline: "2px solid currentColor", outlineOffset: "-3px" },
+  ],
+]);
+
+// Chromium can retain :focus-visible when the already focused button is
+// clicked. Only suppress that retained outline until keyboard input or blur.
+export function navigationFocusEvents({
+  onPointerDown,
+  onKeyDown,
+  onBlur,
+}: React.ButtonHTMLAttributes<HTMLButtonElement> = {}) {
+  return {
+    onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+      onPointerDown?.(event);
+      if (
+        !event.defaultPrevented &&
+        event.currentTarget.matches(":focus-visible")
+      )
+        event.currentTarget.setAttribute("data-hua-pointer-focus", "");
+    },
+    onKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+      event.currentTarget.removeAttribute("data-hua-pointer-focus");
+      onKeyDown?.(event);
+    },
+    onBlur(event: React.FocusEvent<HTMLButtonElement>) {
+      event.currentTarget.removeAttribute("data-hua-pointer-focus");
+      onBlur?.(event);
+    },
+  };
+}

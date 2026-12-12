@@ -99,3 +99,29 @@ describe('Timeline', () => {
     expect(container.querySelector('[data-timeline-root]')).toBeInTheDocument();
   });
 });
+
+describe('Timeline locale', () => {
+  it('keeps the visible badge and accessible status in sync across orientations', () => {
+    const statuses = ['completed', 'active', 'pending', 'error', 'warning', 'info'] as const;
+    const labels = ['Completed', 'Active', 'Pending', 'Error', 'Warning', 'Info'];
+    const events = statuses.map(status => ({ id: status, title: '내 이벤트', status }));
+    const { rerender } = render(<Timeline items={events} />);
+    expect(screen.getByRole('list', { name: '타임라인' })).toBeInTheDocument();
+    for (const orientation of ['vertical', 'horizontal'] as const) {
+      rerender(<Timeline items={events} locale="en-US" orientation={orientation} />);
+      expect(screen.getByRole('list', { name: 'Timeline' })).toBeInTheDocument();
+      expect(screen.getAllByText('내 이벤트')).toHaveLength(6);
+      for (const label of labels) {
+        expect(screen.getByRole('img', { name: label })).toBeInTheDocument();
+        if (orientation === 'vertical') expect(screen.getByText(label)).toBeInTheDocument();
+      }
+    }
+  });
+
+  it('translates only the default empty state', () => {
+    const { rerender } = render(<Timeline items={[]} locale="en" />);
+    expect(screen.getByText('The timeline is empty')).toBeInTheDocument();
+    rerender(<Timeline items={[]} locale="en" emptyState="직접 입력" />);
+    expect(screen.getByText('직접 입력')).toBeInTheDocument();
+  });
+});

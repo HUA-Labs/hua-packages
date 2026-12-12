@@ -1,4 +1,9 @@
 "use client";
+import {
+  dashboardLabels,
+  type LabelOverrides,
+  transactionLabels,
+} from "./dashboard-labels";
 
 import React from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
@@ -78,6 +83,24 @@ export interface TransactionColumnConfig {
   render?: (row: TransactionRow) => React.ReactNode;
 }
 
+const copy = {
+  ...transactionLabels,
+  id: ["거래 ID", "Transaction ID"],
+  merchant: ["가맹점", "Merchant"],
+  amount: ["금액", "Amount"],
+  status: ["상태", "Status"],
+  method: ["결제수단", "Payment method"],
+  date: ["거래 일시", "Transaction date"],
+  fee: ["수수료", "Fee"],
+  table: ["거래 목록 테이블", "Transactions"],
+  empty: ["거래 데이터가 없습니다", "No transactions"],
+  emptyDescription: [
+    "필터를 조정하거나 날짜 범위를 변경해보세요.",
+    "Adjust the filters or date range.",
+  ],
+  details: ["거래 {id} 상세 보기", "View transaction {id}"],
+  rowDetails: ["거래 행 상세 보기", "View transaction details"],
+} as const;
 /**
  * TransactionsTable 컴포넌트의 props
  * @typedef {Object} TransactionsTableProps
@@ -103,6 +126,9 @@ export interface TransactionColumnConfig {
  * @property {string} [rowActionHint] - 행 액션 힌트 텍스트
  */
 export interface TransactionsTableProps {
+  /** Overrides built-in text. Explicit content props take precedence. */
+  labels?: LabelOverrides<typeof copy>;
+  locale?: string;
   rows: TransactionRow[];
   columns?: TransactionColumnConfig[];
   isLoading?: boolean;
@@ -120,7 +146,7 @@ export interface TransactionsTableProps {
   amountFormatter?: (row: TransactionRow) => React.ReactNode;
   methodFormatter?: (row: TransactionRow) => React.ReactNode;
   dateFormatter?: (row: TransactionRow) => React.ReactNode;
-  locale?: string;
+
   defaultCurrency?: string;
   style?: React.CSSProperties;
   dot?: string;
@@ -132,42 +158,27 @@ export interface TransactionsTableProps {
 
 const STATUS_STYLES: Record<
   TransactionStatus,
-  { label: string; badgeStyle: React.CSSProperties }
+  { badgeStyle: React.CSSProperties }
 > = {
   approved: {
-    label: "승인",
     badgeStyle: { backgroundColor: "#d1fae5", color: "#065f46" },
   },
   pending: {
-    label: "대기",
     badgeStyle: { backgroundColor: "#fef3c7", color: "#92400e" },
   },
   failed: {
-    label: "실패",
     badgeStyle: { backgroundColor: "#ffe4e6", color: "#9f1239" },
   },
   refunded: {
-    label: "환불",
     badgeStyle: { backgroundColor: "#e0f2fe", color: "#075985" },
   },
   cancelled: {
-    label: "취소",
     badgeStyle: { backgroundColor: "#f1f5f9", color: "#334155" },
   },
   review: {
-    label: "검토중",
     badgeStyle: { backgroundColor: "#ede9fe", color: "#5b21b6" },
   },
 };
-
-const DEFAULT_COLUMNS: TransactionColumnConfig[] = [
-  { key: "id", label: "거래 ID", width: "160px" },
-  { key: "merchant", label: "가맹점" },
-  { key: "amount", label: "금액", align: "right", width: "140px" },
-  { key: "status", label: "상태", width: "120px" },
-  { key: "method", label: "결제수단", width: "120px" },
-  { key: "date", label: "거래 일시", width: "180px" },
-];
 
 /**
  * TransactionsTable 컴포넌트
@@ -213,8 +224,10 @@ const DEFAULT_COLUMNS: TransactionColumnConfig[] = [
  * @returns {JSX.Element} TransactionsTable 컴포넌트 / TransactionsTable component
  */
 export const TransactionsTable: React.FC<TransactionsTableProps> = ({
+  locale = "ko-KR",
+  labels,
   rows,
-  columns = DEFAULT_COLUMNS,
+  columns,
   isLoading = false,
   caption,
   filters,
@@ -226,7 +239,6 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
   amountFormatter,
   methodFormatter,
   dateFormatter,
-  locale = "ko-KR",
   defaultCurrency = "KRW",
   style,
   dot: dotProp,
@@ -235,26 +247,35 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
   rowActionLabel,
   rowActionHint,
 }) => {
-  const columnList = columns.length > 0 ? columns : DEFAULT_COLUMNS;
+  const t = dashboardLabels(copy, locale, labels);
+  const columnList: TransactionColumnConfig[] = columns?.length
+    ? columns
+    : [
+        { key: "id", label: t("id"), width: "160px" },
+        { key: "merchant", label: t("merchant") },
+        { key: "amount", label: t("amount"), align: "right", width: "140px" },
+        { key: "status", label: t("status"), width: "120px" },
+        { key: "method", label: t("method"), width: "120px" },
+        { key: "date", label: t("date"), width: "180px" },
+      ];
   const hasRows = rows.length > 0;
   const tableId = React.useId();
   const rowActionHintId = rowActionHint
     ? `${tableId}-row-action-hint`
     : undefined;
 
-  const getRowActionLabel = React.useCallback(
-    (row: TransactionRow) => {
-      if (rowActionLabel) return rowActionLabel(row);
-      const baseLabel = row.id ? `거래 ${row.id}` : "거래 행";
-      return `${baseLabel} 상세 보기`;
-    },
-    [rowActionLabel],
-  );
+  const getRowActionLabel = (row: TransactionRow) => {
+    if (rowActionLabel) return rowActionLabel(row);
+    return row.id
+      ? t("details").replace("{id}", () => row.id)
+      : t("rowDetails");
+  };
 
   const renderStatus = (status: TransactionStatus, row: TransactionRow) => {
     if (statusRenderer) return statusRenderer(status, row);
     const config = STATUS_STYLES[status] || STATUS_STYLES.pending;
-    const label = statusLabels?.[status] ?? config.label;
+    const label =
+      statusLabels?.[status] ?? t(STATUS_STYLES[status] ? status : "pending");
     return (
       <span
         style={{
@@ -357,7 +378,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
             {renderAmount(row)}
             {typeof row.fee === "number" && (
               <span style={{ fontSize: "0.75rem", color: "#64748b" }}>
-                수수료 {row.fee.toLocaleString(locale)}
+                {t("fee")} {row.fee.toLocaleString(locale)}
               </span>
             )}
           </div>
@@ -416,8 +437,8 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
               caption
                 ? typeof caption === "string"
                   ? caption
-                  : "거래 목록 테이블"
-                : "거래 목록 테이블"
+                  : t("table")
+                : t("table")
             }
           >
             {caption && <TableCaption>{caption}</TableCaption>}
@@ -465,8 +486,8 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                   <TableCell colSpan={columnList.length}>
                     {emptyState || (
                       <DashboardEmptyState
-                        title="거래 데이터가 없습니다"
-                        description="필터를 조정하거나 날짜 범위를 변경해보세요."
+                        title={t("empty")}
+                        description={t("emptyDescription")}
                         icon="database-backup"
                         size="md"
                       />

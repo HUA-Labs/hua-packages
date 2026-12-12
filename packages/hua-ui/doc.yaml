@@ -1,5 +1,40 @@
 overview: "TypeScript-first React UI components with modular Web and React Native entry points."
 
+readmeMode: quickstart
+installation: |-
+  npm install --engine-strict @hua-labs/ui@3.1.0
+readmeIntro: |-
+  Build React 19 screens with forms, overlays and layout components.
+  On Web, the public stylesheet and `WebStylesProvider` enable responsive
+  Dot on supported hosts. Use `@hua-labs/ui/native` with React Native 0.78
+  or later. The public `/sdui` entry validates and renders registered V1
+  nodes on Web. Your app owns data and actions.
+
+readmeExamples: |-
+  In a React Web app, render a responsive Box inside the provider.
+  In Next App Router, load the CSS in your layout and put the component
+  in a client module.
+
+  ```tsx
+  "use client";
+
+  import { Box, WebStylesProvider } from "@hua-labs/ui";
+  import "@hua-labs/ui/styles/web.css";
+
+  export function App() {
+    return (
+      <WebStylesProvider>
+        <Box dot="p-4 md:p-8">Hello, HUA UI</Box>
+      </WebStylesProvider>
+    );
+  }
+  ```
+
+  For a V1 descriptor, use `validateSDUIPageSchemaV1` and `SDUIRenderer`
+  from `@hua-labs/ui/sdui`. Follow the guide's runnable schema example.
+  See the [public changelog](https://github.com/HUA-Labs/hua-packages/blob/main/packages/hua-ui/CHANGELOG.md)
+  when upgrading.
+
 features:
   - Typed, modular entry points for Web and React Native.
   - Forms, overlays, feedback, navigation and data displays.
@@ -275,6 +310,16 @@ sections:
       `onClose` by default. Setting `closable` on their parent controls a single
       top-right X. For a header X, put `closeButtonLabel` on the header itself.
 
+      ### Choose Web control props
+
+      Import DatePicker and ColorPicker from `@hua-labs/ui/form`. In the
+      [booking example](./DETAILED_GUIDE.md#choose-a-date-range-and-a-color),
+      `mode="range"` commits two ordered dates and `showDotPalette` adds DOT.
+      Use `DotNav` from `@hua-labs/ui/advanced/motion` with `scrollContainer`
+      set to a mounted element for a panel, null while waiting or omitted for
+      window scrolling. Check the installed declarations before using these
+      additions in projects pinned to an earlier version.
+
       ### Build a responsive tab list or page selector
 
       Import `Tabs`, `TabsList`, `TabsTrigger`, and `TabsContent` from
@@ -308,7 +353,7 @@ sections:
       browsers/OS thumb appearance, CSP/ShadowRoot and physical AT remain separate.
 
       CodeBlock's optional `variant="compact"` uses the app semantic card/syntax
-      palette, no border or window decoration, a small language label and a
+      palette, no border or window decoration by default, a small language label and a
       Phosphor copy/check control with a 44px target. Its code font and line height
       inherit the surrounding text scale. Use `copyLabel="코드 복사"` and the
       existing `copySuccessMessage="복사됨"` for Korean feedback; the default
@@ -637,7 +682,7 @@ apiNotes:
     description: "Provider-bound hook returning toasts, addToast({type, message, ...}), removeToast(id), and clearToasts(); addToast returns void, duration=0 disables auto-removal, and built-in action/close buttons do not submit forms"
     kind: "hook"
   LoadingSpinner:
-    description: "Loading indicator with self-owned namespaced keyframes and CSS reduced-motion handling before hydration; wrapper className/unstyled/dot/style remain separate from inner motion, while completion and busy/live-region semantics are consumer-owned"
+    description: "Status named by aria-label, text or Loading. A trusted SVG asset replaces the variant and spins by default. Choose spin, pulse, none or a CSS animation object with motion. The host owns completion and aria-busy."
     kind: "component"
   Textarea:
     description: "Native multiline input with semantic 1px default/outline borders and resize none by default; explicit resize opts in, Booleanish aria-invalid preserved and error forces invalid state"
@@ -1159,8 +1204,22 @@ apiNotes:
     description: "Timer-based content reveal; mount/duration own the cycle, inline callback replacement does not restart it. Completion uses the latest callback and is not CSS transitionend or data readiness. See Detailed Guide for loading-shell/ref/style and Strict Mode boundaries."
     kind: "component"
     importFrom: "@hua-labs/ui/navigation"
+  ActivityHeatmap:
+    description: "Display a column-major matrix of palette indexes. Use gridLabel for an image name or omit it for a decorative grid."
+    kind: "component"
+    importFrom: "@hua-labs/ui/data"
+
+  DatePicker:
+    description: "Use mode=range for two local dates committed in ascending order on the second click. Omit mode for a single date."
+    kind: "component"
+    importFrom: "@hua-labs/ui/form"
+  CodeBlock:
+    description: "Use headerVariant mac or plain independently of the body variant. showHeader=false hides the header."
+    kind: "component"
+    importFrom: "@hua-labs/ui/data"
+
   ColorPicker:
-    description: "Controlled six-digit HEX/transparent picker with exact selected preview, local invalid drafts, named Hue/HEX inputs and pressed mode/swatch semantics"
+    description: "Optional showDotPalette adds DOT swatches to Tailwind and Custom. Controlled six-digit HEX/transparent picker with exact selected preview, local invalid drafts, named Hue/HEX inputs and pressed mode/swatch semantics"
     kind: "component"
     importFrom: "@hua-labs/ui/form"
   ConfirmModal:

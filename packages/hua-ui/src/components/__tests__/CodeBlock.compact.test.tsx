@@ -66,6 +66,49 @@ describe("CodeBlock compact public presentation", () => {
     ).toHaveLength(3);
   });
 
+  it.each(["default", "compact"] as const)(
+    "switches only the header decoration on the %s presentation",
+    (variant) => {
+      const props = {
+        variant,
+        code: "const first = 1;\nconst second = 2;",
+        filename: "sample.ts",
+        language: "typescript",
+        showLineNumbers: true,
+        startLine: 9,
+        theme: "light",
+      } as const;
+      const { container, rerender } = render(<CodeBlock {...props} />);
+      const body = () => container.querySelector("[data-hua-code-scroll]")!;
+      const original = body();
+      const markup = original.outerHTML;
+      const copy = screen.getByRole("button", { name: "Copy code" });
+
+      for (const headerVariant of ["mac", "plain"] as const) {
+        rerender(<CodeBlock {...props} headerVariant={headerVariant} />);
+        const header = container.querySelector("[data-hua-code-header]")!;
+        expect(
+          header.querySelectorAll('[aria-hidden="true"] > span'),
+        ).toHaveLength(headerVariant === "mac" ? 3 : 0);
+        expect(header).toHaveTextContent(props.filename);
+        expect(header).toHaveTextContent(props.language);
+        expect(screen.getByRole("button")).toBe(copy);
+        expect(body()).toBe(original);
+        expect(body().outerHTML).toBe(markup);
+      }
+      rerender(<CodeBlock {...props} headerVariant="mac" showHeader={false} />);
+      expect(container.querySelector("[data-hua-code-header]")).toBeNull();
+      expect(screen.queryByRole("button")).toBeNull();
+      expect(body().outerHTML).toBe(markup);
+    },
+  );
+
+  it("uses a plain fallback label without requiring a copy action", () => {
+    render(<CodeBlock code="x" headerVariant="plain" showCopyButton={false} />);
+    expect(screen.getByText("Code")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("keeps caller dot and explicit style final over compact defaults", () => {
     const { container } = render(
       <CodeBlock

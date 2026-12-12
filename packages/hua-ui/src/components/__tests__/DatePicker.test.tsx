@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DatePicker } from '../DatePicker';
 
@@ -8,6 +8,26 @@ describe('DatePicker', () => {
     render(<DatePicker />);
 
     expect(screen.getByText('날짜를 선택하세요')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['ko-KR', '날짜를 선택하세요'],
+    ['en-US', 'Select a date'],
+    ['ja-JP', '日付を選択'],
+  ])('localizes the visible prompt and accessible name in both modes for %s', (locale, hint) => {
+    const { rerender } = render(<DatePicker locale={locale} />);
+    const check = (label: string) => {
+      expect(screen.getByRole('button', { name: label })).toHaveTextContent(label);
+    };
+    check(hint);
+    rerender(<DatePicker mode="range" locale={locale} />);
+    check(hint);
+    rerender(<DatePicker mode="range" locale={locale} placeholder="Custom" />);
+    check('Custom');
+    rerender(<DatePicker locale={locale} placeholder="Custom" />);
+    check('Custom');
+    rerender(<DatePicker locale={locale} placeholder="Custom" value={new Date(2025, 11, 10)} />);
+    check('2025-12-10');
   });
 
   it('should render with custom placeholder', () => {
@@ -177,7 +197,7 @@ describe('DatePicker', () => {
     const user = userEvent.setup();
     const markedDates = [new Date(2024, 5, 10), new Date(2024, 5, 20)];
 
-    const { container } = render(
+    render(
       <DatePicker value={new Date(2024, 5, 15)} markedDates={markedDates} />
     );
 
@@ -579,4 +599,73 @@ describe('DatePicker month/year jump', () => {
     expect(screen.getByText('March 2026')).toBeInTheDocument();
     expect(screen.queryByText('Jan')).not.toBeInTheDocument();
   });
+});
+
+describe('DatePicker range', () => {
+  const dec = new Date(2025, 11, 31);
+  const jan = new Date(2026, 0, 1);
+  it('commits only after two choices and supports reverse and same-day dates', async () => {
+    const user = userEvent.setup();
+    const change = vi.fn();
+    render(<DatePicker mode="range" locale="en" value={[dec, jan]} onChange={change} />);
+    const trigger = screen.getByRole('button');
+    await user.click(trigger);
+    await user.keyboard('{ArrowRight}{Enter}');
+    expect(change).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('2026-01-01');
+    await user.keyboard('{ArrowLeft} ');
+    expect(change).toHaveBeenCalledWith([dec, jan]);
+    expect(trigger).toHaveFocus();
+    await user.click(trigger);
+    await user.keyboard('{Enter}{Enter}');
+    expect(change).toHaveBeenLastCalledWith([dec, dec]);
+  });
+
+  it('keeps the keyboard in the dialog across year and month selection', async () => {
+    const user = userEvent.setup();
+    render(<DatePicker mode="range" locale="en" value={[dec, jan]} />);
+    await user.click(screen.getByRole('button'));
+    await user.click(screen.getByLabelText('Select month/year'));
+    await user.click(screen.getByLabelText('Select month/year'));
+    await user.click(screen.getByLabelText('2026'));
+    expect(screen.getByLabelText('Dec 2026')).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByLabelText('December 1, 2026')).toHaveFocus();
+    await user.keyboard('{Shift>}{PageUp}{/Shift}');
+    expect(screen.getByLabelText('December 1, 2025')).toHaveFocus();
+  });
+
+  it('discards pending dates on dismissal and respects calendar day bounds', async () => {
+    const user = userEvent.setup();
+    const change = vi.fn();
+    render(<DatePicker mode="range" locale="en" value={[dec, jan]} minDate={new Date(2025, 11, 31, 12)} maxDate={jan} onChange={change} />);
+    const trigger = screen.getByRole('button');
+    for (const action of ['escape', 'cancel', 'outside']) {
+      await user.click(trigger);
+      expect(screen.getByRole('status')).toHaveTextContent('Choose start date');
+      await user.keyboard('{ArrowLeft}{Enter}');
+      expect(screen.getByRole('status')).toHaveTextContent('2025-12-31');
+      if (action === 'escape') await user.keyboard('{Escape}');
+      else await user.click(action === 'cancel' ? screen.getByText('Cancel') : document.body);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(trigger).toHaveTextContent('2025-12-31 – 2026-01-01');
+    }
+    expect(change).not.toHaveBeenCalled();
+  });
+});
+
+it('distinguishes both endpoints from pressed interior days and resets to one pending endpoint', async () => {
+  const user = userEvent.setup();
+  const range = [new Date(2025, 11, 10, 12), new Date(2025, 11, 12, 9)] as const;
+  render(<DatePicker mode="range" locale="en" value={range} />);
+  await user.click(screen.getByRole('button'));
+  const day = (n: number) => screen.getByLabelText(`December ${n}, 2025`);
+  for (const n of [10, 11, 12]) expect(day(n)).toHaveAttribute('aria-pressed', 'true');
+  expect(day(10).style.fontWeight).toEqual(day(12).style.fontWeight);
+  expect(day(11).style.fontWeight).not.toEqual(day(10).style.fontWeight);
+  const endpointWeight = day(10).style.fontWeight;
+  await user.click(day(11));
+  expect(day(11).style.fontWeight).toEqual(endpointWeight);
+  expect(day(11)).toHaveAttribute('aria-pressed', 'true');
+  for (const n of [10, 12]) expect(day(n)).toHaveAttribute('aria-pressed', 'false');
 });

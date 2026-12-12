@@ -1,4 +1,9 @@
 "use client";
+import {
+  dashboardLabels,
+  isEnglish,
+  type LabelOverrides,
+} from "./dashboard-labels";
 
 import React from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
@@ -29,6 +34,16 @@ export interface RoutingBreakdownSegment {
   detail?: string;
 }
 
+const copy = {
+  normal: ["정상", "Normal"],
+  warning: ["감시", "Watch"],
+  critical: ["장애", "Outage"],
+  empty: ["라우팅 데이터가 없습니다", "No routing data"],
+  emptyDescription: [
+    "PG 라우팅 혹은 결제수단 정보가 수집되면 자동으로 표시됩니다.",
+    "Routing and payment method data will appear here when available.",
+  ],
+} as const;
 /**
  * RoutingBreakdownCard 컴포넌트의 props / RoutingBreakdownCard component props
  * @typedef {Object} RoutingBreakdownCardProps
@@ -44,6 +59,9 @@ export interface RoutingBreakdownSegment {
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  */
 export interface RoutingBreakdownCardProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Overrides built-in text. Explicit content props take precedence. */
+  labels?: LabelOverrides<typeof copy>;
+  locale?: string;
   title?: string;
   description?: string;
   segments: RoutingBreakdownSegment[];
@@ -72,12 +90,6 @@ const STATUS_BADGE_STYLES: Record<RoutingStatus, React.CSSProperties> = {
   normal: { backgroundColor: "#ecfdf5", color: "#047857" },
   warning: { backgroundColor: "#fffbeb", color: "#b45309" },
   critical: { backgroundColor: "#fff1f2", color: "#be123c" },
-};
-
-const STATUS_LABELS: Record<RoutingStatus, string> = {
-  normal: "정상",
-  warning: "감시",
-  critical: "장애",
 };
 
 const formatPercentage = (value: number, total: number) => {
@@ -124,10 +136,16 @@ const formatPercentage = (value: number, total: number) => {
  * @returns {JSX.Element} RoutingBreakdownCard 컴포넌트 / RoutingBreakdownCard component
  */
 export const RoutingBreakdownCard: React.FC<RoutingBreakdownCardProps> = ({
-  title = "PG / 결제수단 비중",
-  description = "라우팅별 처리 비율과 상태",
+  locale = "ko-KR",
+  labels,
+  title = isEnglish(locale)
+    ? "Gateway and payment method breakdown"
+    : "PG / 결제수단 비중",
+  description = isEnglish(locale)
+    ? "Share and status by route"
+    : "라우팅별 처리 비율과 상태",
   segments,
-  totalLabel = "총 거래",
+  totalLabel = isEnglish(locale) ? "Total transactions" : "총 거래",
   totalValue,
   highlightId,
   actions,
@@ -137,6 +155,7 @@ export const RoutingBreakdownCard: React.FC<RoutingBreakdownCardProps> = ({
   style,
   ...props
 }) => {
+  const t = dashboardLabels(copy, locale, labels);
   const hasSegments = segments.length > 0;
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
 
@@ -172,10 +191,24 @@ export const RoutingBreakdownCard: React.FC<RoutingBreakdownCardProps> = ({
           >
             {title}
           </p>
-          <p style={{ fontSize: "0.75rem", color: "#64748b" }}>{description}</p>
+          <p
+            style={{
+              fontSize: "0.75rem",
+              color: "var(--color-muted-foreground, #475569)",
+            }}
+          >
+            {description}
+          </p>
         </div>
         {actions && (
-          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>{actions}</div>
+          <div
+            style={{
+              fontSize: "0.75rem",
+              color: "var(--color-muted-foreground, #475569)",
+            }}
+          >
+            {actions}
+          </div>
         )}
       </div>
 
@@ -183,8 +216,8 @@ export const RoutingBreakdownCard: React.FC<RoutingBreakdownCardProps> = ({
         (emptyState ?? (
           <DashboardEmptyState
             icon="pie-chart"
-            title="라우팅 데이터가 없습니다"
-            description="PG 라우팅 혹은 결제수단 정보가 수집되면 자동으로 표시됩니다."
+            title={t("empty")}
+            description={t("emptyDescription")}
             size="sm"
             style={{ ...resolveDot("mt-4") }}
           />
@@ -226,10 +259,10 @@ export const RoutingBreakdownCard: React.FC<RoutingBreakdownCardProps> = ({
               style={{
                 ...resolveDot("mt-2"),
                 fontSize: "0.75rem",
-                color: "#64748b",
+                color: "var(--color-muted-foreground, #475569)",
               }}
             >
-              {totalLabel}: {totalValue ?? total.toLocaleString()}
+              {totalLabel}: {totalValue ?? total.toLocaleString(locale)}
             </div>
           </div>
 
@@ -248,9 +281,7 @@ export const RoutingBreakdownCard: React.FC<RoutingBreakdownCardProps> = ({
               const badgeStyle = segment.status
                 ? STATUS_BADGE_STYLES[segment.status]
                 : null;
-              const statusLabel = segment.status
-                ? STATUS_LABELS[segment.status]
-                : null;
+              const statusLabel = segment.status ? t(segment.status) : null;
               const customContent = formatter?.(segment, percentage);
               const isHighlighted = highlightId === segment.id;
 
@@ -281,7 +312,7 @@ export const RoutingBreakdownCard: React.FC<RoutingBreakdownCardProps> = ({
                         style={{
                           ...resolveDot("rounded-lg p-1.5"),
                           backgroundColor: "var(--color-muted, #f1f5f9)",
-                          color: "#64748b",
+                          color: "var(--color-muted-foreground, #475569)",
                         }}
                       >
                         <Icon name={segment.icon as IconName} dot="w-4 h-4" />
@@ -327,7 +358,12 @@ export const RoutingBreakdownCard: React.FC<RoutingBreakdownCardProps> = ({
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
+                    <div
+                      style={{
+                        fontSize: "0.75rem",
+                        color: "var(--color-muted-foreground, #475569)",
+                      }}
+                    >
                       {segment.detail}
                     </div>
                   </div>
@@ -340,9 +376,14 @@ export const RoutingBreakdownCard: React.FC<RoutingBreakdownCardProps> = ({
                       }}
                     >
                       <div style={{ fontWeight: 600 }}>
-                        {segment.value.toLocaleString()}
+                        {segment.value.toLocaleString(locale)}
                       </div>
-                      <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
+                      <div
+                        style={{
+                          fontSize: "0.75rem",
+                          color: "var(--color-muted-foreground, #475569)",
+                        }}
+                      >
                         {formatPercentage(segment.value, total)}
                       </div>
                     </div>

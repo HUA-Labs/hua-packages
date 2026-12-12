@@ -89,11 +89,23 @@ describe("ScrollToTop", () => {
     });
   });
 
-  it("should have fixed positioning", () => {
-    render(<ScrollToTop />);
-    // dot('fixed z-[9999] ...') → { position: 'fixed' }
-    expect(screen.getByLabelText("Scroll to top")).toHaveStyle({
-      position: "fixed",
-    });
+  it("keeps fixed positioning and leaves the default layer to CSS", () => {
+    const { rerender } = render(<ScrollToTop />);
+    const button = screen.getByLabelText("Scroll to top");
+    expect(button.style.position).toBe("fixed");
+    expect(button.style.zIndex).toBe("");
+
+    rerender(<ScrollToTop className="custom-layer" />);
+    expect(button).toHaveClass("custom-layer");
+    expect(button.style.zIndex).toBe("");
+  });
+
+  it("uses the dot layer unless style overrides it", () => {
+    const { rerender } = render(<ScrollToTop dot="z-10" />);
+    const button = screen.getByLabelText("Scroll to top");
+    expect(button.style.zIndex).toBe("10");
+
+    rerender(<ScrollToTop dot="z-10" style={{ zIndex: 20 }} />);
+    expect(button.style.zIndex).toBe("20");
   });
 });
