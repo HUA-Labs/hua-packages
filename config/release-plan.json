@@ -1,6 +1,11 @@
 {
-  "claim": null,
-  "planDigest": "1d7998e2c7db5d6acb42a69cafba5b03aa38b3f34f6e4f79e1dd03aa647ea9fd",
+  "claim": {
+    "artifactManifestSha256": "033d0c5bf2a5bd713d66bc8a9c8dfe184254d0f43e44db255637469b12b68e0e",
+    "branch": "main",
+    "runId": "48997625458",
+    "sourceHead": "eb09750c8704dd96938fbfd3ecfbdde2e2bfab5e"
+  },
+  "planDigest": "22049a77fd7e33d954165efcb819c0d9aaed00aa7347a5370a256cc1159fda62",
   "policy": {
     "platformCommit": "049aa34d8b6ea06316f126310ebc89a16b445e86",
     "policySha256": "5437a8de81b1f31bfc7dfc7a974314a22e5e8181ebcea24e6d67fc5cdb5a6a00",
@@ -39,7 +44,7 @@
     }
   ],
   "schemaVersion": 1,
-  "status": "planned",
+  "status": "publishing",
   "workspaceManifests": [
     {
       "name": "@hua-labs/dot",
