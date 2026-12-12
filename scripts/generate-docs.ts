@@ -1091,10 +1091,52 @@ function generateReadme(data: PackageData): string {
   );
 }
 
+// Keep README rendering independent of how the public AI index groups imports.
+function groupAiExports(data: PackageData) {
+  if (data.dirName !== "hua-ui" && data.dirName !== "hua-motion-core") {
+    return data;
+  }
+  const file = join(ROOT, "config", "ai-export-paths.json");
+  assertRegularFile(file, "AI export map");
+  const config = JSON.parse(readFileSync(file, "utf8"));
+  const entry = config.files[aiYamlFilename(data.dirName)];
+  if (entry?.package !== data.fullName) {
+    throw new Error(`Missing AI export map for ${data.fullName}`);
+  }
+  const moves = new Map<string, { path: string; name?: string }>(
+    Object.entries(entry.rootExportMoves),
+  );
+  const subpathExports = (data.subpathExports ?? []).map((route) => ({
+    ...route,
+    provides: [] as ExportInfo[],
+  }));
+  const exports: ExportInfo[] = [];
+  for (const item of data.exports) {
+    const move = moves.get(item.name);
+    if (!move) {
+      exports.push(item);
+      continue;
+    }
+    const target = subpathExports.find(
+      (route) => `${data.fullName}/${route.path}` === move.path,
+    );
+    const name = move.name ?? item.name;
+    if (!target || target.provides.some((symbol) => symbol.name === name)) {
+      throw new Error(`Invalid AI export target: ${move.path}#${name}`);
+    }
+    target.provides.push({ ...item, name });
+    moves.delete(item.name);
+  }
+  if (moves.size) {
+    throw new Error(`Unmatched AI exports: ${[...moves.keys()].join(", ")}`);
+  }
+  return { ...data, exports, subpathExports };
+}
+
 function generateAiYaml(data: PackageData): string {
   const template = compileTemplate("ai-yaml.hbs");
   const generated =
-    template(data)
+    template(groupAiExports(data))
       .replace(/\r\n/g, "\n")
       .replace(/\n{3,}/g, "\n\n")
       .trim() + "\n";
@@ -1102,7 +1144,12 @@ function generateAiYaml(data: PackageData): string {
   let result = generated.trimEnd();
   if (data.detailedGuide && data.axSummary?.catalogKind !== "motion-intent") {
     const guide = data.detailedGuide;
-    result += `\n\ndocumentation:\n  detailedGuide:\n    state: ${yamlString(guide.state)}\n    path: ${yamlString(guide.path)}\n    distribution: ${yamlString(guide.distribution)}\n    description: ${yamlString(guide.description)}\n    link: ${yamlString(guide.link)}`;
+    // path describes the package contents. The AI document lives outside it.
+    const link =
+      data.publicCoreProfile && guide.link.startsWith("./")
+        ? `https://github.com/HUA-Labs/hua-packages/blob/main/packages/${data.dirName}/${guide.link.slice(2)}`
+        : guide.link;
+    result += `\n\ndocumentation:\n  detailedGuide:\n    state: ${yamlString(guide.state)}\n    path: ${yamlString(guide.path)}\n    distribution: ${yamlString(guide.distribution)}\n    description: ${yamlString(guide.description)}\n    link: ${yamlString(link)}`;
   }
   if (data.publicCoreProfile) {
     const profile = data.publicCoreProfile;

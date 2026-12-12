@@ -188,12 +188,13 @@ describe("useMotionState", () => {
     );
 
     act(() => {
-      vi.runAllTimers();
+      vi.advanceTimersByTime(64);
     });
 
     rerender();
 
     expect(result.current.state).toBe("playing");
+    expect(result.current.progress).toBeGreaterThan(0);
   });
 
   it("should calculate remaining time correctly", () => {
@@ -209,14 +210,13 @@ describe("useMotionState", () => {
     );
 
     act(() => {
-      vi.runAllTimers();
+      vi.advanceTimersByTime(160);
     });
 
     rerender();
 
-    // With loop, state should not become 'completed'
-    // This test verifies loop option is accepted
     expect(result.current.state).toBe("playing");
+    expect(result.current.progress).toBeGreaterThan(0);
   });
 
   it("should provide all required control functions", () => {

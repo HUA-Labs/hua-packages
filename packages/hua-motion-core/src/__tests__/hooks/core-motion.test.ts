@@ -239,10 +239,11 @@ describe("useMotionState", () => {
       useMotionState({ autoStart: true }),
     );
     act(() => {
-      vi.runAllTimers();
+      vi.advanceTimersByTime(64);
     });
     rerender();
     expect(result.current.state).toBe("playing");
+    expect(result.current.progress).toBeGreaterThan(0);
   });
 
   it("showOnMount with initialState uses the given initialState", () => {

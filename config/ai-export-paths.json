@@ -1,0 +1,174 @@
+{
+  "files": {
+    "ui.ai.yaml": {
+      "package": "@hua-labs/ui",
+      "rootExportMoves": {
+        "Command": {
+          "path": "@hua-labs/ui/interactive"
+        },
+        "CommandInput": {
+          "path": "@hua-labs/ui/interactive"
+        },
+        "CommandItem": {
+          "path": "@hua-labs/ui/interactive"
+        },
+        "DetailDrawer": {
+          "path": "@hua-labs/ui/data"
+        },
+        "Upload": {
+          "path": "@hua-labs/ui/form"
+        },
+        "UploadProps": {
+          "path": "@hua-labs/ui/form"
+        },
+        "UploadSlotProps": {
+          "path": "@hua-labs/ui/form"
+        },
+        "UploadVisualSlotProps": {
+          "path": "@hua-labs/ui/form"
+        },
+        "Accordion": {
+          "path": "@hua-labs/ui/interactive"
+        },
+        "AccordionItem": {
+          "path": "@hua-labs/ui/interactive"
+        },
+        "AccordionTrigger": {
+          "path": "@hua-labs/ui/interactive"
+        },
+        "AccordionContent": {
+          "path": "@hua-labs/ui/interactive"
+        },
+        "Tabs": {
+          "path": "@hua-labs/ui/interactive"
+        },
+        "TabsList": {
+          "path": "@hua-labs/ui/interactive"
+        },
+        "TabsTrigger": {
+          "path": "@hua-labs/ui/interactive"
+        },
+        "TabsContent": {
+          "path": "@hua-labs/ui/interactive"
+        },
+        "SectionHeader": {
+          "path": "@hua-labs/ui/data"
+        },
+        "KanbanBoard": {
+          "path": "@hua-labs/ui/interactive/kanban"
+        },
+        "SDUIRenderer": {
+          "path": "@hua-labs/ui/sdui"
+        },
+        "SDUIFromJSON": {
+          "path": "@hua-labs/ui/sdui"
+        },
+        "useSDUI": {
+          "path": "@hua-labs/ui/sdui"
+        },
+        "SDUIMotionIntent": {
+          "path": "@hua-labs/ui/sdui"
+        },
+        "PopoverTrigger": {
+          "path": "@hua-labs/ui/overlay"
+        },
+        "PopoverContent": {
+          "path": "@hua-labs/ui/overlay"
+        },
+        "Navigation": {
+          "path": "@hua-labs/ui/navigation"
+        },
+        "PageNavigation": {
+          "path": "@hua-labs/ui/navigation"
+        },
+        "ScrollIndicator": {
+          "path": "@hua-labs/ui/navigation"
+        },
+        "ScrollProgress": {
+          "path": "@hua-labs/ui/navigation"
+        },
+        "Sidebar": {
+          "path": "@hua-labs/ui/navigation"
+        },
+        "PageTransition": {
+          "path": "@hua-labs/ui/navigation"
+        },
+        "ColorPicker": {
+          "path": "@hua-labs/ui/form"
+        },
+        "Dropdown": {
+          "path": "@hua-labs/ui/overlay"
+        },
+        "FormControl": {
+          "path": "@hua-labs/ui/form"
+        },
+        "useFormValidation": {
+          "path": "@hua-labs/ui/form"
+        },
+        "Menu": {
+          "path": "@hua-labs/ui/interactive"
+        },
+        "ContextMenu": {
+          "path": "@hua-labs/ui/interactive"
+        },
+        "ContextMenuItem": {
+          "path": "@hua-labs/ui/interactive"
+        },
+        "Slider": {
+          "path": "@hua-labs/ui/form"
+        },
+        "ActivityHeatmap": {
+          "path": "@hua-labs/ui/data"
+        },
+        "CodeBlock": {
+          "path": "@hua-labs/ui/data"
+        }
+      }
+    },
+    "motion-core.ai.yaml": {
+      "package": "@hua-labs/motion-core",
+      "rootExportMoves": {
+        "useFadeIn (native)": {
+          "path": "@hua-labs/motion-core/native",
+          "name": "useFadeIn"
+        },
+        "useSlideUp (native)": {
+          "path": "@hua-labs/motion-core/native",
+          "name": "useSlideUp"
+        },
+        "useSlideDown (native)": {
+          "path": "@hua-labs/motion-core/native",
+          "name": "useSlideDown"
+        },
+        "useSlideLeft (native)": {
+          "path": "@hua-labs/motion-core/native",
+          "name": "useSlideLeft"
+        },
+        "useSlideRight (native)": {
+          "path": "@hua-labs/motion-core/native",
+          "name": "useSlideRight"
+        },
+        "useScaleIn (native)": {
+          "path": "@hua-labs/motion-core/native",
+          "name": "useScaleIn"
+        },
+        "useBounceIn (native)": {
+          "path": "@hua-labs/motion-core/native",
+          "name": "useBounceIn"
+        },
+        "useSpringMotion (native)": {
+          "path": "@hua-labs/motion-core/native",
+          "name": "useSpringMotion"
+        },
+        "usePulse (native)": {
+          "path": "@hua-labs/motion-core/native",
+          "name": "usePulse"
+        },
+        "useStagger (native)": {
+          "path": "@hua-labs/motion-core/native",
+          "name": "useStagger"
+        }
+      }
+    }
+  }
+}

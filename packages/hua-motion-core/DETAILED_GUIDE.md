@@ -166,9 +166,11 @@ function List({ items }: { items: Item[] }) {
 
 The native entry is a selected Animated-based subset rather than complete Web
 parity. It contains fade, directional slide, scale, bounce, spring, pulse,
-stagger, and reduced-motion hooks. Native hook styles accept static
-`ViewStyle` values, `Animated.Value`, and interpolations with numeric or
-string output from the installed React Native peer.
+stagger, and reduced-motion hooks.
+
+For a fade, pass only `fade.style.opacity` to `Animated.View`. The shared
+style type also allows animated values for compound fields such as
+`shadowOffset`, so passing the entire object fails type checking in React Native 0.78.3.
 
 ```tsx
 import { Animated, Text } from "react-native";
@@ -179,7 +181,7 @@ export function NativeCard() {
   const { prefersReducedMotion, isReady } = useReducedMotionState();
 
   return (
-    <Animated.View style={fade.style}>
+    <Animated.View style={{ opacity: fade.style.opacity }}>
       <Text>
         {!isReady
           ? "Checking preference"
@@ -395,17 +397,27 @@ export function Timeline() {
 
   return (
     <section>
+      <button
+        type="button"
+        onClick={timeline.play}
+        disabled={timeline.isPlaying || timeline.progress === 1}
+      >
+        Play
+      </button>
       <h1 ref={title.ref} style={title.style}>
         Title
       </h1>
       <p ref={body.ref} style={body.style}>
         Body
       </p>
-      <button onClick={timeline.play}>Play</button>
     </section>
   );
 }
 ```
+
+This example plays once. The button comes first so the initially transparent
+paragraph cannot intercept clicks as it slides up. Replaying the timeline
+alone would leave both entrance hooks in their visible state.
 
 The sequence, parallel, and stagger recipe helpers return `MotionStep[]` for
 `useOrchestration`. Recipe durations, gaps, delays, and stagger delays use
@@ -514,6 +526,18 @@ waits for Play. An already completed timeline stays complete.
 `useSequence` removal requires a future major release and a separate migration
 decision. Its legacy hook-factory shape should not be introduced into new
 code.
+
+### Tracking playback
+
+`useMotionState().state` can be `idle`, `playing`, `paused`, `completed`, or
+`error`. To check playback, set `autoStart: false`, wait for `mounted` to
+be true and call `play()` from a button click. Display `state`, `elapsed`
+and `progress` together. Compare their values across frames after any
+configured delay. The `playing` label alone cannot tell you whether time
+is advancing.
+
+In a Chromium test with Motion Core 3.0.1 and a 200 ms duration, the state
+stayed at `playing` with zero progress and zero elapsed time after 890 ms.
 
 ### Web Stagger and Reduced Motion
 
