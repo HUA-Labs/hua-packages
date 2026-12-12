@@ -1,4 +1,9 @@
 "use client";
+import {
+  dashboardLabels,
+  isEnglish,
+  type LabelOverrides,
+} from "./dashboard-labels";
 
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
@@ -29,6 +34,10 @@ export interface NotificationItem {
   href?: string;
 }
 
+const copy = {
+  count: ["{count}개", "{count}"],
+  more: ["{count}개 더", "{count} more"],
+} as const;
 /**
  * NotificationCard 컴포넌트의 props / NotificationCard component props
  * @typedef {Object} NotificationCardProps
@@ -45,6 +54,9 @@ export interface NotificationItem {
  * @property {React.CSSProperties} [style] - 인라인 스타일 / Inline style
  */
 export interface NotificationCardProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Overrides built-in text. Explicit content props take precedence. */
+  labels?: LabelOverrides<typeof copy>;
+  locale?: string;
   title?: string;
   items: NotificationItem[];
   emptyMessage?: string;
@@ -251,10 +263,11 @@ const VIEW_ALL_BUTTON_HOVER: React.CSSProperties = {
 // ---------------------------------------------------------------------------
 
 interface NotificationRowProps {
+  locale: string;
   item: NotificationItem;
 }
 
-const NotificationRow: React.FC<NotificationRowProps> = ({ item }) => {
+const NotificationRow: React.FC<NotificationRowProps> = ({ locale, item }) => {
   const [isHovered, setIsHovered] = useState(false);
   const isInteractive = !!(item.onClick || item.href);
 
@@ -294,7 +307,7 @@ const NotificationRow: React.FC<NotificationRowProps> = ({ item }) => {
               }
               style={ITEM_TIME}
             >
-              {formatRelativeTime(item.timestamp)}
+              {formatRelativeTime(item.timestamp, locale)}
             </time>
           </div>
           <p style={ITEM_MESSAGE}>{item.message}</p>
@@ -384,12 +397,20 @@ export const NotificationCard = React.forwardRef<
 >(
   (
     {
-      title = "알림 및 공지",
+      locale = "ko-KR",
+      labels,
+      title = isEnglish(locale)
+        ? "Notifications and announcements"
+        : "알림 및 공지",
       items,
-      emptyMessage = "알림이 없습니다.",
+      emptyMessage = isEnglish(locale)
+        ? "No notifications."
+        : "알림이 없습니다.",
       maxItems,
       onViewAll,
-      viewAllLabel = "모든 알림 보기",
+      viewAllLabel = isEnglish(locale)
+        ? "View all notifications"
+        : "모든 알림 보기",
       showHeader = true,
       showCount = true,
       emptyState,
@@ -399,9 +420,14 @@ export const NotificationCard = React.forwardRef<
     },
     ref,
   ) => {
+    const t = dashboardLabels(copy, locale, labels);
     const [viewAllHovered, setViewAllHovered] = useState(false);
 
     const displayItems = maxItems ? items.slice(0, maxItems) : items;
+    const more = t("more").replace(
+      "{count}",
+      String(items.length - (maxItems || 0)),
+    );
     const hasMore = maxItems && items.length > maxItems;
 
     const rootStyle = useMemo(
@@ -430,7 +456,9 @@ export const NotificationCard = React.forwardRef<
               <h3 style={CARD_TITLE}>{title}</h3>
             </div>
             {showCount && items.length > 0 && (
-              <span style={COUNT_BADGE}>{items.length}개</span>
+              <span style={COUNT_BADGE}>
+                {t("count").replace("{count}", String(items.length))}
+              </span>
             )}
           </div>
         )}
@@ -439,7 +467,7 @@ export const NotificationCard = React.forwardRef<
         {displayItems.length > 0 ? (
           <div style={LIST_CONTAINER}>
             {displayItems.map((item) => (
-              <NotificationRow key={item.id} item={item} />
+              <NotificationRow locale={locale} key={item.id} item={item} />
             ))}
           </div>
         ) : emptyState ? (
@@ -471,7 +499,7 @@ export const NotificationCard = React.forwardRef<
               onMouseEnter={() => setViewAllHovered(true)}
               onMouseLeave={() => setViewAllHovered(false)}
             >
-              {viewAllLabel} ({items.length - (maxItems || 0)}개 더)
+              {viewAllLabel} ({more})
             </button>
           </div>
         )}

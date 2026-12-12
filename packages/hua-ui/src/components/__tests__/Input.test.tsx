@@ -47,6 +47,39 @@ describe("Input", () => {
     expect(input?.style.width).toBe("100%");
   });
 
+  it("shares a low-priority foreground across standalone fields without overriding caller classes", () => {
+    const html = renderToString(
+      <>
+        <Input className="custom" />
+        <Input variant="outline" />
+        <Input variant="filled" />
+      </>,
+    );
+    const recipe = html.match(/data-href="(hua-input-foreground-[^"]+)"/)?.[1];
+    expect(recipe).toBeDefined();
+    expect(html).toContain("@layer hua-ui.dot-defaults {");
+    expect(html).toContain(`:where(.${recipe}){color:var(--color-foreground)}`);
+    expect(html.match(/<input[^>]*class="hua-input-foreground-/g)).toHaveLength(
+      3,
+    );
+    expect(html).toContain(`class="${recipe} custom"`);
+    expect(html).not.toMatch(/<input[^>]*style="(?:[^"]*;)?color:/);
+  });
+
+  it("keeps glass and caller colors above the default foreground", () => {
+    const { rerender } = render(<Input variant="glass" />);
+    const field = screen.getByRole("textbox");
+    expect(field.style.color).toBe("white");
+
+    rerender(<Input dot="text-[var(--color-primary)]" />);
+    expect(field.style.color).toBe("var(--color-primary)");
+
+    rerender(
+      <Input dot="text-[var(--color-primary)]" style={{ color: "tomato" }} />,
+    );
+    expect(field.style.color).toBe("tomato");
+  });
+
   it("shares one recipe on SSR and keeps validation state on the native field", () => {
     const html = renderToString(
       <WebStylesProvider>
@@ -55,6 +88,7 @@ describe("Input", () => {
       </WebStylesProvider>,
     );
     expect(html.match(/<style[^>]+data-href="hua-input-/g)).toHaveLength(1);
+    expect(html).toContain("color: var(--color-foreground)");
     expect(html).toContain(
       ":where(:not(:disabled)):where(:focus:not([data-hua-form-tone]))",
     );

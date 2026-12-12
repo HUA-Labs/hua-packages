@@ -3,7 +3,11 @@
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { IconWithServerFallback } from "./Icon/Icon";
-import { useNavigationWebStyle } from "./navigation-web-style";
+import {
+  navigationFocus,
+  navigationFocusEvents,
+  useNavigationWebStyle,
+} from "./navigation-web-style";
 import { joinWebClassNames } from "../lib/web-classname";
 
 // ---------------------------------------------------------------------------
@@ -27,7 +31,6 @@ const BASE_BUTTON: React.CSSProperties = {
   transition:
     "background-color 150ms ease-in-out, color 150ms ease-in-out, opacity 150ms ease-in-out, border-color 150ms ease-in-out",
   cursor: "pointer",
-  outline: "none",
   border: "none",
   background: "none",
   padding: 0,
@@ -116,14 +119,8 @@ const BUTTON_HOVER: React.CSSProperties = {
   backgroundColor: "var(--color-muted)",
 };
 
-// Focus ring
-const FOCUS_RING: React.CSSProperties = {
-  outline: "none",
-  boxShadow: "0 0 0 2px var(--color-background), 0 0 0 3px var(--color-ring)",
-};
 const BUTTON_WEB_STATES = [
   [":hover:not([aria-current=page]):not(:disabled)", BUTTON_HOVER],
-  [":focus", FOCUS_RING],
   [":disabled", DISABLED_BUTTON],
 ] as const;
 
@@ -178,7 +175,6 @@ const PageButton = React.memo(function PageButton({
   ...aria
 }: PageButtonProps) {
   const [isHovered, setIsHovered] = useState(false);
-  const [isFocused, setIsFocused] = useState(false);
 
   const base = useMemo((): React.CSSProperties => {
     const variantBase = isActive
@@ -198,16 +194,16 @@ const PageButton = React.memo(function PageButton({
     fallbackState: mergeStyles(
       disabled ? DISABLED_BUTTON : undefined,
       !isActive && isHovered ? BUTTON_HOVER : undefined,
-      isFocused ? FOCUS_RING : undefined,
     ),
   });
 
   return (
     <>
       {web.resources}
+      {navigationFocus.resource}
       <button
         type="button"
-        className={web.className}
+        className={joinWebClassNames(navigationFocus.id, web.className)}
         style={web.style}
         onClick={onClick}
         disabled={disabled}
@@ -215,9 +211,8 @@ const PageButton = React.memo(function PageButton({
           if (!disabled) setIsHovered(true);
         }}
         onMouseLeave={() => setIsHovered(false)}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
         {...aria}
+        {...navigationFocusEvents()}
       >
         {children}
       </button>

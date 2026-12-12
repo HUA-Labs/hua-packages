@@ -1,5 +1,6 @@
 "use client";
 
+import { useControlFocus } from "./useControlFocus";
 import React, { useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { Icon } from "./Icon";
@@ -75,6 +76,7 @@ export interface UploadSlotProps {
  * @property {number} [maxFiles] - 최대 파일 개수 / Maximum number of files
  * @property {boolean} [disabled=false] - 비활성화 상태 / Disabled state
  * @property {boolean} [dragDrop=true] - 드래그 앤 드롭 활성화 / Enable drag and drop
+ * @property {string} [locale="ko-KR"] - 기본 문구 / Built-in labels (Korean for ko, English otherwise)
  * @property {string} [placeholder="파일을 선택하거나 여기에 드래그하세요"] - 플레이스홀더 / Placeholder
  * @property {"sm" | "md" | "lg"} [size="md"] - 크기 / Size
  * @property {string} [dot] - dot 스타일 유틸리티 문자열 / Dot style utility string
@@ -95,6 +97,7 @@ export interface UploadProps extends Omit<
   maxFiles?: number;
   disabled?: boolean;
   dragDrop?: boolean;
+  locale?: string;
   placeholder?: string;
   size?: "sm" | "md" | "lg";
   dot?: string;
@@ -169,7 +172,8 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
       maxFiles,
       disabled = false,
       dragDrop = true,
-      placeholder = "파일을 선택하거나 여기에 드래그하세요",
+      locale = "ko-KR",
+      placeholder,
       size = "md",
       dot: dotProp,
       style,
@@ -179,10 +183,30 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
     },
     ref,
   ) => {
+    const ko = /^ko(?:-|$)/i.test(locale);
+    const choose = ko ? "파일 선택" : "Choose files";
+    const prompt =
+      placeholder ??
+      (dragDrop
+        ? ko
+          ? "파일을 선택하거나 여기에 드래그하세요"
+          : "Choose files or drag them here"
+        : choose);
+    const count = maxFiles === 1 ? "1 file" : `${maxFiles} files`;
+    const hints = [
+      accept && (ko ? `지원 형식: ${accept}` : `Accepted formats: ${accept}`),
+      maxSize !== undefined &&
+        `${ko ? "최대 크기" : "Maximum size"}: ${formatFileSize(maxSize)}`,
+      maxFiles !== undefined && (ko ? `최대 ${maxFiles}개` : `Up to ${count}`),
+    ]
+      .filter(Boolean)
+      .join(" • ");
+
     const fileInputRef = React.useRef<HTMLInputElement>(null);
     const hintId = React.useId();
     const spacePressed = React.useRef(false);
-    const [isFocused, setIsFocused] = React.useState(false);
+    const focus = useControlFocus();
+    const isFocused = focus.visible;
     const [isDragging, setIsDragging] = React.useState(false);
     const [isRemoveHovered, setIsRemoveHovered] = React.useState<string | null>(
       null,
@@ -199,7 +223,11 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
         maxFiles !== undefined &&
         files.length + fileArray.length > maxFiles
       ) {
-        alert(`최대 ${maxFiles}개의 파일만 업로드할 수 있습니다.`);
+        alert(
+          ko
+            ? `최대 ${maxFiles}개의 파일만 업로드할 수 있습니다.`
+            : `You can upload up to ${count}.`,
+        );
         return;
       }
 
@@ -220,12 +248,18 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
                 : file.type.toLowerCase() === rule,
           )
         ) {
-          alert(`지원하지 않는 파일 형식입니다: ${file.name}`);
+          alert(
+            ko
+              ? `지원하지 않는 파일 형식입니다: ${file.name}`
+              : `Unsupported file type: ${file.name}`,
+          );
           return false;
         }
         if (maxSize !== undefined && file.size > maxSize) {
           alert(
-            `파일 크기는 ${formatFileSize(maxSize)}를 초과할 수 없습니다: ${file.name}`,
+            ko
+              ? `파일 크기는 ${formatFileSize(maxSize)}를 초과할 수 없습니다: ${file.name}`
+              : `File size cannot exceed ${formatFileSize(maxSize)}: ${file.name}`,
           );
           return false;
         }
@@ -305,6 +339,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
             : disabled
               ? { cursor: "not-allowed", opacity: 0.5 }
               : undefined,
+          !unstyled && focus.pointer ? { outline: "none" } : undefined,
           !unstyled && isFocused
             ? {
                 outline: "2px solid var(--color-ring, var(--color-primary))",
@@ -318,7 +353,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
             transition: "all 200ms ease-in-out",
           },
         ),
-      [disabled, dropzoneSlot, isDragging, isFocused, size, unstyled],
+      [disabled, dropzoneSlot, isDragging, isFocused, focus.pointer, size, unstyled],
     );
 
     // Inner layout style
@@ -411,12 +446,12 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
           data-slot="dropzone"
           role="button"
           tabIndex={disabled ? -1 : 0}
-          aria-label={placeholder || "파일 선택"}
+          aria-label={prompt || choose}
           aria-describedby={hintId}
           aria-disabled={disabled || undefined}
-          onFocus={() => setIsFocused(true)}
+          onFocus={focus.enter}
           onBlur={() => {
-            setIsFocused(false);
+            focus.leave();
             spacePressed.current = false;
           }}
           onKeyDown={(event) => {
@@ -462,7 +497,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
               }
             }}
             style={{ display: "none" }}
-            aria-label="파일 선택"
+            aria-label={choose}
           />
 
           <div
@@ -487,7 +522,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
               className={primaryTextSlot?.className}
               style={primaryTextStyle}
             >
-              {placeholder}
+              {prompt}
             </p>
             <p
               data-slot="hintText"
@@ -495,10 +530,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
               className={hintTextSlot?.className}
               style={hintTextStyle}
             >
-              {accept && `지원 형식: ${accept}`}
-              {maxSize !== undefined &&
-                ` • 최대 크기: ${formatFileSize(maxSize)}`}
-              {maxFiles !== undefined && ` • 최대 ${maxFiles}개`}
+              {hints}
             </p>
           </div>
         </div>
@@ -763,7 +795,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
                             size={12}
                             variant={unstyled ? "inherit" : "success"}
                           />
-                          완료
+                          {ko ? "완료" : "Completed"}
                         </span>
                       )}
                       {file.status === "error" && (
@@ -782,7 +814,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
                             slotProps?.status?.style,
                           )}
                         >
-                          {file.error || "업로드 실패"}
+                          {file.error || (ko ? "업로드 실패" : "Upload failed")}
                         </span>
                       )}
                     </div>
@@ -798,7 +830,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
                       onMouseEnter={() => setIsRemoveHovered(file.id)}
                       onMouseLeave={() => setIsRemoveHovered(null)}
                       style={removeButtonStyle}
-                      aria-label="파일 제거"
+                      aria-label={ko ? "파일 제거" : "Remove file"}
                     >
                       <Icon
                         name="close"

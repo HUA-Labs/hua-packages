@@ -1,14 +1,45 @@
 {
   "claim": null,
-  "planDigest": "ba1b94225d9a097f750beed2d831a0d0572c652d5669d83f547d162e2ca55311",
+  "planDigest": "1d7998e2c7db5d6acb42a69cafba5b03aa38b3f34f6e4f79e1dd03aa647ea9fd",
   "policy": {
     "platformCommit": "049aa34d8b6ea06316f126310ebc89a16b445e86",
     "policySha256": "5437a8de81b1f31bfc7dfc7a974314a22e5e8181ebcea24e6d67fc5cdb5a6a00",
     "registryBlob": "7127872f2f042cdaa2c2497500ae71e31d25ddac"
   },
-  "releases": [],
+  "releases": [
+    {
+      "changesets": [
+        {
+          "id": "motion-web-presets",
+          "sha256": "3059af2d5d6b720608bcb7e669524de56531de6861748f0027a199ff411cfaf8"
+        }
+      ],
+      "fromVersion": "3.0.1",
+      "manifestSha256": "f97a910640d3953ea0a1aaba10ece5fa35596fdbbc87b3ad8667088ae5b30070",
+      "name": "@hua-labs/motion-core",
+      "path": "packages/hua-motion-core",
+      "sourceManifestSha256": "79adf51e1a5d9c957866c8ee5a81cbc2a0604ebfe7ff1f7741ff471f47b62d5f",
+      "toVersion": "3.1.0",
+      "type": "minor"
+    },
+    {
+      "changesets": [
+        {
+          "id": "ui-motion-web-controls",
+          "sha256": "562d4276ce2d3332818cf4c748bfe163a6705793bae19b789865f5c44d5a97c1"
+        }
+      ],
+      "fromVersion": "3.0.1",
+      "manifestSha256": "07a7c44020cf55bf6567bb458cdd0efe351a9ea59a13fc3d1d630c2d284c6f39",
+      "name": "@hua-labs/ui",
+      "path": "packages/hua-ui",
+      "sourceManifestSha256": "207e81618b28992f3fb4b82453f80f6cfcb0c31ede3d7e9936c61820e68bdaad",
+      "toVersion": "3.1.0",
+      "type": "minor"
+    }
+  ],
   "schemaVersion": 1,
-  "status": "empty",
+  "status": "planned",
   "workspaceManifests": [
     {
       "name": "@hua-labs/dot",
@@ -79,8 +110,8 @@
     {
       "name": "@hua-labs/motion-core",
       "path": "packages/hua-motion-core",
-      "sha256": "79adf51e1a5d9c957866c8ee5a81cbc2a0604ebfe7ff1f7741ff471f47b62d5f",
-      "version": "3.0.1"
+      "sha256": "f97a910640d3953ea0a1aaba10ece5fa35596fdbbc87b3ad8667088ae5b30070",
+      "version": "3.1.0"
     },
     {
       "name": "@hua-labs/security",
@@ -97,8 +128,8 @@
     {
       "name": "@hua-labs/ui",
       "path": "packages/hua-ui",
-      "sha256": "207e81618b28992f3fb4b82453f80f6cfcb0c31ede3d7e9936c61820e68bdaad",
-      "version": "3.0.1"
+      "sha256": "07a7c44020cf55bf6567bb458cdd0efe351a9ea59a13fc3d1d630c2d284c6f39",
+      "version": "3.1.0"
     },
     {
       "name": "@hua-labs/utils",

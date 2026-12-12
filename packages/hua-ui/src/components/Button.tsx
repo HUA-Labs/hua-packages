@@ -1,5 +1,6 @@
 "use client";
 
+import { useControlFocus } from "./useControlFocus";
 import { LoadingMotionStyles, LOADING_SPIN } from "../lib/loading-motion";
 
 import React, { useState, useMemo } from "react";
@@ -203,10 +204,13 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
       slottableChild?.props.style,
     );
     const usesWebDot = Boolean(webDotInput && webDot.enabled);
+    const focus = useControlFocus();
+    const isFocused = focus.visible;
     const cssAttributes = usesCssDefaults
       ? {
           "data-hua-button-theme": webStyles?.themeId,
           "data-hua-button-variant": variant,
+          "data-hua-button-pointer": focus.pointer ? "" : undefined,
           "data-hua-button-size": size,
           "data-hua-button-auto-size":
             variant === "link" && !requestedSize ? "" : undefined,
@@ -240,7 +244,6 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
 
     const [isHovered, setIsHovered] = useState(false);
     const [isActive, setIsActive] = useState(false);
-    const [isFocused, setIsFocused] = useState(false);
     const explicitDotStyle = useMemo(
       () => (usesWebDot ? undefined : resolveDot(dotProp)),
       [usesWebDot, dotProp, webDot.configVersion],
@@ -342,8 +345,15 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
 
     const computedStyle = useMemo(() => {
       if (usesCssDefaults) {
+        // The provider can mount before its stylesheet. Suppress the UA
+        // outline only on a plain pointer-focused button. Caller classes and
+        // slotted children keep CSS ownership even during stylesheet loading.
+        const pointerStyle =
+          focus.pointer && !isDisabled && !asChild && composedClassName === "hua-button"
+            ? { outline: "none" }
+            : undefined;
         const merged = mergeCallerBorderStyle(
-          mergeStyles(baseStyle, explicitDotStyle),
+          mergeStyles(baseStyle, pointerStyle, explicitDotStyle),
           style,
         );
         if (isDisabled) {
@@ -364,7 +374,7 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
           DISABLED_STYLES,
         );
 
-      let result = baseStyle;
+      let result = focus.pointer && !unstyled ? mergeStyles(baseStyle, { outline: "none" }) : baseStyle;
 
       if (isFocused && !unstyled) {
         result = mergeStyles(result, getFocusRing(variant));
@@ -395,6 +405,9 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
       isHovered,
       isActive,
       isFocused,
+      focus.pointer,
+      asChild,
+      composedClassName,
       variant,
       effectiveHover,
       unstyled,
@@ -428,11 +441,11 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
       interactionProps.onMouseUp?.(event);
     };
     const handleFocus: React.FocusEventHandler<AnchorOrButton> = (event) => {
-      if (!usesCssDefaults) setIsFocused(true);
+      focus.enter(event);
       interactionProps.onFocus?.(event);
     };
     const handleBlur: React.FocusEventHandler<AnchorOrButton> = (event) => {
-      if (!usesCssDefaults) setIsFocused(false);
+      focus.leave();
       interactionProps.onBlur?.(event);
     };
 

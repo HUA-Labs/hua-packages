@@ -55,7 +55,7 @@ const S_NAV_TOP_LG: React.CSSProperties = {
   position: "fixed",
   right: "1rem",
   top: "1rem",
-  zIndex: 50,
+  zIndex: 30,
   display: "block",
 };
 
@@ -63,7 +63,7 @@ const S_NAV_BOTTOM: React.CSSProperties = {
   position: "fixed",
   right: "1rem",
   bottom: "1rem",
-  zIndex: 50,
+  zIndex: 30,
   display: "block",
 };
 

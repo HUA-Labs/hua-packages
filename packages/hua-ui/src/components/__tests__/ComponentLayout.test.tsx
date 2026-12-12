@@ -65,6 +65,23 @@ describe('ComponentLayout', () => {
     expect(link).toBeInTheDocument();
   });
 
+  it('keeps both fixed desktop links below the sidebar portal', () => {
+    render(
+      <ComponentLayout
+        title="T"
+        description="D"
+        prevPage={{ title: 'Previous', href: '/prev' }}
+        nextPage={{ title: 'Next', href: '/next' }}
+      >
+        Content
+      </ComponentLayout>
+    );
+    for (const title of ['이전: Previous', '다음: Next']) {
+      const layer = screen.getByTitle(title).parentElement?.parentElement;
+      expect(layer).toHaveStyle({ position: 'fixed', zIndex: '30' });
+    }
+  });
+
   it('should show prev page title in mobile nav', () => {
     render(
       <ComponentLayout

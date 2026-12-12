@@ -31,7 +31,9 @@ export function usePerformanceMonitor(config: PerformanceMonitorConfig = {}) {
   useEffect(() => {
     if (!isBrowser) return;
 
+    let disposed = false;
     const measurePerformance = () => {
+      if (disposed) return;
       const now = performance.now();
       frameCountRef.current++;
 
@@ -45,19 +47,20 @@ export function usePerformanceMonitor(config: PerformanceMonitorConfig = {}) {
         const lowPerformance = currentFps < threshold;
         setIsLowPerformance(lowPerformance);
 
-        if (lowPerformance && onPerformanceIssue) {
-          onPerformanceIssue(currentFps);
-        }
-
         frameCountRef.current = 0;
         lastTime.current = now;
+        if (lowPerformance) onPerformanceIssue?.(currentFps);
       }
 
-      return requestAnimationFrame(measurePerformance);
+      // The callback may synchronously unmount or replace this effect.
+      if (!disposed) motionId = requestAnimationFrame(measurePerformance);
     };
 
-    const motionId = requestAnimationFrame(measurePerformance);
-    return () => cancelAnimationFrame(motionId);
+    let motionId = requestAnimationFrame(measurePerformance);
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(motionId);
+    };
   }, [threshold, onPerformanceIssue]);
 
   const setRef = (element: HTMLDivElement | null) => {

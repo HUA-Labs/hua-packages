@@ -54,12 +54,16 @@ const BASE_BOX_STYLE: React.CSSProperties = {
   alignItems: "center",
   justifyContent: "center",
   borderRadius: "0.25rem",
-  border: "1px solid",
+  borderWidth: "1px",
+  borderStyle: "solid",
   transition: TRANSITIONS.normal,
   cursor: "pointer",
   position: "relative",
   flexShrink: 0,
 };
+
+// Keep border longhands independent when disabled or variant changes.
+const { border: _glassBorder, ...glassSurface } = createGlassStyle("light");
 
 /** Variant base styles (unchecked) */
 const VARIANT_BASE: Record<string, React.CSSProperties> = {
@@ -77,7 +81,7 @@ const VARIANT_BASE: Record<string, React.CSSProperties> = {
     backgroundColor: "var(--color-muted)",
   },
   glass: {
-    ...createGlassStyle("light"),
+    ...glassSurface,
     borderColor: "rgba(255,255,255,0.3)",
   },
 };
@@ -89,13 +93,14 @@ const ERROR_BORDER: React.CSSProperties = {
 
 /** Success border override */
 const SUCCESS_BORDER: React.CSSProperties = {
-  borderColor: "var(--color-success)",
+  borderColor: "var(--color-success, #15803d)",
 };
 
-/** Disabled overlay */
+// Keep the mark and fill opaque. Expose the gaps in the disabled border.
 const DISABLED_STYLE: React.CSSProperties = {
   cursor: "not-allowed",
-  opacity: 0.5,
+  borderStyle: "dashed",
+  backgroundClip: "padding-box",
 };
 
 /**
@@ -180,7 +185,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
         VARIANT_BASE[variant],
       );
 
-      // State overrides: error / success border (unchecked only)
+      // State overrides: error / success border and selected fill
       const stateBorder = error
         ? ERROR_BORDER
         : success
@@ -199,17 +204,19 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
 
       const unchecked = mergeStyles(
         base,
-        stateBorder,
         hoverStyle,
+        stateBorder,
         disabledStyle,
       );
       return mergeStyles(
         unchecked,
         {
+          "--hua-selection-fill":
+            stateBorder?.borderColor ?? "var(--color-primary, #2563eb)",
           backgroundColor: `var(--hua-checkbox-background, ${unchecked.backgroundColor})`,
           borderColor: `var(--hua-checkbox-border, ${unchecked.borderColor})`,
           boxShadow: `var(--hua-checkbox-shadow, ${unchecked.boxShadow ?? "none"})`,
-        },
+        } as React.CSSProperties,
         focusStyle,
       );
     }, [size, variant, error, success, isFocused, isHovered, isDisabled]);
@@ -270,13 +277,14 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             <span
               style={{
                 display: "inline-flex",
-                color: "white",
+                color:
+                  "var(--hua-selection-ink, var(--color-primary-foreground, white))",
                 transition: TRANSITIONS.normal,
                 opacity: "var(--hua-native-mark, 0)",
                 transform: "scale(var(--hua-native-mark, 0))",
               }}
             >
-              <Icon name="check" size={ICON_SIZES[size]} />
+              <Icon name="check" weight="bold" size={ICON_SIZES[size]} />
             </span>
           </div>
         </div>

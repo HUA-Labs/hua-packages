@@ -604,3 +604,70 @@ describe("Upload", () => {
     ).toBe("var(--color-muted-foreground)");
   });
 });
+
+describe("Upload locale", () => {
+  it("falls back to the current locale for an empty error message", () => {
+    const files = [createUploadedFile({ status: "error", error: "" })];
+    const { rerender } = render(<Upload files={files} />);
+    expect(screen.getByText("업로드 실패")).toBeInTheDocument();
+    rerender(<Upload files={files} locale="en-US" />);
+    expect(screen.getByText("Upload failed")).toBeInTheDocument();
+    rerender(<Upload files={files} locale="ko-KR" />);
+    expect(screen.getByText("업로드 실패")).toBeInTheDocument();
+  });
+
+  it("updates built-in copy without changing file or caller text", () => {
+    const props = {
+      files: [
+        createUploadedFile({ status: "success" }),
+        createUploadedFile({ id: "2", status: "error" }),
+        createUploadedFile({ id: "3", status: "error", error: "권한 없음" }),
+      ],
+      maxSize: 1024,
+      maxFiles: 4,
+      onRemove: vi.fn(),
+    };
+    const { rerender } = render(<Upload {...props} />);
+    expect(screen.getByText("최대 크기: 1 KB • 최대 4개")).toBeInTheDocument();
+    rerender(<Upload {...props} locale="en-GB" placeholder="내 파일" />);
+    expect(
+      screen.getByRole("button", { name: "내 파일" }),
+    ).toHaveAccessibleDescription("Maximum size: 1 KB • Up to 4 files");
+    expect(screen.getByText("Completed")).toBeInTheDocument();
+    expect(screen.getByText("Upload failed")).toBeInTheDocument();
+    expect(screen.getByText("권한 없음")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove file" })[1]);
+    expect(props.onRemove).toHaveBeenCalledWith(props.files[1]);
+  });
+
+  it("uses the current locale for count, extension and size alerts", () => {
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    try {
+      const change = vi.fn();
+      render(
+        <Upload
+          locale="en"
+          multiple
+          accept=".txt"
+          maxFiles={1}
+          maxSize={2}
+          onChange={change}
+        />,
+      );
+      const input = screen.getByLabelText("Choose files");
+      const big = createMockFile("한글.txt", 3, "text/plain");
+      const wrong = createMockFile("image.png", 1, "image/png");
+      for (const files of [[big, wrong], [wrong], [big]]) {
+        fireEvent.change(input, { target: { files } });
+      }
+      expect(alert.mock.calls).toEqual([
+        ["You can upload up to 1 file."],
+        ["Unsupported file type: image.png"],
+        ["File size cannot exceed 2 Bytes: 한글.txt"],
+      ]);
+      expect(change).not.toHaveBeenCalled();
+    } finally {
+      alert.mockRestore();
+    }
+  });
+});

@@ -47,6 +47,12 @@ export type {
   YearlyHeatmapLabels,
 } from "./components/dashboard/YearlyHeatmap";
 
+export { ActivityHeatmap } from "./components/dashboard/ActivityHeatmap";
+export type {
+  ActivityHeatmapLabels,
+  ActivityHeatmapProps,
+} from "./components/dashboard/ActivityHeatmap";
+
 // ─── Stat Cards ───
 export { StatCard } from "./components/dashboard/StatCard";
 export type { StatCardProps } from "./components/dashboard/StatCard";

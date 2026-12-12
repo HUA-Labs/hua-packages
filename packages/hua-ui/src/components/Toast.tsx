@@ -9,7 +9,6 @@ import {
   useMemo,
 } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
-import { createGlassStyle } from "../lib/styles/glass";
 import { TRANSITIONS } from "../lib/styles/transition";
 
 /**
@@ -272,10 +271,14 @@ const CONTAINER_STRUCTURE: React.CSSProperties = {
   zIndex: 50,
   display: "flex",
   flexDirection: "column",
-  maxWidth: "24rem",
+  maxWidth: "min(24rem, calc(100% - 2rem))",
 };
 
-const CONTAINER_VISUAL: React.CSSProperties = resolveDot("gap-3");
+const CONTAINER_VISUAL: React.CSSProperties = {
+  ...resolveDot("gap-3"),
+  // Centered fixed stacks otherwise shrink to the space right of left: 50%.
+  width: "max-content",
+};
 
 // Toast Container
 function ToastContainer({
@@ -340,44 +343,30 @@ const ITEM_STRUCTURE: React.CSSProperties = {
 const ITEM_VISUAL: React.CSSProperties = {
   ...resolveDot("p-4 rounded-xl"),
   border: "1px solid",
-  ...createGlassStyle("light"),
+  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.14)",
+  overflowWrap: "anywhere",
 };
 
-/** Type-specific styles: background, border color, text color */
-const TYPE_STYLES: Record<Toast["type"], React.CSSProperties> = {
-  success: {
-    backgroundColor: "var(--toast-success-bg)",
-    borderColor: "var(--toast-success-border, rgba(134, 239, 172, 0.6))",
-    color: "var(--toast-success-text, #166534)",
-    boxShadow: "0 10px 15px -3px rgba(187, 247, 208, 0.5)",
-  },
-  error: {
-    backgroundColor: "var(--toast-error-bg)",
-    borderColor: "var(--toast-error-border, rgba(252, 165, 165, 0.6))",
-    color: "var(--toast-error-text, #991b1b)",
-    boxShadow: "0 10px 15px -3px rgba(254, 202, 202, 0.5)",
-  },
-  warning: {
-    backgroundColor: "var(--toast-warning-bg)",
-    borderColor: "var(--toast-warning-border, rgba(253, 224, 71, 0.6))",
-    color: "var(--toast-warning-text, #854d0e)",
-    boxShadow: "0 10px 15px -3px rgba(254, 240, 138, 0.5)",
-  },
-  info: {
-    backgroundColor: "var(--toast-info-bg)",
-    borderColor: "var(--toast-info-border, rgba(165, 180, 252, 0.6))",
-    color: "var(--toast-info-text, #1e3a5f)",
-    boxShadow: "0 10px 15px -3px rgba(199, 210, 254, 0.5)",
-  },
+const STATUS_COLOR: Record<Toast["type"], string> = {
+  success: "var(--color-success, #00874c)",
+  error: "var(--color-destructive, #ca2c22)",
+  warning: "var(--color-warning, #be7b00)",
+  info: "var(--color-info, #0079b1)",
 };
 
-/** Type-specific icon colors */
-const ICON_COLOR: Record<Toast["type"], string> = {
-  success: "var(--toast-success-icon, #22c55e)",
-  error: "var(--toast-error-icon, #ef4444)",
-  warning: "var(--toast-warning-icon, #eab308)",
-  info: "var(--toast-info-icon, #06b6d4)",
-};
+// Keep the surface readable without requiring the private component variables.
+// Mix the status color toward the text for contrast on either surface.
+function statusMarker(type: Toast["type"]) {
+  return `color-mix(in srgb, ${STATUS_COLOR[type]} 75%, currentColor)`;
+}
+
+function toastColors(type: Toast["type"]): React.CSSProperties {
+  return {
+    backgroundColor: `var(--toast-${type}-bg, var(--color-popover, #fff))`,
+    color: `var(--toast-${type}-text, var(--color-popover-foreground, #111))`,
+    borderColor: `var(--toast-${type}-border, ${statusMarker(type)})`,
+  };
+}
 
 // Toast Item
 function ToastItem({ toast, onRemove, unstyled, slotProps }: ToastItemProps) {
@@ -402,7 +391,7 @@ function ToastItem({ toast, onRemove, unstyled, slotProps }: ToastItemProps) {
     (): React.CSSProperties =>
       mergeStyles(
         unstyled ? undefined : ITEM_VISUAL,
-        unstyled ? undefined : TYPE_STYLES[toast.type],
+        unstyled ? undefined : toastColors(toast.type),
         resolveDot(itemSlot?.dot),
         itemSlot?.style,
         ITEM_STRUCTURE,
@@ -416,7 +405,7 @@ function ToastItem({ toast, onRemove, unstyled, slotProps }: ToastItemProps) {
     [isOpen, itemSlot, toast.type, unstyled],
   );
 
-  const iconColor = ICON_COLOR[toast.type];
+  const iconColor = `var(--toast-${toast.type}-icon, ${statusMarker(toast.type)})`;
   const iconSlot = slotProps?.icon;
 
   const iconStyle = mergeStyles(
@@ -440,6 +429,7 @@ function ToastItem({ toast, onRemove, unstyled, slotProps }: ToastItemProps) {
       : {
           fontSize: "0.875rem",
           fontWeight: 600,
+          marginTop: 0,
           ...resolveDot("mb-1"),
         },
     resolveDot(titleSlot?.dot),
@@ -448,7 +438,9 @@ function ToastItem({ toast, onRemove, unstyled, slotProps }: ToastItemProps) {
 
   const messageSlot = slotProps?.message;
   const messageStyle = mergeStyles(
-    unstyled ? undefined : { fontSize: "0.875rem", lineHeight: 1.625 },
+    unstyled
+      ? undefined
+      : { fontSize: "0.875rem", lineHeight: 1.625, margin: 0 },
     resolveDot(messageSlot?.dot),
     messageSlot?.style,
   );
@@ -462,6 +454,7 @@ function ToastItem({ toast, onRemove, unstyled, slotProps }: ToastItemProps) {
           fontSize: "0.875rem",
           fontWeight: 500,
           textDecoration: "underline",
+          overflowWrap: "anywhere",
           background: "none",
           border: "none",
           padding: 0,
@@ -484,11 +477,12 @@ function ToastItem({ toast, onRemove, unstyled, slotProps }: ToastItemProps) {
       : {
           ...resolveDot("rounded-md p-1.5"),
           transition: "background-color 200ms ease-in-out",
-          background: isCloseHovered ? "rgba(0, 0, 0, 0.05)" : "transparent",
+          background: isCloseHovered
+            ? "color-mix(in srgb, currentColor 8%, transparent)"
+            : "transparent",
           border: "none",
           cursor: "pointer",
-          color: iconColor,
-          outline: "none",
+          color: `var(--toast-${toast.type}-icon, inherit)`,
         },
     resolveDot(closeSlot?.dot),
     closeSlot?.style,

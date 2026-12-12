@@ -1,5 +1,6 @@
 "use client";
 
+import { useControlFocus } from "./useControlFocus";
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 
@@ -325,7 +326,8 @@ const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
     ref,
   ) => {
     const [isHovered, setIsHovered] = useState(false);
-    const [isFocused, setIsFocused] = useState(false);
+    const focus = useControlFocus();
+    const isFocused = focus.visible;
 
     const computedStyle = useMemo(
       () =>
@@ -334,6 +336,7 @@ const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
           ITEM_SIZE_STYLE[size],
           active ? ITEM_ACTIVE_STYLE : ITEM_INACTIVE_STYLE,
           !active && isHovered ? ITEM_HOVER_STYLE : undefined,
+          focus.pointer ? { outline: "none" } : undefined,
           isFocused
             ? {
                 outline: "none",
@@ -344,7 +347,7 @@ const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
           resolveDot(dotProp),
           style,
         ),
-      [variant, size, active, isHovered, isFocused, disabled, dotProp, style],
+      [variant, size, active, isHovered, isFocused, focus.pointer, disabled, dotProp, style],
     );
 
     return (
@@ -362,11 +365,11 @@ const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
           onMouseLeave?.(e);
         }}
         onFocus={(e) => {
-          setIsFocused(true);
+          focus.enter(e);
           onFocus?.(e);
         }}
         onBlur={(e) => {
-          setIsFocused(false);
+          focus.leave();
           onBlur?.(e);
         }}
         {...props}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useControlFocus } from "./useControlFocus";
 import React, { useState, useMemo } from "react";
 import { dotVariants } from "@hua-labs/dot";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
@@ -60,19 +61,22 @@ function badgeCallerClassName(value: unknown): string | undefined {
   return String(value);
 }
 
-export const badgeVariantStyles = dotVariants({
+const badgeBaseStyles = dotVariants({
   base: "inline-flex items-center border px-2.5 py-0.5 text-xs font-semibold",
   variants: {
     variant: {
-      default: "bg-[var(--badge-default-bg)] text-[var(--badge-default-text)]",
+      default:
+        "bg-[var(--badge-default-bg,var(--color-foreground,#0a161a))] text-[var(--badge-default-text,var(--color-background,#fff))]",
       secondary:
-        "bg-[var(--badge-secondary-bg)] text-[var(--badge-secondary-text)]",
-      destructive: "bg-[var(--badge-destructive-bg)] text-slate-50",
-      error: "bg-[var(--badge-destructive-bg)] text-slate-50",
+        "bg-[var(--badge-secondary-bg,var(--color-secondary,#dae2e5))] text-[var(--badge-secondary-text,var(--color-secondary-foreground,#0a161a))]",
+      destructive:
+        "bg-[var(--badge-destructive-bg,var(--color-destructive,#ca2c22))] text-[var(--badge-destructive-text,var(--color-destructive-foreground,#fff))]",
+      error:
+        "bg-[var(--badge-destructive-bg,var(--color-destructive,#ca2c22))] text-[var(--badge-destructive-text,var(--color-destructive-foreground,#fff))]",
       outline:
-        "bg-transparent text-[var(--badge-outline-text)] border border-[var(--badge-outline-border)]",
+        "bg-transparent text-[var(--badge-outline-text,var(--color-foreground,#0a161a))]",
       glass:
-        "bg-[var(--badge-glass-bg)] border border-[var(--badge-glass-border)] text-[var(--badge-glass-text)]",
+        "bg-[var(--badge-glass-bg,rgba(127,127,127,0.12))] text-[var(--badge-glass-text,var(--color-foreground,#0a161a))]",
     },
     rounded: {
       none: "rounded-none",
@@ -89,18 +93,31 @@ export const badgeVariantStyles = dotVariants({
   },
 });
 
-/** Variant-specific hover overrides */
-const VARIANT_HOVER: Record<string, React.CSSProperties> = {
-  default: { opacity: 0.8 },
-  secondary: { opacity: 0.8 },
-  destructive: { opacity: 0.8 },
-  error: { opacity: 0.8 },
-  outline: { backgroundColor: "var(--badge-outline-hover-bg)" },
-  glass: { opacity: 0.8 },
+// Keep text and its backing at full opacity, including on hover.
+const OUTLINE_HOVER = {
+  backgroundColor:
+    "var(--badge-outline-hover-bg, var(--color-secondary, #dae2e5))",
 };
+const { backdropFilter, WebkitBackdropFilter } = createGlassStyle("light");
+// Dot treats arbitrary border variables as widths. Keep color separate and
+// supply a line style even when the consumer has no CSS reset.
+export function badgeVariantStyles(
+  options: Parameters<typeof badgeBaseStyles>[0],
+) {
+  const base = badgeBaseStyles(options);
+  const variant = options?.variant;
+  if (variant !== "outline" && variant !== "glass") return base;
 
-/** Glass variant extras (backdrop-blur) */
-const GLASS_EXTRAS: React.CSSProperties = createGlassStyle("light");
+  return {
+    ...base,
+    ...(variant === "glass" ? { backdropFilter, WebkitBackdropFilter } : {}),
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: `var(--badge-${variant}-border, var(--color-muted-foreground, #62757b))`,
+  };
+}
+
+const GLASS_HOVER = { borderColor: "var(--badge-glass-border, currentColor)" };
 
 /**
  * Badge component props
@@ -146,7 +163,8 @@ const Badge = React.memo(
       ref,
     ) => {
       const [isHovered, setIsHovered] = useState(false);
-      const [isFocused, setIsFocused] = useState(false);
+      const focus = useControlFocus();
+      const isFocused = focus.visible;
 
       const web = useWebDotStyles(
         hasLayerRollback(style) ? undefined : dotProp,
@@ -164,8 +182,16 @@ const Badge = React.memo(
         const layers = [
           base,
           { transition: TRANSITIONS.normal },
-          variant === "glass" ? GLASS_EXTRAS : undefined,
-          isHovered ? VARIANT_HOVER[variant] : undefined,
+          // React patches a changed longhand without reapplying an unchanged
+          // border shorthand. Leave the caller's border intact on both edges.
+          isHovered && variant === "outline"
+            ? OUTLINE_HOVER
+            : isHovered && style?.border == null
+              ? variant === "glass"
+                ? GLASS_HOVER
+                : { borderColor: "currentColor" }
+              : undefined,
+          focus.pointer ? { outline: "none" } : undefined,
           isFocused ? FOCUS_RING_CONTROL : undefined,
           resolveDot(dotProp),
         ];
@@ -188,6 +214,7 @@ const Badge = React.memo(
         rounded,
         isHovered,
         isFocused,
+        focus.pointer,
         dotProp,
         style,
         inlineClassName,
@@ -216,11 +243,11 @@ const Badge = React.memo(
               onMouseLeave?.(event);
             }}
             onFocus={(event) => {
-              setIsFocused(true);
+              focus.enter(event);
               onFocus?.(event);
             }}
             onBlur={(event) => {
-              setIsFocused(false);
+              focus.leave();
               onBlur?.(event);
             }}
             {...props}

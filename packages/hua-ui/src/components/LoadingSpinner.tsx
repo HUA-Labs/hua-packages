@@ -6,10 +6,38 @@ import { joinWebClassNames } from "../lib/web-classname";
 import {
   LoadingMotionStyles,
   LOADING_SPIN,
+  LOADING_PULSE,
   LOADING_DOTS,
   LOADING_BARS,
   LOADING_RIPPLE,
 } from "../lib/loading-motion";
+
+type SpinnerSvgProps = React.SVGProps<SVGSVGElement>;
+
+type SpinnerMotion = "spin" | "pulse" | "none" | { animation: string };
+
+const assetColors = {
+  default: "inherit",
+  primary: "var(--color-primary, currentColor)",
+  secondary: "var(--color-muted-foreground, currentColor)",
+  success: "var(--color-success, #16a34a)",
+  warning: "var(--color-warning, #ca8a04)",
+  error: "var(--color-destructive, #dc2626)",
+  glass: "white",
+};
+
+function indicatorAnimation(motion: SpinnerMotion) {
+  switch (motion) {
+    case "spin":
+      return LOADING_SPIN;
+    case "pulse":
+      return LOADING_PULSE;
+    case "none":
+      return "none";
+    default:
+      return motion.animation;
+  }
+}
 
 /**
  * LoadingSpinner 컴포넌트의 props / LoadingSpinner component props
@@ -24,6 +52,16 @@ import {
 export interface LoadingSpinnerProps {
   size?: "sm" | "md" | "lg" | "xl";
   variant?: "default" | "dots" | "bars" | "ring" | "ripple";
+  /** Trusted static SVG element or component. Replaces the variant artwork. */
+  asset?:
+    | React.ReactElement<SpinnerSvgProps>
+    | React.ComponentType<SpinnerSvgProps>;
+  /** Replaces the variant animation. SVG assets spin by default.
+   * For custom motion, supply a CSS animation shorthand and define the keyframes in your app.
+   */
+  motion?: SpinnerMotion;
+  /** Localized status name. Defaults to the visible text, then "Loading". */
+  "aria-label"?: string;
   text?: string;
   color?:
     | "default"
@@ -76,6 +114,9 @@ export interface LoadingSpinnerProps {
 export function LoadingSpinner({
   size = "md",
   variant = "default",
+  asset,
+  motion,
+  "aria-label": ariaLabel,
   text,
   color = "default",
   className,
@@ -116,7 +157,18 @@ export function LoadingSpinner({
         ? "border-[2.5px]"
         : "border-2";
 
+  // An explicit motion owns the whole indicator, including multi-part variants.
+  const variantAnimation = (animation: string) =>
+    motion === undefined ? animation : undefined;
+
   const renderSpinner = () => {
+    if (asset && typeof asset !== "string") {
+      const svgProps = { width: "100%", height: "100%", focusable: false };
+      return React.isValidElement<SpinnerSvgProps>(asset)
+        ? React.cloneElement(asset, svgProps)
+        : React.createElement(asset, svgProps);
+    }
+
     switch (variant) {
       case "dots":
         // 순차 점멸 애니메이션 (... 형태)
@@ -127,7 +179,7 @@ export function LoadingSpinner({
                 data-hua-loading-motion=""
                 style={{
                   ...resolveDot("w-2 h-2 bg-current rounded-full"),
-                  animation: LOADING_DOTS,
+                  animation: variantAnimation(LOADING_DOTS),
                   animationDelay: "0ms",
                 }}
               />
@@ -135,7 +187,7 @@ export function LoadingSpinner({
                 data-hua-loading-motion=""
                 style={{
                   ...resolveDot("w-2 h-2 bg-current rounded-full"),
-                  animation: LOADING_DOTS,
+                  animation: variantAnimation(LOADING_DOTS),
                   animationDelay: "200ms",
                 }}
               />
@@ -143,7 +195,7 @@ export function LoadingSpinner({
                 data-hua-loading-motion=""
                 style={{
                   ...resolveDot("w-2 h-2 bg-current rounded-full"),
-                  animation: LOADING_DOTS,
+                  animation: variantAnimation(LOADING_DOTS),
                   animationDelay: "400ms",
                 }}
               />
@@ -160,7 +212,7 @@ export function LoadingSpinner({
                   ...resolveDot(
                     "w-1 h-full bg-current rounded-sm origin-bottom",
                   ),
-                  animation: LOADING_BARS,
+                  animation: variantAnimation(LOADING_BARS),
                   animationDelay: "0ms",
                 }}
               />
@@ -170,7 +222,7 @@ export function LoadingSpinner({
                   ...resolveDot(
                     "w-1 h-full bg-current rounded-sm origin-bottom",
                   ),
-                  animation: LOADING_BARS,
+                  animation: variantAnimation(LOADING_BARS),
                   animationDelay: "100ms",
                 }}
               />
@@ -180,7 +232,7 @@ export function LoadingSpinner({
                   ...resolveDot(
                     "w-1 h-full bg-current rounded-sm origin-bottom",
                   ),
-                  animation: LOADING_BARS,
+                  animation: variantAnimation(LOADING_BARS),
                   animationDelay: "200ms",
                 }}
               />
@@ -190,7 +242,7 @@ export function LoadingSpinner({
                   ...resolveDot(
                     "w-1 h-full bg-current rounded-sm origin-bottom",
                   ),
-                  animation: LOADING_BARS,
+                  animation: variantAnimation(LOADING_BARS),
                   animationDelay: "300ms",
                 }}
               />
@@ -200,7 +252,7 @@ export function LoadingSpinner({
                   ...resolveDot(
                     "w-1 h-full bg-current rounded-sm origin-bottom",
                   ),
-                  animation: LOADING_BARS,
+                  animation: variantAnimation(LOADING_BARS),
                   animationDelay: "400ms",
                 }}
               />
@@ -213,7 +265,7 @@ export function LoadingSpinner({
             data-hua-loading-motion=""
             style={mergeStyles(
               resolveDot("w-full h-full rounded-full"),
-              { animation: LOADING_SPIN },
+              { animation: variantAnimation(LOADING_SPIN) },
               resolveDot(borderSizeClass),
               resolveDot(spinnerColors[color] || spinnerColors.default),
             )}
@@ -225,7 +277,7 @@ export function LoadingSpinner({
             <div
               data-hua-loading-motion=""
               style={mergeStyles(
-                { animation: LOADING_RIPPLE },
+                { animation: variantAnimation(LOADING_RIPPLE) },
                 resolveDot("absolute inset-0 rounded-full border-2"),
                 resolveDot(spinnerColors[color] || spinnerColors.default),
               )}
@@ -244,7 +296,7 @@ export function LoadingSpinner({
             data-hua-loading-motion=""
             style={mergeStyles(
               resolveDot("w-full h-full rounded-full"),
-              { animation: LOADING_SPIN },
+              { animation: variantAnimation(LOADING_SPIN) },
               resolveDot(borderSizeClass),
               resolveDot(spinnerColors[color] || spinnerColors.default),
             )}
@@ -253,8 +305,12 @@ export function LoadingSpinner({
     }
   };
 
+  const animation = motion ?? (asset ? "spin" : undefined);
+
   return (
     <div
+      role="status"
+      aria-label={ariaLabel || text || "Loading"}
       className={joinWebClassNames(className)}
       style={mergeStyles(
         unstyled
@@ -265,9 +321,14 @@ export function LoadingSpinner({
       )}
     >
       <div
+        aria-hidden="true"
+        data-hua-spinner-indicator=""
         style={mergeStyles(
           resolveDot(sizeClasses[size]),
-          resolveDot("text-muted-foreground"),
+          asset
+            ? { color: assetColors[color] }
+            : resolveDot("text-muted-foreground"),
+          animation ? { animation: indicatorAnimation(animation) } : undefined,
         )}
       >
         <LoadingMotionStyles />

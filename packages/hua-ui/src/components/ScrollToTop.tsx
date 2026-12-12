@@ -105,7 +105,7 @@ const ScrollToTop = ({
     : "opacity-0 translate-y-4 pointer-events-none";
 
   const baseClasses = [
-    "fixed z-[9999] rounded-full transition-all duration-500 ease-in-out",
+    "fixed rounded-full transition-all duration-500 ease-in-out",
     "flex items-center justify-center",
     "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-offset-1 focus-visible:ring-ring/50",
     "transform hover:scale-105 active:scale-95",

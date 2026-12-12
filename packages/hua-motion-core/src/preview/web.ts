@@ -194,3 +194,21 @@ export function useAppMotionRecipe<T extends HTMLElement>(
   }, [element, intent, durationMs, pressedScale, disabled]);
   return { ref, issues: result.ok ? [] : result.issues };
 }
+
+export {
+  getOfficialCountUpValue,
+  useOfficialElementProgress,
+  useOfficialReveal,
+  useOfficialStagger,
+  type OfficialRevealOptions,
+  type OfficialStaggerOptions,
+} from "./official-web";
+
+export {
+  useOfficialTypingSequence,
+  type OfficialTypingLine,
+  type OfficialTypingLineState,
+  type OfficialTypingSequenceOptions,
+} from "./official-typing";
+
+export { useSDUIWebEntrance, type SDUIWebEntranceOptions } from "./sdui-web";

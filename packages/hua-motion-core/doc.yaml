@@ -20,7 +20,7 @@ features:
   - "Animation hooks, an opt-in app motion recipe preview, and a React-free motion catalog"
 
 installation: |-
-  npm install --engine-strict --save-exact @hua-labs/motion-core@3.0.1
+  npm install --engine-strict --save-exact @hua-labs/motion-core@3.1.0
 
 quickStart: |
   'use client';
@@ -43,7 +43,10 @@ subpathExports:
   - path: "native"
     description: "React Native hooks using Animated API (useFadeIn, useSlide*, useScaleIn, useBounceIn, useSpringMotion, usePulse, useStagger)"
   - path: "manifest"
-    description: "Server-safe static motion intent manifest and projection catalog without React hook/runtime exports"
+    description: "React-free server-safe metadata entry with the motion catalog and parseSDUIWebMotionEffect for Web effects"
+
+  - path: "preview/web"
+    description: "Client hooks for Web recipes, Official reveal, stagger, element progress and typing, plus useSDUIWebEntrance"
 
 apiFilter: notes-only
 
@@ -80,7 +83,7 @@ apiNotes:
   useSpringMotion:
     description: "Spring physics animation"
   useGradient:
-    description: "Animated gradient background"
+    description: "Web gradient. Attach ref and style together. Pause preserves CSS time, resume continues, and stop or reset returns to the start. Read progress on demand."
   useRepeat:
     description: "Repeating animation with configurable count"
   useToggleMotion:
@@ -238,7 +241,7 @@ apiNotes:
     description: "Combined hover/press/focus interaction state"
     kind: "hook"
   usePerformanceMonitor:
-    description: "FPS and frame timing monitor for motion performance"
+    description: "Web requestAnimationFrame samples over at least one second. Wait for frameCount above zero. Unmount cancels the pending frame. Sampling does not promise a universal frame rate."
     kind: "hook"
   useLanguageAwareMotion:
     description: "Direction-aware motion that adapts to LTR/RTL languages"

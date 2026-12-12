@@ -3,6 +3,7 @@ import {
   getByPath,
   setByPath,
   evaluateCondition,
+  evaluateConditionGroup,
   resolveProps,
   resolveTextBindings,
   resolveDotString,
@@ -12,7 +13,13 @@ import {
   resolveSDUINodeRuntimeFields,
   iterateEach,
 } from "../core";
-import type { SDUIActionV1, SDUIEventMap, SDUINodeV1 } from "../types";
+import type {
+  SDUIActionV1,
+  SDUIConditionGroup,
+  SDUIConditionRule,
+  SDUIEventMap,
+  SDUINodeV1,
+} from "../types";
 
 function tokens(...rawValues: string[]) {
   return rawValues.map((raw) => ({
@@ -110,6 +117,64 @@ describe("evaluateCondition", () => {
     expect(
       evaluateCondition({ path: "missing", operator: "notExists" }, data),
     ).toBe(true);
+  });
+});
+
+describe("evaluateConditionGroup", () => {
+  const data = {
+    label: "Ready for review",
+    tags: ["review"],
+    emptyItems: [],
+    emptyDetails: {},
+    count: 0,
+  };
+  const rules: Array<[SDUIConditionRule, boolean]> = [
+    [{ field: "label", operator: "contains", value: "for" }, true],
+    [{ field: "tags", operator: "contains", value: "review" }, true],
+    [{ field: "tags", operator: "contains", value: "private" }, false],
+    [{ field: "tags", operator: "notContains", value: "private" }, true],
+    [{ field: "missing", operator: "notContains", value: "private" }, true],
+    [{ field: "label", operator: "startsWith", value: "Ready" }, true],
+    [{ field: "label", operator: "endsWith", value: "draft" }, false],
+    [{ field: "emptyItems", operator: "empty" }, true],
+    [{ field: "emptyDetails", operator: "empty" }, true],
+    [{ field: "missing", operator: "empty" }, true],
+    [{ field: "count", operator: "notEmpty" }, true],
+    [{ field: "emptyItems", operator: "notEmpty" }, false],
+  ];
+
+  it.each(rules)("evaluates %o as %s", (rule, expected) => {
+    expect(evaluateConditionGroup({ rules: [rule] }, data)).toBe(expected);
+  });
+
+  it("treats an empty group as unconditional", () => {
+    expect(evaluateConditionGroup({ rules: [] }, data)).toBe(true);
+    expect(evaluateConditionGroup({ operator: "or", rules: [] }, data)).toBe(
+      true,
+    );
+  });
+
+  it("keeps malformed groups hidden even when an earlier OR rule matches", () => {
+    const condition = {
+      operator: "or",
+      rules: [{ field: "label", operator: "exists" }, null],
+    } as unknown as SDUIConditionGroup;
+
+    expect(evaluateConditionGroup(condition, data)).toBe(false);
+    expect(
+      evaluateConditionGroup(
+        {
+          rules: [
+            {
+              field: "label",
+              operator: "startsWith",
+              value: { toString: null },
+            },
+          ],
+        },
+        data,
+      ),
+    ).toBe(false);
   });
 });
 

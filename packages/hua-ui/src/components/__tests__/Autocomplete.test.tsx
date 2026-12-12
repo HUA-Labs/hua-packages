@@ -64,6 +64,7 @@ describe("Autocomplete", () => {
     await user.click(screen.getByRole("option", { name: "Banana" }));
     expect(change).toHaveBeenCalledExactlyOnceWith("2");
     expect(input).toHaveValue("Banana");
+    expect(input.className).toMatch(/hua-input-foreground-/);
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 

@@ -122,6 +122,7 @@ export type {
   ToastVisualSlotProps,
 } from "./components/Toast";
 export { LoadingSpinner } from "./components/LoadingSpinner";
+export type { LoadingSpinnerProps } from "./components/LoadingSpinner";
 export { Tooltip, TooltipLight, TooltipDark } from "./components/Tooltip";
 
 // ── Atomic Form Elements ────────────────────────────────────

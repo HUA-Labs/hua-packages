@@ -645,3 +645,37 @@ describe("PopoverContent", () => {
     expect(content).toHaveStyle({ padding: "0px" });
   });
 });
+
+it("anchors a start-aligned panel to its button and flips at the bottom edge", async () => {
+  const rect = (x: number, y: number, w: number, h: number) =>
+    new DOMRect(x, y, w, h);
+  const viewport = document.documentElement;
+  const width = vi.spyOn(viewport, "clientWidth", "get").mockReturnValue(390);
+  const height = vi.spyOn(viewport, "clientHeight", "get").mockReturnValue(844);
+  const geometry = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: HTMLElement) {
+      if (this.tagName === "BUTTON") return rect(60, 800, 60, 32);
+      if (this === viewport) return rect(0, 0, 390, 844);
+      return rect(0, 0, 200, 100);
+    });
+  try {
+    render(
+      <Popover
+        align="start"
+        trigger={<button>Anchor</button>}
+        contentStyle={{ width: 200, height: 100 }}
+      >
+        Body
+      </Popover>,
+    );
+    await userEvent.click(screen.getByText("Anchor"));
+    const panel = screen.getByRole("dialog");
+    expect(panel.dataset.position).toBe("top");
+    expect(panel.style.left).toBe("60px");
+  } finally {
+    geometry.mockRestore();
+    width.mockRestore();
+    height.mockRestore();
+  }
+});

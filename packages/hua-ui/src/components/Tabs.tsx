@@ -3,7 +3,11 @@
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { joinWebClassNames } from "../lib/web-classname";
-import { useNavigationWebStyle } from "./navigation-web-style";
+import {
+  navigationFocus,
+  navigationFocusEvents,
+  useNavigationWebStyle,
+} from "./navigation-web-style";
 
 // Per-instance identity, without adding public routing/registry state.
 const TabsIdContext = React.createContext("");
@@ -13,7 +17,7 @@ const TabsIdContext = React.createContext("");
 const BASE_LIST_STYLE: React.CSSProperties = {
   display: "flex",
   alignItems: "center",
-  justifyContent: "center",
+  justifyContent: "safe center",
 };
 
 const VARIANT_LIST_STYLES: Record<string, React.CSSProperties> = {
@@ -54,12 +58,12 @@ const BASE_TRIGGER_STYLE: React.CSSProperties = {
   alignItems: "center",
   justifyContent: "center",
   whiteSpace: "nowrap",
+  flexShrink: 0,
   fontWeight: 500,
   transition: "all 200ms ease-in-out",
   cursor: "pointer",
   border: "none",
   background: "none",
-  outline: "none",
 };
 
 const SIZE_TRIGGER_STYLES: Record<string, React.CSSProperties> = {
@@ -131,10 +135,6 @@ const HOVER_UNDERLINE_TRIGGER_STYLE: React.CSSProperties = {
   backgroundColor: "transparent",
 };
 
-const FOCUS_RING_STYLE: React.CSSProperties = {
-  boxShadow: "0 0 0 1px var(--color-ring), 0 0 0 3px var(--color-ring)",
-};
-
 const DISABLED_TRIGGER_STYLE: React.CSSProperties = {
   opacity: 0.5,
   pointerEvents: "none",
@@ -143,10 +143,8 @@ const DISABLED_TRIGGER_STYLE: React.CSSProperties = {
 const CONTENT_BASE_STYLE: React.CSSProperties = {
   ...resolveDot("mt-2"),
 };
-const CONTENT_WEB_STATES = [[":focus-within", FOCUS_RING_STYLE]] as const;
 const TRIGGER_HOVER = ":hover:not([aria-selected=true]):not(:disabled)";
 const TRIGGER_FOCUS_AND_DISABLED = [
-  [":focus", FOCUS_RING_STYLE],
   [":disabled", DISABLED_TRIGGER_STYLE],
 ] as const;
 const TRIGGER_WEB_STATES = [
@@ -192,13 +190,10 @@ const TabsContent = React.forwardRef<HTMLDivElement, TabsContentProps>(
     ref,
   ) => {
     const scopeId = React.useContext(TabsIdContext);
-    const [isFocused, setIsFocused] = useState(false);
 
     const web = useNavigationWebStyle({
       part: "tabs-content",
       base: CONTENT_BASE_STYLE,
-      states: CONTENT_WEB_STATES,
-      fallbackState: isFocused ? FOCUS_RING_STYLE : undefined,
       dot: dotProp,
       style,
     });
@@ -217,14 +212,8 @@ const TabsContent = React.forwardRef<HTMLDivElement, TabsContentProps>(
           hidden={!active}
           className={joinWebClassNames(web.className, className)}
           style={web.style}
-          onFocus={(event) => {
-            setIsFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            setIsFocused(false);
-            onBlur?.(event);
-          }}
+          onFocus={onFocus}
+          onBlur={onBlur}
           {...props}
         >
           {children}
@@ -597,7 +586,6 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
   ) => {
     const scopeId = React.useContext(TabsIdContext);
     const [isHovered, setIsHovered] = useState(false);
-    const [isFocused, setIsFocused] = useState(false);
 
     const isUnderline = variant === "underline";
     const base = useMemo(
@@ -627,7 +615,6 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
             ? HOVER_UNDERLINE_TRIGGER_STYLE
             : HOVER_TRIGGER_STYLE
           : undefined,
-        isFocused ? FOCUS_RING_STYLE : undefined,
         disabled ? DISABLED_TRIGGER_STYLE : undefined,
       ),
       dot: dotProp,
@@ -644,6 +631,7 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
     return (
       <>
         {web.resources}
+        {navigationFocus.resource}
         <button
           ref={ref}
           role="tab"
@@ -652,7 +640,11 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
           id={`${scopeId}tab-${encodeURIComponent(value)}`}
           data-tab-value={value}
           tabIndex={active ? 0 : -1}
-          className={joinWebClassNames(web.className, className)}
+          className={joinWebClassNames(
+            navigationFocus.id,
+            web.className,
+            className,
+          )}
           style={web.style}
           onClick={handleClick}
           type="button"
@@ -665,15 +657,13 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
             setIsHovered(false);
             onMouseLeave?.(event);
           }}
-          onFocus={(event) => {
-            setIsFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            setIsFocused(false);
-            onBlur?.(event);
-          }}
+          onFocus={onFocus}
           {...props}
+          {...navigationFocusEvents({
+            onBlur,
+            onPointerDown: props.onPointerDown,
+            onKeyDown: props.onKeyDown,
+          })}
         >
           {children}
         </button>

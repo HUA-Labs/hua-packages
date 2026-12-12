@@ -56,7 +56,7 @@ const columnVariantStyles: Record<string, React.CSSProperties> = {
     border: "2px solid var(--color-border, #e5e7eb)",
   },
   elevated: {
-    backgroundColor: "var(--color-card, #ffffff)",
+    backgroundColor: "var(--color-muted, #f3f4f6)",
     boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)",
   },
 };

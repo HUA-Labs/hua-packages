@@ -131,7 +131,7 @@ export const MiniBarChart = React.forwardRef<HTMLDivElement, MiniBarChartProps>(
     const todayIdx = todayIndex !== undefined ? todayIndex : data.length - 1;
 
     const calculateHeight = (value: number): number => {
-      if (fixedMax === 0) return 8;
+      if (value <= 0) return 0;
       return Math.max((value / fixedMax) * height, 8);
     };
 
@@ -171,7 +171,7 @@ export const MiniBarChart = React.forwardRef<HTMLDivElement, MiniBarChartProps>(
               position: "absolute",
               left: "0.5rem",
               right: "0.5rem",
-              bottom: "2rem",
+              bottom: labels?.length ? "1.5rem" : 0,
               borderTop: "1px solid var(--color-border, #e5e7eb)",
               opacity: 0.5,
             }}
@@ -191,6 +191,7 @@ export const MiniBarChart = React.forwardRef<HTMLDivElement, MiniBarChartProps>(
                   flexDirection: "column",
                   alignItems: "center",
                   flex: 1,
+                  minWidth: 0,
                   position: "relative",
                 }}
                 onMouseEnter={() => setHoveredIndex(index)}
@@ -217,7 +218,7 @@ export const MiniBarChart = React.forwardRef<HTMLDivElement, MiniBarChartProps>(
                       zIndex: 10,
                     }}
                   >
-                    {value}개
+                    {value}
                     <div
                       style={{
                         position: "absolute",
@@ -241,7 +242,8 @@ export const MiniBarChart = React.forwardRef<HTMLDivElement, MiniBarChartProps>(
                     fontWeight: 500,
                     color: "var(--color-foreground, #374151)",
                     marginBottom: "0.25rem",
-                    opacity: isHovered ? 1 : 0,
+                    visibility:
+                      isHovered && !showTooltip ? "visible" : "hidden",
                     transition: "opacity 200ms",
                   }}
                 >
@@ -261,12 +263,15 @@ export const MiniBarChart = React.forwardRef<HTMLDivElement, MiniBarChartProps>(
                   <div
                     style={{
                       width: "100%",
+                      position: "relative",
+                      maxWidth: 32,
+                      marginInline: "auto",
                       borderTopLeftRadius: "0.5rem",
                       borderTopRightRadius: "0.5rem",
                       transition: "all 500ms ease-out",
-                      backgroundColor: barColor,
+                      backgroundColor: `color-mix(in srgb, ${barColor} 75%, var(--color-card,#fff))`,
                       height: `${barHeight}px`,
-                      minHeight: "8px",
+                      minHeight: value > 0 ? "8px" : 0,
                       transform: isHovered ? "scaleX(1.05)" : undefined,
                     }}
                   >
@@ -290,15 +295,21 @@ export const MiniBarChart = React.forwardRef<HTMLDivElement, MiniBarChartProps>(
                 </div>
 
                 {/* 라벨 */}
-                {labels && labels[index] && (
+                {!!labels?.length && (
                   <div
                     style={{
                       fontSize: "0.75rem",
                       fontWeight: 500,
+                      lineHeight: "1rem",
+                      height: "1rem",
+                      maxWidth: "100%",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
                       marginTop: "0.5rem",
                       transition: "color 200ms",
                       color: isToday
-                        ? "#9333ea"
+                        ? "var(--color-foreground,#172033)"
                         : "var(--color-muted-foreground, #6b7280)",
                     }}
                   >
@@ -317,6 +328,7 @@ export const MiniBarChart = React.forwardRef<HTMLDivElement, MiniBarChartProps>(
               marginTop: "1rem",
               display: "flex",
               justifyContent: "space-between",
+              flexWrap: "wrap",
               alignItems: "center",
               fontSize: "0.75rem",
               color: "var(--color-muted-foreground, #6b7280)",

@@ -1,5 +1,11 @@
 # @hua-labs/motion-core
 
+## 3.1.0
+
+### Minor Changes
+
+- Add Web motion presets and hooks for element progress, reveal, stagger, typing, and SDUI entrance effects. Preserve gradient position on pause and cancel pending performance samples during cleanup.
+
 ## 3.0.1
 
 ### Patch Changes

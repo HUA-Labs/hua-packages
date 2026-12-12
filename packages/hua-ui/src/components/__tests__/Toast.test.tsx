@@ -290,6 +290,29 @@ describe("Toast - Adding", () => {
     expect(item.style.transform).toBe("translateX(0)");
   });
 
+  it.each(["success", "error", "warning", "info"] as const)(
+    "falls back to a themed surface for %s without private CSS",
+    async (type) => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { container } = render(
+        <ToastProvider>
+          <ToastTrigger type={type} duration={0} />
+        </ToastProvider>,
+      );
+      await user.click(screen.getByText("Add Toast"));
+
+      const item = container.querySelector<HTMLElement>('[data-slot="item"]')!;
+      expect(item.style.backgroundColor).toBe(
+        `var(--toast-${type}-bg, var(--color-popover, #fff))`,
+      );
+      expect(item.style.color).toBe(
+        `var(--toast-${type}-text, var(--color-popover-foreground, #111))`,
+      );
+      expect(item.style.boxShadow).toContain("rgba(0, 0, 0,");
+      expect(item.style.overflowWrap).toBe("anywhere");
+    },
+  );
+
   it("keeps slot precedence and provider-owned structure in unstyled mode", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
@@ -519,6 +542,21 @@ describe("Toast - Position", () => {
     const s = (toastContainer as HTMLElement)?.style;
     expect(s.top).toBe("1rem");
     expect(s.right).toBe("1rem");
+  });
+
+  it("sizes a centered stack to its content within both viewport gutters", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { container } = render(
+      <ToastProvider position="top-center">
+        <ToastTrigger duration={0} />
+      </ToastProvider>,
+    );
+    await user.click(screen.getByText("Add Toast"));
+    const stack = container.querySelector<HTMLElement>(
+      "[data-toast-container]",
+    )!;
+    expect(stack.style.width).toBe("max-content");
+    expect(stack.style.maxWidth).toContain("100% - 2rem");
   });
 
   it("should render in specified position", async () => {

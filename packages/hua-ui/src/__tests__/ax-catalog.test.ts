@@ -15,10 +15,12 @@ describe("@hua-labs/ui public-surface AX catalog", () => {
     const catalog = getUiAxCatalog();
     const records = Object.values(publicSubpaths.categories).flat();
 
-    expect(Object.keys(packageJson.exports)).toHaveLength(37);
-    expect(records).toHaveLength(37);
-    expect(catalog.entries).toHaveLength(37);
-    expect(new Set(catalog.entries.map((entry) => entry.id)).size).toBe(37);
+    const exportCount = Object.keys(packageJson.exports).length;
+    expect(records).toHaveLength(exportCount);
+    expect(catalog.entries).toHaveLength(exportCount);
+    expect(new Set(catalog.entries.map((entry) => entry.id)).size).toBe(
+      exportCount,
+    );
     expect(catalog.entries.map((entry) => entry.id).sort()).toEqual(
       Object.keys(packageJson.exports).sort(),
     );
@@ -53,6 +55,19 @@ describe("@hua-labs/ui public-surface AX catalog", () => {
       canonicalImport: "@hua-labs/ui/ax",
       routing: ["server"],
       allowedOptionalPeers: [],
+    });
+    expect(byId.get("./sdui/web-motion-validation")).toMatchObject({
+      category: "runtime-neutral",
+      routing: ["server"],
+      allowedOptionalPeers: ["@hua-labs/motion-core/manifest"],
+    });
+    expect(byId.get("./sdui/motion-web")).toMatchObject({
+      category: "web-runtime",
+      routing: ["web"],
+      allowedOptionalPeers: [
+        "@hua-labs/motion-core/manifest",
+        "@hua-labs/motion-core/preview/web",
+      ],
     });
     // Both data surfaces export DetailDrawer, which uses React DOM portals.
     expect(byId.get("./data")?.allowedOptionalPeers).toContain("react-dom");

@@ -371,9 +371,11 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
       (): React.CSSProperties => ({
         fontSize: "0.75rem",
         fontWeight: 600,
-        color: isGradient ? "rgba(255,255,255,0.9)" : tokens.accent,
+        color: isGradient
+          ? "rgba(255,255,255,0.9)"
+          : "var(--color-foreground, #1f2937)",
       }),
-      [isGradient, tokens.accent],
+      [isGradient],
     );
 
     // ------------------------------------------------------------------

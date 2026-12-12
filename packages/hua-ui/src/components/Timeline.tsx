@@ -48,7 +48,7 @@ export interface TimelineItem {
  * @property {"vertical" | "horizontal"} [orientation="vertical"] - 방향 / Orientation
  * @property {"left" | "right" | "alternate"} [align="left"] - 정렬 / Alignment
  * @property {string} [highlightedId] - 강조할 아이템 ID / Highlighted item ID
- * @property {string} [locale="ko-KR"] - 로케일 / Locale
+ * @property {string} [locale="ko-KR"] - 날짜와 기본 문구 / Dates and built-in labels (Korean for ko, English otherwise)
  * @property {React.ReactNode} [emptyState] - 빈 상태 컴포넌트 / Empty state component
  * @property {boolean} [showConnector=true] - 연결선 표시 / Show connector
  * @property {"sm" | "md" | "lg"} [size="md"] - 크기 / Size
@@ -330,6 +330,7 @@ export const Timeline: React.FC<TimelineProps> = ({
   style,
   ...props
 }) => {
+  const ko = /^ko(?:-|$)/i.test(locale);
   const hasItems = items.length > 0;
   const sizeConfig = SIZE_CONFIG[size];
 
@@ -346,9 +347,13 @@ export const Timeline: React.FC<TimelineProps> = ({
             <span style={{ opacity: 0.5, marginBottom: "0.75rem" }}>
               <Icon name="clock" size={40} />
             </span>
-            <p style={EMPTY_TEXT_PRIMARY}>타임라인이 비어 있습니다</p>
+            <p style={EMPTY_TEXT_PRIMARY}>
+              {ko ? "타임라인이 비어 있습니다" : "The timeline is empty"}
+            </p>
             <p style={EMPTY_TEXT_SECONDARY}>
-              이벤트가 추가되면 여기에 표시됩니다.
+              {ko
+                ? "이벤트가 추가되면 여기에 표시됩니다."
+                : "Events will appear here when added."}
             </p>
           </div>
         )}
@@ -366,10 +371,15 @@ export const Timeline: React.FC<TimelineProps> = ({
         {...props}
       >
         <LoadingMotionStyles />
-        <ol style={OL_HORIZONTAL} role="list" aria-label="타임라인">
+        <ol
+          style={OL_HORIZONTAL}
+          role="list"
+          aria-label={ko ? "타임라인" : "Timeline"}
+        >
           {items.map((item, index) => {
             const status = item.status ?? "pending";
             const sc = STATUS_COLORS[status];
+            const statusLabel = ko ? sc.label : sc.labelEn;
             const date = formatDate(item.date, locale);
             const isHighlighted = highlightedId === item.id;
             const showLine = showConnector && index !== items.length - 1;
@@ -406,7 +416,8 @@ export const Timeline: React.FC<TimelineProps> = ({
                 <div style={DOT_COL}>
                   <span
                     style={dotStyle}
-                    aria-label={sc.label}
+                    role="img"
+                    aria-label={statusLabel}
                     data-status={status}
                     data-hua-loading-motion={sc.pulse ? "" : undefined}
                   />
@@ -469,10 +480,15 @@ export const Timeline: React.FC<TimelineProps> = ({
       {...props}
     >
       <LoadingMotionStyles />
-      <ol style={OL_VERTICAL} role="list" aria-label="타임라인">
+      <ol
+        style={OL_VERTICAL}
+        role="list"
+        aria-label={ko ? "타임라인" : "Timeline"}
+      >
         {items.map((item, index) => {
           const status = item.status ?? "pending";
           const sc = STATUS_COLORS[status];
+          const statusLabel = ko ? sc.label : sc.labelEn;
           const date = formatDate(item.date, locale);
           const isHighlighted = highlightedId === item.id;
           const showLine = showConnector && index !== items.length - 1;
@@ -550,7 +566,8 @@ export const Timeline: React.FC<TimelineProps> = ({
               <div style={DOT_COL}>
                 <span
                   style={dotStyle}
-                  aria-label={sc.label}
+                  role="img"
+                  aria-label={statusLabel}
                   data-status={status}
                   data-hua-loading-motion={sc.pulse ? "" : undefined}
                 />
@@ -575,7 +592,9 @@ export const Timeline: React.FC<TimelineProps> = ({
                   >
                     {item.title}
                   </span>
-                  <span style={badgeStyle}>{sc.label}</span>
+                  <span style={badgeStyle} aria-hidden="true">
+                    {statusLabel}
+                  </span>
                   {item.meta && <span style={META_STYLE}>{item.meta}</span>}
                 </div>
 

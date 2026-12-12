@@ -36,6 +36,7 @@ export {
 
 // Loading
 export { LoadingSpinner } from "./components/LoadingSpinner";
+export type { LoadingSpinnerProps } from "./components/LoadingSpinner";
 
 // Tooltip
 export { Tooltip, TooltipLight, TooltipDark } from "./components/Tooltip";

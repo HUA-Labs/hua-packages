@@ -1,5 +1,6 @@
 "use client";
 
+import { useControlFocus } from "./useControlFocus";
 import React, { useState } from "react";
 import { resolveDot } from "../hooks/useDotMap";
 import { useToggleWebStyle } from "./useToggleWebStyle";
@@ -121,7 +122,8 @@ export function ThemeToggle({
   const isDark = resolvedTheme === "dark";
 
   const [isHovered, setIsHovered] = useState(false);
-  const [isFocused, setIsFocused] = useState(false);
+  const focus = useControlFocus();
+  const isFocused = focus.visible;
 
   const focusStyle = isFocused ? FOCUS_RING : undefined;
   const hoverStyle = isHovered ? HOVER_BG : undefined;
@@ -166,11 +168,11 @@ export function ThemeToggle({
       onMouseLeave?.(event);
     },
     onFocus: (event: React.FocusEvent<HTMLButtonElement>) => {
-      setIsFocused(true);
+      focus.enter(event);
       onFocus?.(event);
     },
     onBlur: (event: React.FocusEvent<HTMLButtonElement>) => {
-      setIsFocused(false);
+      focus.leave();
       onBlur?.(event);
     },
   };

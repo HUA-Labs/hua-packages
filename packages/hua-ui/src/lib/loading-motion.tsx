@@ -28,7 +28,11 @@ ${LOADING_SPIN_KEYFRAMES}
 }
 @keyframes hua-ui-loading-barWave { 0%,40%,100% { transform: scaleY(.4); } 20% { transform: scaleY(1); } }
 @keyframes hua-ui-loading-ping { 75%,100% { transform: scale(2); opacity: 0; } }
+[data-hua-spinner-indicator] > svg { display: block; width: 100%; height: 100%; }
 @media (prefers-reduced-motion: reduce) {
+  [data-hua-spinner-indicator], [data-hua-spinner-indicator] svg, [data-hua-spinner-indicator] svg * {
+    animation: none !important;
+  }
   [data-hua-loading-motion] {
     --hua-ui-loading-spin: none;
     --hua-ui-loading-dots: none;

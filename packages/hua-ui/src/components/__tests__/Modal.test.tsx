@@ -33,6 +33,39 @@ describe("Modal", () => {
     expect(panel.style.maxWidth).toBe("var(--modal-max-width, 28rem)");
     expect(panel.parentElement?.parentElement?.style.zIndex).toBe("61");
   });
+  it("spaces titled content with a collapsible margin that the content slot can override", () => {
+    const { rerender } = render(
+      <Modal isOpen onClose={vi.fn()} title="Edit">
+        <form aria-label="Details" />
+      </Modal>,
+    );
+    const body = () => screen.getByRole("form").parentElement!;
+    expect(body()).toHaveStyle({ marginTop: "24px", marginBottom: "24px" });
+    expect(screen.getByRole("dialog").parentElement).toHaveStyle({
+      alignItems: "safe center",
+    });
+    expect(body().style.paddingTop).toBe("");
+
+    rerender(
+      <Modal
+        isOpen
+        onClose={vi.fn()}
+        title="Edit"
+        description="Optional details"
+        slotProps={{
+          positioner: { dot: "items-start" },
+          content: { style: { marginTop: 8 } },
+        }}
+      >
+        <form aria-label="Details" />
+      </Modal>,
+    );
+    expect(body()).toHaveStyle({ marginTop: "8px" });
+    expect(screen.getByRole("dialog").parentElement).toHaveStyle({
+      alignItems: "flex-start",
+    });
+  });
+
   it("allows visual slots while retaining dialog naming, ESC and focus ownership", async () => {
     const onClose = vi.fn();
     const user = userEvent.setup();

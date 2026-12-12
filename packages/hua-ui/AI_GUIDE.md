@@ -14,6 +14,18 @@ width in `style`. For a JSON-authored screen, show the validation issue paths
 when a descriptor needs fixing. Check the registered component and its host
 when you want to know which conditional styles will apply.
 
+## Check the installed Web contracts
+
+Read the installed entry declarations before copying the
+[Web examples](./DETAILED_GUIDE.md#web-component-controls). On 3.0.1,
+keep DatePicker in single-date mode and use the existing ColorPicker tabs.
+When the installed `@hua-labs/ui/form` exposes `DatePickerRange`, store
+the pair together and use `mode="range"`. Check for `showDotPalette`
+separately. Use `scrollContainer` on DotNav for an element scroll host,
+`asset` and `motion` on LoadingSpinner, and `headerVariant` on CodeBlock
+only when their declarations include those props. These React examples
+do not register new SDUI nodes.
+
 ## With an MCP connection
 
 For a Dot style question, start with the public
@@ -21,10 +33,11 @@ For a Dot style question, start with the public
 tools and use `dot_validate` for the token or `dot_css` to preview a CSS rule.
 Check the actual UI component with the stylesheet and provider in place.
 
-If your managed environment also supplies the private UI MCP adapter, read
-`hua-ui://installed-catalog` with `resources/read` and parse the returned JSON.
-Send these arguments to the `ui_discover` tool. Here, `catalog` is the
-parsed resource JSON.
+If your operator has provisioned the private UI MCP adapter, connect to
+its stdio server. The adapter requires matching UI and Dot packages and
+the approved installation seal. Check that `tools/list` includes `ui_discover`.
+Read `hua-ui://installed-catalog` with `resources/read`, parse its JSON text
+as `catalog`, then pass these arguments to `ui_discover`.
 
 ```js
 const args = {

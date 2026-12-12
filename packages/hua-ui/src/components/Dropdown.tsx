@@ -40,7 +40,6 @@ const FLOATING_PANEL_BASE: React.CSSProperties = {
   zIndex: 50,
   minWidth: "8rem",
   width: "max-content",
-  ...resolveDot("py-1"),
   border: "1px solid var(--color-border)",
   backgroundColor: "var(--color-popover, var(--dropdown-bg, #fff))",
   color: "var(--color-popover-foreground)",
@@ -136,11 +135,6 @@ const LABEL_STYLE: React.CSSProperties = {
   color: "var(--color-muted-foreground)",
   textTransform: "uppercase" as const,
   letterSpacing: "0.05em",
-};
-
-// DropdownMenu
-const MENU_STYLE: React.CSSProperties = {
-  ...resolveDot("py-1"),
 };
 
 // DropdownGroup
@@ -361,11 +355,12 @@ const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
           {
             animation: `dropdownEnter ${DURATIONS.soft}ms ${EASING_FUNCTIONS.soft}`,
             transformOrigin: "top",
+            overflow: showArrow ? undefined : "hidden",
           },
           floatingStyles,
           portalStyle,
         ),
-      [rounded, shadow, floatingStyles, portalStyle],
+      [rounded, shadow, showArrow, floatingStyles, portalStyle],
     );
 
     return (
@@ -413,7 +408,16 @@ const Dropdown = React.forwardRef<HTMLDivElement, DropdownProps>(
                   value={{ activeIndex, setActiveIndex, getItemProps }}
                 >
                   <FloatingList elementsRef={listRef} labelsRef={labelsRef}>
-                    {children}
+                    {/* Clip row fills without clipping the floating arrow. */}
+                    {showArrow ? (
+                      <div
+                        style={{ overflow: "hidden", borderRadius: "inherit" }}
+                      >
+                        {children}
+                      </div>
+                    ) : (
+                      children
+                    )}
                   </FloatingList>
                 </DropdownContext.Provider>
               </div>
@@ -577,7 +581,7 @@ export interface DropdownMenuProps extends React.HTMLAttributes<HTMLDivElement> 
 const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
   ({ dot: dotProp, children, style, ...props }, ref) => {
     const computedStyle = useMemo(
-      () => mergeStyles(MENU_STYLE, resolveDot(dotProp), style),
+      () => mergeStyles(resolveDot(dotProp), style),
       [dotProp, style],
     );
     return (

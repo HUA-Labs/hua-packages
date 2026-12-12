@@ -124,3 +124,60 @@ describe("LoadingSpinner", () => {
     expect(root).not.toHaveAttribute("unstyled");
   });
 });
+
+describe("LoadingSpinner artwork and motion", () => {
+  it("sizes a supplied SVG and keeps its status text outside the animation", () => {
+    const { rerender } = render(
+      <LoadingSpinner
+        size="lg"
+        asset={<svg width="10" stroke="currentColor" />}
+        text="Fetching"
+      />,
+    );
+    const status = screen.getByRole("status", { name: "Fetching" });
+    const graphic = status.querySelector("svg")!;
+    expect(graphic).toHaveAttribute("width", "100%");
+    expect(graphic).toHaveAttribute("stroke", "currentColor");
+    expect(graphic.parentElement).toHaveAttribute("aria-hidden", "true");
+    expect(graphic.parentElement?.style.width).toBe("48px");
+    expect(graphic.parentElement?.style.animation).toContain("loading-spin");
+    expect(screen.getByText("Fetching").parentElement).toBe(status);
+
+    const Mark = () => <svg viewBox="0 0 10 10" />;
+    rerender(
+      <LoadingSpinner asset={Mark} motion="pulse" aria-label="Saving" />,
+    );
+    expect(screen.getByRole("status", { name: "Saving" })).toBe(status);
+    expect(
+      status.querySelector("svg")?.parentElement?.style.animation,
+    ).toContain("loading-pulse");
+    rerender(
+      <LoadingSpinner
+        asset={Mark}
+        motion={{ animation: "wave 1s infinite" }}
+      />,
+    );
+    expect(status.firstElementChild).toHaveStyle({
+      animation: "wave 1s infinite",
+    });
+    expect(status).toHaveAccessibleName("Loading");
+  });
+
+  it.each(["default", "dots", "bars", "ring", "ripple"] as const)(
+    "replaces the entire %s animation when motion is specified",
+    (variant) => {
+      const { rerender } = render(
+        <LoadingSpinner variant={variant} motion="none" />,
+      );
+      const indicator = screen.getByRole("status").firstElementChild!;
+      expect(indicator).toHaveStyle({ animation: "none" });
+      const parts = indicator.querySelectorAll<HTMLElement>(
+        "[data-hua-loading-motion]",
+      );
+      expect(parts.length).toBeGreaterThan(0);
+      parts.forEach((part) => expect(part.style.animation).toBe(""));
+      rerender(<LoadingSpinner variant={variant} />);
+      parts.forEach((part) => expect(part.style.animation).not.toBe(""));
+    },
+  );
+});

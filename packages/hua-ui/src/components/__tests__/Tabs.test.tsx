@@ -388,7 +388,10 @@ describe("Tabs", () => {
       b = screen.getByRole("tab", { name: "B" });
     await user.click(a);
     expect(focus).toHaveBeenCalledTimes(1);
-    expect(a.style.boxShadow).toContain("var(--color-ring)");
+    expect(a.style.boxShadow).not.toContain("var(--color-ring)");
+    expect(a.closest('[role="tablist"]')).toHaveStyle({
+      justifyContent: "safe center",
+    });
     change.mockClear();
     await user.keyboard("{ArrowRight}");
     expect(key).toHaveBeenCalledTimes(1);

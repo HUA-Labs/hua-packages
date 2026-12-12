@@ -122,7 +122,7 @@ const ScrollProgress = React.forwardRef<HTMLDivElement, ScrollProgressProps>(
       <div
         ref={ref}
         style={mergeStyles(
-          resolveDot("fixed z-50"),
+          resolveDot("fixed z-30"),
           resolveDot(positionClasses[position]),
           { height: `${height}px` },
           resolveDot(dotProp),

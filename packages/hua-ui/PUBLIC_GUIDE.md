@@ -17,7 +17,7 @@
 In your app:
 
 ```sh
-npm install --engine-strict @hua-labs/ui@3.0.1
+npm install --engine-strict @hua-labs/ui@3.1.0
 ```
 
 UI brings its own `@hua-labs/dot@0.4.1` dependency. Add Dot directly if your app
@@ -127,6 +127,85 @@ use objects for props, style, and events. Use
 inspect registered capabilities and diagnostics. The application owns
 submission, events, and data loading.
 
+## Web component controls
+
+These Web examples target UI 3.1.0. The 3.0.1 release
+does not include the range mode or the DOT palette switch.
+
+### Choose a date range and a color
+
+Use `DatePicker` from `@hua-labs/ui/form` for both modes. Omit `mode` for a
+single date (`DatePickerProps`). In range mode (`DateRangePickerProps`),
+the first click marks a draft start. Change months or years to find the
+other day. The second click commits a `DatePickerRange`, a readonly pair
+of local dates ordered earliest first. Equal endpoints select one day.
+Dismiss the panel before the second click to keep the previous value.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { ColorPicker, DatePicker, type DatePickerRange } from "@hua-labs/ui/form";
+
+export function BookingFields() {
+  const [range, setRange] = useState<DatePickerRange | null>(null);
+  const [color, setColor] = useState("#2563eb");
+  return (
+    <>
+      <DatePicker mode="range" value={range} onChange={setRange}
+        locale="en-US" placeholder="Choose travel dates" />
+      <ColorPicker showDotPalette value={color} onChange={setColor} />
+    </>
+  );
+}
+```
+
+Use local `Date` objects for `minDate` and `maxDate`. A `markedDateKeys`
+entry such as `"2026-12-13"` adds a marker. For the empty trigger, an
+explicit placeholder takes precedence over the locale default.
+
+`showDotPalette` adds DOT beside Tailwind and Custom. It defaults to
+`false`. A DOT swatch returns its resolved hex value, not a token name.
+The separate `dot` prop styles the wrapper.
+
+### Scroll within a panel
+
+Import `DotNav` from `@hua-labs/ui/advanced/motion`. Give each item an
+`id` matching a section and a descriptive `label`. Omit `scrollContainer`
+for window scrolling. For a scrolling panel, store the panel element
+with a React state setter as its callback ref. Pass the resulting
+`HTMLElement | null` to `scrollContainer`. While it is null, navigation
+waits for the panel. Once mounted, keep the target IDs inside that panel.
+
+### Loading and code samples
+
+- `LoadingSpinner` from `@hua-labs/ui/feedback` accepts a trusted static
+  SVG element or component as `asset`. It replaces the variant artwork
+  and spins by default. Choose `motion="pulse"`, `"spin"`, `"none"`, or
+  pass an object such as `motion={{ animation: "breathe 2s infinite" }}`
+  with your own keyframes. Give the status a localized `aria-label` or
+  visible `text`. Set `aria-busy` on the region that is loading.
+- `CodeBlock` from `@hua-labs/ui/data` uses `headerVariant="mac"` for
+  window dots and `"plain"` for a simple header. By default the compact
+  body uses plain and the regular body uses mac. `showHeader={false}`
+  hides either header. Keep the `@hua-labs/ui/styles/codeblock.css` import.
+
+### Display activity levels
+
+Import `ActivityHeatmap`, `ActivityHeatmapProps` and `ActivityHeatmapLabels`
+from `@hua-labs/ui/data`. The last two are types. Each column in `columns`
+contains integer indexes into `colors`. Use 1–64 equal-length columns,
+1–7 rows and 1–8 nonempty colors. Invalid input renders nothing. Supply
+`gridLabel` for an accessible image name or omit it for a decorative grid.
+Use `labels` for the start, end, less and more captions.
+
+### Localized feedback
+
+Pass `locale="en-US"` to Upload and Timeline for English built-in text.
+Both default to `ko-KR`. Supply translated content for your own records.
+Dashboard components such as BarChart and ActivityFeed accept `locale`
+and partial `labels` overrides. An explicit label wins for that key.
+
 ## Styling contracts
 
 - **React Web.** Use `dot` for portable tokens, `className` for classes your
@@ -177,8 +256,9 @@ in order and then the panel itself.
 
 1. **Check Node and peers first.** Upgrade Node to a supported line and
    align your renderer with React. Keep a stable Motion version in the
-   supported peer range if you use Motion. Update any explicit Dot imports
-   to 0.4.0 when using the same token configuration as UI.
+   supported peer range if you use Motion. If your app imports Dot directly,
+   use the version in the [SDUI form installation step](#sdui-form-validation)
+   so your app and UI share the same Dot version.
 2. **Keep your public imports.** All 27 paths from 2.4.1 are retained.
    Import the new `/styles/web.css` entry and add the provider where a
    supported Web host needs conditional Dot. Keep your application's own

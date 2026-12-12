@@ -699,7 +699,7 @@ test("current UI docs derive the exact retained profile without copyable deferre
     .map(({ subpath }) => canonicalImport(subpath));
   assert.equal(manifest.huaUiProfile, "public-web-28");
   assert.equal(manifest.engines.node, "^24.22.3 || ^26.13.1");
-  assert.equal(manifest.version, "3.0.1");
+  assert.equal(manifest.version, "3.1.0");
   assert.equal(retained.length, 28);
   assert.equal(deferred.length, 10);
   assert.ok(manifest.files.includes("PUBLIC_GUIDE.md"));
@@ -740,8 +740,8 @@ test("current UI docs derive the exact retained profile without copyable deferre
     ai,
     /description: "TypeScript-first React UI components with modular Web and React Native entry points"/u,
   );
-  assert.match(ai, /^# Version: 3\.0\.1$/mu);
-  assert.match(ai, /^  version: "3\.0\.1"$/mu);
+  assert.match(ai, /^# Version: 3\.1\.0$/mu);
+  assert.match(ai, /^  version: "3\.1\.0"$/mu);
   assert.match(ai, /public_core_profile:/u);
   assert.doesNotMatch(ai, /candidate_status:/u);
   for (const retainedImport of retained) {
@@ -793,7 +793,7 @@ test("current public package outputs remain byte-identical under validate", () =
 test("writer, AX adapter, and README template bytes are review-locked", () => {
   const expected = {
     "scripts/generate-docs.ts":
-      "1d7c5a5908f813ba04e211cd8e5404041f7ac5ec95d7e9815b7931ee433fe1c5",
+      "1f93281d94c42d28a8c9a46bfc0e256d589da00d9d306b572f2f6b48a090c383",
     "scripts/package-ax.mjs":
       "7a7f39b3473c23f6752c44d06af5b5c31ca4216eaf37fc351557ff03b686c154",
     "scripts/templates/ai-yaml.hbs":

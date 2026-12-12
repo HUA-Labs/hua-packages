@@ -398,6 +398,40 @@ describe('useRepeat', () => {
 // ========================================
 
 describe('useGradient', () => {
+  it('keeps the CSS timeline on pause and removes it when idle without scheduling updates', () => {
+    vi.useFakeTimers()
+    try {
+      const { result, unmount } = renderHook(() => useGradient({ autoStart: false }))
+      const expectIdle = () => {
+        expect(result.current.style.animation).toBe('none')
+        expect(result.current.style.backgroundPosition).toBe('0% 50%')
+        expect(result.current.progress).toBe(0)
+        expect(vi.getTimerCount()).toBe(0)
+      }
+      expectIdle()
+      act(() => result.current.start())
+      const running = result.current.style.animation
+      expect(running).toContain('gradientShift')
+      act(() => result.current.pause?.())
+      expect(result.current.style.animation).toContain('gradientShift')
+      expect(result.current.style.animationPlayState).toBe('paused')
+      expect(vi.getTimerCount()).toBe(0)
+      act(() => result.current.resume?.())
+      expect(result.current.style.animation).toBe(running)
+      expect(result.current.style.animationPlayState).toBe('running')
+      act(() => result.current.stop())
+      expectIdle()
+      act(() => result.current.start())
+      act(() => result.current.reset())
+      expectIdle()
+      act(() => result.current.start())
+      unmount()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   describe('initial state', () => {
     it('should have isAnimating based on autoStart', () => {
       const { result: resultAutoStart } = renderHook(() => useGradient({ autoStart: true }))

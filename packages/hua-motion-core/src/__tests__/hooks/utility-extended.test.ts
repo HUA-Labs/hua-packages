@@ -12,7 +12,7 @@ import { usePerformanceMonitor } from "../../hooks/usePerformanceMonitor";
 import { useWindowSize } from "../../hooks/useWindowSize";
 import { useInView } from "../../hooks/useInView";
 import { useCountUp } from "../../hooks/useCountUp";
-import { intersectionObserverInstances, flushRAF } from "../setup";
+import { intersectionObserverInstances, flushRAF, rafCallbacks } from "../setup";
 
 // ========================================
 // useReducedMotion Tests
@@ -187,9 +187,55 @@ describe("usePerformanceMonitor", () => {
     expect(result.current).toHaveProperty("ref");
   });
 
-  it("cleans up on unmount without throwing", () => {
-    const { unmount } = renderHook(() => usePerformanceMonitor());
-    expect(() => unmount()).not.toThrow();
+  it("owns one pending frame through changes and cancels the latest on unmount", () => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(0);
+    const previous = vi.fn();
+    const current = vi.fn();
+    const { result, rerender, unmount } = renderHook(
+      (config) => usePerformanceMonitor(config),
+      { initialProps: { threshold: 5, onPerformanceIssue: previous } },
+    );
+    act(() => {
+      flushRAF();
+      flushRAF();
+    });
+    rerender({ threshold: 4, onPerformanceIssue: current });
+    expect(rafCallbacks.size).toBe(1);
+    now.mockReturnValue(1000);
+    act(() => flushRAF());
+    expect(result.current).toMatchObject({
+      fps: 3,
+      frameCount: 3,
+      isLowPerformance: true,
+    });
+    expect(previous).not.toHaveBeenCalled();
+    expect(current).toHaveBeenCalledExactlyOnceWith(3);
+
+    rerender({ threshold: 1, onPerformanceIssue: current });
+    now.mockReturnValue(2000);
+    act(() => flushRAF());
+    expect(result.current).toMatchObject({
+      fps: 1,
+      frameCount: 1,
+      isLowPerformance: false,
+    });
+    expect(current).toHaveBeenCalledTimes(1);
+    expect(rafCallbacks.size).toBe(1);
+    unmount();
+    expect(rafCallbacks.size).toBe(0);
+  });
+
+  it("does not schedule again when the issue callback unmounts the monitor", () => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(0);
+    const onPerformanceIssue = vi.fn(() => unmount());
+    const { unmount } = renderHook(() =>
+      usePerformanceMonitor({ onPerformanceIssue }),
+    );
+    act(() => flushRAF());
+    now.mockReturnValue(1000);
+    act(() => flushRAF());
+    expect(onPerformanceIssue).toHaveBeenCalledTimes(1);
+    expect(rafCallbacks.size).toBe(0);
   });
 });
 

@@ -276,14 +276,35 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     const isControlled = controlledValue !== undefined;
     const currentValue = isControlled ? controlledValue : internalValue;
 
+    const nonnegative = min !== undefined && min >= 0;
+    const pattern = `${nonnegative ? "" : "-?"}(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)`;
+    // A number alone cannot represent a cleared field, a sign or trailing decimal zeros.
+    const [draft, setDraft] = useState<{
+      text: string;
+      value: number;
+      min: number | undefined;
+      pendingMin?: number;
+    } | null>(null);
+    const editing = draft && draft.value === currentValue && draft.min === min;
+    if (draft && !editing) setDraft(null);
+
+    const pendingMin = editing ? draft.pendingMin : undefined;
+    const stepValue = pendingMin ?? currentValue;
     const sizes = SIZE_STYLES[size];
 
     const updateValue = React.useCallback(
-      (newValue: number) => {
+      (newValue: number, text?: string) => {
         let clampedValue = newValue;
         if (min !== undefined) clampedValue = Math.max(min, clampedValue);
         if (max !== undefined) clampedValue = Math.min(max, clampedValue);
 
+        setDraft(
+          text !== undefined &&
+            newValue === clampedValue &&
+            text !== String(newValue)
+            ? { text, value: clampedValue, min }
+            : null,
+        );
         if (!isControlled) {
           setInternalValue(clampedValue);
         }
@@ -294,33 +315,52 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
 
     const increment = () => {
       if (disabled || readOnly) return;
-      updateValue(currentValue + step);
+      updateValue(stepValue + step);
     };
 
     const decrement = () => {
       if (disabled || readOnly) return;
-      updateValue(currentValue - step);
+      updateValue(stepValue - step);
     };
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       if (disabled || readOnly) return;
       const inputValue = e.target.value;
-      if (inputValue === "" || inputValue === "-") return;
-      const newValue = parseFloat(inputValue);
-      if (!isNaN(newValue)) {
-        if (min !== undefined && newValue < min) {
-          updateValue(min);
-        } else {
-          updateValue(newValue);
-        }
+      // Reject the whole edit, including paste and mobile input without a keydown.
+      if (nonnegative && /[-−－]/.test(inputValue)) return;
+      if (["", "-", ".", "-."].includes(inputValue)) {
+        setDraft({ text: inputValue, value: currentValue, min });
+        return;
       }
+      const newValue = parseFloat(inputValue);
+      if (!Number.isFinite(newValue)) return;
+      // With min=2, the first digit of 12 is a prefix, not a request to commit 2.
+      if (min !== undefined && min > 0 && newValue < min) {
+        if (/^[0-9]*[.]?[0-9]*$/.test(inputValue)) {
+          setDraft({
+            text: inputValue,
+            value: currentValue,
+            min,
+            pendingMin: min,
+          });
+        }
+        return;
+      }
+      // Keep only decimal editing forms, never a partially parsed suffix.
+      const decimal = /^-?(?:0|[1-9][0-9]*)?[.][0-9]*$/.test(inputValue);
+      updateValue(
+        newValue,
+        decimal || inputValue === "-0" ? inputValue : undefined,
+      );
     };
 
     const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
       setIsInputFocused(false);
+      setDraft(null);
       if (!disabled && !readOnly) {
-        if (min !== undefined && currentValue < min) updateValue(min);
-        if (max !== undefined && currentValue > max) updateValue(max);
+        if (pendingMin !== undefined) updateValue(pendingMin);
+        else if (min !== undefined && currentValue < min) updateValue(min);
+        else if (max !== undefined && currentValue > max) updateValue(max);
       }
       onBlur?.(e);
     };
@@ -328,7 +368,11 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
       onKeyDown?.(e);
       if (e.defaultPrevented || disabled || readOnly) return;
-      if (e.key === "ArrowUp") {
+      if (nonnegative && e.key === "-" && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+      } else if (e.key === "Enter" && pendingMin !== undefined) {
+        updateValue(pendingMin);
+      } else if (e.key === "ArrowUp") {
         e.preventDefault();
         increment();
       } else if (e.key === "ArrowDown") {
@@ -337,8 +381,8 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       }
     };
 
-    const canDecrement = min === undefined || currentValue > min;
-    const canIncrement = max === undefined || currentValue < max;
+    const canDecrement = min === undefined || stepValue > min;
+    const canIncrement = max === undefined || stepValue < max;
 
     // Wrapper style
     const wrapperStyle = useMemo(
@@ -408,8 +452,8 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
             id={id}
             type="text"
             inputMode="numeric"
-            pattern={min !== undefined && min >= 0 ? "[0-9]*" : "-?[0-9]*"}
-            value={currentValue}
+            pattern={pattern}
+            value={editing ? draft.text : currentValue}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             onBlur={handleBlur}
@@ -444,8 +488,8 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           id={id}
           type="text"
           inputMode="numeric"
-          pattern={min !== undefined && min >= 0 ? "[0-9]*" : "-?[0-9]*"}
-          value={currentValue}
+          pattern={pattern}
+          value={editing ? draft.text : currentValue}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}
