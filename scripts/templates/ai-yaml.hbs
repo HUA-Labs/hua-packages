@@ -25,6 +25,14 @@ exports:
 {{#each subpathExports}}
     - path: "@hua-labs/{{../shortName}}/{{path}}"
       description: "{{description}}"
+{{#if provides.length}}
+      provides:
+{{#each provides}}
+        - name: "{{name}}"
+          type: "{{kind}}"
+          description: "{{description}}"
+{{/each}}
+{{/if}}
 {{/each}}
 {{/if}}
 

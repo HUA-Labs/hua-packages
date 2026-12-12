@@ -105,13 +105,13 @@ apiNotes:
   useScrollReveal:
     description: "Scroll-triggered reveal animation"
   useScrollProgress:
-    description: "Scroll position as 0-1 progress value"
+    description: "Read progress as a percentage (0–100). With target set to 1000 and the default offset, scrolling 500 pixels down the page gives 50."
   useInView:
     description: "IntersectionObserver-based visibility detection"
 
   # Utility hooks
   useMotionState:
-    description: "Animation state tracking (idle, running, complete)"
+    description: "States are idle, playing, paused, completed, and error. For manual playback, set autoStart to false and call play() after mount. Compare elapsed and progress across frames after any delay. In a Chromium test with Motion Core 3.0.1 and a 200 ms duration, the state stayed at playing with zero progress and zero elapsed time after 890 ms."
   useMouse:
     description: "Mouse position tracking"
   useReducedMotion:
@@ -335,10 +335,10 @@ apiNotes:
     description: "Smooth ease-in-out curve"
     kind: "function"
   applyEasing:
-    description: "Apply an easing function to a raw progress value (throws on invalid)"
+    description: "Apply a named easing or a function. Unknown names use easeOut. Exceptions from a supplied function propagate."
     kind: "function"
   safeApplyEasing:
-    description: "Apply an easing function to a progress value, falling back to linear on error"
+    description: "Apply easing with an easeOut fallback for unknown names or exceptions from a supplied function."
     kind: "function"
   isValidEasing:
     description: "Check whether a string is a recognised EasingType name"
@@ -350,7 +350,7 @@ apiNotes:
     description: "Type-guard that checks whether a value is a callable EasingFunction"
     kind: "function"
   easingPresets:
-    description: "Map of named easing preset strings to EasingFunction objects"
+    description: "Map preset keys to easing name strings. Use getPresetEasing to resolve a preset to a function."
     kind: "variable"
   getPresetEasing:
     description: "Look up an EasingFunction by preset name"
@@ -371,12 +371,12 @@ apiNotes:
 
   # Motion component
   Motion:
-    description: "React wrapper component that applies a motion hook to its child element via ref"
+    description: "Attach the motion ref and styles to the wrapper element (a div by default, configurable with as). Children render inside that element."
     kind: "component"
 
   # React Native hooks (import from /native)
   useFadeIn (native):
-    description: "Import useFadeIn from @hua-labs/motion-core/native, pass a duration in milliseconds, and apply the returned style to an Animated.View."
+    description: "Import useFadeIn from @hua-labs/motion-core/native. Pass a duration in milliseconds and use style={{ opacity: fade.style.opacity }} on Animated.View for the returned fade object."
   useSlideUp (native):
     description: "Native slide-up using Animated.parallel"
   useSlideDown (native):

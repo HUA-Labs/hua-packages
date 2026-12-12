@@ -7,12 +7,12 @@
 
 ## Supported environments
 
-| Environment                     | Requirements                                                                                                                                                                                                               |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Node.js for installs and builds | `^24.22.3 \|\| ^26.13.1`                                                                                                                                                                                                   |
-| React Web                       | React 19 or later and matching React DOM. In a framework app, reuse its React and React DOM installation.                                                                                                                  |
-| React Native                    | React 19 or later and React Native 0.78 or later. Use `@hua-labs/ui/native` and native style props.                                                                                                                        |
-| Optional feature peers          | Motion Core `>=2.4.1` for the Motion integration, `lucide-react ^0.575.0` for app-provided Lucide icons, and `@dnd-kit/core ^6.3.1`, `@dnd-kit/sortable ^10.0.0` and `@dnd-kit/utilities ^3.2.2` for Kanban drag and drop. |
+| Environment                     | Requirements                                                                                                                            |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Node.js for installs and builds | `^24.22.3 \|\| ^26.13.1`                                                                                                                |
+| React Web                       | React 19 or later and matching React DOM. In a framework app, reuse its React and React DOM installation.                               |
+| React Native                    | React 19 or later and React Native 0.78 or later. Use `@hua-labs/ui/native` and native style props.                                     |
+| Optional feature peers          | Motion Core `>=2.4.1` for Motion integration and `lucide-react ^0.575.0` for app-provided Lucide icons. See the DnD requirements below. |
 
 In your app:
 
@@ -22,6 +22,16 @@ npm install --engine-strict @hua-labs/ui@3.1.0
 
 UI brings its own `@hua-labs/dot@0.4.1` dependency. Add Dot directly if your app
 imports it, as the V1 example below does.
+
+### Dashboard and Kanban dependencies
+
+Install all three DnD peers before importing `@hua-labs/ui/advanced/dashboard`
+or `@hua-labs/ui/interactive/kanban`. Both entry points load Kanban code
+even if you import only `BarChart` or `ActivityFeed` from the dashboard.
+
+```sh
+npm install @dnd-kit/core@^6.3.1 @dnd-kit/sortable@^10.0.0 @dnd-kit/utilities@^3.2.2
+```
 
 ## Box
 
@@ -203,8 +213,10 @@ Use `labels` for the start, end, less and more captions.
 
 Pass `locale="en-US"` to Upload and Timeline for English built-in text.
 Both default to `ko-KR`. Supply translated content for your own records.
-Dashboard components such as BarChart and ActivityFeed accept `locale`
-and partial `labels` overrides. An explicit label wins for that key.
+[Install the dashboard peers](#dashboard-and-kanban-dependencies) before
+importing `BarChart` or `ActivityFeed` from `@hua-labs/ui/advanced/dashboard`.
+Both accept `locale` and partial `labels` overrides. An explicit label wins
+for that key.
 
 ## Styling contracts
 

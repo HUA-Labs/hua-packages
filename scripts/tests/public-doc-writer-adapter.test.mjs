@@ -13,6 +13,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
+import { parse } from "yaml";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -596,6 +597,10 @@ test("UI 27- and 28-entry profiles reject each other's manifest", () => {
   }
   mkdirSync(join(root, "config"));
   copyFileSync(
+    join(REPO_ROOT, "config", "ai-export-paths.json"),
+    join(root, "config", "ai-export-paths.json"),
+  );
+  copyFileSync(
     join(REPO_ROOT, "scripts", "templates", "ui-public-web-28-readme.md"),
     join(root, "scripts", "templates", "ui-public-web-28-readme.md"),
   );
@@ -617,7 +622,12 @@ test("UI 27- and 28-entry profiles reject each other's manifest", () => {
   assert.equal(valid.status, 0, valid.stdout + valid.stderr);
   const docs = output(root, "hua-ui");
   assert.match(docs.ai, /retained_count: 28/u);
-  assert.match(docs.ai, /link: "\.\/PUBLIC_GUIDE\.md"/u);
+  const guide = parse(docs.ai).documentation.detailedGuide;
+  assert.equal(guide.path, "./PUBLIC_GUIDE.md");
+  assert.equal(
+    guide.link,
+    "https://github.com/HUA-Labs/hua-packages/blob/main/packages/hua-ui/PUBLIC_GUIDE.md",
+  );
   assert.match(docs.ai, /@hua-labs\/ui\/styles\/web\.css/u);
   assert.doesNotMatch(docs.ai, /future_major_engine_stop/u);
 
@@ -780,6 +790,29 @@ test("current UI docs derive the exact retained profile without copyable deferre
   assert.doesNotMatch(guide, /<IconProvider set="lucide">/u);
 });
 
+test("public AI import paths match the UI and Native export map", () => {
+  const map = JSON.parse(
+    readFileSync(join(REPO_ROOT, "config", "ai-export-paths.json"), "utf8"),
+  );
+  for (const [file, entry] of Object.entries(map.files)) {
+    const { main, subpaths } = parse(
+      readFileSync(join(REPO_ROOT, "ai-docs", file), "utf8"),
+    ).exports;
+    assert.equal(main.path, entry.package);
+    for (const [source, { path, name }] of Object.entries(
+      entry.rootExportMoves,
+    )) {
+      assert(!main.provides.some((item) => item.name === source), source);
+      const route = subpaths.find((item) => item.path === path);
+      assert.equal(
+        route?.provides.filter((item) => item.name === (name ?? source)).length,
+        1,
+        source,
+      );
+    }
+  }
+});
+
 test("current public package outputs remain byte-identical under validate", () => {
   assert.ok(lstatSync(join(REPO_ROOT, "ai-docs")).isDirectory());
   const result = spawnSync(TSX, ["scripts/generate-docs.ts", "--validate"], {
@@ -793,11 +826,11 @@ test("current public package outputs remain byte-identical under validate", () =
 test("writer, AX adapter, and README template bytes are review-locked", () => {
   const expected = {
     "scripts/generate-docs.ts":
-      "1f93281d94c42d28a8c9a46bfc0e256d589da00d9d306b572f2f6b48a090c383",
+      "b6070e6b59cb8293ff3a6ed4d3fac1650a0c280eaabd428665951020f611bdb0",
     "scripts/package-ax.mjs":
       "7a7f39b3473c23f6752c44d06af5b5c31ca4216eaf37fc351557ff03b686c154",
     "scripts/templates/ai-yaml.hbs":
-      "e81c8f59366255daef321c5724b81f274899d2e034c3c77ab78e62dcb6fa95e5",
+      "e8bd874cdcdb4bceaf1a4105f96b6a35bd0c377b166c56a157ace1023bed5e9e",
     "scripts/templates/readme.hbs":
       "e6131dd8818ed8b2a9f3b9278850d1dfbfee038df70b0b97e970384a41418fd7",
   };
