@@ -1,95 +1,14 @@
 {
-  "claim": {
-    "artifactManifestSha256": "2e4d75fcdb0fe403d10cc84746de042ad8b241cb478cb35ba809f1e321b784d2",
-    "branch": "main",
-    "runId": "49810504093",
-    "sourceHead": "b388ffa10d0b45bc2b93956e726534da71694973"
-  },
-  "planDigest": "470484df19bddac98bbd8de23fdbd6e6c1f803bbbcc86c587f89d2d780d13aee",
+  "claim": null,
+  "planDigest": "26e182c7b33cd360f0b8cf73a7ee5a7792667a77422ff46c85bb751a3ff7aa2b",
   "policy": {
     "platformCommit": "049aa34d8b6ea06316f126310ebc89a16b445e86",
     "policySha256": "5437a8de81b1f31bfc7dfc7a974314a22e5e8181ebcea24e6d67fc5cdb5a6a00",
     "registryBlob": "7127872f2f042cdaa2c2497500ae71e31d25ddac"
   },
-  "releases": [
-    {
-      "changesets": [
-        {
-          "id": "m1082-dot",
-          "sha256": "e22567eed1af888b2f6e56dd7f74e6dd02c8e0fec5055f8dccefac2faeb362c1"
-        }
-      ],
-      "fromVersion": "0.4.1",
-      "manifestSha256": "c1bc3961ad9d245e21bc0e348ed705f184911ea5754f61641ff685193774661e",
-      "name": "@hua-labs/dot",
-      "path": "packages/hua-dot",
-      "sourceManifestSha256": "7d319d4fa85f8b77ba4b44315b2225f9eb86511454b873ac27eeb22c99d7c25a",
-      "toVersion": "0.5.0",
-      "type": "minor"
-    },
-    {
-      "changesets": [
-        {
-          "id": "m1082-dot-aot",
-          "sha256": "0ead277572a3c6096a86b651e4a6cdb13eff48f2f5359b840dd380222613696b"
-        }
-      ],
-      "fromVersion": "0.3.1",
-      "manifestSha256": "d526536d82ac7f3edc2d94dcd8394e0c1eadb17251067809272f759025fb6a6f",
-      "name": "@hua-labs/dot-aot",
-      "path": "packages/hua-dot-aot",
-      "sourceManifestSha256": "fa2c0be9938f8493a5f40bf35e0c5d569a44fe5c2ec756a92044605d52f507a8",
-      "toVersion": "0.3.2",
-      "type": "patch"
-    },
-    {
-      "changesets": [
-        {
-          "id": "m1082-dot-lsp",
-          "sha256": "376697e9d21b604ca26e71b88924ed3cee719cffc074da0db5f229ab5ee58563"
-        }
-      ],
-      "fromVersion": "0.2.1",
-      "manifestSha256": "a51d4a8a1c919cb7a9f18b9bca30ef581d3c6f7f778f447f2d9cf9886cb79074",
-      "name": "@hua-labs/dot-lsp",
-      "path": "packages/hua-dot-lsp",
-      "sourceManifestSha256": "7ba7493d4cc3b35b5a2448dc1e2a7911d4cbe507318ccffcf1435a4fed584c4b",
-      "toVersion": "0.3.0",
-      "type": "minor"
-    },
-    {
-      "changesets": [
-        {
-          "id": "m1082-dot-mcp",
-          "sha256": "093be25d066874624a0c579adf8c2ca522b697ff6fe7fcbc6b755b590515e2ba"
-        }
-      ],
-      "fromVersion": "0.3.1",
-      "manifestSha256": "502a1ea791c7121e186af16285cc63db2c802b7e84e7f0a0defd4eb9edc5b009",
-      "name": "@hua-labs/dot-mcp",
-      "path": "packages/hua-dot-mcp",
-      "sourceManifestSha256": "0d138ffc9d0ba9878aa23717b3692aad1953711a51055b61635f7c6128b6567d",
-      "toVersion": "0.3.2",
-      "type": "patch"
-    },
-    {
-      "changesets": [
-        {
-          "id": "m1082-ui",
-          "sha256": "595b8baeff20e09ee3edfa3e6aafbede72dfed23187ebfc1dd60a3dbbfa34239"
-        }
-      ],
-      "fromVersion": "3.1.0",
-      "manifestSha256": "9f719dec68fbfd85351634c7c653c58dc2fdbfd3eab59f8d532344770b32a263",
-      "name": "@hua-labs/ui",
-      "path": "packages/hua-ui",
-      "sourceManifestSha256": "b0960da2f3e71c28a23612797ea3f9f260a0d927c47d077047661149cade5b8e",
-      "toVersion": "4.0.0",
-      "type": "major"
-    }
-  ],
+  "releases": [],
   "schemaVersion": 1,
-  "status": "publishing",
+  "status": "empty",
   "workspaceManifests": [
     {
       "name": "@hua-labs/dot",
