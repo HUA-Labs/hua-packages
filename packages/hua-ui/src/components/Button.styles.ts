@@ -188,10 +188,10 @@ export function generateButtonCss() {
       rule(button(attr("variant", variant), enabled, ":hover"), styles),
     ),
     rule(button(attr("disabled")), DISABLED_STYLES),
-    rule(spinner, {
+    rule(spinner, { display: "inline-flex" }),
+    rule(`${spinner}:not([data-hua-icon-only])`, {
       marginLeft: "-4px",
       ...resolve("icon-left"),
-      display: "inline-flex",
     }),
     rule(`${spinner} > svg`, {
       animation: LOADING_SPIN,
@@ -199,6 +199,7 @@ export function generateButtonCss() {
       width: "16px",
     }),
     rule(`${spinner} > .hua-button__sr-only`, SR_ONLY),
+    rule(".hua-button__icon-only", { display: "inline-flex" }),
     rule(".hua-button__icon-left", resolve("icon-left")),
     rule(".hua-button__icon-right", resolve("icon-right")),
   ];

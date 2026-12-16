@@ -19,16 +19,16 @@ exports:
         description: "Start the installed dot-lsp --stdio from your editor's LSP client. Hover over p-4 to see its resolved padding, and pass the app's JSON projectConfig so suggestions and diagnostics use the same tokens."
 
 features:
-  - "Autocomplete — suggests project tokens and breakpoint prefixes from @hua-labs/dot/authoring, up to 500 items per response. Use hover or diagnostics to inspect the particular token and target you plan to use."
+  - "Autocomplete — a bounded project-aware authoring projection from @hua-labs/dot/authoring suggests project tokens and breakpoint prefixes, up to 500 items per response. Use hover or diagnostics to check a token for your target."
   - "Completion edits — explicit whole-token range and full suggestion preserve hyphens, variants, whitespace boundaries and mid-token replacement"
   - "Project Settings — validated JSON projectConfig at initialize or configuration update drives completion, hover and diagnostics without executing config files"
   - "Hover Preview — shows resolved CSS property values (e.g., p-4 → padding: 16px)"
   - "Diagnostics — warns on unknown utilities and context/target caveats; incomplete utility prefixes may be hints; revalidates on file or settings changes"
   - "Target Caveats — optional web/native/flutter diagnostics for dropped, approximated, and recipe-only output, annotated with package-owned AX family/category metadata"
   - "Pattern Detection — works inside dot(), dot='', dot={''}, and template literal forms"
-  - "Runtime dependency — the server includes @hua-labs/dot for hover fallback and diagnostics. Pass matching project settings when the app uses custom tokens."
-  - "Initialize identity — read the dot-lsp name and build-manifest version in the LSP response. Integrate through stdio."
-  - "Editor setup — connect the installed stdio binary from your editor. Building the first-party VSIX requires access to packages/hua-dot-vscode in HUA-platform. Marketplace and prebuilt VSIX distribution are pending."
+  - "Runtime dependency — @hua-labs/dot is a direct runtime dependency for hover fallback and diagnostics. Pass matching project settings when the app uses custom tokens."
+  - "Initialize identity — the manifest-derived initialize server identity reports the dot-lsp name and build version over stdio. It does not create a JavaScript import API."
+  - "Editor setup — connect the installed stdio binary from your editor. The first-party VSIX source lives in packages/hua-dot-vscode in HUA-platform. Distribution is channel-pending. This package does not claim Marketplace availability or a prebuilt VSIX."
 
 related_packages:
   - "@hua-labs/dot"

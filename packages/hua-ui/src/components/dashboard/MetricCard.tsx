@@ -1,12 +1,26 @@
 "use client";
+import { type ChartUnit, chartValue } from "./chart-value";
+
+import {
+  cardBounds,
+  CardReading,
+  CardTrend,
+  secondaryInk,
+} from "./card-content";
 
 import React, { useMemo } from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
-import { Icon } from "../Icon";
+import { CardHeader } from "./card-header";
 import type { IconName } from "../../lib/icons";
-import { MiniBarChart } from "./MiniBarChart";
+import { MiniBarChartView } from "./MiniBarChart";
 import { cardColors, surface, ink } from "./card-colors";
 import type { Color } from "../../lib/types/common";
+import { webRecipeStyle } from "../web-recipe-style";
+
+const chartFrame = webRecipeStyle("dashboard-chart-frame", {
+  marginTop: "1rem",
+  marginBottom: "0.75rem",
+});
 
 /**
  * MetricCard 컴포넌트의 props / MetricCard component props
@@ -27,7 +41,8 @@ import type { Color } from "../../lib/types/common";
  * @property {boolean} [showChart] - 차트 표시 여부 / Show chart
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  */
-export interface MetricCardProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface MetricCardProps
+  extends ChartUnit, React.HTMLAttributes<HTMLDivElement> {
   title: string;
   value: string | number;
   description?: string;
@@ -90,8 +105,9 @@ export const MetricCard = React.forwardRef<HTMLDivElement, MetricCardProps>(
       trend,
       chartData,
       chartLabels,
+      unit,
       variant = "elevated",
-      color = "blue",
+      color = "gray",
       loading = false,
       showChart = false,
       dot,
@@ -107,10 +123,9 @@ export const MetricCard = React.forwardRef<HTMLDivElement, MetricCardProps>(
       const base: React.CSSProperties = {
         padding: "1rem",
         color: ink,
-        minWidth: 0,
-        overflowWrap: "anywhere",
-        transition: "all 200ms",
-        borderRadius: variant === "elevated" ? "1.5rem" : "1rem",
+        ...cardBounds,
+        transition: "transform 200ms",
+        borderRadius: 8,
         border: "1px solid",
       };
 
@@ -125,120 +140,73 @@ export const MetricCard = React.forwardRef<HTMLDivElement, MetricCardProps>(
         case "default":
           return {
             ...base,
-            borderColor: tokens.defaultBorder,
+            borderColor: "var(--color-border)",
             backgroundColor: tokens.defaultBg,
           };
         case "outline":
           return {
             ...base,
             borderWidth: "2px",
-            borderColor: tokens.defaultBorder,
+            borderColor: "var(--color-border)",
             backgroundColor: "transparent",
           };
         case "elevated":
         default:
           return {
             ...base,
-            borderColor: tokens.defaultBorder,
+            borderColor: "var(--color-border)",
             backgroundColor: surface,
-            boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)",
+            boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
           };
       }
     }, [variant, tokens]);
 
-    const formatValue = (val: string | number): string => {
-      if (typeof val === "number") {
-        return val.toLocaleString();
-      }
-      return val;
-    };
-
     return (
       <div
         ref={ref}
+        aria-busy={loading || undefined}
         style={mergeStyles(containerStyle, resolveDot(dot), style)}
         {...props}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            gap: "0.5rem",
-            marginBottom: "1rem",
+        <CardHeader
+          title={title}
+          icon={icon}
+          gap="0.5rem"
+          frame={{
+            width: "2.5rem",
+            height: "2.5rem",
+            borderRadius: "0.5rem",
+            backgroundColor: isGradient ? "rgba(0,0,0,0.16)" : tokens.iconBg,
           }}
-        >
-          {/* 아이콘 */}
-          {icon && (
-            <div
-              style={{
-                width: "2.5rem",
-                height: "2.5rem",
-                borderRadius: "0.5rem",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-                backgroundColor: isGradient
-                  ? "rgba(255,255,255,0.2)"
-                  : tokens.iconBg,
-              }}
-            >
-              {typeof icon === "string" ? (
-                <Icon
-                  name={icon as IconName}
-                  dot="w-6 h-6"
-                  style={{ color: isGradient ? "#ffffff" : tokens.iconText }}
-                />
-              ) : (
-                icon
-              )}
-            </div>
-          )}
-
-          {/* 배지 */}
-          {title && (
-            <span
-              style={{
-                fontSize: "0.875rem",
-                padding: "0.25rem 0.5rem",
-                borderRadius: "9999px",
-                fontWeight: 500,
-                backgroundColor: isGradient
-                  ? "rgba(255,255,255,0.2)"
-                  : tokens.badgeBg,
-                color: isGradient ? "#ffffff" : tokens.badgeText,
-              }}
-            >
-              {title}
-            </span>
-          )}
-        </div>
-
-        {/* 값 */}
-        {loading ? (
-          <div
-            style={{
-              height: "2.5rem",
-              backgroundColor: "var(--color-muted,#e5e7eb)",
-              borderRadius: "0.25rem",
-              animation: "pulse 2s infinite",
-              marginBottom: "0.5rem",
-            }}
-          />
-        ) : (
-          <h3
-            style={{
-              fontSize: "1.5rem",
-              marginTop: 0,
-              fontWeight: 700,
-              marginBottom: "0.25rem",
-              color: isGradient ? "#ffffff" : ink,
-            }}
-          >
-            {formatValue(value)}
-          </h3>
-        )}
+          glyph={{
+            dot: "w-6 h-6",
+            style: { color: isGradient ? "#ffffff" : tokens.iconText },
+          }}
+          titleStyle={{
+            fontSize: "0.8125rem",
+            padding: "0.18rem 0.45rem",
+            borderRadius: 3,
+            fontWeight: 500,
+            backgroundColor: isGradient
+              ? "rgba(0,0,0,0.16)"
+              : "var(--hua-metric-badge-bg, #343438)",
+            color: "var(--hua-metric-badge-ink, #fff)",
+          }}
+        />
+        <CardReading
+          as="h3"
+          loading={loading}
+          value={
+            unit && typeof value === "number"
+              ? chartValue(
+                  value,
+                  /^en(?:-|$)/i.test(props.lang ?? "") ? "en-US" : "ko-KR",
+                  unit,
+                )
+              : value
+          }
+          style={{ marginBottom: "0.25rem", color: isGradient ? "white" : ink }}
+        />
 
         {/* 설명 */}
         {description && (
@@ -246,9 +214,7 @@ export const MetricCard = React.forwardRef<HTMLDivElement, MetricCardProps>(
             style={{
               fontSize: "0.875rem",
               margin: "0 0 0.75rem",
-              color: isGradient
-                ? "rgba(255,255,255,0.9)"
-                : "var(--color-muted-foreground, #4b5563)",
+              color: isGradient ? "rgba(255,255,255,0.9)" : secondaryInk,
             }}
           >
             {description}
@@ -257,60 +223,47 @@ export const MetricCard = React.forwardRef<HTMLDivElement, MetricCardProps>(
 
         {/* 차트 */}
         {showChart && chartData && chartData.length > 0 && (
-          <div style={{ marginTop: "1rem", marginBottom: "0.75rem" }}>
-            <MiniBarChart
-              data={chartData}
-              labels={chartLabels}
-              color={color}
-              height={80}
-              style={
-                isGradient
-                  ? ({
-                      color: "white",
-                      "--color-muted-foreground": "white",
-                      "--color-foreground": "white",
-                    } as React.CSSProperties)
-                  : undefined
-              }
-              showStats={false}
-            />
-          </div>
+          <>
+            {chartFrame.resource}
+            <div className={chartFrame.id}>
+              <MiniBarChartView
+                metricPalette={
+                  isGradient
+                    ? {
+                        default: `color-mix(in srgb, white 72%, ${tokens.to})`,
+                        highlight: "white",
+                      }
+                    : {
+                        default:
+                          color === "gray"
+                            ? `color-mix(in srgb, ${ink} 62%, ${surface})`
+                            : tokens.badgeText,
+                        highlight: color === "gray" ? ink : tokens.iconText,
+                      }
+                }
+                unit={unit}
+                locale={props.lang}
+                data={chartData}
+                labels={chartLabels}
+                color={color}
+                height={56}
+                style={
+                  isGradient
+                    ? ({
+                        color: "white",
+                        "--color-muted-foreground": "white",
+                        "--color-foreground": "white",
+                      } as React.CSSProperties)
+                    : undefined
+                }
+                showStats={false}
+              />
+            </div>
+          </>
         )}
 
         {/* 트렌드 */}
-        {trend && !loading && (
-          <div
-            style={{
-              marginTop: "0.75rem",
-              display: "flex",
-              alignItems: "center",
-              gap: "0.25rem",
-            }}
-          >
-            <span
-              style={{
-                fontSize: "0.75rem",
-                fontWeight: 500,
-                color: isGradient
-                  ? "white"
-                  : cardColors(trend.positive !== false ? "green" : "red")
-                      .badgeText,
-              }}
-            >
-              {trend.positive !== false ? "↑" : "↓"} {Math.abs(trend.value)}%
-            </span>
-            <span
-              style={{
-                fontSize: "0.75rem",
-                color: isGradient
-                  ? "rgba(255,255,255,0.7)"
-                  : "var(--color-muted-foreground, #6b7280)",
-              }}
-            >
-              {trend.label}
-            </span>
-          </div>
-        )}
+        {trend && !loading && <CardTrend trend={trend} gradient={isGradient} />}
       </div>
     );
   },

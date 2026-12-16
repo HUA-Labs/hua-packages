@@ -138,7 +138,7 @@ describe("percentage line height", () => {
       });
       expect(
         resolveToIR([{ name: "sample", input }], { remBase: 20 })[0].typography,
-      ).toEqual({ fontSize: 30, lineHeight: 1.5 });
+      ).toEqual({ fontSize: 30, lineHeight: 1.5, lineHeightPx: 45 });
     },
   );
 });

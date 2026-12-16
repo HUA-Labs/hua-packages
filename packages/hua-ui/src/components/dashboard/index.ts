@@ -37,14 +37,7 @@ export type { DashboardEmptyStateProps } from "./EmptyState";
 export { DashboardSidebar } from "./DashboardSidebar";
 export type { DashboardSidebarProps, SidebarNavItem, SidebarSection } from "./DashboardSidebar";
 
-export { TransactionsTable } from "./TransactionsTable";
-export type {
-  TransactionsTableProps,
-  TransactionRow,
-  TransactionColumnConfig,
-  TransactionColumnKey,
-  TransactionStatus,
-} from "./TransactionsTable";
+export type { TransactionStatus } from "./TransactionDetailDrawer";
 
 export { DashboardToolbar } from "./DashboardToolbar";
 export type {
@@ -83,12 +76,15 @@ export type {
   RoutingBreakdownSegment,
 } from "./RoutingBreakdownCard";
 
-export { MerchantList } from "./MerchantList";
+export { EntityList, EntityList as MerchantList } from "./EntityList";
 export type {
-  MerchantListProps,
-  MerchantListItem,
-  MerchantHealth,
-} from "./MerchantList";
+  EntityListProps,
+  EntityListItem,
+  EntityHealth,
+  EntityListProps as MerchantListProps,
+  EntityListItem as MerchantListItem,
+  EntityHealth as MerchantHealth,
+} from "./EntityList";
 
 export { YearlyHeatmap } from "./YearlyHeatmap";
 export type { YearlyHeatmapProps, YearlyHeatmapLabels } from "./YearlyHeatmap";

@@ -27,6 +27,25 @@ const GAP_VALUES: Record<"sm" | "md" | "lg" | "xl", string> = {
   xl: "3rem",
 };
 
+// React numbers are pixels. Read the second gap value without splitting
+// nested CSS functions such as calc(1rem + var(--extra, 0px)).
+function horizontalGap(gap: string | number): string {
+  if (typeof gap === "number") return `${gap}px`;
+  const value = gap.trim();
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < value.length; i++) {
+    if (value[i] === "(") depth++;
+    else if (value[i] === ")") depth--;
+    else if (!depth && /\s/.test(value[i])) start = i + 1;
+  }
+  const column = value.slice(start);
+  return !column ||
+    /^(0|normal|inherit|initial|unset|revert|revert-layer)$/i.test(column)
+    ? "0px"
+    : column;
+}
+
 /**
  * DashboardGrid 컴포넌트의 props
  * @property {1 | 2 | 3 | 4 | 5 | 6} [columns=4] - 그리드 컬럼 수
@@ -85,33 +104,42 @@ export const DashboardGrid = React.forwardRef<
       children,
       ...props
     },
-    ref
+    ref,
   ) => {
     const bp = useBreakpoint();
 
     const computedStyle = useMemo(() => {
       const base = dashboardGridVariants({ gap }) as React.CSSProperties;
 
-      // Responsive column resolution
-      let resolvedCols: number;
-      if (responsive && columns > 1) {
-        if (!bp || bp === "sm") {
-          resolvedCols = 1;
-        } else if (bp === "md") {
-          resolvedCols = Math.min(columns, 2);
-        } else {
-          resolvedCols = columns;
-        }
-      } else {
-        resolvedCols = columns;
-      }
+      const viewportLimit = !bp || bp === "sm" ? 1 : bp === "md" ? 2 : columns;
+      const limit = responsive ? Math.min(columns, viewportLimit) : columns;
+      const overrides = mergeStyles(resolveDot(dotProp), style);
+      const gutter = horizontalGap(
+        overrides.columnGap ?? overrides.gap ?? GAP_VALUES[gap],
+      );
 
-      const colStyle: React.CSSProperties = {
-        gridTemplateColumns: `repeat(${resolvedCols}, minmax(0, 1fr))`,
-        gap: GAP_VALUES[gap],
-      };
+      // Keep empty tracks. A full row reserves its gaps and at least 12rem
+      // per tile, while a single tile can shrink to the grid's content width.
+      // A variable can expand to a gap pair or be unset. Let auto-fill
+      // account for the resolved gap. Make one extra track exceed 100%
+      // even at zero gap, without interpolating the variable into math.
+      const share = /var\(/i.test(gutter)
+        ? `(100% + 1px) / ${limit + 1}`
+        : `(100% - ${limit - 1} * ${gutter}) / ${limit}`;
+      const gridTemplateColumns =
+        responsive && limit > 1
+          ? `repeat(auto-fill, minmax(min(100%, max(12rem, ${share})), 1fr))`
+          : `repeat(${limit}, minmax(0, 1fr))`;
 
-      return mergeStyles(base, colStyle, resolveDot(dotProp), style);
+      return mergeStyles(
+        base,
+        {
+          overflowWrap: "anywhere",
+          gridTemplateColumns,
+          gap: GAP_VALUES[gap],
+        },
+        overrides,
+      );
     }, [columns, gap, responsive, bp, dotProp, style]);
 
     return (
@@ -119,7 +147,7 @@ export const DashboardGrid = React.forwardRef<
         {children}
       </div>
     );
-  }
+  },
 );
 
 DashboardGrid.displayName = "DashboardGrid";

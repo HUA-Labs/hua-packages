@@ -1,22 +1,48 @@
 "use client";
 
+import {
+  cardBounds,
+  CardValue,
+  CardPlaceholder,
+  trendInk,
+  secondaryInk,
+} from "./dashboard/card-content";
+
+import { cardColors, ink, surface } from "./dashboard/card-colors";
 import React from "react";
 import { dot } from "@hua-labs/dot";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { Skeleton } from "./Skeleton";
 
-// Keep the existing lg/xl policy in CSS, as with Grid's owned style resource.
+const panelColors = {
+  primary: cardColors("primary"),
+  secondary: cardColors("green"),
+  warning: cardColors("orange"),
+  neutral: cardColors("gray"),
+};
+
+// Keep the viewport caps, but reserve 12rem per tile plus the 20px grid gaps.
+// A four-column panel falls back to two pairs before switching to one column.
 const RESPONSIVE_STYLE = `[data-hua-stats-panel-columns] {
-  grid-template-columns: repeat(1, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 @media (min-width: 1024px) {
-  [data-hua-stats-panel-columns] {
-    grid-template-columns: repeat(var(--hua-ui-stats-panel-large-columns), minmax(0, 1fr));
+  @container hua-stats (min-width: calc(24rem + 20px)) {
+    [data-hua-stats-panel-columns] {
+      grid-template-columns: repeat(var(--hua-ui-stats-panel-large-columns), minmax(0, 1fr));
+    }
   }
 }
 @media (min-width: 1280px) {
-  [data-hua-stats-panel-columns] {
-    grid-template-columns: repeat(var(--hua-ui-stats-panel-columns), minmax(0, 1fr));
+  @container hua-stats (min-width: calc(36rem + 40px)) {
+    [data-hua-stats-panel-columns][data-count="3"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @container hua-stats (min-width: calc(48rem + 60px)) {
+    [data-hua-stats-panel-columns] {
+      grid-template-columns: repeat(var(--hua-ui-stats-panel-columns), minmax(0, 1fr));
+    }
   }
 }`;
 
@@ -46,7 +72,7 @@ export interface StatsPanelItem {
  * @typedef {Object} StatsPanelProps
  * @property {string} [title] - 패널 제목 / Panel title
  * @property {StatsPanelItem[]} items - 통계 항목 배열 / Stat items array
- * @property {1 | 2 | 3 | 4} [columns=4] - 그리드 컬럼 수 / Grid column count
+ * @property {1 | 2 | 3 | 4} [columns=4] - 최대 열 수 / Maximum column count
  * @property {boolean} [loading=false] - 로딩 상태 / Loading state
  * @extends {React.HTMLAttributes<HTMLDivElement>}
  */
@@ -106,55 +132,23 @@ export const StatsPanel = React.forwardRef<HTMLDivElement, StatsPanelProps>(
     },
     ref,
   ) => {
-    const baseCardClass =
-      "min-w-0 rounded-2xl border border-border bg-card text-card-foreground shadow-sm transition-colors";
-
-    const accentStyles: Record<
-      NonNullable<StatsPanelItem["accent"]>,
-      {
-        card: string;
-        label: string;
-        value: string;
-        icon: string;
-        iconWrapper: string;
-      }
-    > = {
-      primary: {
-        card: `${baseCardClass} ring-1 ring-[rgba(0,82,204,0.18)] dark:ring-[rgba(59,130,246,0.28)] bg-gradient-to-br from-[rgba(0,82,204,0.08)] via-transparent to-transparent dark:from-[rgba(59,130,246,0.18)]`,
-        label: "text-card-foreground",
-        value: "text-card-foreground",
-        icon: "text-card-foreground",
-        iconWrapper: "bg-[rgba(0,82,204,0.12)] dark:bg-[rgba(59,130,246,0.25)]",
-      },
-      secondary: {
-        card: `${baseCardClass} ring-1 ring-[rgba(11,122,91,0.18)] dark:ring-[rgba(52,211,153,0.25)] bg-gradient-to-br from-[rgba(0,200,151,0.08)] via-transparent to-transparent dark:from-[rgba(52,211,153,0.16)]`,
-        label: "text-card-foreground",
-        value: "text-card-foreground",
-        icon: "text-card-foreground",
-        iconWrapper:
-          "bg-[rgba(0,200,151,0.12)] dark:bg-[rgba(52,211,153,0.22)]",
-      },
-      warning: {
-        card: `${baseCardClass} ring-1 ring-[rgba(245,158,11,0.2)] dark:ring-[rgba(251,191,36,0.32)] bg-gradient-to-br from-[rgba(245,158,11,0.1)] via-transparent to-transparent dark:from-[rgba(251,191,36,0.2)]`,
-        label: "text-card-foreground",
-        value: "text-card-foreground",
-        icon: "text-card-foreground",
-        iconWrapper:
-          "bg-[rgba(245,158,11,0.15)] dark:bg-[rgba(251,191,36,0.25)]",
-      },
-      neutral: {
-        card: baseCardClass,
-        label: "text-muted-foreground",
-        value: "text-card-foreground",
-        icon: "text-muted-foreground",
-        iconWrapper: "bg-muted",
-      },
-    };
-
+    const count = loading
+      ? columns
+      : Math.min(columns, Math.max(1, items.length));
     return (
       <div
         ref={ref}
-        style={mergeStyles(dot("w-full"), resolveDot(dotProp), style)}
+        aria-busy={loading || undefined}
+        style={mergeStyles(
+          cardBounds,
+          {
+            ...dot("w-full"),
+            containerType: "inline-size",
+            containerName: "hua-stats",
+          },
+          resolveDot(dotProp),
+          style,
+        )}
         {...props}
       >
         <style href="hua-ui-stats-panel-responsive" precedence="hua-ui">
@@ -167,11 +161,12 @@ export const StatsPanel = React.forwardRef<HTMLDivElement, StatsPanelProps>(
         )}
         <div
           data-hua-stats-panel-columns=""
+          data-count={count}
           style={
             {
               ...dot("grid gap-5"),
-              "--hua-ui-stats-panel-large-columns": Math.min(columns, 2),
-              "--hua-ui-stats-panel-columns": columns,
+              "--hua-ui-stats-panel-large-columns": Math.min(count, 2),
+              "--hua-ui-stats-panel-columns": count,
             } as React.CSSProperties
           }
         >
@@ -187,69 +182,78 @@ export const StatsPanel = React.forwardRef<HTMLDivElement, StatsPanelProps>(
                     height: "auto",
                   }}
                 >
-                  <div style={dot("mb-2 h-4 w-20 rounded bg-muted/80")} />
-                  <div style={dot("mb-1 h-8 w-24 rounded bg-muted/80")} />
-                  <div style={dot("h-3 w-32 rounded bg-muted/80")} />
+                  <CardPlaceholder height="1rem" style={dot("mb-2 w-20")} />
+                  <CardPlaceholder height="2rem" style={dot("mb-1 w-24")} />
+                  <CardPlaceholder height="0.75rem" style={dot("w-32")} />
                 </Skeleton>
               ))
-            : items.map((item, index) => (
-                <div
-                  key={index}
-                  style={dot(
-                    `rounded-xl transition-all duration-200 p-6 ${accentStyles[item.accent ?? "neutral"].card}`,
-                  )}
-                >
+            : items.map((item, index) => {
+                const palette = panelColors[item.accent ?? "neutral"];
+                const neutral = !item.accent || item.accent === "neutral";
+                return (
                   <div
-                    style={dot("mb-3 flex items-start justify-between gap-4")}
+                    key={index}
+                    style={{
+                      ...cardBounds,
+                      ...dot("rounded-xl p-6 border"),
+                      color: ink,
+                      borderColor: neutral
+                        ? "var(--color-border,#dce1e7)"
+                        : palette.defaultBorder,
+                      backgroundColor: neutral ? surface : palette.defaultBg,
+                    }}
                   >
                     <div
-                      style={dot(
-                        `text-sm font-medium ${accentStyles[item.accent ?? "neutral"].label}`,
-                      )}
+                      style={dot("mb-3 flex items-start justify-between gap-4")}
                     >
-                      {item.label}
-                    </div>
-                    {item.icon && (
                       <div
-                        style={dot(
-                          `inline-flex h-10 w-10 items-center justify-center rounded-xl text-base font-semibold ${accentStyles[item.accent ?? "neutral"].iconWrapper} ${accentStyles[item.accent ?? "neutral"].icon}`,
-                        )}
+                        style={{
+                          ...dot("text-sm font-medium"),
+                          color: secondaryInk,
+                        }}
                       >
-                        {item.icon}
+                        {item.label}
+                      </div>
+                      {item.icon && (
+                        <div
+                          style={{
+                            ...dot(
+                              "inline-flex h-10 w-10 items-center justify-center rounded-xl text-base font-semibold",
+                            ),
+                            backgroundColor: palette.iconBg,
+                            color: palette.iconText,
+                          }}
+                        >
+                          {item.icon}
+                        </div>
+                      )}
+                    </div>
+                    <CardValue style={dot("mb-2")}>{item.value}</CardValue>
+                    {item.description && (
+                      <div
+                        style={{ ...dot("mt-1 text-xs"), color: secondaryInk }}
+                      >
+                        {item.description}
+                      </div>
+                    )}
+                    {item.trend && item.trendValue && (
+                      <div
+                        style={{
+                          ...dot("mt-2 flex items-center gap-1 text-xs"),
+                          color:
+                            item.trend === "up" || item.trend === "down"
+                              ? trendInk(item.trend === "up")
+                              : secondaryInk,
+                        }}
+                      >
+                        {item.trend === "up" && "↑"}
+                        {item.trend === "down" && "↓"}
+                        {item.trendValue}
                       </div>
                     )}
                   </div>
-                  <div
-                    style={dot(
-                      `text-2xl font-semibold leading-tight mb-2 ${accentStyles[item.accent ?? "neutral"].value}`,
-                    )}
-                  >
-                    {item.value}
-                  </div>
-                  {item.description && (
-                    <div style={dot("mt-1 text-xs text-muted-foreground")}>
-                      {item.description}
-                    </div>
-                  )}
-                  {item.trend && item.trendValue && (
-                    <div
-                      style={dot(
-                        `mt-2 flex items-center gap-1 text-xs ${
-                          item.trend === "up"
-                            ? "text-green-600"
-                            : item.trend === "down"
-                              ? "text-red-600"
-                              : "text-muted-foreground"
-                        }`,
-                      )}
-                    >
-                      {item.trend === "up" && "↑"}
-                      {item.trend === "down" && "↓"}
-                      {item.trendValue}
-                    </div>
-                  )}
-                </div>
-              ))}
+                );
+              })}
         </div>
       </div>
     );

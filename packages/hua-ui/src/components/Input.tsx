@@ -145,7 +145,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const base = useMemo(
       () =>
         mergeStyles(
-          { transition: TRANSITIONS.normal },
+          { boxSizing: "border-box", transition: TRANSITIONS.normal },
           inputVariantStyles({ variant, rounded, size }) as CSSProperties,
           VARIANT_EXTRAS[variant],
           hasIcon

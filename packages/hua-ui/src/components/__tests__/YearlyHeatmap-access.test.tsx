@@ -77,3 +77,42 @@ describe("YearlyHeatmap daily text alternative", () => {
     ).toBe(0);
   });
 });
+
+it("contains the year strip in a shrinkable card while retaining caller rules", () => {
+  const { container, rerender } = render(
+    <YearlyHeatmap
+      data={{}}
+      className="client"
+      style={{ width: "100%" }}
+      labels={{ title: "Activity".repeat(15), more: "More".repeat(20) }}
+    />,
+  );
+  const card = container.querySelector(".client")!;
+  const scope = Array.from(card.classList).find((name) =>
+    name.startsWith("hua-year-"),
+  );
+  expect(scope).toBeTruthy();
+  const css = Array.from(
+    document.querySelectorAll("style"),
+    (sheet) => sheet.textContent,
+  ).join("");
+  const frame = css.split(":where(." + scope + "){")[1]?.split("}")[0];
+  expect(frame).toContain("min-width:0");
+  expect(frame).toContain("box-sizing:border-box");
+  expect(card).toHaveStyle({ width: "100%" });
+  expect(card.querySelector("details")?.previousElementSibling).toHaveClass(
+    "hua-year-scroll",
+  );
+  expect(card.querySelector("h3")).not.toHaveAttribute("style");
+  rerender(
+    <YearlyHeatmap
+      data={{}}
+      className="client"
+      dot="p-4"
+      style={{ paddingLeft: 3 }}
+    />,
+  );
+  expect(card).toHaveStyle({ paddingLeft: "3px" });
+  rerender(<YearlyHeatmap data={{}} className="client" dot="p-4" />);
+  expect(card).toHaveStyle({ paddingLeft: "16px" });
+});

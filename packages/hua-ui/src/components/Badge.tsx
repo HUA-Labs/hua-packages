@@ -1,4 +1,5 @@
 "use client";
+import { badgeLayout, composeBadgeStyle } from "./badge-layout";
 
 import { useControlFocus } from "./useControlFocus";
 import React, { useState, useMemo } from "react";
@@ -62,11 +63,11 @@ function badgeCallerClassName(value: unknown): string | undefined {
 }
 
 const badgeBaseStyles = dotVariants({
-  base: "inline-flex items-center border px-2.5 py-0.5 text-xs font-semibold",
+  base: `${badgeLayout} border px-2.5 py-0.5 text-xs font-semibold`,
   variants: {
     variant: {
       default:
-        "bg-[var(--badge-default-bg,var(--color-foreground,#0a161a))] text-[var(--badge-default-text,var(--color-background,#fff))]",
+        "bg-[var(--badge-default-bg,#262626)] text-[var(--badge-default-text,#fafafa)]",
       secondary:
         "bg-[var(--badge-secondary-bg,var(--color-secondary,#dae2e5))] text-[var(--badge-secondary-text,var(--color-secondary-foreground,#0a161a))]",
       destructive:
@@ -193,10 +194,9 @@ const Badge = React.memo(
               : undefined,
           focus.pointer ? { outline: "none" } : undefined,
           isFocused ? FOCUS_RING_CONTROL : undefined,
-          resolveDot(dotProp),
         ];
-        if (!inlineClassName) return mergeStyles(...layers, style);
-        const inline = mergeStyles(...layers);
+        if (!inlineClassName) return composeBadgeStyle(layers, dotProp, style);
+        const inline = mergeStyles(...layers, resolveDot(dotProp));
         bindInlineDotVariables(
           inline,
           BADGE_INLINE_PROPERTIES,

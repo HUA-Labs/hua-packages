@@ -72,6 +72,7 @@ export const CAPABILITY_MATRIX: Record<
   isolation: { web: "native", native: "unsupported", flutter: "unsupported" },
   gradient: { web: "native", native: "unsupported", flutter: "recipe-only" },
   bgClip: { web: "native", native: "unsupported", flutter: "unsupported" },
+  boxSizing: { web: "native", native: "unsupported", flutter: "unsupported" },
   fontSmoothing: {
     web: "native",
     native: "unsupported",
@@ -93,7 +94,7 @@ export const CAPABILITY_MATRIX: Record<
   display: { web: "native", native: "approximate", flutter: "approximate" }, // only flex/none (RN), flex/inline-flex (Flutter)
   visibility: { web: "native", native: "unsupported", flutter: "native" }, // Flutter: recipe.visible
   pointerEvents: { web: "native", native: "native", flutter: "unsupported" },
-  flexShrinkDetail: { web: "native", native: "native", flutter: "unsupported" },
+  flexShrinkDetail: { web: "native", native: "native", flutter: "native" },
   alignSelfDetail: { web: "native", native: "native", flutter: "unsupported" },
   textIndent: { web: "native", native: "unsupported", flutter: "unsupported" },
   textDecorationDetail: {
@@ -308,6 +309,7 @@ export const PROPERTY_TO_FAMILY: Record<string, string> = {
   backgroundImage: "gradient",
   // Phase 0: web-only property families
   backgroundClip: "bgClip",
+  boxSizing: "boxSizing",
   WebkitBackgroundClip: "bgClip",
   WebkitFontSmoothing: "fontSmoothing",
   MozOsxFontSmoothing: "fontSmoothing",

@@ -1,14 +1,34 @@
 # @hua-labs/dot AI Guide
 
-Start with the host you are building for. For Web inline styles, try
+[Install Dot](./README.md#installation) and [run one card through five outputs](./README.md#one-card-five-outputs).
+Use Web, React Native or Flutter for runtime data. For SwiftUI and Jetpack
+Compose, pass the same JSON to `dot-codegen --target swift` or
+`dot-codegen --target compose` during the build.
+
+The install commands pin a reproducible baseline. Core 0.4.1 pairs with
+AOT 0.3.1, LSP 0.2.1 and MCP 0.3.1.
+The candidate set is Core 0.5.0, AOT 0.3.2, LSP 0.3.0 and MCP 0.3.2.
+Check availability before upgrading. Run
+`npm ls @hua-labs/dot @hua-labs/dot-aot @hua-labs/dot-lsp @hua-labs/dot-mcp`
+in each installation. Updating the app alone can leave tools resolving
+tokens with a different Core.
+
+Check the installed version before generating files. With npm
+`0.4.1`, the card's generated Swift and Kotlin omit the maximum width.
+Use `text-base` for 16px on the default scale. The 0.5.0 candidate resolves
+`text-[16px]` as a font size and supports [numeric flex factors](#flex-children)
+such as `grow-2`. See [generated text limits](./README.md#text-styles-and-limits-in-generated-swiftui-and-compose-code)
+and the [Compose row example](#compose-row-from-json-to-text).
+
+For Web inline styles, try
 `dot("p-4")` for `{ padding: "16px" }`. When the browser should handle hover
 or breakpoints, generate a CSS class. When your component owns interaction
 state, use `dotMap()` and apply the state buckets from that component.
 
-For React Native, resolve with `target: "native"` or import from
-`@hua-labs/dot/native`. For Flutter, import from `@hua-labs/dot/flutter` and
-pass its recipe data to your renderer. On either target, use `dotExplain()`
-to see which properties were kept, dropped, or approximated for your input.
+For React Native styles, import `dot` from `@hua-labs/dot/native`. For Flutter
+recipes, import it from `@hua-labs/dot/flutter`. To inspect either adapter
+from Node, import `dotExplain` from the default `@hua-labs/dot` entry and
+pass `target: "native"` or `target: "flutter"`.
 
 ## Start with MCP when it is connected
 
@@ -18,6 +38,10 @@ tools and supported routes. Try `dot_validate({ input: "p-4", target: "web" })`
 to check a token or `dot_css({ input: "p-4 md:p-8" })` for responsive CSS.
 Use the same project settings as the app. Run the style in the app when
 your task depends on the rendered result.
+
+For a single card, the MCP diagnostics give you a quick inspection. For a batch
+of candidate styles, use the SDK in one process so you can compare structured
+results with your project tokens. For Web classes, see the [same-input comparison of runtime and build CSS](./README.md#which-css-entry-point-should-i-use).
 
 If MCP is unavailable, use `dotExplain()` for diagnostics or the local
 `@hua-labs/dot/class` entry for CSS. The examples below work with those
@@ -78,7 +102,20 @@ rather than inferring them from Dot options or class media rules.
 
 ### React Native
 
-```tsx
+In the app, the native entry returns a style object with numeric spacing.
+
+```js
+import { dot } from "@hua-labs/dot/native";
+
+const cardStyle = dot("p-4"); // { padding: 16 }
+```
+
+For a capability report, run this example in a Node script using the default
+package export. A bundler selecting the `react-native` condition loads the
+native entry, which omits `dotExplain`. An MCP client can request the same
+report with `dot_explain` and `target: "native"`.
+
+```js
 import { dotExplain } from "@hua-labs/dot";
 
 const { styles, report } = dotExplain(
@@ -102,6 +139,31 @@ const recipe = dot("p-4 bg-blue-500 rounded-lg", { target: "flutter" });
 Hand the resulting recipe to your Flutter renderer for padding, decoration,
 layout, and text style. Use the Flutter wire helper when you need to pass it
 as versioned JSON.
+
+### Flex children
+
+Use the 0.5.0 candidate for these factors and the Compose row below.
+Regenerate Flutter wire data and Swift and Kotlin files with matching tools.
+Core 0.4.1 omits child factors and the generated row layout helpers.
+
+```ts
+import { dot } from "@hua-labs/dot";
+import { createFlutterRecipeWire } from "@hua-labs/dot/flutter";
+
+const first = dot("basis-20 grow"); // 80px at the default scale
+const second = dot("basis-[120px] grow-2 shrink-10");
+const fractional = createFlutterRecipeWire("grow-[0.25] shrink-[0.25]");
+```
+
+Use nonnegative finite integers or bracketed decimals for growth and shrinkage.
+The default scale has no `basis-30`. Use `basis-[120px]` for that length.
+Check a token alone with `dot(token)` (an empty object means no style for
+these inputs). Completion suggestions are examples. For Flutter, inspect
+`metadata.dropped` for unsupported units. The wire carries the factors in
+`recipe.flexChild`. The parent layout must allocate space using those values.
+[Flutter Flexible.flex](https://api.flutter.dev/flutter/widgets/Flexible/flex.html)
+requires an integer. Fractional growth omits both compatibility hints
+(`flex` and `flexFit`). Use the original factors without rounding.
 
 ### Web Class Mode
 
@@ -220,6 +282,70 @@ Codegen consumes representable IR and emits source. IR fields, omitted values,
 Swift/Compose text, compiler acceptance and device geometry are separate results;
 see [code generation](./DETAILED_GUIDE.md#build-time-code-generation).
 Check the compiler or renderer when your task depends on that result.
+
+### Compose row from JSON to Text
+
+With `@hua-labs/dot` installed, save this as `menu.json` in the consumer root.
+
+```json
+{
+  "styles": {
+    "menuRow": "flex flex-row gap-3",
+    "dish": "w-[88px] h-[88px] shrink-0",
+    "remaining": "grow basis-0",
+    "dishTitle": "text-base font-bold line-clamp-2"
+  }
+}
+```
+
+Generate into a fresh directory and include the resulting `DotStyles.kt`
+in your Compose source set. Regenerating replaces the style file, so combine
+your styles in one input when adding to an existing project.
+
+```sh
+mkdir generated
+./node_modules/.bin/dot-codegen --target compose --input menu.json --output generated
+```
+
+In a separate Kotlin file, pass one flex descriptor per direct child in
+content order. Give this horizontal layout a bounded width. The fixed box
+supports intrinsic measurement for its automatic basis.
+
+```kotlin
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.dp
+import com.hualabs.dot.generated.DotStyles
+
+@Composable
+fun MenuRow(title: String) {
+    with(DotStyles) {
+        Layout(
+            modifier = Modifier.width(256.dp),
+            measurePolicy = dotMenuRowMeasurePolicy(listOf(dotDishFlex, dotRemainingFlex)),
+            content = {
+                Box(Modifier.dotDish().background(Color.LightGray))
+                Text(
+                    text = title,
+                    style = dotDishTitleTextStyle,
+                    maxLines = dotDishTitleMaxLines,
+                    overflow = dotDishTitleOverflow
+                )
+            }
+        )
+    }
+}
+```
+
+At 256 dp the title gets 156 dp after the 88 dp box and 12 dp gap.
+If you wrap the title and price in a single `Column`, keep two descriptors.
+Pass the generated line limit and overflow to `Text` inside that column.
 
 ### Inline Styles Cannot Express Selectors
 

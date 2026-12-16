@@ -7,9 +7,33 @@ import {
 
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
-import { formatRelativeTime } from "../../lib/utils";
+import { RelativeTime } from "./RelativeTime";
 import { Icon } from "../Icon";
 import type { IconName } from "../../lib/icons";
+import { webRecipeStyle } from "../web-recipe-style";
+
+const itemLink = webRecipeStyle("dashboard-item-link", {
+  display: "block",
+  textDecoration: "none",
+});
+const itemButton = webRecipeStyle("dashboard-item-button", {
+  display: "block",
+  width: "100%",
+  padding: 0,
+  border: 0,
+  background: "none",
+  color: "inherit",
+  font: "inherit",
+  textAlign: "inherit",
+  cursor: "pointer",
+});
+const emptyIcon = webRecipeStyle("dashboard-empty-icon", {
+  display: "block",
+  width: "3rem",
+  height: "3rem",
+  margin: "0 auto 0.75rem",
+  color: "var(--color-muted-foreground, #9ca3af)",
+});
 
 /**
  * NotificationItem 인터페이스
@@ -297,18 +321,11 @@ const NotificationRow: React.FC<NotificationRowProps> = ({ locale, item }) => {
         <div style={ITEM_CONTENT}>
           <div style={ITEM_HEADER}>
             <span style={ITEM_TITLE}>{item.title}</span>
-            <time
-              dateTime={
-                item.timestamp instanceof Date
-                  ? item.timestamp.toISOString()
-                  : typeof item.timestamp === "string"
-                    ? item.timestamp
-                    : undefined
-              }
+            <RelativeTime
+              timestamp={item.timestamp}
+              locale={locale}
               style={ITEM_TIME}
-            >
-              {formatRelativeTime(item.timestamp, locale)}
-            </time>
+            />
           </div>
           <p style={ITEM_MESSAGE}>{item.message}</p>
         </div>
@@ -318,31 +335,23 @@ const NotificationRow: React.FC<NotificationRowProps> = ({ locale, item }) => {
 
   if (item.href) {
     return (
-      <a href={item.href} style={{ display: "block", textDecoration: "none" }}>
-        {content}
-      </a>
+      <>
+        {itemLink.resource}
+        <a href={item.href} className={itemLink.id}>
+          {content}
+        </a>
+      </>
     );
   }
 
   if (item.onClick) {
     return (
-      <button
-        type="button"
-        onClick={item.onClick}
-        style={{
-          display: "block",
-          width: "100%",
-          padding: 0,
-          border: 0,
-          background: "none",
-          color: "inherit",
-          font: "inherit",
-          textAlign: "inherit",
-          cursor: "pointer",
-        }}
-      >
-        {content}
-      </button>
+      <>
+        {itemButton.resource}
+        <button type="button" onClick={item.onClick} className={itemButton.id}>
+          {content}
+        </button>
+      </>
     );
   }
 
@@ -431,7 +440,13 @@ export const NotificationCard = React.forwardRef<
     const hasMore = maxItems && items.length > maxItems;
 
     const rootStyle = useMemo(
-      () => mergeStyles(CARD_BASE, resolveDot(dotProp), style),
+      () =>
+        mergeStyles(
+          { overflowWrap: "anywhere" },
+          CARD_BASE,
+          resolveDot(dotProp),
+          style,
+        ),
       [dotProp, style],
     );
 
@@ -474,17 +489,12 @@ export const NotificationCard = React.forwardRef<
           emptyState
         ) : (
           <div style={EMPTY_STATE}>
-            <span
-              style={{
-                display: "block",
-                width: "3rem",
-                height: "3rem",
-                margin: "0 auto 0.75rem",
-                color: "var(--color-muted-foreground, #9ca3af)",
-              }}
-            >
-              <Icon name="bell" size={48} />
-            </span>
+            <>
+              {emptyIcon.resource}
+              <span className={emptyIcon.id}>
+                <Icon name="bell" size={48} />
+              </span>
+            </>
             <p style={EMPTY_MESSAGE}>{emptyMessage}</p>
           </div>
         )}

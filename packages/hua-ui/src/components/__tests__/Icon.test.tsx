@@ -8,6 +8,7 @@ import {
   SuccessIcon,
   ErrorIcon,
 } from "../Icon";
+import { getIconsaxIconSync } from "../../lib/iconsax-loader";
 import { IconProvider } from "../Icon/IconProvider";
 import {
   registerIconsaxResolver,
@@ -23,6 +24,22 @@ afterEach(() => {
 });
 
 describe("Icon", () => {
+  it("switches the existing bookmark between essential Iconsax line and bold", () => {
+    registerIconsaxResolver((name, variant) =>
+      getIconsaxIconSync(name, variant === "bold" ? "bold" : "line"),
+    );
+    const bookmark = (variant: "line" | "bold") => (
+      <IconProvider set="iconsax" iconsaxVariant={variant}>
+        <Icon name="bookmark" />
+      </IconProvider>
+    );
+    const { container, rerender } = render(bookmark("line"));
+    expect(container.querySelector('path[stroke="currentColor"]')).toBeTruthy();
+    rerender(bookmark("bold"));
+    expect(container.querySelector('path[fill="currentColor"]')).toBeTruthy();
+    expect(container.querySelector("path[stroke]")).toBeNull();
+  });
+
   it("should render a span element", () => {
     const { container } = render(<Icon name="heart" />);
     const span = container.querySelector("span");
@@ -290,7 +307,7 @@ describe("Icon", () => {
     },
   );
 
-  it.each(["upload", "download", "bell", "rocket"] as const)(
+  it.each(["upload", "github", "bell", "rocket"] as const)(
     "falls back to verified Phosphor for unsupported Iconsax icon %s",
     async (name) => {
       vi.stubEnv("NODE_ENV", "development");

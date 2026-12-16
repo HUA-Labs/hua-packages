@@ -84,7 +84,6 @@ describe('Wave 2: token combinations', () => {
 
   it('combines basis with flex', () => {
     expect(dot('basis-1/2 flex-1')).toEqual({
-      flexBasis: '50%',
       flex: '1 1 0%',
     });
   });
@@ -378,8 +377,8 @@ describe('Wave 2: capabilities integration', () => {
     expect(getCapability('pointerEvents', 'native')).toBe('native');
   });
 
-  it('reports flexShrink as unsupported on flutter', () => {
-    expect(getCapability('flexShrink', 'flutter')).toBe('unsupported');
+  it('reports flexShrink as supported on flutter', () => {
+    expect(getCapability('flexShrink', 'flutter')).toBe('native');
   });
 
   it('reports alignSelf as unsupported on flutter', () => {
@@ -455,9 +454,9 @@ describe('Wave 2: dotExplain reports dropped props correctly', () => {
     expect(result.report._dropped ?? []).not.toContain('pointerEvents');
   });
 
-  it('reports flexShrink as dropped on flutter', () => {
+  it('preserves flexShrink on flutter', () => {
     const result = dotExplain('shrink-0', { target: 'flutter' });
-    expect(result.report._dropped).toContain('flexShrink');
+    expect(result.report._dropped ?? []).not.toContain('flexShrink');
   });
 
   it('reports alignSelf as dropped on flutter', () => {

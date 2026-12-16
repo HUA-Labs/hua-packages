@@ -56,6 +56,10 @@ const Pressable = React.forwardRef<HTMLButtonElement, PressableProps>(
   ) => {
     const [isHovered, setIsHovered] = useState(false);
     const [isPressed, setIsPressed] = useState(false);
+    // A button disabled mid-press may never receive mouseup.
+    React.useEffect(() => {
+      if (disabled) setIsPressed(false);
+    }, [disabled]);
     const childArray = asChild ? React.Children.toArray(children) : [];
     const slottableChild =
       childArray.length === 1 && React.isValidElement(childArray[0])

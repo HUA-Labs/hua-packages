@@ -5,12 +5,33 @@ import { render } from "@testing-library/react";
 import { createDotConfig } from "@hua-labs/dot";
 import { dotFlush, dotReset } from "@hua-labs/dot/class";
 import { afterEach, describe, expect, it } from "vitest";
+import { Input } from "../Input";
 import { Box } from "../Box";
 import { WebStylesProvider } from "../WebStylesProvider";
 
 afterEach(() => dotReset());
 
 describe("Box web styles", () => {
+  it("keeps hoisted Dot and input rules between reset and utilities", () => {
+    const html = renderToString(
+      <WebStylesProvider>
+        <Box dot="p-4 md:p-8">
+          <Input />
+        </Box>
+      </WebStylesProvider>,
+    );
+    const rules = Array.from(html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g))
+      .map((match) => match[1])
+      .filter((css) => css.includes("@layer hua-ui."));
+    expect(rules.join("")).toContain("@layer hua-ui.dot {");
+    expect(rules.join("")).toContain("@layer hua-ui.dot-defaults {");
+    for (const css of rules) {
+      expect(css).toMatch(
+        /^@layer theme, base, components, utilities;\s*@layer components \{/,
+      );
+    }
+  });
+
   it("emits one rule bundle per input and request without using the global buffer", () => {
     const tree = (
       <WebStylesProvider>

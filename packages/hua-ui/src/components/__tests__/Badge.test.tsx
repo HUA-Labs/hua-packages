@@ -17,10 +17,10 @@ describe("Badge", () => {
     // CSS variable values can't be resolved by JSDOM — check via getAttribute
     expect(badge).toBeInTheDocument();
     expect(badge?.getAttribute("style")).toContain(
-      "var(--badge-default-bg,var(--color-foreground,#0a161a))",
+      "var(--badge-default-bg,#262626)",
     );
     expect(badge?.getAttribute("style")).toContain(
-      "var(--badge-default-text,var(--color-background,#fff))",
+      "var(--badge-default-text,#fafafa)",
     );
   });
 

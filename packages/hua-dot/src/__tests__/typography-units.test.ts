@@ -91,7 +91,11 @@ describe("configured typography units across public targets", () => {
           height: 32 / 24,
         });
         const ir = resolveToIR([{ name: "policy", input }])[0]!;
-        expect(ir.typography).toEqual({ fontSize: 24, lineHeight: 32 / 24 });
+        expect(ir.typography).toEqual({
+          fontSize: 24,
+          lineHeight: 32 / 24,
+          lineHeightPx: 32,
+        });
         expect(new SwiftEmitter().emit(ir)).toContain(".lineSpacing(8)");
       }
     },
@@ -106,6 +110,7 @@ describe("configured typography units across public targets", () => {
     expect(toIR("policy", "", style, { remBase: 20 }).typography).toEqual({
       fontSize: 30,
       lineHeight: 40 / 30,
+      lineHeightPx: 40,
     });
   });
 
@@ -125,16 +130,39 @@ describe("configured typography units across public targets", () => {
     ).toBe(1.5);
   });
 
-  it("keeps the existing adapter em/remBase convention, without claiming CSS em inheritance", () => {
-    expect(
-      adaptNative({ fontSize: "1.5em", lineHeight: "1.5" }).lineHeight,
-    ).toBe(36);
-    expect(
-      adaptFlutter({ fontSize: "1.5em", lineHeight: "2em" }).textStyle?.height,
-    ).toBe(32 / 24);
-    expect(
-      toIR("policy", "", { fontSize: "1.5em", lineHeight: "2em" }).typography
-        ?.lineHeight,
-    ).toBe(32 / 24);
+  it.each([
+    "abcpx",
+    "2xpx",
+    "abcrem",
+    "2xrem",
+    "-2em",
+    "-1px",
+    "-20%",
+    "1e309rem",
+  ])("omits invalid Flutter leading %s and preserves the font", (value) => {
+    expect(flutterDot(`text-2xl leading-[${value}]`).textStyle).toEqual({
+      fontSize: 24,
+    });
+  });
+
+  it.each(["0px", "0rem", "0em"])(
+    "preserves zero Flutter leading %s",
+    (value) => {
+      expect(flutterDot(`text-2xl leading-[${value}]`).textStyle).toEqual({
+        fontSize: 24,
+        height: 0,
+      });
+    },
+  );
+
+  it("resolves em leading against the converted font size", () => {
+    const style = { fontSize: "1.5em", lineHeight: "2em" };
+    expect(adaptNative({ ...style, lineHeight: "1.5" }).lineHeight).toBe(36);
+    expect(adaptNative(style).lineHeight).toBe(48);
+    expect(adaptFlutter(style).textStyle?.height).toBe(2);
+    expect(toIR("policy", "", style).typography).toEqual({
+      fontSize: 24,
+      lineHeight: 2,
+    });
   });
 });

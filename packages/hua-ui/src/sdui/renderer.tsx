@@ -95,11 +95,11 @@ function isLegacyCondition(condition: unknown): condition is SDUICondition {
   );
 }
 
-function getNodeKey(node: SDUIRuntimeNode, index: number): string {
+function getNodeKey(node: SDUIRuntimeNode): string | undefined {
   const legacyKey = (node as SDUINode).key;
   if (legacyKey) return legacyKey;
   const v1Id = "id" in node ? node.id : undefined;
-  return v1Id || `child-${index}`;
+  return v1Id || undefined;
 }
 
 function NodeRenderer({ node, registry, decorateNode }: NodeRendererProps) {
@@ -224,7 +224,7 @@ function NodeRendererInner({
     } else if (Array.isArray(node.children)) {
       children = node.children.map((child, index) => (
         <NodeRenderer
-          key={getNodeKey(child, index)}
+          key={getNodeKey(child) ?? `child-${index}`}
           node={child}
           registry={registry}
           decorateNode={decorateNode}
@@ -379,7 +379,12 @@ export function SDUIRenderer({
 
   return (
     <SDUIContextInternal.Provider value={contextValue}>
-      <NodeRenderer node={rootNode} registry={registry} decorateNode={decorateNode} />
+      <NodeRenderer
+        key={getNodeKey(rootNode)}
+        node={rootNode}
+        registry={registry}
+        decorateNode={decorateNode}
+      />
     </SDUIContextInternal.Provider>
   );
 }

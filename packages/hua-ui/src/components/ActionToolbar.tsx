@@ -311,7 +311,7 @@ const ActionToolbarComponent = React.forwardRef<
           onClick={action.onClick}
           disabled={action.disabled || loading}
           dot={[
-            "w-full sm:w-auto flex-1 sm:flex-initial",
+            "w-full sm:w-auto flex-1 sm:flex-initial max-w-full min-w-0 h-auto min-h-[44px] box-border",
             Object.prototype.hasOwnProperty.call(action, "dot")
               ? action.dot
               : action.className,
@@ -325,8 +325,24 @@ const ActionToolbarComponent = React.forwardRef<
               dot="h-4 w-4 sm:h-3.5 sm:w-3.5 mr-1 sm:mr-1.5"
             />
           )}
-          <span className={desktopLabel.className}>{action.label}</span>
-          <span className={mobileLabel.className}>
+          <span
+            className={desktopLabel.className}
+            style={{
+              minWidth: 0,
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+            }}
+          >
+            {action.label}
+          </span>
+          <span
+            className={mobileLabel.className}
+            style={{
+              minWidth: 0,
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+            }}
+          >
             {action.labelMobile || action.label}
           </span>
           {action.badge && action.badge.count > 0 && (
@@ -384,7 +400,14 @@ const ActionToolbarComponent = React.forwardRef<
                   name={allSelected ? "square" : "check"}
                   dot="h-4 w-4 sm:h-3.5 sm:w-3.5 mr-1 sm:mr-1.5"
                 />
-                <span className={desktopLabel.className}>
+                <span
+                  className={desktopLabel.className}
+                  style={{
+                    minWidth: 0,
+                    whiteSpace: "normal",
+                    overflowWrap: "anywhere",
+                  }}
+                >
                   {allSelected
                     ? english
                       ? "Clear all"
@@ -393,7 +416,14 @@ const ActionToolbarComponent = React.forwardRef<
                       ? "Select all"
                       : "전체 선택"}
                 </span>
-                <span className={mobileLabel.className}>
+                <span
+                  className={mobileLabel.className}
+                  style={{
+                    minWidth: 0,
+                    whiteSpace: "normal",
+                    overflowWrap: "anywhere",
+                  }}
+                >
                   {allSelected
                     ? english
                       ? "Clear"

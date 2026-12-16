@@ -92,6 +92,7 @@ describe("core dot conformance", () => {
           dot="bg-blue-500 opacity-50 px-2"
           style={{ backgroundColor: "rgb(1, 2, 3)", opacity: 0.25 }}
           variant="destructive"
+          hover="scale"
         >
           Action
         </Button>
@@ -114,7 +115,7 @@ describe("core dot conformance", () => {
 
     fireEvent.mouseEnter(action);
     expect(action).toHaveStyle({
-      opacity: "0.9",
+      opacity: "0.25",
       transform: "scale(1.015)",
     });
     fireEvent.mouseDown(action);

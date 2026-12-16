@@ -88,6 +88,54 @@ function highlightCode(code: string, language: string | undefined): string {
   }
 }
 
+interface WrapPreference {
+  wrap: boolean;
+  onWrapChange: (wrap: boolean) => void;
+  wrapLabel?: string;
+}
+
+const WrapContext = React.createContext<WrapPreference | null>(null);
+
+/** Share a controlled reading preference without storing it in the UI library. */
+export function CodeBlockWrapProvider({
+  children,
+  ...value
+}: React.PropsWithChildren<WrapPreference>) {
+  return <WrapContext.Provider value={value}>{children}</WrapContext.Provider>;
+}
+
+function useScrollFade(wrap: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const scroller = ref.current;
+    if (!scroller || wrap) return;
+    const update = () => {
+      const max = scroller.scrollWidth - scroller.clientWidth;
+      const offset = Math.abs(scroller.scrollLeft);
+      const rtl = getComputedStyle(scroller).direction === "rtl";
+      const left = rtl ? max - offset : offset;
+      const start = left > 0.5 ? "transparent, black 16px" : "black";
+      const end =
+        max - left > 0.5 ? "black calc(100% - 16px), transparent" : "black";
+      scroller.style.maskImage =
+        max > 0 ? `linear-gradient(to right, ${start}, ${end})` : "";
+    };
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(scroller);
+    if (scroller.firstElementChild)
+      observer?.observe(scroller.firstElementChild);
+    return () => {
+      observer?.disconnect();
+      scroller.removeEventListener("scroll", update);
+      scroller.style.maskImage = "";
+    };
+  }, [wrap]);
+  return ref;
+}
+
 /**
  * CodeBlock 컴포넌트 Props
  */
@@ -111,6 +159,11 @@ export interface CodeBlockProps {
   headerVariant?: "mac" | "plain";
   /** Wrap long source lines while preserving whitespace and source numbering. */
   wrap?: boolean;
+  /** Offer a header toggle. Omit wrap for local state or control it with onWrapChange. */
+  showWrapToggle?: boolean;
+  onWrapChange?: (wrap: boolean) => void;
+  /** Accessible name and tooltip for the line wrap toggle. */
+  wrapLabel?: string;
   /** 복사 버튼 표시 여부 */
   showCopyButton?: boolean;
   /** 복사 성공 시 콜백 */
@@ -119,6 +172,8 @@ export interface CodeBlockProps {
   copySuccessMessage?: string;
   /** 복사 버튼의 접근성 이름/툴팁 (기본: Copy code) */
   copyLabel?: string;
+  /** Accessible name of the focusable code region, overriding filename and language. */
+  regionLabel?: string;
   /** 기존 프레젠테이션 또는 앱 semantic 토큰을 따르는 간결한 프레젠테이션 */
   variant?: "default" | "compact";
   /** CSS classes on the outer code block container */
@@ -173,11 +228,15 @@ export function CodeBlock({
   startLine = 1,
   lineNumberColumns,
   showHeader = true,
-  wrap = false,
+  wrap: controlledWrap,
+  showWrapToggle,
+  onWrapChange,
+  wrapLabel,
   showCopyButton = true,
   onCopy,
   copySuccessMessage,
   copyLabel = "Copy code",
+  regionLabel,
   variant = "default",
   headerVariant = variant === "compact" ? "plain" : "mac",
   className,
@@ -186,6 +245,16 @@ export function CodeBlock({
   maxHeight,
   theme = "dark",
 }: CodeBlockProps) {
+  const preference = React.useContext(WrapContext);
+  const [localWrap, setLocalWrap] = useState(false);
+  const shared =
+    controlledWrap === undefined && !onWrapChange ? preference : null;
+  const wrap = controlledWrap ?? shared?.wrap ?? localWrap;
+  const toggleLabel = wrapLabel ?? shared?.wrapLabel ?? "Wrap lines";
+  const canToggle =
+    (showWrapToggle ?? Boolean(shared || onWrapChange)) &&
+    (controlledWrap === undefined || Boolean(onWrapChange));
+  const scrollRef = useScrollFade(wrap);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const copied = copiedCode === code;
   const copyVersion = useRef(0);
@@ -295,10 +364,12 @@ export function CodeBlock({
           padding: "0.625rem 1rem",
         };
 
+  // Keep React on a single shorthand when toggling the wrapped padding override.
+  const body = resolveDot(compactLayout.roles.codeBody);
   const preStyle: React.CSSProperties = isCompact
     ? {
         ...resolveDot("m-0 min-w-full"),
-        ...resolveDot(compactLayout.roles.codeBody),
+        padding: `${body.paddingTop} ${body.paddingRight} ${body.paddingBottom} ${body.paddingLeft}`,
         boxSizing: "border-box",
         fontSize: "inherit",
         lineHeight: "inherit",
@@ -311,14 +382,22 @@ export function CodeBlock({
           padding: "1rem",
           fontSize: "0.875rem",
           lineHeight: "1.75",
-          overflowX: "auto",
+          width: "max-content",
+          minWidth: "100%",
+          boxSizing: "border-box",
+          margin: 0,
+          whiteSpace: "pre",
           color: "#c9d1d9",
         }
       : {
           padding: "1rem",
           fontSize: "0.875rem",
           lineHeight: "1.75",
-          overflowX: "auto",
+          width: "max-content",
+          minWidth: "100%",
+          boxSizing: "border-box",
+          margin: 0,
+          whiteSpace: "pre",
           color: "var(--color-foreground)",
         };
 
@@ -477,27 +556,83 @@ export function CodeBlock({
               </span>
             )}
           </div>
-          {showCopyButton && (
-            <CopyButton
-              copied={copied}
-              onClick={handleCopy}
-              theme={theme}
-              copySuccessMessage={copySuccessMessage}
-              copyLabel={copyLabel}
-              compact={isCompact}
-            />
+          {(canToggle || showCopyButton) && (
+            <div
+              style={{ display: "flex", flexShrink: 0, alignItems: "center" }}
+            >
+              {canToggle && (
+                <button
+                  type="button"
+                  title={toggleLabel}
+                  aria-label={toggleLabel}
+                  aria-pressed={wrap}
+                  onClick={() => {
+                    if (shared) shared.onWrapChange(!wrap);
+                    else {
+                      if (controlledWrap === undefined) setLocalWrap(!wrap);
+                      onWrapChange?.(!wrap);
+                    }
+                  }}
+                  style={{
+                    ...resolveDot(compactLayout.roles.copyAction),
+                    display: "inline-grid",
+                    placeItems: "center",
+                    border: 0,
+                    cursor: "pointer",
+                    color:
+                      isDark && !isCompact
+                        ? wrap
+                          ? "#c9d1d9"
+                          : "#8b949e"
+                        : wrap
+                          ? "var(--color-foreground)"
+                          : "var(--color-muted-foreground)",
+                    background: wrap
+                      ? "color-mix(in srgb, currentColor 12%, transparent)"
+                      : "transparent",
+                  }}
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M3 5h18M3 11h14a3.5 3.5 0 0 1 0 7h-5m3-3-3 3 3 3M3 18h4" />
+                  </svg>
+                </button>
+              )}
+              {showCopyButton && (
+                <CopyButton
+                  copied={copied}
+                  onClick={handleCopy}
+                  theme={theme}
+                  copySuccessMessage={copySuccessMessage}
+                  copyLabel={copyLabel}
+                  compact={isCompact}
+                />
+              )}
+            </div>
           )}
         </div>
       )}
 
       {/* 코드 영역 */}
       <div
+        ref={scrollRef}
         data-hua-code-scroll=""
-        role={isCompact ? "region" : undefined}
-        tabIndex={isCompact ? 0 : undefined}
+        role={isCompact || canToggle ? "region" : undefined}
+        tabIndex={isCompact || canToggle ? 0 : undefined}
         aria-label={
-          isCompact
-            ? filename || (language ? `${language} code` : "Code")
+          isCompact || canToggle
+            ? regionLabel ||
+              filename ||
+              (language ? `${language} code` : "Code")
             : undefined
         }
         style={{
@@ -515,7 +650,7 @@ export function CodeBlock({
                   width: "100%",
                   minWidth: 0,
                   margin: 0,
-                  padding: "var(--hua-code-padding, 0 1rem 1rem)",
+                  padding: `var(--hua-code-padding, ${preStyle.padding})`,
                   whiteSpace: "pre-wrap",
                   overflowWrap: "anywhere",
                   fontFamily:
@@ -528,6 +663,7 @@ export function CodeBlock({
             <code
               style={{
                 display: "block",
+                whiteSpace: wrap ? "pre-wrap" : "pre",
                 fontFamily: wrap ? "inherit" : "monospace",
               }}
             >

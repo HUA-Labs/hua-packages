@@ -7,6 +7,8 @@
  *   3. Style modifiers as View extensions (func dotCardBase() -> some View)
  */
 
+import { stackAlignment } from "./stack";
+import { SWIFT_FLEX, SWIFT_STACK } from "./swift-stack";
 import type { DotIR, IREdgeInsets, IRShadow, IRBorderRadius } from "./ir";
 import type { DotEmitter, CodegenTarget } from "./emitter";
 import { normalizeCodegenColor, normalizeCodegenRgb } from "./color";
@@ -109,6 +111,32 @@ function emitPadding(p: IREdgeInsets, indent: string): string {
   return `${indent}.padding(EdgeInsets(${parts.join(", ")}))`;
 }
 
+function emitFlexChild(child: DotIR["flexChild"]): string | undefined {
+  if (!child) return;
+  // A legacy flex number carries no basis. Prefer the resolved longhands.
+  const basis = "flexBasis" in child ? child.flexBasis : undefined;
+  const grow = child.flexGrow ?? child.flex;
+  const shrink = child.flexShrink;
+  if (basis === undefined && grow === undefined && shrink === undefined) return;
+
+  const amount =
+    typeof basis === "number"
+      ? basis
+      : typeof basis === "string" && basis.endsWith("%")
+        ? Number(basis.slice(0, -1))
+        : undefined;
+  const unit = typeof basis === "number" ? "points" : "percent";
+  const length =
+    amount !== undefined && Number.isFinite(amount) && amount >= 0
+      ? `.${unit}(${amount})`
+      : ".auto";
+  const factor = (value: number | undefined, fallback: number) =>
+    value !== undefined && Number.isFinite(value) && value >= 0
+      ? value
+      : fallback;
+  return `.dotFlexChild(grow: ${factor(grow, 0)}, shrink: ${factor(shrink, 1)}, basis: ${length})`;
+}
+
 function emitFrame(ir: DotIR, indent: string): string[] {
   const lines: string[] = [];
   const s = ir.sizing;
@@ -136,8 +164,32 @@ function emitFrame(ir: DotIR, indent: string): string[] {
     flexible.push(`maxHeight: ${fmtNum(s.maxHeight)}`);
   if (flexible.length) lines.push(`${indent}.frame(${flexible.join(", ")})`);
 
+  // The outer frame caps the proposal sent to the inner expanding frame.
+  const caps: string[] = [];
+  if (s.expandWidth && s.maxWidth !== undefined)
+    caps.push(`maxWidth: ${fmtNum(s.maxWidth)}`);
+  if (s.expandHeight && s.maxHeight !== undefined)
+    caps.push(`maxHeight: ${fmtNum(s.maxHeight)}`);
+  if (caps.length) lines.push(`${indent}.frame(${caps.join(", ")})`);
+
   return lines;
 }
+
+// Xcode 16 and older deployment targets retain the spacing approximation.
+const ABSOLUTE_LEADING = `private extension View {
+    @ViewBuilder
+    func dotAbsoluteLeading<Fallback: View>(_ points: CGFloat, fallback: (Self) -> Fallback) -> some View {
+#if compiler(>=6.2)
+        if #available(iOS 26, macOS 26, tvOS 26, watchOS 26, visionOS 26, *) {
+            self.lineHeight(.exact(points: points))
+        } else {
+            fallback(self)
+        }
+#else
+        fallback(self)
+#endif
+    }
+}`;
 
 function emitTypography(ir: DotIR, indent: string): string[] {
   const lines: string[] = [];
@@ -176,15 +228,14 @@ function emitTypography(ir: DotIR, indent: string): string[] {
     lines.push(`${indent}.tracking(${fmtNum(t.letterSpacing)})`);
   }
 
-  // Line height (as lineSpacing — approximate)
-  if (t.lineHeight !== undefined && t.lineHeight > 1) {
-    // SwiftUI lineSpacing is additional spacing, not multiplier
-    // Approximate: (multiplier - 1) * fontSize
-    const fontSize = t.fontSize ?? 16;
-    const spacing = (t.lineHeight - 1) * fontSize;
-    if (spacing > 0) {
-      lines.push(`${indent}.lineSpacing(${fmtNum(spacing)})`);
-    }
+  const spacing = ((t.lineHeight ?? 1) - 1) * (t.fontSize ?? 16);
+  const legacy = spacing > 0 ? `.lineSpacing(${fmtNum(spacing)})` : "";
+  if (t.lineHeightPx !== undefined) {
+    lines.push(
+      `${indent}.dotAbsoluteLeading(${fmtNum(t.lineHeightPx)}) { $0${legacy} }`,
+    );
+  } else if (legacy) {
+    lines.push(indent + legacy);
   }
 
   // Text decoration
@@ -225,6 +276,9 @@ function emitBorderRadius(radius: IRBorderRadius): string | undefined {
 
 export class SwiftEmitter implements DotEmitter {
   readonly target: CodegenTarget = "swift";
+  private hasAbsoluteLeading = false;
+  private hasStacks = false;
+  private hasFlexChildren = false;
   private fragments: string[] = [];
   private collectedColors: Map<string, string> = new Map(); // hex → name
 
@@ -236,10 +290,39 @@ export class SwiftEmitter implements DotEmitter {
     // Collect colors for palette
     this.collectColors(ir);
 
+    // The parent stack owns spacing between children.
+    for (const [axis, n] of [
+      ["Row", ir.layout?.rowGap ?? ir.layout?.gap],
+      ["Column", ir.layout?.columnGap ?? ir.layout?.gap],
+    ] as const) {
+      if (n !== undefined)
+        lines.push(
+          `    static var ${funcName}${axis}Gap: CGFloat { ${fmtNum(n)} }`,
+        );
+    }
+
+    const stack = stackAlignment(ir.layout);
+    if (stack) {
+      this.hasStacks = true;
+      const distribution = stack.main.replace(/^(flex|space)-/, "");
+      const cross =
+        stack.cross === "center" ? 0.5 : stack.cross === "flex-end" ? 1 : 0;
+      lines.push(
+        "    @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)",
+        `    static var ${funcName}Layout: some Layout {`,
+        `        DotStackLayout(row: ${stack.row}, gap: ${fmtNum(stack.gap)}, distribution: .${distribution}, cross: ${cross})`,
+        "    }",
+      );
+    }
+
     // Build modifier chain
     lines.push(`    /// dot: "${ir.input}"`);
     lines.push(`    func ${funcName}() -> some View {`);
     lines.push("        self");
+    if (ir.textLayout) {
+      lines.push(`${indent}.lineLimit(${ir.textLayout.maxLines})`);
+      lines.push(`${indent}.truncationMode(.tail)`);
+    }
 
     // Padding
     if (ir.padding) {
@@ -260,6 +343,7 @@ export class SwiftEmitter implements DotEmitter {
     }
 
     // Typography
+    if (ir.typography?.lineHeightPx !== undefined) this.hasAbsoluteLeading = true;
     lines.push(...emitTypography(ir, indent));
 
     // Border + radius
@@ -346,6 +430,11 @@ export class SwiftEmitter implements DotEmitter {
       lines.push(`${indent}.offset(x: ${fmtNum(tx)}, y: ${fmtNum(ty)})`);
     }
 
+    const flex = emitFlexChild(ir.flexChild);
+    if (flex) {
+      this.hasFlexChildren = true;
+      lines.push(indent + flex);
+    }
     lines.push("    }");
 
     const fragment = lines.join("\n");
@@ -382,6 +471,9 @@ export class SwiftEmitter implements DotEmitter {
     }
 
     // Style modifiers
+    if (this.hasAbsoluteLeading) sections.push(ABSOLUTE_LEADING, "");
+    if (this.hasStacks || this.hasFlexChildren) sections.push(SWIFT_FLEX, "");
+    if (this.hasStacks) sections.push(SWIFT_STACK, "");
     sections.push("// MARK: - Style Modifiers");
     sections.push("");
     sections.push("extension View {");

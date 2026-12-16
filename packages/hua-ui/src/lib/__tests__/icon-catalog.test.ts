@@ -53,11 +53,11 @@ describe("icon catalog SSOT", () => {
   it("mechanically preserves the legacy surface and derives one canonical inventory", () => {
     expect(LEGACY_PROJECT_ICON_NAMES).toHaveLength(125);
     expect(new Set(LEGACY_PROJECT_ICON_NAMES).size).toBe(125);
-    expect(ICON_CATALOG).toHaveLength(129);
-    expect(ICON_CATALOG_IDS).toHaveLength(129);
-    expect(new Set(ICON_CATALOG_IDS).size).toBe(129);
-    expect(Object.keys(ICON_ALIAS_MAP)).toHaveLength(170);
-    expect(ICON_NAMES).toHaveLength(299);
+    expect(ICON_CATALOG).toHaveLength(135);
+    expect(ICON_CATALOG_IDS).toHaveLength(135);
+    expect(new Set(ICON_CATALOG_IDS).size).toBe(135);
+    expect(Object.keys(ICON_ALIAS_MAP)).toHaveLength(179);
+    expect(ICON_NAMES).toHaveLength(314);
     expect(Object.keys(PROJECT_ICONS)).toEqual(LEGACY_PROJECT_ICON_NAMES);
 
     for (const spelling of LEGACY_PROJECT_ICON_NAMES) {
@@ -201,19 +201,13 @@ describe("icon catalog SSOT", () => {
     }
   });
 
-  it.each(["upload", "download", "bell", "rocket"] as const)(
+  it.each(["upload", "bell", "rocket"] as const)(
     "records missing Iconsax vendor component for %s as explicit unsupported",
     (id) => {
       expect(getIconCatalogEntry(id)?.providers.iconsax).toMatchObject({
         component: null,
         requestedComponent:
-          id === "upload"
-            ? "Upload"
-            : id === "download"
-              ? "Download"
-              : id === "bell"
-                ? "Bell"
-                : "Rocket",
+          id === "upload" ? "Upload" : id === "bell" ? "Bell" : "Rocket",
         tier: "unsupported",
         capabilities: [],
       });
@@ -311,11 +305,35 @@ describe("icon catalog SSOT", () => {
     ).toThrow(/line and bold capabilities/);
   });
 
+  it.each([
+    ["ArrowUpRight", "ArrowUpRight", "ArrowUpRight", "ArrowUpRight"],
+    ["Cube", "Cube", "Box", "Box"],
+    ["Function", "Function", "SquareFunction", null],
+    ["PushPin", "PushPin", "Pin", null],
+    ["Tag", "Tag", "Tag", "Tag"],
+    ["FilePdf", "FilePdf", null, null],
+    ["bookmark", "Bookmark", "Bookmark", "Bookmark2"],
+    ["calendar", "Calendar", "Calendar", "Calendar"],
+    ["clock", "Clock", "Clock", "Clock"],
+    ["fileText", "FileText", "FileText", "DocumentText"],
+    ["download", "Download", "Download", "Import2"],
+    ["zap", "Lightning", "Zap", "Flash"],
+    ["github", "GithubLogo", "Github", null],
+  ] as const)(
+    "binds %s without guessing vendor names",
+    (name, phosphor, lucide, iconsax) => {
+      const binding = getIconCatalogEntry(name)?.providers;
+      expect(binding?.phosphor.component).toBe(phosphor);
+      expect(binding?.lucide.component).toBe(lucide);
+      expect(binding?.iconsax.component).toBe(iconsax);
+    },
+  );
+
   it("does not accept runtime-absent manually guessed names", () => {
     expect(isValidIconName("layout-dashboard")).toBe(true);
     expect(isValidIconName("circle")).toBe(true);
     expect(isValidIconName("heartCircle")).toBe(false);
-    expect(isValidIconName("arrowUpRight")).toBe(false);
+    expect(isValidIconName("arrowUpRight")).toBe(true);
     expect(isValidIconName("nonexistent-icon")).toBe(false);
   });
 

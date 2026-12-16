@@ -18,6 +18,8 @@ import {
   InitializeResult,
   TextDocumentSyncKind,
   CompletionItem,
+  CompletionList,
+  InsertTextFormat,
   CompletionItemKind,
   TextDocumentPositionParams,
   Hover,
@@ -27,6 +29,7 @@ import {
 import { TextDocument } from "vscode-languageserver-textdocument";
 import { createDot, type DotTarget } from "@hua-labs/dot";
 import { createDotAuthoring } from "@hua-labs/dot/authoring";
+import { flexCompletions } from "./flex-completions.js";
 import { findDotRegions, type DotRegion } from "./dot-regions.js";
 import { buildDotDiagnostics } from "./diagnostics.js";
 import { readDotLspSettings, type DotLspSettings } from "./settings.js";
@@ -38,6 +41,7 @@ import { DOT_LSP_SERVER_INFO } from "./server-info.js";
 
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments(TextDocument);
+let snippets = false;
 let currentSettings: DotLspSettings = {};
 let authoring = createDotAuthoring();
 let engine = createDot<DotTarget>();
@@ -49,6 +53,9 @@ function updateSettings(input: unknown) {
 }
 
 connection.onInitialize((params: InitializeParams): InitializeResult => {
+  snippets =
+    params.capabilities.textDocument?.completion?.completionItem
+      ?.snippetSupport === true;
   updateSettings(params.initializationOptions);
 
   return {
@@ -129,7 +136,7 @@ function compareLabelParts(left: string[], right: string[]): number {
 }
 
 connection.onCompletion(
-  (params: TextDocumentPositionParams): CompletionItem[] => {
+  (params: TextDocumentPositionParams): CompletionItem[] | CompletionList => {
     const doc = documents.get(params.textDocument.uri);
     if (!doc) return [];
 
@@ -140,7 +147,12 @@ connection.onCompletion(
 
     const completions = authoring.getCompletionsForPrefix(ctx.lastToken);
 
-    const ranked = completions
+    const extra = flexCompletions(
+      ctx.lastToken,
+      (label) => !!authoring.getCompletionByLabel(label),
+      (token) => engine.dot(token, { target: "web" }),
+    );
+    const ranked = (extra ? completions.concat(extra) : completions)
       .slice(0, 500)
       .map((entry) => ({
         entry,
@@ -148,26 +160,35 @@ connection.onCompletion(
       }))
       .sort((left, right) => compareLabelParts(left.parts, right.parts));
 
-    return ranked.map(({ entry }, index) => ({
-      label: entry.label,
-      kind: CompletionItemKind.Value,
-      detail: entry.detail,
-      documentation: entry.documentation
-        ? { kind: MarkupKind.PlainText, value: entry.documentation }
-        : undefined,
-      // Editors replace a language-defined word when no edit is supplied. Dot
-      // tokens contain ':'/'-', so that default range is not the utility range.
-      textEdit: {
-        range: {
-          start: doc.positionAt(ctx.tokenStart),
-          end: doc.positionAt(ctx.tokenEnd),
+    const items = ranked.map(({ entry }, index): CompletionItem => {
+      const snippet =
+        snippets && "snippet" in entry && typeof entry.snippet === "string"
+          ? entry.snippet
+          : undefined;
+      return {
+        ...(snippet ? { insertTextFormat: InsertTextFormat.Snippet } : {}),
+        label: entry.label,
+        kind: CompletionItemKind.Value,
+        detail: entry.detail,
+        documentation: entry.documentation
+          ? { kind: MarkupKind.PlainText, value: entry.documentation }
+          : undefined,
+        // Editors replace a language-defined word when no edit is supplied. Dot
+        // tokens contain ':'/'-', so that default range is not the utility range.
+        textEdit: {
+          range: {
+            start: doc.positionAt(ctx.tokenStart),
+            end: doc.positionAt(ctx.tokenEnd),
+          },
+          newText: snippet ?? entry.label,
         },
-        newText: entry.label,
-      },
-      // filterText so the client can rank properly
-      filterText: entry.label,
-      sortText: String(index).padStart(3, "0"),
-    }));
+        // filterText so the client can rank properly
+        filterText: entry.label,
+        sortText: String(index).padStart(3, "0"),
+      };
+    });
+    // Ask the client to refresh as the numeric prefix changes.
+    return extra ? { isIncomplete: true, items } : items;
   },
 );
 

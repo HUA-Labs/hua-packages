@@ -12,7 +12,7 @@ describe("CSS unit spelling at numeric targets", () => {
     ["1.5REM", "2REM", 30, 40],
     ["24PX", "32PX", 24, 32],
     ["1.5rEm", "2ReM", 30, 40],
-    ["1.5EM", "2Em", 30, 40],
+    ["1.5EM", "2Em", 30, 60],
     ["1.5REM", "1.5", 30, 45],
   ] as const)(
     "converts %s / %s without changing web values",
@@ -34,7 +34,11 @@ describe("CSS unit spelling at numeric targets", () => {
       expect(
         resolveToIR([{ name: "sample", input }], { remBase: 20 })[0]
           ?.typography,
-      ).toEqual({ fontSize: size, lineHeight: leading / size });
+      ).toEqual({
+        fontSize: size,
+        lineHeight: leading / size,
+        ...(/(px|rem)$/i.test(lineHeight) ? { lineHeightPx: leading } : {}),
+      });
     },
   );
 

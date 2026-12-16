@@ -151,7 +151,7 @@ describe("getProviderIconName", () => {
   });
 
   it("does not guess provider component names", () => {
-    expect(getProviderIconName("arrowUpRight", "lucide")).toBeNull();
+    expect(getProviderIconName("filePdf", "lucide")).toBeNull();
     expect(getProviderIconName("heartCircle", "iconsax")).toBeNull();
   });
 
@@ -162,7 +162,7 @@ describe("getProviderIconName", () => {
 
   it("marks unavailable optional provider mappings explicitly", () => {
     expect(getProviderIconName("upload", "iconsax")).toBeNull();
-    expect(getProviderIconName("download", "iconsax")).toBeNull();
+    expect(getProviderIconName("github", "iconsax")).toBeNull();
     expect(getProviderIconName("bell", "iconsax")).toBeNull();
     expect(getProviderIconName("rocket", "iconsax")).toBeNull();
   });

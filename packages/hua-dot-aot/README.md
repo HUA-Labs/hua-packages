@@ -10,6 +10,14 @@ Precompute literal Dot styles in Vite or Babel and ship style objects.
 The transform reads source at build time. Dynamic calls and ambiguous
 imports stay on the runtime path.
 
+The install commands pin a reproducible baseline. Core 0.4.1 pairs with
+AOT 0.3.1, LSP 0.2.1 and MCP 0.3.1. The candidate set is Core 0.5.0, AOT 0.3.2, LSP 0.3.0 and MCP 0.3.2.
+Check availability before upgrading. Run
+`npm ls @hua-labs/dot @hua-labs/dot-aot @hua-labs/dot-lsp @hua-labs/dot-mcp`
+in each installation. Updating the app alone can leave tools resolving
+tokens with a different Core.
+Keep static extraction and dynamic calls on the same Core and project settings.
+
 ## Installation
 
 Requires Node.js `^24.22.3 || ^26.13.1`.

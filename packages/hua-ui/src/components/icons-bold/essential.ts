@@ -1,6 +1,6 @@
 /**
  * Iconsax Essential Bold Icons
- * PROJECT_ICONS에서 iconsax 매핑된 아이콘만 포함 (57개)
+ * 카탈로그의 기본 Iconsax 매핑 포함
  * Auto-generated - do not edit manually
  */
 
@@ -17,6 +17,12 @@ import { ArrowLeft2 } from './ArrowLeft2'
 import { ArrowRight } from './ArrowRight'
 import { ArrowRight2 } from './ArrowRight2'
 import { ArrowUp } from './ArrowUp'
+import { Bookmark2 } from './Bookmark2'
+import { Calendar } from './Calendar'
+import { Clock } from './Clock'
+import { DocumentText } from './DocumentText'
+import { Tag } from './Tag'
+import { ArrowUpRight } from './ArrowUpRight'
 import { ArrowUp2 } from './ArrowUp2'
 import { Book } from './Book'
 import { Camera } from './Camera'
@@ -67,7 +73,7 @@ import { Video } from './Video'
 import { Warning2 } from './Warning2'
 import { Wifi } from './Wifi'
 
-// Essential bold icon map (57 icons)
+// Essential bold icon map
 export const ESSENTIAL_ICONSAX_BOLD_ICONS: Record<string, IconsaxBoldIcon> = {
   'Add': Add,
   'ArrowDown': ArrowDown,
@@ -77,6 +83,12 @@ export const ESSENTIAL_ICONSAX_BOLD_ICONS: Record<string, IconsaxBoldIcon> = {
   'ArrowRight': ArrowRight,
   'ArrowRight2': ArrowRight2,
   'ArrowUp': ArrowUp,
+  'Bookmark2': Bookmark2,
+  'Calendar': Calendar,
+  'Clock': Clock,
+  'DocumentText': DocumentText,
+  'Tag': Tag,
+  'ArrowUpRight': ArrowUpRight,
   'ArrowUp2': ArrowUp2,
   'Book': Book,
   'Camera': Camera,
@@ -143,6 +155,12 @@ export {
   ArrowRight,
   ArrowRight2,
   ArrowUp,
+  Bookmark2,
+  Calendar,
+  Clock,
+  DocumentText,
+  Tag,
+  ArrowUpRight,
   ArrowUp2,
   Book,
   Camera,

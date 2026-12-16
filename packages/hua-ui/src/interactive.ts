@@ -64,11 +64,11 @@ export {
   CommandDialog,
 } from "./components/Command";
 
-// Toolbar (promoted from dashboard)
-export { DashboardToolbar as Toolbar } from "./components/dashboard/DashboardToolbar";
+// Toolbar
+export { Toolbar } from "./components/Toolbar";
 export type {
-  DashboardToolbarProps as ToolbarProps,
+  ToolbarProps,
   ToolbarAction,
   DateRangeConfig,
   DatePreset,
-} from "./components/dashboard/DashboardToolbar";
+} from "./components/Toolbar";

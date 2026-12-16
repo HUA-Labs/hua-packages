@@ -20,6 +20,13 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -36,17 +43,26 @@ object DotColors {
 object AppStyles {
     /** dot: "p-4 bg-white rounded-lg shadow-md" */
     fun Modifier.dotCardBase(): Modifier = this
-        .padding(16.dp)
         .background(Color(0xFFffffff), RoundedCornerShape(8.dp))
         .shadow(elevation = 3.dp, shape = RoundedCornerShape(0.dp), ambientColor = Color(0xFF000000).copy(alpha = 0.1f), spotColor = Color(0xFF000000).copy(alpha = 0.1f))
+        .padding(16.dp)
 
+    val dotHeadingTextStyle = TextStyle(
+        color = Color(0xFF121418),
+        fontSize = 24.sp,
+        fontWeight = FontWeight(700),
+    )
     /** dot: "text-2xl font-bold text-gray-900" */
     fun Modifier.dotHeading(): Modifier = this
 
+    val dotPrimaryButtonTextStyle = TextStyle(
+        color = Color(0xFFffffff),
+        fontWeight = FontWeight(600),
+    )
     /** dot: "px-6 py-3 bg-primary-500 text-white rounded-full font-semibold" */
     fun Modifier.dotPrimaryButton(): Modifier = this
-        .padding(top = 12.dp, bottom = 12.dp, start = 24.dp, end = 24.dp)
         .background(Color(0xFF2b6cd6), CircleShape)
+        .padding(top = 12.dp, bottom = 12.dp, start = 24.dp, end = 24.dp)
 }
 "
 `;

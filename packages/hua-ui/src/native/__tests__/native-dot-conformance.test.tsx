@@ -1,3 +1,6 @@
+import { updates } from "../../../test/style-updates.mjs";
+import { boxTextCases, sampleText } from "../../../test/box-text-contract.mjs";
+import { pressableCases, validate } from "../../../test/pressable-contract.mjs";
 import React from "react";
 import { act, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -297,4 +300,152 @@ describe("native dot conformance", () => {
       opacity: 1,
     });
   });
+  it("rejects unsupported Pressable actions and unchecked expectations", () => {
+    const sample = pressableCases[0];
+    const step = sample.steps[0];
+    for (const invalid of [
+      { ...step, action: "unknown" },
+      { ...step, expect: { ...step.expect, extra: true } },
+    ]) {
+      expect(() =>
+        validate({ version: 1, cases: [{ ...sample, steps: [invalid] }] }),
+      ).toThrow();
+    }
+  });
+  for (const { id, input, steps } of pressableCases) {
+    it(id + " adapter state and forwarded events", () => {
+      const activate = vi.fn();
+      let disabled = input.disabled;
+      const view = () => (
+        <Pressable
+          dot="active:opacity-50 disabled:opacity-25"
+          disabled={disabled}
+          accessibilityState={{ disabled: false }}
+          onPress={activate}
+        />
+      );
+      const { rerender } = render(view());
+      function send(name: string) {
+        const handler = nativeMock.pressableProps?.[name];
+        if (typeof handler !== "function") throw Error(name);
+        act(() => {
+          handler();
+        });
+      }
+      for (const { action, expect: snapshot } of steps) {
+        switch (action) {
+          case "press":
+            send("onPressIn");
+            break;
+          case "release":
+            // Native responder owns suppression. No release callback is guaranteed after disable.
+            if (!disabled) {
+              send("onPressOut");
+              send("onPress");
+            }
+            break;
+          case "cancel":
+            send("onPressOut");
+            break;
+          case "disable":
+          case "enable":
+            disabled = action === "disable";
+            rerender(view());
+            break;
+          default:
+            throw Error(action);
+        }
+        const props = nativeMock.pressableProps;
+        const opacity = StyleSheet.flatten(props?.style)?.opacity;
+        expect([1, 0.5, 0.25]).toContain(opacity);
+        expect(
+          {
+            pressed: opacity === 0.5,
+            disabled: props?.disabled,
+            accessibleDisabled: (
+              props?.accessibilityState as { disabled: boolean }
+            ).disabled,
+            activations: activate.mock.calls.length,
+          },
+          action,
+        ).toEqual(snapshot);
+      }
+    });
+  }
+  it.skip(
+    "device only: responder suppression, touch cancellation and assistive technology",
+  );
+
+  for (const { id, component, input, expect: expected } of boxTextCases) {
+    it(id + " resolves real native Dot tokens into host props", async () => {
+      const actual = await vi.importActual<
+        typeof import("@hua-labs/dot/native")
+      >("@hua-labs/dot/native");
+      dotNativeMock.dot.mockImplementation(actual.dot);
+      dotNativeMock.dotText.mockImplementation(actual.dotText);
+      const { dot, style, rn } = input;
+      if (component === "Box") {
+        render(<Box dot={dot} style={style} />);
+        expect(StyleSheet.flatten(nativeMock.viewProps?.style)).toEqual(
+          expected.rn,
+        );
+      } else {
+        render(
+          <Text
+            dot={dot}
+            style={style}
+            numberOfLines={input.lines ?? rn?.lines}
+            ellipsizeMode={rn?.ellipsis}
+          >
+            {sampleText}
+          </Text>,
+        );
+        const host = nativeMock.textProps;
+        expect(host?.children).toBe(sampleText);
+        expect({
+          opacity: StyleSheet.flatten(host?.style).opacity,
+          lines: host?.numberOfLines,
+          ellipsis: host?.ellipsizeMode ?? null,
+        }).toEqual(expected.rn);
+      }
+    });
+  }
+
+  for (const { component, id, steps } of updates) {
+    it(
+      component + " " + id + " restores Dot and removes stale styles",
+      async () => {
+        const actual = await vi.importActual<
+          typeof import("@hua-labs/dot/native")
+        >("@hua-labs/dot/native");
+        dotNativeMock.dot.mockImplementation(actual.dot);
+        dotNativeMock.dotText.mockImplementation(actual.dotText);
+        dotNativeMock.dotMap.mockImplementation(actual.dotMap);
+        const Target = { Box, Text, Pressable }[
+          component as "Box" | "Text" | "Pressable"
+        ];
+        const { container, rerender } = render(<Target>Sample</Target>);
+        const host = container.firstElementChild;
+        expect(host).toBeTruthy();
+        for (const { input, expect: expected } of steps) {
+          rerender(<Target {...input}>Sample</Target>);
+          expect(container.firstElementChild).toBe(host);
+          const props =
+            component === "Box"
+              ? nativeMock.viewProps
+              : component === "Text"
+                ? nativeMock.textProps
+                : nativeMock.pressableProps;
+          const style = StyleSheet.flatten(props?.style);
+          expect({
+            opacity: style.opacity ?? null,
+            marginLeft: style.marginLeft ?? null,
+          }).toEqual({
+            opacity: expected.opacity,
+            marginLeft: expected.marginLeft.rn,
+          });
+        }
+      },
+    );
+  }
 });

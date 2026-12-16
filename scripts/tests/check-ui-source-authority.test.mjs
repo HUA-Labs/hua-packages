@@ -323,8 +323,27 @@ function runChecker(fixture, ...extra) {
   );
 }
 
+test("UI 4 projection pins the current changed paths and retired files", () => {
+  const { rows, mapDigest } = JSON.parse(readFileSync(realConfig, "utf8"));
+  assert.equal(mapDigest, "a832ad7a63bb5109ee2433301c3afc2f2c3e971eb410a293fab003d817993969");
+  assert.equal(sha256(canonicalJson(rows)), mapDigest);
+  assert.equal(rows.length, 168);
+  assert.equal(rows.filter((r) => r.disposition === "platform-removed").length, 4);
+  for (const row of rows) {
+    assert.equal(row.outputSha256, row.sourceSha256, row.path);
+    if (row.disposition === "platform-removed") {
+      assert.ok(row.publicBaseSha256);
+      assert.equal(row.outputSha256, null);
+      assert.throws(() => readFileSync(join(root, row.path)), { code: "ENOENT" });
+    } else {
+      assert.equal(row.disposition, "platform-exact");
+      assert.equal(sha256(readFileSync(join(root, row.path))), row.outputSha256);
+    }
+  }
+});
+
 test("locks the M840 Kanban projection and remaining rows to platform authority", () => {
-  const config = JSON.parse(readFileSync(realConfig, "utf8"));
+  const config = JSON.parse(readFileSync(join(root, "scripts/tests/fixtures/m840-ui-source-authority.json"), "utf8"));
   assert.deepEqual(config.sourceAuthority, {
     commit: "6be90ccac2f83f8c0fb7befb7310bbcbc590cce6",
     packageTree: "e7097d610de019c22ffb2967c08d62b3eeec319f",
@@ -655,26 +674,39 @@ test("rejects symlink substitution at the current public boundary", () => {
 
 function createTarball(fixture) {
   const packageRoot = join(fixture.publicRoot, "pack", "package");
-  mkdirSync(join(packageRoot, "dist"), { recursive: true });
-  writeFileSync(
-    join(packageRoot, "package.json"),
-    `${JSON.stringify(
-      {
-        name: "@hua-labs/ui",
-        version: "0.0.0-test",
-        exports: {
-          ".": {
-            types: "./dist/index.d.ts",
-            import: "./dist/index.mjs",
-          },
-        },
-      },
-      null,
-      2,
-    )}\n`,
-  );
-  writeFileSync(join(packageRoot, "dist/index.d.ts"), "export {};\n");
-  writeFileSync(join(packageRoot, "dist/index.mjs"), "export {};\n");
+  const profilePath = "config/ui-public-web-28.json";
+  const { manifest, assets } = JSON.parse(readFileSync(join(root, profilePath), "utf8"));
+  for (const path of [
+    profilePath,
+    "packages/hua-ui/package.json",
+    "packages/hua-ui/public-core-profile.json",
+    "packages/hua-dot/package.json",
+  ]) {
+    const target = join(fixture.publicRoot, path);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(join(root, path), target);
+  }
+  mkdirSync(packageRoot, { recursive: true });
+  writeFileSync(join(packageRoot, "package.json"), JSON.stringify(manifest));
+  function addTarget(value) {
+    if (typeof value === "string") {
+      const path = join(packageRoot, value);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, "");
+    } else {
+      Object.values(value).forEach(addTarget);
+    }
+  }
+  addTarget(manifest.exports);
+  for (const name of ["manifest", "validation"]) {
+    addTarget("./dist/sdui/" + name + ".d.ts");
+    addTarget("./dist/sdui/" + name + ".d.ts.map");
+  }
+  for (const asset of Object.keys(assets)) {
+    const path = asset.slice("package/".length);
+    mkdirSync(dirname(join(packageRoot, path)), { recursive: true });
+    copyFileSync(join(root, "packages/hua-ui", path), join(packageRoot, path));
+  }
   const tarball = join(fixture.publicRoot, "candidate.tgz");
   execFileSync("tar", [
     "-czf",
@@ -691,6 +723,12 @@ function installCheckerFixture(fixture) {
   mkdirSync(scripts, { recursive: true });
   copyFileSync(checker, join(scripts, "check-ui-source-authority.mjs"));
   copyFileSync(packChecker, join(scripts, "check-pack-artifacts.js"));
+  for (const tool of ["lsp", "mcp"]) {
+    writeFileSync(
+      join(scripts, `check-dot-${tool}-source-authority.mjs`),
+      "#!/usr/bin/env node\nprocess.exit(0);\n",
+    );
+  }
   writeFileSync(
     join(scripts, "check-dot-core-source-authority.mjs"),
     "#!/usr/bin/env node\nprocess.exit(0);\n",

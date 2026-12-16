@@ -42,6 +42,12 @@ import ArrowSquareRight from './ArrowSquareRight'
 import ArrowSquareUp from './ArrowSquareUp'
 import ArrowSwapHorizontal from './ArrowSwapHorizontal'
 import ArrowUp from './ArrowUp'
+import Bookmark2 from './Bookmark2'
+import Calendar from './Calendar'
+import Clock from './Clock'
+import DocumentText from './DocumentText'
+import Tag from './Tag'
+import ArrowUpRight from './ArrowUpRight'
 import ArrowUp1 from './ArrowUp1'
 import ArrowUp2 from './ArrowUp2'
 import ArrowUp3 from './ArrowUp3'
@@ -375,6 +381,12 @@ export const ICONSAX_ICONS: Record<string, IconsaxIcon> = {
   'ArrowSquareUp': ArrowSquareUp,
   'ArrowSwapHorizontal': ArrowSwapHorizontal,
   'ArrowUp': ArrowUp,
+  'Bookmark2': Bookmark2,
+  'Calendar': Calendar,
+  'Clock': Clock,
+  'DocumentText': DocumentText,
+  'Tag': Tag,
+  'ArrowUpRight': ArrowUpRight,
   'ArrowUp1': ArrowUp1,
   'ArrowUp2': ArrowUp2,
   'ArrowUp3': ArrowUp3,
@@ -714,6 +726,12 @@ export {
   ArrowSquareUp,
   ArrowSwapHorizontal,
   ArrowUp,
+  Bookmark2,
+  Calendar,
+  Clock,
+  DocumentText,
+  Tag,
+  ArrowUpRight,
   ArrowUp1,
   ArrowUp2,
   ArrowUp3,

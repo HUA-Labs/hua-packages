@@ -1,3 +1,4 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import {
@@ -11,7 +12,7 @@ import {
 describe("Skeleton", () => {
   it("includes scoped pulse and gradient rules with a pre-hydration motion preference", () => {
     const { container } = render(<Skeleton />);
-    const css = container.querySelector("style")?.textContent ?? "";
+    const css = renderToStaticMarkup(<Skeleton />);
     expect(css).toContain("@keyframes hua-ui-skeleton-pulse");
     expect(css).toContain("@keyframes hua-ui-skeleton-shimmer");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
@@ -58,50 +59,24 @@ describe("Skeleton", () => {
       container.querySelector('[data-testid="table"]')?.children,
     ).toHaveLength(6);
   });
-  it("should render with animation style", () => {
-    const { container } = render(<Skeleton />);
-
-    // dot resolves animate-pulse -> animation: pulse 2s ... — inline style, not class
-    const skeleton = container.querySelector("div");
-    expect(skeleton).toBeInTheDocument();
-    expect(skeleton?.style.animation).toContain("pulse");
-  });
-
-  it("should apply text variant by default", () => {
-    const { container } = render(<Skeleton />);
-
-    const skeleton = container.querySelector("div");
-    // text: rounded w-full h-4 → { borderRadius: '4px', width: '100%', height: '16px' }
-    expect(skeleton).toHaveStyle({ width: "100%" });
-    expect(skeleton).toHaveStyle({ height: "16px" });
-  });
-
-  it("should apply circular variant", () => {
-    const { container } = render(<Skeleton variant="circular" />);
-
-    const skeleton = container.querySelector("div");
-    // rounded-full w-10 h-10 → borderRadius: 9999px, width: 40px, height: 40px
-    expect(skeleton).toHaveStyle({ borderRadius: "9999px" });
-    expect(skeleton).toHaveStyle({ width: "40px" });
-    expect(skeleton).toHaveStyle({ height: "40px" });
-  });
-
-  it("should apply rectangular variant", () => {
-    const { container } = render(<Skeleton variant="rectangular" />);
-
-    const skeleton = container.querySelector("div");
-    // rounded-none → borderRadius: 0px
-    expect(skeleton).toHaveStyle({ borderRadius: "0px" });
-  });
-
-  it("should apply rounded variant", () => {
-    const { container } = render(<Skeleton variant="rounded" />);
-
-    const skeleton = container.querySelector("div");
-    // rounded-lg → borderRadius: 8px
-    expect(skeleton).toHaveStyle({ borderRadius: "8px" });
-  });
-
+  it.each([
+    ["text", "4px", "100%", "16px"],
+    ["circular", "9999px", "40px", "40px"],
+    ["rounded", "8px", "100%", "200px"],
+    ["rectangular", "0px", "100%", "200px"],
+  ] as const)(
+    "emits %s geometry in the matching SSR rule",
+    (variant, radius, width, height) => {
+      const html = renderToStaticMarkup(<Skeleton variant={variant} />);
+      const id = html.match(/class="([^"]+)"/)?.[1];
+      expect(id).toBeTruthy();
+      const rule = html.split(":where(." + id + "){")[1]?.split("}")[0];
+      expect(rule).toContain("border-radius:" + radius);
+      expect(rule).toContain("width:" + width);
+      expect(rule).toContain("height:" + height);
+      expect(rule).toContain("animation:var(--hua-skeleton-pulse");
+    },
+  );
   it("should apply custom width as number", () => {
     const { container } = render(<Skeleton width={100} />);
 
@@ -130,35 +105,42 @@ describe("Skeleton", () => {
     expect(skeleton).toHaveStyle({ height: "100px" });
   });
 
-  it("should apply pulse animation by default", () => {
-    const { container } = render(<Skeleton animation="pulse" />);
-
-    const skeleton = container.querySelector("div");
-    // PULSE_STYLE sets animation inline
-    expect(skeleton?.style.animation).toContain("pulse");
+  it.each(["wave", "shimmer"] as const)(
+    "shares gradient styles for %s",
+    (animation) => {
+      const html = renderToStaticMarkup(<Skeleton animation={animation} />);
+      expect(html).toContain("background-size:200% 100%");
+      expect(html).toContain("animation:var(--hua-skeleton-shimmer");
+    },
+  );
+  it("leaves static shapes and composite layouts open to app classes", () => {
+    const { container } = render(
+      <>
+        <Skeleton className="app" />
+        <SkeletonList />
+        <SkeletonTable className="table" />
+      </>,
+    );
+    expect(container.querySelectorAll("[style]")).toHaveLength(0);
+    expect(container.querySelector(".app")).toHaveAttribute(
+      "data-hua-skeleton",
+    );
+    expect(
+      container.querySelectorAll(".table [data-hua-skeleton]"),
+    ).toHaveLength(24);
+    expect(
+      renderToStaticMarkup(<SkeletonTable />).match(
+        /@keyframes hua-ui-skeleton-pulse/g,
+      ),
+    ).toHaveLength(1);
   });
-
-  it("should apply wave animation styles", () => {
-    const { container } = render(<Skeleton animation="wave" />);
-
-    const skeleton = container.querySelector("div");
-    expect(skeleton).toHaveStyle({ backgroundSize: "200% 100%" });
-  });
-
-  it("should apply shimmer animation styles", () => {
-    const { container } = render(<Skeleton animation="shimmer" />);
-
-    const skeleton = container.querySelector("div");
-    expect(skeleton).toHaveStyle({ backgroundSize: "200% 100%" });
-  });
-
-  it("should render skeleton element", () => {
-    // Skeleton omits className from props — styles are inline only
-    const { container } = render(<Skeleton />);
-
-    const skeleton = container.querySelector("div");
-    expect(skeleton).toBeInTheDocument();
-    // Verify it has inline style set (animation + background color)
-    expect(skeleton?.getAttribute("style")).toContain("animation");
+  it("preserves dot precedence, explicit clears and identity", () => {
+    const { container, rerender } = render(<Skeleton width={200} dot="w-20" />);
+    const node = container.querySelector("div");
+    expect(node).toHaveStyle({ width: "80px" });
+    rerender(<Skeleton style={{ width: undefined }} />);
+    expect(container.querySelector("div")).toBe(node);
+    expect(node?.style.width).toBe("");
+    expect(node?.style.height).toBe("16px");
   });
 });

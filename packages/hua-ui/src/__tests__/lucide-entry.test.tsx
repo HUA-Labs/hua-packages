@@ -28,6 +28,14 @@ describe("@hua-labs/ui/lucide entry", () => {
     ].sort();
 
     expect(LUCIDE_ICON_NAMES).toEqual(expected);
+    for (const name of expected) {
+      expect(getLucideIconSync(name)).toBe(
+        LucideIcons[name as keyof typeof LucideIcons],
+      );
+    }
+    for (const name of ["Circle", "constructor", "__proto__", "toString"]) {
+      expect(getLucideIconSync(name)).toBeNull();
+    }
     expect(Object.isFrozen(LUCIDE_ICON_NAMES)).toBe(true);
   });
 });

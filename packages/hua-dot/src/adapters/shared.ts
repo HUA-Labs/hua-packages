@@ -56,6 +56,15 @@ export function transformNumber(
     : undefined;
 }
 
+// em leading scales with the current font, while rem uses the root size.
+export function lineHeightFactor(raw: string): number | undefined {
+  const value = raw.trim();
+  if (/rem$/i.test(value)) return undefined;
+  return /em$/i.test(value)
+    ? transformNumber(value, "length", 1)
+    : transformNumber(value, "scale", 1);
+}
+
 /** Expand a two-to-four-value absolute padding/margin shorthand. */
 export function absoluteBoxEdges(value: string, remBase = 16) {
   const parts = value.trim().split(/\s+/);
@@ -140,10 +149,45 @@ export function absoluteGapAxes(value: string, remBase = 16) {
   return { rowGap, columnGap };
 }
 
+/** Parent spacing, in CSS row then column order. Never convert a relative
+ * percentage or a partially parsed length to an absolute host distance. */
+export function absoluteGaps(
+  style: StyleObject,
+  remBase: number,
+  dropped?: string[],
+) {
+  const axes: { rowGap?: number; columnGap?: number } = {};
+  const keys = Object.keys(style).filter(
+    (k) => k === "gap" || k === "rowGap" || k === "columnGap",
+  );
+  const priority = (k: string) =>
+    Number(String(style[k]).endsWith("!important"));
+  for (const key of keys.sort((a, b) => priority(a) - priority(b))) {
+    // A winning declaration supersedes the earlier distance even when
+    // the host cannot represent its unit.
+    if (key !== "columnGap") delete axes.rowGap;
+    if (key !== "rowGap") delete axes.columnGap;
+    const value = String(stripImportant(style[key])).trim();
+    if (key === "gap" && /\s/.test(value)) {
+      const pair = absoluteGapAxes(value, remBase);
+      if (pair) Object.assign(axes, pair);
+      else dropped?.push(key);
+      continue;
+    }
+    const n = transformNumber(value, "length", remBase);
+    if (n === undefined || n < 0) {
+      dropped?.push(key);
+      continue;
+    }
+    if (key !== "columnGap") axes.rowGap = n;
+    if (key !== "rowGap") axes.columnGap = n;
+  }
+  return axes;
+}
+
 /** Regex for relative/viewport CSS units */
 const VIEWPORT_UNIT_RE =
   /^\d+(\.\d+)?(vh|vw|vmin|vmax|svh|dvh|lvh|svw|dvw|lvw)$/i;
-const RELATIVE_UNIT_RE = /(%|vh|vw|vmin|vmax|svh|dvh|lvh|svw|dvw|lvw)$/i;
 
 /**
  * Convert a CSS value string to a numeric value.
@@ -160,7 +204,8 @@ export function toNumericValue(
   value: string | number,
   remBase = 16,
 ): string | number | undefined {
-  if (typeof value === "number") return value;
+  if (typeof value === "number")
+    return Number.isFinite(value) ? value : undefined;
   const trimmed = value.trim();
   // CSS unit names are case-insensitive; preserve the original fallback value.
   const unitValue = trimmed.toLowerCase();
@@ -181,19 +226,11 @@ export function toNumericValue(
   // Keywords — keep as string
   if (trimmed === "auto" || trimmed === "none") return trimmed;
 
-  // px — strip suffix
-  if (unitValue.endsWith("px")) {
-    return parseFloat(trimmed);
-  }
+  // Keep opaque RN values, but never partially parse a recognized length.
+  if (/px$|em$/i.test(trimmed)) return toAbsoluteNumber(trimmed, remBase);
 
-  // rem/em — multiply by remBase (default 16)
-  if (unitValue.endsWith("rem") || unitValue.endsWith("em")) {
-    return parseFloat(trimmed) * remBase;
-  }
-
-  // Pure number string
-  const num = parseFloat(trimmed);
-  if (!isNaN(num) && String(num) === trimmed) return num;
+  const num = Number(trimmed);
+  if (String(num) === trimmed) return Number.isFinite(num) ? num : undefined;
 
   // Fallback — keep as is
   return trimmed;
@@ -208,15 +245,9 @@ export function toAbsoluteNumber(
   value: string | number,
   remBase = 16,
 ): number | undefined {
-  if (typeof value === "number") return value;
-  const s = String(value).trim();
-  const unitValue = s.toLowerCase();
-  if (RELATIVE_UNIT_RE.test(s)) return undefined;
-  if (unitValue.endsWith("px")) return parseFloat(s);
-  if (unitValue.endsWith("rem") || unitValue.endsWith("em"))
-    return parseFloat(s) * remBase;
-  const num = parseFloat(s);
-  return isNaN(num) ? undefined : num;
+  if (typeof value === "number")
+    return Number.isFinite(value) ? value : undefined;
+  return transformNumber(value.trim(), "length", remBase);
 }
 
 // ---------------------------------------------------------------------------

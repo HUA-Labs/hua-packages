@@ -1,11 +1,31 @@
 "use client";
 
+import {
+  cardBounds,
+  CardReading,
+  CardTrend,
+  secondaryInk,
+} from "./card-content";
+
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
-import { Icon } from "../Icon";
+import { CardHeader } from "./card-header";
 import type { IconName } from "../../lib/icons";
 import { cardColors, surface, ink } from "./card-colors";
 import type { Color } from "../../lib/types/common";
+import { webRecipeStyle } from "../web-recipe-style";
+
+const emptyTitle = webRecipeStyle("dashboard-empty-title", {
+  fontSize: "0.875rem",
+  fontWeight: 500,
+  color: "var(--stat-card-empty-title, var(--color-card-foreground))",
+  margin: 0,
+});
+const emptyText = webRecipeStyle("dashboard-empty-text", {
+  fontSize: "0.875rem",
+  color: "var(--stat-card-empty-text, var(--color-muted-foreground))",
+  margin: "0.5rem 0 0",
+});
 
 /**
  * StatCard 컴포넌트의 props / StatCard component props
@@ -19,7 +39,7 @@ import type { Color } from "../../lib/types/common";
  * @property {string} trend.label - 추세 라벨 / Trend label
  * @property {boolean} [trend.positive] - 긍정적 추세 여부 / Positive trend
  * @property {"default" | "gradient" | "outline" | "elevated"} [variant="elevated"] - 카드 스타일 변형 / Card style variant
- * @property {"blue" | "purple" | "green" | "orange" | "red" | "indigo" | "pink" | "gray" | "cyan"} [color="blue"] - 카드 색상 / Card color
+ * @property {"blue" | "purple" | "green" | "orange" | "red" | "indigo" | "pink" | "gray" | "cyan"} [color="gray"] - 카드 색상 / Card color
  * @property {boolean} [loading] - 로딩 상태 / Loading state
  * @property {React.ReactNode} [emptyState] - 빈 상태 컴포넌트 / Empty state component
  * @property {string} [dot] - dot 스타일 유틸리티 문자열 / Dot style utility string
@@ -48,8 +68,7 @@ export interface StatCardProps extends React.HTMLAttributes<HTMLDivElement> {
 const BASE_CARD: React.CSSProperties = {
   ...resolveDot("p-6 rounded-3xl"),
   color: ink,
-  minWidth: 0,
-  overflowWrap: "anywhere",
+  ...cardBounds,
   border: "1px solid",
   transition: "box-shadow 200ms ease-in-out",
 };
@@ -59,20 +78,23 @@ const GRADIENT_CARD_EXTRAS: React.CSSProperties = {
 };
 
 const ELEVATED_CARD_EXTRAS: React.CSSProperties = {
-  boxShadow: "0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -4px rgba(0,0,0,.1)",
+  boxShadow: "0 2px 6px rgba(0,0,0,.08)",
 };
 
 const HOVER_SHADOW: React.CSSProperties = {
-  boxShadow: "0 20px 25px -5px rgba(0,0,0,.1), 0 8px 10px -6px rgba(0,0,0,.1)",
+  boxShadow: "0 4px 12px rgba(0,0,0,.10)",
 };
 
 // ─── Per-color, per-variant CSS variable references ─────────────────────────
 
 type Variant = "default" | "gradient" | "outline" | "elevated";
 
-function getCardBg(color: Color, variant: Variant): React.CSSProperties {
-  const c = color;
-  const palette = cardColors(c);
+type Palette = ReturnType<typeof cardColors>;
+function getCardBg(
+  c: Color,
+  variant: Variant,
+  palette: Palette,
+): React.CSSProperties {
   switch (variant) {
     case "default":
       return {
@@ -102,34 +124,35 @@ function getCardBg(color: Color, variant: Variant): React.CSSProperties {
 }
 
 function getIconContainerStyle(
+  palette: Palette,
   color: Color,
   isGradient: boolean,
 ): React.CSSProperties {
   const base: React.CSSProperties = {
     ...resolveDot("w-12 h-12 rounded-lg"),
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
   };
   if (isGradient) {
     return {
       ...base,
-      backgroundColor: "rgba(255,255,255,0.2)",
+      backgroundColor: "rgba(0,0,0,0.16)",
       color: "white",
     };
   }
   return {
     ...base,
-    backgroundColor: `var(--stat-card-${color}-icon-bg, ${cardColors(color).iconBg})`,
-    color: `var(--stat-card-${color}-icon-color, ${cardColors(color).iconText})`,
+    backgroundColor: `var(--stat-card-${color}-icon-bg, ${palette.iconBg})`,
+    color: `var(--stat-card-${color}-icon-color, ${palette.iconText})`,
   };
 }
 
 // Returns a size number for Icon's `size` prop (24px = 1.5rem)
 const ICON_SIZE = 24;
 
-function getBadgeStyle(color: Color, isGradient: boolean): React.CSSProperties {
+function getBadgeStyle(
+  palette: Palette,
+  color: Color,
+  isGradient: boolean,
+): React.CSSProperties {
   const base: React.CSSProperties = {
     fontSize: "0.875rem",
     ...resolveDot("px-3 py-1 rounded-full"),
@@ -138,14 +161,14 @@ function getBadgeStyle(color: Color, isGradient: boolean): React.CSSProperties {
   if (isGradient) {
     return {
       ...base,
-      backgroundColor: "rgba(255,255,255,0.2)",
+      backgroundColor: "rgba(0,0,0,0.16)",
       color: "white",
     };
   }
   return {
     ...base,
-    backgroundColor: `var(--stat-card-${color}-badge-bg, ${cardColors(color).badgeBg})`,
-    color: `var(--stat-card-${color}-badge-text, ${cardColors(color).badgeText})`,
+    backgroundColor: `var(--stat-card-${color}-badge-bg, ${palette.badgeBg})`,
+    color: `var(--stat-card-${color}-badge-text, ${palette.badgeText})`,
   };
 }
 
@@ -193,7 +216,7 @@ export const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
       icon,
       trend,
       variant = "elevated",
-      color = "blue",
+      color = "gray",
       loading = false,
       emptyState,
       dot: dotProp,
@@ -206,15 +229,9 @@ export const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
 
     const isGradient = variant === "gradient";
 
-    const formatValue = (val: string | number): string => {
-      if (typeof val === "number") {
-        return val.toLocaleString();
-      }
-      return val;
-    };
-
+    const palette = useMemo(() => cardColors(color), [color]);
     const cardStyle = useMemo((): React.CSSProperties => {
-      const colorVariantStyle = getCardBg(color, variant);
+      const colorVariantStyle = getCardBg(color, variant, palette);
       return mergeStyles(
         BASE_CARD,
         colorVariantStyle,
@@ -222,10 +239,11 @@ export const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
         resolveDot(dotProp),
         style,
       );
-    }, [color, variant, isHovered, dotProp, style]);
+    }, [palette, color, variant, isHovered, dotProp, style]);
 
     const emptyCardStyle = useMemo(
       (): React.CSSProperties => ({
+        ...cardBounds,
         ...resolveDot("rounded-xl p-6"),
         border: "1px solid var(--stat-card-empty-border, var(--color-border))",
         backgroundColor: "var(--stat-card-empty-bg, var(--color-card))",
@@ -247,37 +265,27 @@ export const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
         </div>
       ) : (
         <div ref={ref} style={emptyCardStyle} {...props}>
-          <h3
-            style={{
-              fontSize: "0.875rem",
-              fontWeight: 500,
-              color:
-                "var(--stat-card-empty-title, var(--color-card-foreground))",
-              margin: 0,
-            }}
-          >
-            {title}
-          </h3>
-          <p
-            style={{
-              fontSize: "0.875rem",
-              color:
-                "var(--stat-card-empty-text, var(--color-muted-foreground))",
-              margin: "0.5rem 0 0",
-            }}
-          >
-            데이터가 없습니다.
-          </p>
+          <>
+            {emptyTitle.resource}
+            <h3 className={emptyTitle.id}>{title}</h3>
+          </>
+          <>
+            {emptyText.resource}
+            <p className={emptyText.id}>데이터가 없습니다.</p>
+          </>
         </div>
       );
     }
 
-    const iconContainerStyle = getIconContainerStyle(color, isGradient);
-    const badgeStyle = getBadgeStyle(color, isGradient);
+    const iconContainerStyle = getIconContainerStyle(
+      palette,
+      color,
+      isGradient,
+    );
+    const badgeStyle = getBadgeStyle(palette, color, isGradient);
 
     const valueStyle: React.CSSProperties = {
       fontSize: "1.875rem",
-      fontWeight: 700,
       ...resolveDot("mb-1"),
       margin: "0 0 0.25rem",
       color: isGradient
@@ -289,92 +297,40 @@ export const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
       fontSize: "0.875rem",
       color: isGradient
         ? "rgba(255,255,255,0.9)"
-        : "var(--stat-card-desc-color, var(--color-muted-foreground))",
+        : `var(--stat-card-desc-color, ${secondaryInk})`,
       margin: 0,
-    };
-
-    const loadingBarStyle: React.CSSProperties = {
-      ...resolveDot("h-10 rounded-md mb-2"),
-      backgroundColor: "var(--stat-card-loading-bg, var(--color-muted))",
-      animation: "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite",
-    };
-
-    const trendRowStyle: React.CSSProperties = {
-      ...resolveDot("mt-3 gap-1"),
-      display: "flex",
-      alignItems: "center",
     };
 
     return (
       <div
         ref={ref}
+        aria-busy={loading || undefined}
         style={cardStyle}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         {...props}
       >
-        {/* Header row: icon + badge */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            ...resolveDot("mb-4"),
-          }}
-        >
-          {icon && (
-            <div style={iconContainerStyle}>
-              {typeof icon === "string" ? (
-                <Icon
-                  name={icon as IconName}
-                  size={ICON_SIZE}
-                  variant="default"
-                />
-              ) : (
-                icon
-              )}
-            </div>
-          )}
-
-          {title && <span style={badgeStyle}>{title}</span>}
-        </div>
-
-        {/* Value */}
-        {loading ? (
-          <div style={loadingBarStyle} />
-        ) : (
-          <h3 style={valueStyle}>{formatValue(value ?? 0)}</h3>
-        )}
+        <CardHeader
+          title={title}
+          titleStyle={badgeStyle}
+          icon={icon}
+          frame={iconContainerStyle}
+          glyph={{ size: ICON_SIZE, variant: "default" }}
+        />
+        <CardReading
+          as="h3"
+          value={value ?? 0}
+          loading={loading}
+          style={valueStyle}
+          placeholderColor="var(--stat-card-loading-bg, var(--color-muted, #e5e7eb))"
+        />
 
         {/* Description */}
         {description && <p style={descStyle}>{description}</p>}
 
         {/* Trend */}
         {trend && !loading && (
-          <div style={trendRowStyle}>
-            <span
-              style={{
-                fontSize: "0.75rem",
-                fontWeight: 500,
-                color:
-                  trend.positive !== false
-                    ? "var(--stat-card-trend-pos, color-mix(in srgb, #059669 30%, var(--color-card-foreground,#172033)))"
-                    : "var(--stat-card-trend-neg, color-mix(in srgb, #dc2626 30%, var(--color-card-foreground,#172033)))",
-              }}
-            >
-              {trend.positive !== false ? "↑" : "↓"} {Math.abs(trend.value)}%
-            </span>
-            <span
-              style={{
-                fontSize: "0.75rem",
-                color: isGradient
-                  ? "rgba(255,255,255,0.7)"
-                  : "var(--stat-card-trend-muted, var(--color-muted-foreground))",
-              }}
-            >
-              {trend.label}
-            </span>
-          </div>
+          <CardTrend trend={trend} gradient={isGradient} stat />
         )}
       </div>
     );

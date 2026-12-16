@@ -173,7 +173,7 @@ export const DashboardEmptyState = React.forwardRef<
       <div
         ref={ref}
         className={joinWebClassNames(dotCls.className, className)}
-        style={style}
+        style={{ overflowWrap: "anywhere", ...style }}
         {...props}
       >
         {/* 아이콘 */}
@@ -202,6 +202,7 @@ export const DashboardEmptyState = React.forwardRef<
         <h3
           style={{
             fontWeight: 600,
+            marginTop: 0,
             ...resolveDot("mb-2"),
             color: "var(--color-foreground, #111827)",
             fontSize: sizes.titleFontSize,
@@ -214,6 +215,7 @@ export const DashboardEmptyState = React.forwardRef<
         {description && (
           <p
             style={{
+              marginTop: 0,
               ...resolveDot("mb-4"),
               color: "var(--color-muted-foreground, #6b7280)",
               fontSize: sizes.descFontSize,

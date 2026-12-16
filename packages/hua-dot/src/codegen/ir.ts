@@ -40,6 +40,10 @@ export interface IRTypography {
   fontWeight?: string;
   fontFamily?: string;
   letterSpacing?: number;
+  /** Original font-relative tracking for hosts that support em. */
+  letterSpacingEm?: number;
+  /** Absolute leading before conversion to a font-size multiplier. */
+  lineHeightPx?: number;
   lineHeight?: number;
   textAlign?: string;
   textDecoration?: string;
@@ -89,6 +93,7 @@ export interface IRShadow {
 export interface IRLayout {
   display?: 'flex' | 'grid' | 'none';
   direction?: 'row' | 'column';
+  reverse?: boolean;
   justifyContent?: string;
   alignItems?: string;
   wrap?: boolean;
@@ -154,6 +159,7 @@ export interface IRFlexChild {
   flex?: number;
   flexGrow?: number;
   flexShrink?: number;
+  flexBasis?: number | 'auto' | `${number}%`;
   order?: number;
 }
 
@@ -172,6 +178,8 @@ export interface DotIR {
   margin?: IREdgeInsets;
   colors?: IRColors;
   typography?: IRTypography;
+  /** Text host arguments, separate from font styling and container clipping. */
+  textLayout?: { maxLines: number; overflow: 'ellipsis' };
   border?: IRBorder;
   shadows?: IRShadow[];
   layout?: IRLayout;

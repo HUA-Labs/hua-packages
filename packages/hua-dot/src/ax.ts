@@ -95,6 +95,7 @@ const FAMILY_CATEGORIES: Record<string, DotAxCategory> = {
   divide: "box-model",
   color: "color",
   bgClip: "color",
+  boxSizing: "layout",
   gradient: "color",
   typography: "typography",
   textIndent: "typography",

@@ -1,5 +1,6 @@
 "use client";
 
+import { controlLabels, type LabelOverrides } from "./control-labels";
 import React, { useState, useMemo } from "react";
 import { dotVariants } from "@hua-labs/dot";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
@@ -258,6 +259,8 @@ const DefaultIcon: React.FC<{ variant: string }> = ({ variant }) => {
 // AlertProps
 // ---------------------------------------------------------------------------
 
+const controlCopy = { close: ["닫기", "Close"] } as const;
+
 /**
  * Alert 컴포넌트의 props
  * @typedef {Object} AlertProps
@@ -272,6 +275,8 @@ const DefaultIcon: React.FC<{ variant: string }> = ({ variant }) => {
  * @property {React.CSSProperties} [style] - 인라인 스타일
  */
 export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
+  locale?: string;
+  labels?: LabelOverrides<typeof controlCopy>;
   variant?: "default" | "success" | "warning" | "error" | "info";
   rounded?: "none" | "sm" | "md" | "lg" | "xl" | "full";
   shadow?: "none" | "sm" | "md" | "lg" | "xl" | "2xl";
@@ -361,6 +366,8 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
   (
     {
       dot: dotProp,
+      locale = "ko-KR",
+      labels,
       className,
       style,
       variant = "default",
@@ -377,6 +384,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
     },
     ref,
   ) => {
+    const label = controlLabels(controlCopy, locale, labels);
     const [closeHovered, setCloseHovered] = useState(false);
 
     const web = useWebDotStyles(
@@ -503,7 +511,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
                     style={closeButtonStyle}
                     onMouseEnter={() => setCloseHovered(true)}
                     onMouseLeave={() => setCloseHovered(false)}
-                    aria-label="닫기"
+                    aria-label={label("close")}
                   >
                     <svg
                       style={{ width: "1rem", height: "1rem" }}

@@ -44,6 +44,13 @@ export interface SliderProps extends Omit<
   disabled?: boolean;
   dot?: string;
   style?: React.CSSProperties;
+  /** Skin the visual parts, shared hit area and each native range input. */
+  slotProps?: Partial<
+    Record<
+      "track" | "fill" | "thumb" | "inputArea" | "input",
+      { className?: string; style?: React.CSSProperties }
+    >
+  >;
 }
 
 // ─── Track thickness per size ───────────────────────────────────────────────
@@ -147,6 +154,7 @@ const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
   (
     {
       className,
+      slotProps,
       dot: dotProp,
       style,
       variant = "default",
@@ -407,7 +415,11 @@ const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
         id={index === 0 ? inputId : `${inputId}-${index}`}
         ref={index === 0 ? combinedRef : undefined}
         type="range"
-        className={className}
+        data-slot="input"
+        className={
+          [className, slotProps?.input?.className].filter(Boolean).join(" ") ||
+          undefined
+        }
         min={min}
         max={max}
         step={step}
@@ -441,6 +453,7 @@ const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
         }}
         style={{
           ...hiddenInputStyle,
+          ...slotProps?.input?.style,
           ...hitArea(index),
           pointerEvents: readOnly ? "none" : undefined,
           ...(isVertical && {
@@ -514,40 +527,49 @@ const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
         )}
 
         <div
+          data-slot="inputArea"
+          className={slotProps?.inputArea?.className}
           style={{
             flex: 1,
             position: "relative",
             ...(isVertical
               ? { height: "100%", width: thumbSize }
               : { width: "100%" }),
+            ...slotProps?.inputArea?.style,
           }}
         >
           <div style={trackContainerStyle}>
             {/* Background track */}
-            <div style={trackStyle} />
+            <div
+              data-slot="track"
+              className={slotProps?.track?.className}
+              style={{ ...trackStyle, ...slotProps?.track?.style }}
+            />
 
             {/* Fill track */}
-            <div style={buildFillStyle(fillStartPct, fillSizePct)} />
+            <div
+              data-slot="fill"
+              className={slotProps?.fill?.className}
+              style={{
+                ...buildFillStyle(fillStartPct, fillSizePct),
+                ...slotProps?.fill?.style,
+              }}
+            />
 
             {/* Thumb(s) */}
-            {isRange ? (
-              currentValue.map((_, index) => (
-                <div
-                  key={index}
-                  style={{
-                    ...buildThumbStyle(percent(currentValue[index])),
-                    ...(focusedIndex === index ? FOCUS_RING_CONTROL : {}),
-                  }}
-                />
-              ))
-            ) : (
+            {currentValue.map((numeric, index) => (
               <div
+                key={index}
+                data-slot="thumb"
+                data-index={index}
+                className={slotProps?.thumb?.className}
                 style={{
-                  ...buildThumbStyle(percent(currentValue[0])),
-                  ...(focusedIndex === 0 ? FOCUS_RING_CONTROL : {}),
+                  ...buildThumbStyle(percent(numeric)),
+                  ...slotProps?.thumb?.style,
+                  ...(focusedIndex === index ? FOCUS_RING_CONTROL : {}),
                 }}
               />
-            )}
+            ))}
           </div>
 
           {/* Hidden native inputs */}

@@ -209,7 +209,7 @@ export function createDotMcpServer() {
 
   server.tool(
     "dot_explain",
-    "Resolve styles and target adapter diagnostics. Zero dropped/approximated counts do not validate every CSS value or prove a renderer; the web report is empty. See dot_discover for the engine contract.",
+    `Missing or changed styles on a target? Pass the exact input and target, for example { input: "grid grid-cols-3 p-4", target: "native" }. Read styles, report._dropped and report._approximated in the JSON text. For a Native row, replace grid with flex flex-row p-4 and check again. The Web report is empty. Zero exclusions do not establish rendering or token recognition.`,
     {
       input: z
         .string()

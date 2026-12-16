@@ -26,6 +26,23 @@ const RECOMMENDED_THEME_PATH = resolve(
 const MAX_RECOMMENDED_THEME_BYTES = 64 * 1024;
 
 describe("theme foundation preview", () => {
+  it("ships low-priority Web defaults for every semantic token and mode", () => {
+    const css = readFileSync(
+      resolve(process.cwd(), "src/styles/web.css"),
+      "utf8",
+    );
+    expect(css).toContain("@layer theme.hua-ui-defaults {");
+    expect(css).toContain(":where(:root, .light)");
+    expect(css).toContain("@media (prefers-color-scheme: dark)");
+    expect(css).toContain(":where(:root:not(.light):not(.dark))");
+    expect(css).toContain(":where(.dark)");
+    for (const name of UI_THEME_FOUNDATION_SEMANTIC_TOKEN_NAMES) {
+      const prefix = `--color-${name}: var(--hua-ui-app-${name}, var(--hua-ui-brand-${name}, `;
+      expect(css.split(prefix)).toHaveLength(4);
+    }
+    expect(css).not.toMatch(/!important|\bbody\b/);
+  });
+
   it("describes the preview token, layer, and mode contracts", () => {
     const preview = getDefaultThemeFoundationPreview();
 
@@ -155,6 +172,13 @@ describe("theme foundation preview", () => {
       css.indexOf("--color-ring"),
     );
     expect(css.endsWith("}\n")).toBe(true);
+  });
+
+  it("registers theme before base when the recommended sheet loads first", () => {
+    const css = readFileSync(RECOMMENDED_THEME_PATH, "utf8");
+    expect(css.match(/@layer[^;{]+[;{]/)?.[0]).toBe(
+      "@layer theme, base, components, utilities;",
+    );
   });
 
   it("keeps recommended-theme projection and forced/system parity exact", () => {
@@ -342,13 +366,18 @@ function validateRecommendedThemeCss(css: string): string[] {
   }
 
   const allBlocks = flattenBlocks(roots);
-  const baseLayers = allBlocks.filter(
+  // Elevation and scrollbar rules reopen base independently. Count only
+  // blocks that declare semantic tokens, including duplicate projections.
+  const semanticBlocks = allBlocks.filter((block) =>
+    /--(?:hua-ui-semantic|color)-[\w-]+\s*:/.test(block.content),
+  );
+  const baseLayers = semanticBlocks.filter(
     (block) => normalizeHeader(block.header) === "@layer base",
   );
   const themeBlocks = allBlocks.filter(
     (block) => normalizeHeader(block.header) === "@theme",
   );
-  const mediaBlocks = allBlocks.filter(
+  const mediaBlocks = semanticBlocks.filter(
     (block) =>
       normalizeHeader(block.header) ===
       `@media ${UI_THEME_FOUNDATION_SYSTEM_DARK_QUERY}`,

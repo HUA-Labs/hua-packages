@@ -334,6 +334,27 @@ describe("Autocomplete", () => {
     expect(screen.getByRole("button", { name: "지우기" })).toBeInTheDocument();
   });
 
+  it("updates the clear name without resetting the selection", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const props = { options: defaultOptions, value: "1", onChange };
+    const { rerender } = render(<Autocomplete {...props} />);
+    const input = screen.getByRole("combobox");
+    const clear = screen.getByRole("button", { name: "지우기" });
+
+    rerender(<Autocomplete {...props} locale="en-US" />);
+    expect(clear).toHaveAccessibleName("Clear");
+    rerender(<Autocomplete {...props} locale="ko-KR" />);
+    expect(clear).toHaveAccessibleName("지우기");
+    rerender(<Autocomplete {...props} labels={{ clear: "Remove fruit" }} />);
+    expect(clear).toHaveAccessibleName("Remove fruit");
+    expect(input).toHaveValue("Apple");
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(clear);
+    expect(onChange).toHaveBeenCalledWith("");
+    expect(input).toHaveFocus();
+  });
+
   it("should clear value on clear button click", async () => {
     const handleChange = vi.fn();
     const user = userEvent.setup();

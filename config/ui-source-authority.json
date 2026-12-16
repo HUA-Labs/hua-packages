@@ -1,882 +1,1362 @@
 {
-  "mapDigest": "50f345c86bf7b5339ab21ba248186c0a62eb12f0d403d871bb7bd288962af7fa",
+  "mapDigest": "a832ad7a63bb5109ee2433301c3afc2f2c3e971eb410a293fab003d817993969",
   "publicBase": {
-    "commit": "8eeefeaf1f504acdb12151a9976d90b45b4ba88a",
-    "packageTree": "47e8512ff2d59ff6fa248ec4d2f8ae4dca33a547",
-    "sourceTree": "75c2dcee12eb696fc6f737a943273bb92904788c",
-    "tree": "acfc836465ff1b3646af5eba7b50172e150fa337"
+    "commit": "a92a4237025e07adedb6edd177000b127edfccd2",
+    "packageTree": "3bc0ad0fc043c1eebef056929375f5b9b3e3a815",
+    "sourceTree": "8dc6f87df02e6b6dffdfb07b6046002b693a2d87",
+    "tree": "2fa71fc11d1519513608a1bcd005ac223b26db07"
   },
   "rows": [
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "59452fbadcdc3e8ff85d930f8bc93507fc3e882fcf07ad0c5c9452d0cfe48b02",
-      "path": "packages/hua-ui/src/__tests__/ax-catalog.test.ts",
-      "publicBaseSha256": "ed757f4c39562f99764a448754759f08425c01da94d3ac6dfc57473656541de8",
-      "sourceSha256": "59452fbadcdc3e8ff85d930f8bc93507fc3e882fcf07ad0c5c9452d0cfe48b02"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "test",
-      "outputSha256": "01c7d0419f016854eba5a06f9e29b3a43a86593d61d300a63039e79f1a0fcbfc",
-      "path": "packages/hua-ui/src/__tests__/bridge-subpaths.test.ts",
-      "publicBaseSha256": "62689b18be221998688e897a1a20a31e4bba531f9dec81c3f5466f92cea62c53",
-      "sourceSha256": "01c7d0419f016854eba5a06f9e29b3a43a86593d61d300a63039e79f1a0fcbfc"
+      "outputSha256": "b8a21e34d30abafd6587186768703e688748ad7b375216e2c72b7f88f4f78ae6",
+      "path": "packages/hua-ui/src/__tests__/lucide-entry.test.tsx",
+      "publicBaseSha256": "b92d5c67ce791f3a6e38aa87a4c071ce523a355cb1d2c3dd59b1b370a48545a4",
+      "sourceSha256": "b8a21e34d30abafd6587186768703e688748ad7b375216e2c72b7f88f4f78ae6"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "b95f8b90cd953541b5de805fdcc961a66d8b973a1b575148888e14d7b8c6c2b0",
+      "outputSha256": "1181c44d7725d1512c5e8384ecf6c8abda77fa9184d66ee906def3c36eddd7fb",
+      "path": "packages/hua-ui/src/advanced/dashboard.ts",
+      "publicBaseSha256": "64151bd533f5ddb9243899be6141c3b6d1cad854b008e31132f7256d7b4ceb41",
+      "sourceSha256": "1181c44d7725d1512c5e8384ecf6c8abda77fa9184d66ee906def3c36eddd7fb"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "489fa004b0ba3111b058dbe39bd65fe0332e0062d257e64607d1c94d91211997",
       "path": "packages/hua-ui/src/components/ActionToolbar.tsx",
-      "publicBaseSha256": "256b332ab2de2db5188d91fe6216d506cbcb189603b7a26de9f1857143b977e1",
-      "sourceSha256": "b95f8b90cd953541b5de805fdcc961a66d8b973a1b575148888e14d7b8c6c2b0"
+      "publicBaseSha256": "b95f8b90cd953541b5de805fdcc961a66d8b973a1b575148888e14d7b8c6c2b0",
+      "sourceSha256": "489fa004b0ba3111b058dbe39bd65fe0332e0062d257e64607d1c94d91211997"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "e5b56fd2f04a0151d2284bdf12bdd377148dfb3e129754331f5320ab80443144",
+      "outputSha256": "62a7f1d5f82a299fe8c0ea8ab1bf5c6f641fa77a4b2a3a6520b99e0f26b36361",
+      "path": "packages/hua-ui/src/components/Alert.tsx",
+      "publicBaseSha256": "3c6984d4528f165e172659f449d8d64f28583021f772e3e92ba4e7727fe23ec3",
+      "sourceSha256": "62a7f1d5f82a299fe8c0ea8ab1bf5c6f641fa77a4b2a3a6520b99e0f26b36361"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "d477325b812dfd30998887be647e6bbc11c977b943b3dcb1935ed466ed068037",
+      "path": "packages/hua-ui/src/components/Autocomplete.tsx",
+      "publicBaseSha256": "4d403577d3e798fee734304a70efb67c3a22124f9b7a3e8406c4abadb408d2df",
+      "sourceSha256": "d477325b812dfd30998887be647e6bbc11c977b943b3dcb1935ed466ed068037"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "9738f252e9a5d7e67fa12ab5478a7de40e211e55f9a5eb1652ccc861c83cebff",
       "path": "packages/hua-ui/src/components/Badge.tsx",
-      "publicBaseSha256": "aa74170d1d6ad0fdbc1006e7a987d2a8ccdc689d7f265ddf033218a9a27bae5d",
-      "sourceSha256": "e5b56fd2f04a0151d2284bdf12bdd377148dfb3e129754331f5320ab80443144"
+      "publicBaseSha256": "e5b56fd2f04a0151d2284bdf12bdd377148dfb3e129754331f5320ab80443144",
+      "sourceSha256": "9738f252e9a5d7e67fa12ab5478a7de40e211e55f9a5eb1652ccc861c83cebff"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "72493444f99f7beea71bce269096b903eaa258d6906d675815203976ef621a88",
+      "outputSha256": "98ac3ee1e26dee53b3e3bcfec3a77898163e621d16c93ea2d63f0b011d73bef6",
+      "path": "packages/hua-ui/src/components/Bookmark.tsx",
+      "publicBaseSha256": "0b915c161a4390fc2f4e23fc18966b9511fcef2c8a2024660e929664acac3513",
+      "sourceSha256": "98ac3ee1e26dee53b3e3bcfec3a77898163e621d16c93ea2d63f0b011d73bef6"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "ac6ecd7835423bc069825259245ceece25d969fa04bd56c212a815609fe46aa2",
       "path": "packages/hua-ui/src/components/Button.styles.ts",
-      "publicBaseSha256": "e7de2d1a15a591b0d0ddd73d676baf80c564981e9174220b3362d43a760df660",
-      "sourceSha256": "72493444f99f7beea71bce269096b903eaa258d6906d675815203976ef621a88"
+      "publicBaseSha256": "72493444f99f7beea71bce269096b903eaa258d6906d675815203976ef621a88",
+      "sourceSha256": "ac6ecd7835423bc069825259245ceece25d969fa04bd56c212a815609fe46aa2"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "febd7a89e151d15428b4eb0bf550902e78778f845232a8e1ab40d4ca17feb6d9",
+      "outputSha256": "517b89a7ee9158352aac7dcf70ba2fe9ee91b69fe69ad08fa606e0306ecf071d",
       "path": "packages/hua-ui/src/components/Button.tsx",
-      "publicBaseSha256": "03b9b011e88613080810e8d32fff4a44b972060fc24358dcf7863db793368797",
-      "sourceSha256": "febd7a89e151d15428b4eb0bf550902e78778f845232a8e1ab40d4ca17feb6d9"
+      "publicBaseSha256": "febd7a89e151d15428b4eb0bf550902e78778f845232a8e1ab40d4ca17feb6d9",
+      "sourceSha256": "517b89a7ee9158352aac7dcf70ba2fe9ee91b69fe69ad08fa606e0306ecf071d"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "0fce227f6c3c775ffabc3b6f4cbb5eb19486cd4d8a609be90c42171fae4ca2cd",
-      "path": "packages/hua-ui/src/components/Checkbox.tsx",
-      "publicBaseSha256": "6ea0d60e4a8147a18e13b21a8f3a6ac00af3ad890801c0a162ca0edd53d362ba",
-      "sourceSha256": "0fce227f6c3c775ffabc3b6f4cbb5eb19486cd4d8a609be90c42171fae4ca2cd"
+      "outputSha256": "43d4fe42f646fb0e2bbab6034f802d0eba9799df094ce1f1b8a2dafba5ab5ea3",
+      "path": "packages/hua-ui/src/components/ButtonStyleContext.tsx",
+      "publicBaseSha256": "3da6ad3c9e70c3e32e6dc9f0b2e444276923765a9686d27ed367d7b535dd38f6",
+      "sourceSha256": "43d4fe42f646fb0e2bbab6034f802d0eba9799df094ce1f1b8a2dafba5ab5ea3"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "ac470e317feef822eec5b23691ee608a2c2e138b5f1c55792620051022cfe824",
+      "outputSha256": "4750e5cae47f27a8451a9c1f938b8ebebf9a0fc1f2d47ceb5a373cc9484b0e15",
       "path": "packages/hua-ui/src/components/CodeBlock.tsx",
-      "publicBaseSha256": "0de875d6f130cc7db0b4a913cb6e696cad3ce550c66f0a31819a519fa3be9e6f",
-      "sourceSha256": "ac470e317feef822eec5b23691ee608a2c2e138b5f1c55792620051022cfe824"
+      "publicBaseSha256": "ac470e317feef822eec5b23691ee608a2c2e138b5f1c55792620051022cfe824",
+      "sourceSha256": "4750e5cae47f27a8451a9c1f938b8ebebf9a0fc1f2d47ceb5a373cc9484b0e15"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "56519efcb793793f829db5373ddf509bca3981fe92afc5f52c922a587d124d3d",
-      "path": "packages/hua-ui/src/components/ColorPicker.tsx",
-      "publicBaseSha256": "268bcbfb7728967a3f94920ceb1da07f10ee802bd08fdf2279fa0a9f26db22e5",
-      "sourceSha256": "56519efcb793793f829db5373ddf509bca3981fe92afc5f52c922a587d124d3d"
+      "outputSha256": "7f793ad3a7a3d4b7ad4ab3611550e348ba3c73b76b45648f21aa53280faa30e3",
+      "path": "packages/hua-ui/src/components/DotStyleContext.tsx",
+      "publicBaseSha256": "79f2e6ca93c2b863074495b6a9a9d7c6e8eb19e3875fab891d223b7e6d34d6fd",
+      "sourceSha256": "7f793ad3a7a3d4b7ad4ab3611550e348ba3c73b76b45648f21aa53280faa30e3"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "fe390bd56d932f5d0661717606595688c755e82998547ebf45755611381bcd2e",
-      "path": "packages/hua-ui/src/components/ComponentLayout.tsx",
-      "publicBaseSha256": "6db9f981eec0e98c619293d6dd185e2da6cd540b877e4889ee0a77f5fe17e406",
-      "sourceSha256": "fe390bd56d932f5d0661717606595688c755e82998547ebf45755611381bcd2e"
+      "outputSha256": "ea0407194009309c88c7f81385a59ed76e0999bc52080a84aa5f3f112f4e4ede",
+      "path": "packages/hua-ui/src/components/ErrorState.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "ea0407194009309c88c7f81385a59ed76e0999bc52080a84aa5f3f112f4e4ede"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "051d41e2ede738a1afab15b54ee9886b17120ab0522590e8312931528ced8ac0",
-      "path": "packages/hua-ui/src/components/ConfirmModal.tsx",
-      "publicBaseSha256": "a35adab0f9f34692bebd7741cfc23694c74c8965a823ff5561549f77fbea2a87",
-      "sourceSha256": "051d41e2ede738a1afab15b54ee9886b17120ab0522590e8312931528ced8ac0"
+      "outputSha256": "9e86864679cd957e0534dc1995cd981b7eceb49aaaefb296172251ba7f4a7ed6",
+      "path": "packages/hua-ui/src/components/Grid.tsx",
+      "publicBaseSha256": "b0adc27fd198a08555a5f383ddca1a1eb2e9d4d737b0a591f214fd3b97484c97",
+      "sourceSha256": "9e86864679cd957e0534dc1995cd981b7eceb49aaaefb296172251ba7f4a7ed6"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "81f703bc7de4aba89c887e3aeb1a790f32fe306d811c25f472a9023f81db7609",
-      "path": "packages/hua-ui/src/components/ContextMenu.tsx",
-      "publicBaseSha256": "4e0a3d77849242a373b562118b22f8ff79ed4da5e1593fc129d7469d0cf28c8f",
-      "sourceSha256": "81f703bc7de4aba89c887e3aeb1a790f32fe306d811c25f472a9023f81db7609"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "97d7ffc06717c31824786dab191e61020dc744baedce9a63bd09982578fd25ae",
-      "path": "packages/hua-ui/src/components/DatePicker.tsx",
-      "publicBaseSha256": "fcaf7cb584c5900b7236661277d45e587ef74fedc262252af5916d552111a094",
-      "sourceSha256": "97d7ffc06717c31824786dab191e61020dc744baedce9a63bd09982578fd25ae"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "11b633517f3b669e7b954a45fcdb39cc304acd5857ff8eca0c18d8ebd5b21755",
-      "path": "packages/hua-ui/src/components/Dropdown.tsx",
-      "publicBaseSha256": "5476267aae82da8c048b3681478a3716e26e3f914b0e1f565483e047df35b3e0",
-      "sourceSha256": "11b633517f3b669e7b954a45fcdb39cc304acd5857ff8eca0c18d8ebd5b21755"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "fb17a941c38004853d284b5d221820f98a4c4b6e41509c2bfa44da90612d7052",
-      "path": "packages/hua-ui/src/components/EmotionButton.tsx",
-      "publicBaseSha256": "75fd726f244b87915f3925d839ff25fede6b8b2797d25bef64d174756de0596a",
-      "sourceSha256": "fb17a941c38004853d284b5d221820f98a4c4b6e41509c2bfa44da90612d7052"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "2477414658a93a6ec24eb58bc8bd4c9d2206a22a28d1041bcb1c1ee0e1ccf8b4",
+      "outputSha256": "69e87574442fcc67b9198252e5a68cea1a6d3b527df9026772a08b5457e8c50e",
       "path": "packages/hua-ui/src/components/Input.tsx",
-      "publicBaseSha256": "b0f1d335b0ad3c07e10b010856545bd7c7b1f45b2035d2fb96d859aedabdaf42",
-      "sourceSha256": "2477414658a93a6ec24eb58bc8bd4c9d2206a22a28d1041bcb1c1ee0e1ccf8b4"
+      "publicBaseSha256": "2477414658a93a6ec24eb58bc8bd4c9d2206a22a28d1041bcb1c1ee0e1ccf8b4",
+      "sourceSha256": "69e87574442fcc67b9198252e5a68cea1a6d3b527df9026772a08b5457e8c50e"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "459a73877c4e1cffc22e3313079ed697a9afed8d9d7e46f33affcd0c31bc870c",
-      "path": "packages/hua-ui/src/components/LoadingSpinner.tsx",
-      "publicBaseSha256": "8f98fc9f4d3afe0e333b6c707bc8b321ebb38a4fd4703f12dd64bb22f7986b2f",
-      "sourceSha256": "459a73877c4e1cffc22e3313079ed697a9afed8d9d7e46f33affcd0c31bc870c"
+      "outputSha256": "1abea740ace48667f4ef80199be46be690d9623e96c3ea5c714be342f74b2d53",
+      "path": "packages/hua-ui/src/components/LayoutStyleContext.tsx",
+      "publicBaseSha256": "694abc09bf6183da4ed9a287b202f8ae51785499d4fd2bc7e4313cc9ee1fcbe4",
+      "sourceSha256": "1abea740ace48667f4ef80199be46be690d9623e96c3ea5c714be342f74b2d53"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "8d8c292217ab15a67788ef2aa4bcb3f700cdca9a41c5f65e8667a6c08ff45312",
-      "path": "packages/hua-ui/src/components/Menu.tsx",
-      "publicBaseSha256": "7dae183c49c95448ab753b2cd0c4a610ad01a78185b4400ab983828a3d143229",
-      "sourceSha256": "8d8c292217ab15a67788ef2aa4bcb3f700cdca9a41c5f65e8667a6c08ff45312"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "048ed179d4e6e93413ddd9ebcbdb9f80ef798e7a5e13aedc928e2ba886741bcc",
-      "path": "packages/hua-ui/src/components/Modal.tsx",
-      "publicBaseSha256": "b8b0507bb46f0ccd748273d236913191fa5c9eeb5fa9afbb3c961618188cdeea",
-      "sourceSha256": "048ed179d4e6e93413ddd9ebcbdb9f80ef798e7a5e13aedc928e2ba886741bcc"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "9c6f94bfce4d33bc0bd87c48348dd659f1131463971d0d364e57d6b2e8afa364",
-      "path": "packages/hua-ui/src/components/Navigation.tsx",
-      "publicBaseSha256": "eff75ccfd1b4e28c3e387b74cae90f80f3e0d34115cf1b308f776debec5ac42e",
-      "sourceSha256": "9c6f94bfce4d33bc0bd87c48348dd659f1131463971d0d364e57d6b2e8afa364"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "56c0365873393bbddb6207c0419f605b5d0cf8fcd64fcf2d40c18e6b6c43bc57",
-      "path": "packages/hua-ui/src/components/NumberInput.tsx",
-      "publicBaseSha256": "64359afbe2eca7f0a2b56f66783c06260bdf8fbd738742c6215bf5fa2c82b026",
-      "sourceSha256": "56c0365873393bbddb6207c0419f605b5d0cf8fcd64fcf2d40c18e6b6c43bc57"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "b49ae6cb83e251fa5e701a6783e495c6f92654b9a2aada22aa167a103c2f75b4",
+      "outputSha256": "4f2a70fdcf3a3615325df434ad51d566e021349636a48943d7c2942fa1241dd8",
       "path": "packages/hua-ui/src/components/Pagination.tsx",
-      "publicBaseSha256": "2c0a0986bae981a3493312bc3cedb846cc5f93895e229114d984c982ac863cd7",
-      "sourceSha256": "b49ae6cb83e251fa5e701a6783e495c6f92654b9a2aada22aa167a103c2f75b4"
+      "publicBaseSha256": "b49ae6cb83e251fa5e701a6783e495c6f92654b9a2aada22aa167a103c2f75b4",
+      "sourceSha256": "4f2a70fdcf3a3615325df434ad51d566e021349636a48943d7c2942fa1241dd8"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "091e2aefca8c69981f44908c23f66c3ad394c7588014ec8c196aabb61e0a7c31",
-      "path": "packages/hua-ui/src/components/Popover.tsx",
-      "publicBaseSha256": "a698d5bb65d1bf98a4543ecdf4e3b914d80b56d69083e05764ad84af7e58acde",
-      "sourceSha256": "091e2aefca8c69981f44908c23f66c3ad394c7588014ec8c196aabb61e0a7c31"
+      "outputSha256": "32d8a7ae21b2119fdcc614d51511f6935eef62c837c3475f8d7233f5e0dbaac8",
+      "path": "packages/hua-ui/src/components/Pressable.tsx",
+      "publicBaseSha256": "a09fb2642ba9eabcb824c2152270e90f2b3e9e1d29b9aff1c6a2c683f8c7872f",
+      "sourceSha256": "32d8a7ae21b2119fdcc614d51511f6935eef62c837c3475f8d7233f5e0dbaac8"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "36671cda6dbc3437189b4ac7d2bfba30d8535108c76a096275c9785e98ce584e",
-      "path": "packages/hua-ui/src/components/Radio.tsx",
-      "publicBaseSha256": "c71da5c66af11c2881ee789d3be9769124f2577aa54ad84911ff3e2953414ae7",
-      "sourceSha256": "36671cda6dbc3437189b4ac7d2bfba30d8535108c76a096275c9785e98ce584e"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "1db7056a89df67f133c33a23ec525e9e48b0c2411ce4b0cd095e3971c4c5d9f9",
-      "path": "packages/hua-ui/src/components/ScrollProgress.tsx",
-      "publicBaseSha256": "d958b7f4bb7bf60cebba782d81e09527049a75ca78e4a6076d63e86c455a71fe",
-      "sourceSha256": "1db7056a89df67f133c33a23ec525e9e48b0c2411ce4b0cd095e3971c4c5d9f9"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "a73e7f178a3c683bce6e4bbf95f88b3336d689eb9b72e1a705ae035e3b9fdf43",
+      "outputSha256": "eb1fe7d0ee426f39fe06a2d0c8510a579f3201e691298bc370291d4661acdaff",
       "path": "packages/hua-ui/src/components/ScrollToTop.tsx",
-      "publicBaseSha256": "2fd4d68cc301aa99aea984bbe940e0118154c9361f986f3e3224ccca50eb9acd",
-      "sourceSha256": "a73e7f178a3c683bce6e4bbf95f88b3336d689eb9b72e1a705ae035e3b9fdf43"
+      "publicBaseSha256": "a73e7f178a3c683bce6e4bbf95f88b3336d689eb9b72e1a705ae035e3b9fdf43",
+      "sourceSha256": "eb1fe7d0ee426f39fe06a2d0c8510a579f3201e691298bc370291d4661acdaff"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "cf464b270e6b09ed214ed98e92f42ab4ab5450f5150b46356836c6282ae6bf28",
+      "outputSha256": "bac56d563ed7edbb858b0a00fc20dfbed9aada38e457c1cee9fb40aa77ed1b16",
       "path": "packages/hua-ui/src/components/Select.tsx",
-      "publicBaseSha256": "a45d5718ecd013c2a37bf6c7f19cd6cdc59885db59d3b49a19b0fa8748d663c1",
-      "sourceSha256": "cf464b270e6b09ed214ed98e92f42ab4ab5450f5150b46356836c6282ae6bf28"
+      "publicBaseSha256": "cf464b270e6b09ed214ed98e92f42ab4ab5450f5150b46356836c6282ae6bf28",
+      "sourceSha256": "bac56d563ed7edbb858b0a00fc20dfbed9aada38e457c1cee9fb40aa77ed1b16"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "8cf4670dfeb44c976664fa6a33691d1f00c3a8e009188e5f440d76adfe1bd612",
+      "outputSha256": "4dfacb14b3d684496025ef29c8f088711de186f796628622aec6055147958e1c",
+      "path": "packages/hua-ui/src/components/Sidebar.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "4dfacb14b3d684496025ef29c8f088711de186f796628622aec6055147958e1c"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "063eecd5e68aafdeef41bf9d05ad8f0169d9a11e9e3e09ad6e959991865e37f9",
+      "path": "packages/hua-ui/src/components/Skeleton.tsx",
+      "publicBaseSha256": "86c7e6acaefc62a3af69ab9fa47d7515b09f6e4f28689facd790f020df243c6c",
+      "sourceSha256": "063eecd5e68aafdeef41bf9d05ad8f0169d9a11e9e3e09ad6e959991865e37f9"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "43b6f3afb25beca10d7e57418900f90196d618ca3dcc10ca8812f5763b524220",
+      "path": "packages/hua-ui/src/components/Slider.tsx",
+      "publicBaseSha256": "49bafc4e2e473224bf9743b47002604423dabd57507932a7ea8dc9b8a0d07af3",
+      "sourceSha256": "43b6f3afb25beca10d7e57418900f90196d618ca3dcc10ca8812f5763b524220"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "15ce8a2516dc05874f9a926bfbe70262cccc108c4c595e018760631637492f1c",
       "path": "packages/hua-ui/src/components/StatsPanel.tsx",
-      "publicBaseSha256": "d71fd5dd08d98581c57c7ea723d0359f88e442177cfb84a5fe54985ac38f6cce",
-      "sourceSha256": "8cf4670dfeb44c976664fa6a33691d1f00c3a8e009188e5f440d76adfe1bd612"
+      "publicBaseSha256": "8cf4670dfeb44c976664fa6a33691d1f00c3a8e009188e5f440d76adfe1bd612",
+      "sourceSha256": "15ce8a2516dc05874f9a926bfbe70262cccc108c4c595e018760631637492f1c"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "67cc7ffdddc8f17b683daef7fa18c100a0c9d853d84776830d7b7ec0eb53f41a",
-      "path": "packages/hua-ui/src/components/Switch.tsx",
-      "publicBaseSha256": "3031a293d9740e91bf87e11a937bf92f9cd796f2a2713d298e86f635ffd75487",
-      "sourceSha256": "67cc7ffdddc8f17b683daef7fa18c100a0c9d853d84776830d7b7ec0eb53f41a"
+      "outputSha256": "508f8d133f11554d643feb981649ed960985943b8ba00df08489cae72f42dab9",
+      "path": "packages/hua-ui/src/components/Table.tsx",
+      "publicBaseSha256": "1fc405151760f5ac52805472d22826b34172696b0d59e0806c1eb5360917fd05",
+      "sourceSha256": "508f8d133f11554d643feb981649ed960985943b8ba00df08489cae72f42dab9"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "b6847b6d13eaad2fffbea2e015182517ec46daa91234e9613b417e4361fa4301",
-      "path": "packages/hua-ui/src/components/Tabs.tsx",
-      "publicBaseSha256": "0a47a3e5e25b04a3adf5f26c329968d17f80cba6044fc0b4ff3d086fa0b9ebcd",
-      "sourceSha256": "b6847b6d13eaad2fffbea2e015182517ec46daa91234e9613b417e4361fa4301"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "c2a6fdbbc21aa3623e42e5fff41cf9d18eb3d4edf05cb8991f3172109f674452",
-      "path": "packages/hua-ui/src/components/ThemeToggle.tsx",
-      "publicBaseSha256": "c8b86466d773679de0258d893bc7e143d66565c7e8b7232f3d5c2e34f3b2e7d0",
-      "sourceSha256": "c2a6fdbbc21aa3623e42e5fff41cf9d18eb3d4edf05cb8991f3172109f674452"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "a5ccbe9ff81f77e0011095be10d1b75acb4463757c8c1df7b0f20ccacf7bdeab",
+      "outputSha256": "79193a41097dffa3aa5e0957b7174b64f0c1c0106625a0d489187caac8846caa",
       "path": "packages/hua-ui/src/components/Timeline.tsx",
-      "publicBaseSha256": "00c374dec2d7d46e1ba98a5b13d5e7e66945707faae045d9b88a5c625e03b9bd",
-      "sourceSha256": "a5ccbe9ff81f77e0011095be10d1b75acb4463757c8c1df7b0f20ccacf7bdeab"
+      "publicBaseSha256": "a5ccbe9ff81f77e0011095be10d1b75acb4463757c8c1df7b0f20ccacf7bdeab",
+      "sourceSha256": "79193a41097dffa3aa5e0957b7174b64f0c1c0106625a0d489187caac8846caa"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "b6b7917df8896a05b0d420dac650b322af2a08aa2181a7914128e9a46c359a68",
-      "path": "packages/hua-ui/src/components/Toast.tsx",
-      "publicBaseSha256": "80b089d5743ac00ee34609e68d4afd43107235783f1a39c1f823972743d8eb08",
-      "sourceSha256": "b6b7917df8896a05b0d420dac650b322af2a08aa2181a7914128e9a46c359a68"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "0876158eb9f7ee4cc6ea714c14e33e314cad7db10105dfc8eeb77bcfabed96b6",
-      "path": "packages/hua-ui/src/components/Toggle.tsx",
-      "publicBaseSha256": "96dd9ca6d0000e27352bdf762702504ae311078f05ba413ce832c0b2bda25b0b",
-      "sourceSha256": "0876158eb9f7ee4cc6ea714c14e33e314cad7db10105dfc8eeb77bcfabed96b6"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "b3405b80552a5327164e8486ffe23426db3ab90b751fd7c678fa09d9c50bcc27",
-      "path": "packages/hua-ui/src/components/Tooltip.tsx",
-      "publicBaseSha256": "17468ef35fe40e31f831c238c2bb50e318ff1749573f35d8bba2006f25634dc7",
-      "sourceSha256": "b3405b80552a5327164e8486ffe23426db3ab90b751fd7c678fa09d9c50bcc27"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "958e16ad448bd11de762c73c071c0245665f071803a7d5b26dc13541d1a5465b",
-      "path": "packages/hua-ui/src/components/Upload.tsx",
-      "publicBaseSha256": "d18674fb3a6309f07013ed17159ceb8c5f1870bb19dc20e4ebb6a3d2bc67e4de",
-      "sourceSha256": "958e16ad448bd11de762c73c071c0245665f071803a7d5b26dc13541d1a5465b"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "test",
-      "outputSha256": "295f23f5df50a277ecf47f7d8d6bc72901b546c7964995867bd7d146bf8424e6",
-      "path": "packages/hua-ui/src/components/__tests__/ActivityHeatmap.test.tsx",
+      "outputSha256": "92c6f196da02a8255f81a95aaf83f113a9c33e76124061f27c56cf5894d1bbdd",
+      "path": "packages/hua-ui/src/components/TimelineRow.tsx",
       "publicBaseSha256": null,
-      "sourceSha256": "295f23f5df50a277ecf47f7d8d6bc72901b546c7964995867bd7d146bf8424e6"
+      "sourceSha256": "92c6f196da02a8255f81a95aaf83f113a9c33e76124061f27c56cf5894d1bbdd"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "ce07fa997415bb2a90386b9823bdf09905ed008340affd8ddb990d9c70db1cae",
+      "path": "packages/hua-ui/src/components/Toolbar.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "ce07fa997415bb2a90386b9823bdf09905ed008340affd8ddb990d9c70db1cae"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "a7b9527ba16e2ab62a6b2cdb29c6900fec6ccf1a1389a65d7eff65fce0e79400",
+      "outputSha256": "13bed0abb70c7ae5db5f7a99afcfaf428ce4a250a39b47fb9d66feee1e10f323",
       "path": "packages/hua-ui/src/components/__tests__/Autocomplete.test.tsx",
-      "publicBaseSha256": "ae2a6f5b89845f7ecf0c1d5ef8c308fc33426516e6e8791804af1deafbe384ac",
-      "sourceSha256": "a7b9527ba16e2ab62a6b2cdb29c6900fec6ccf1a1389a65d7eff65fce0e79400"
+      "publicBaseSha256": "a7b9527ba16e2ab62a6b2cdb29c6900fec6ccf1a1389a65d7eff65fce0e79400",
+      "sourceSha256": "13bed0abb70c7ae5db5f7a99afcfaf428ce4a250a39b47fb9d66feee1e10f323"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "031822a62dd786753e36bdf3b60d3aca3c8acf7ed95b678cb4ef5a81def9021d",
+      "outputSha256": "0c02e36f7361328a15bf27224a243ba204c9c28c0ed1aac98d6619257cee9f07",
       "path": "packages/hua-ui/src/components/__tests__/Badge.test.tsx",
-      "publicBaseSha256": "f6040a978da13c6ec5a4997318b34a232fa8fbe810a167be5abc8bfcf4ca23ca",
-      "sourceSha256": "031822a62dd786753e36bdf3b60d3aca3c8acf7ed95b678cb4ef5a81def9021d"
+      "publicBaseSha256": "031822a62dd786753e36bdf3b60d3aca3c8acf7ed95b678cb4ef5a81def9021d",
+      "sourceSha256": "0c02e36f7361328a15bf27224a243ba204c9c28c0ed1aac98d6619257cee9f07"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "6a25b1f5abc1592050544dd99ac6942abf0823f252a961a9442a08391b314458",
+      "outputSha256": "885c0cbf879dd15bec03045cb0a810a9cd6312f12f3fddc6f5dcd0de2c55f0a8",
+      "path": "packages/hua-ui/src/components/__tests__/Bookmark.test.tsx",
+      "publicBaseSha256": "4e1841d51a6d701cb4f30e871b14ba0a11969fc56e5369c52245a1f0d2c62a4f",
+      "sourceSha256": "885c0cbf879dd15bec03045cb0a810a9cd6312f12f3fddc6f5dcd0de2c55f0a8"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "b89ca0fa0786dee209ffe29760a8102064180666ce207bd9db609cdf473658f2",
+      "path": "packages/hua-ui/src/components/__tests__/BoxWebStyles.test.tsx",
+      "publicBaseSha256": "5a55cdd0226eefa7663b9065badc870ce5403b1652269c9c9372d90c53c6c0f1",
+      "sourceSha256": "b89ca0fa0786dee209ffe29760a8102064180666ce207bd9db609cdf473658f2"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "cd40ef0850fc7a1fe5dbf4b29a302c0606fa1bcd1a9d433a1b82e5d3d7fbf8e0",
+      "path": "packages/hua-ui/src/components/__tests__/BreakdownCard.test.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "cd40ef0850fc7a1fe5dbf4b29a302c0606fa1bcd1a9d433a1b82e5d3d7fbf8e0"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "243d569a524be77a3832ca837a4ecb76767674a81750157912529f92f29ccb0f",
+      "path": "packages/hua-ui/src/components/__tests__/Button.test.tsx",
+      "publicBaseSha256": "5eeee845a6ea4d9ed31c60a5b9641326bb5c36851ebc5eb21d60a129657561b6",
+      "sourceSha256": "243d569a524be77a3832ca837a4ecb76767674a81750157912529f92f29ccb0f"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "d2891e54925c6359381e38a8ae80b440a8235a4af9cd360e87d236988367de5f",
+      "path": "packages/hua-ui/src/components/__tests__/CandlestickChart.test.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "d2891e54925c6359381e38a8ae80b440a8235a4af9cd360e87d236988367de5f"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "4260701904b98178b03161287791108e37e0f812e6bb8cb1c6de5f8a23ae95a4",
+      "path": "packages/hua-ui/src/components/__tests__/Card-content.test.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "4260701904b98178b03161287791108e37e0f812e6bb8cb1c6de5f8a23ae95a4"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "c541ebf21af0d9932fc22667ccc12a7b0059774b4a5b284609659178fd52c240",
+      "path": "packages/hua-ui/src/components/__tests__/Carousel-autoplay.test.tsx",
+      "publicBaseSha256": "552cde540a7fd75b9c61b039f4680f83d4605d1fcd6763a133e6397cca638884",
+      "sourceSha256": "c541ebf21af0d9932fc22667ccc12a7b0059774b4a5b284609659178fd52c240"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "c1e869945703e7dc1967546a0d542a413702282a1a89d34b27b6af940641fff6",
+      "path": "packages/hua-ui/src/components/__tests__/Chart-inspection.test.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "c1e869945703e7dc1967546a0d542a413702282a1a89d34b27b6af940641fff6"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "42649eb0b04d71363b92ef02e02f7d9d8ea26acd374add2a6155ff60ab812835",
+      "path": "packages/hua-ui/src/components/__tests__/Chart-interaction.test.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "42649eb0b04d71363b92ef02e02f7d9d8ea26acd374add2a6155ff60ab812835"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "f9112fc8934d9dc28a1f8ae7103aef649da53da34d3ffcffae70f8711561013e",
+      "path": "packages/hua-ui/src/components/__tests__/Chart-projection.test.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "f9112fc8934d9dc28a1f8ae7103aef649da53da34d3ffcffae70f8711561013e"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "40f4d979e9968e3e1683cef8a6450ee6aba52c88271151f5f3139a8985a32e33",
+      "path": "packages/hua-ui/src/components/__tests__/Chart-summary.test.tsx",
+      "publicBaseSha256": "c3114a692aca75e33ab0d15c3faadac77b2d22434c3727440e9615a5494b3174",
+      "sourceSha256": "40f4d979e9968e3e1683cef8a6450ee6aba52c88271151f5f3139a8985a32e33"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "306c029c8ae40d2c4995267e7eb1763eb1c21164e20aed3f7d4238f0745c668f",
       "path": "packages/hua-ui/src/components/__tests__/CodeBlock.compact.test.tsx",
-      "publicBaseSha256": "7c7dcdaf536564ddaa5440e9ac6237bc5e0dbbb3e0f574fe37d5331b7eb716ac",
-      "sourceSha256": "6a25b1f5abc1592050544dd99ac6942abf0823f252a961a9442a08391b314458"
+      "publicBaseSha256": "6a25b1f5abc1592050544dd99ac6942abf0823f252a961a9442a08391b314458",
+      "sourceSha256": "306c029c8ae40d2c4995267e7eb1763eb1c21164e20aed3f7d4238f0745c668f"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "9c48436036f694321911007866e84fbdb0e358f945287a91827fd86ae99e4e14",
-      "path": "packages/hua-ui/src/components/__tests__/ColorPicker-dot.test.tsx",
+      "outputSha256": "69e1b0c8479316e6f3b8e0bbbd16cb1abd1ad83d6d44e19a567d7288bc9523ce",
+      "path": "packages/hua-ui/src/components/__tests__/Control-labels.test.tsx",
       "publicBaseSha256": null,
-      "sourceSha256": "9c48436036f694321911007866e84fbdb0e358f945287a91827fd86ae99e4e14"
+      "sourceSha256": "69e1b0c8479316e6f3b8e0bbbd16cb1abd1ad83d6d44e19a567d7288bc9523ce"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "561b88d0f746588ee316347e55bb5532d731afed94ec86a49db0482a805ead8f",
-      "path": "packages/hua-ui/src/components/__tests__/ComponentLayout.test.tsx",
-      "publicBaseSha256": "272bfd8b8960bdc2b8bb0997f7e1a5481203bae167dc3a25897a643b829ffb18",
-      "sourceSha256": "561b88d0f746588ee316347e55bb5532d731afed94ec86a49db0482a805ead8f"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "test",
-      "outputSha256": "f662d0c6cd1630048ad8d77cbc4cd73e72a0bc666ae15b5a67870299757790b0",
-      "path": "packages/hua-ui/src/components/__tests__/ConfirmModal.test.tsx",
-      "publicBaseSha256": "5c5cbe5a6017dd91512d4fac1e66fe6db6c202133a9d163250511e5b3889d16b",
-      "sourceSha256": "f662d0c6cd1630048ad8d77cbc4cd73e72a0bc666ae15b5a67870299757790b0"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "test",
-      "outputSha256": "338d87c7f71c5d476c2e36058511ab7db90f92a093a7789c732c8a170b400b7c",
+      "outputSha256": "0815ec6a575a3d88a71a848d8729528a1d6e2f9439a068eec30837de4165af69",
       "path": "packages/hua-ui/src/components/__tests__/Dashboard-geometry.test.tsx",
-      "publicBaseSha256": null,
-      "sourceSha256": "338d87c7f71c5d476c2e36058511ab7db90f92a093a7789c732c8a170b400b7c"
+      "publicBaseSha256": "338d87c7f71c5d476c2e36058511ab7db90f92a093a7789c732c8a170b400b7c",
+      "sourceSha256": "0815ec6a575a3d88a71a848d8729528a1d6e2f9439a068eec30837de4165af69"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "1be307bcf0d0e7b8857cfad7529a90fee71f9e00b4fe9fcee04a6da49974c28e",
+      "outputSha256": "61d6753931a02258d4fd9193f88c4b09ba262475784d86536137f4cefa7d411b",
+      "path": "packages/hua-ui/src/components/__tests__/DashboardCardStyles.test.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "61d6753931a02258d4fd9193f88c4b09ba262475784d86536137f4cefa7d411b"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "67f8dc790a1912286e61c8559c7136862cf7f58f8d525acdfb762b857b121630",
+      "path": "packages/hua-ui/src/components/__tests__/DashboardComposition.test.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "67f8dc790a1912286e61c8559c7136862cf7f58f8d525acdfb762b857b121630"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "465752599a92eb81ee4c475d9da7ae7e1053c702da987e0bee838c14b673fb80",
+      "path": "packages/hua-ui/src/components/__tests__/DashboardGrid.test.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "465752599a92eb81ee4c475d9da7ae7e1053c702da987e0bee838c14b673fb80"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "7134f3cf7f94dc08f5bd92cc1e54677fb72d81c4430a24e5acad7ca39f9d73d9",
       "path": "packages/hua-ui/src/components/__tests__/DashboardLabels.test.tsx",
+      "publicBaseSha256": "1be307bcf0d0e7b8857cfad7529a90fee71f9e00b4fe9fcee04a6da49974c28e",
+      "sourceSha256": "7134f3cf7f94dc08f5bd92cc1e54677fb72d81c4430a24e5acad7ca39f9d73d9"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "0d787bb0e6ac8506829e7191d92568be4c680c0e2218b62a44d27b3101386d68",
+      "path": "packages/hua-ui/src/components/__tests__/DashboardSpacing.test.tsx",
       "publicBaseSha256": null,
-      "sourceSha256": "1be307bcf0d0e7b8857cfad7529a90fee71f9e00b4fe9fcee04a6da49974c28e"
+      "sourceSha256": "0d787bb0e6ac8506829e7191d92568be4c680c0e2218b62a44d27b3101386d68"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "869bf2dd5845aca34747c756768f87e89fbc23b03385fbfc3c6119f1b71da616",
-      "path": "packages/hua-ui/src/components/__tests__/DatePicker.test.tsx",
-      "publicBaseSha256": "1279b9ded1df9e48926f4954e2f544b3e971103597e6ae4a6fd714771c6c0485",
-      "sourceSha256": "869bf2dd5845aca34747c756768f87e89fbc23b03385fbfc3c6119f1b71da616"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "test",
-      "outputSha256": "fe893c1e9140ded929b3b326572af83c0f6aa8abc4eac0087c5fa675df6fa381",
-      "path": "packages/hua-ui/src/components/__tests__/DotNav.test.tsx",
+      "outputSha256": "51bcbd5c4dd643245be9668a96a7da22930d482dec79ea0acfb3879c3778817a",
+      "path": "packages/hua-ui/src/components/__tests__/DashboardTime.test.tsx",
       "publicBaseSha256": null,
-      "sourceSha256": "fe893c1e9140ded929b3b326572af83c0f6aa8abc4eac0087c5fa675df6fa381"
+      "sourceSha256": "51bcbd5c4dd643245be9668a96a7da22930d482dec79ea0acfb3879c3778817a"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "34f96feea299f0eace3692636dfda9410183bc17446f0d6872a9ba57be342bda",
+      "outputSha256": "dbc393e85beec4be2e254b9315ab8170a1a9092021f44438b01f797fe72b2674",
+      "path": "packages/hua-ui/src/components/__tests__/DetailDrawer.test.tsx",
+      "publicBaseSha256": "d2b25ba2f0e84c12dba6a8f7656aa4965bf3efe4f6061a0b3184e92ac12bca0e",
+      "sourceSha256": "dbc393e85beec4be2e254b9315ab8170a1a9092021f44438b01f797fe72b2674"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "f36667fa46c592c9f95a77b625d306dccda84dbd4c686573b737face208473ad",
+      "path": "packages/hua-ui/src/components/__tests__/EntityList-contract.test.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "f36667fa46c592c9f95a77b625d306dccda84dbd4c686573b737face208473ad"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "eb346535e7f4ded1ca02a4bad1c14f63b148a6ee01bf090735defb969d39d2af",
+      "path": "packages/hua-ui/src/components/__tests__/ErrorState.test.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "eb346535e7f4ded1ca02a4bad1c14f63b148a6ee01bf090735defb969d39d2af"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "72b6c76f366cd28056fef3c0aa8de4cf26744e9f23398616048a8907697de15a",
+      "path": "packages/hua-ui/src/components/__tests__/Icon.test.tsx",
+      "publicBaseSha256": "126838c52a4ef479d939528cd41d6bd354ec5e603ff04aea4e8c98c8733ea433",
+      "sourceSha256": "72b6c76f366cd28056fef3c0aa8de4cf26744e9f23398616048a8907697de15a"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "7dbfed882f349326b6349ffa7512fedbe52cb256fa113f9c1125934ba7111a98",
       "path": "packages/hua-ui/src/components/__tests__/Input.test.tsx",
-      "publicBaseSha256": "d4a2c1c7b8434475bf1747e6043ceaf006d90d4b8cd5854fd37415d994385f36",
-      "sourceSha256": "34f96feea299f0eace3692636dfda9410183bc17446f0d6872a9ba57be342bda"
+      "publicBaseSha256": "34f96feea299f0eace3692636dfda9410183bc17446f0d6872a9ba57be342bda",
+      "sourceSha256": "7dbfed882f349326b6349ffa7512fedbe52cb256fa113f9c1125934ba7111a98"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "f0050b546343e92ad1f87dd870b9051c6abfa0bd7f5e37f4e6696d5a5d4b2c38",
-      "path": "packages/hua-ui/src/components/__tests__/LoadingSpinner.test.tsx",
-      "publicBaseSha256": "fe765dabc445ad304cb5f70dee93dd4ffc59ea0c30c126e10a91b5b01efb6a17",
-      "sourceSha256": "f0050b546343e92ad1f87dd870b9051c6abfa0bd7f5e37f4e6696d5a5d4b2c38"
+      "outputSha256": "8913fbb9597af539396f3644b18b74f6c38eb36a687c2a52a93eb618d53533b4",
+      "path": "packages/hua-ui/src/components/__tests__/Kanban.input.test.tsx",
+      "publicBaseSha256": "96a3b02301b8f7eceeb1eec80f377fb126480e57cb93675c1246bfb1af21b5aa",
+      "sourceSha256": "8913fbb9597af539396f3644b18b74f6c38eb36a687c2a52a93eb618d53533b4"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "cabaef589459085ffe701570500652b53292b514bdb28f7ab9e66e574f6585e6",
-      "path": "packages/hua-ui/src/components/__tests__/MenuEdges.test.tsx",
+      "outputSha256": "ec5e36d1ad0658ce8255ca56ca0e011b7ad545fe7916f0078baece57e2d1ec13",
+      "path": "packages/hua-ui/src/components/__tests__/Kanban.theme.test.tsx",
+      "publicBaseSha256": "c90f3fb4963dff32be126f0b9518fff50eac794e9beab4f7ef17037a034e85a5",
+      "sourceSha256": "ec5e36d1ad0658ce8255ca56ca0e011b7ad545fe7916f0078baece57e2d1ec13"
+    },
+    {
+      "disposition": "platform-removed",
+      "kind": "test",
+      "outputSha256": null,
+      "path": "packages/hua-ui/src/components/__tests__/MerchantList-contract.test.tsx",
+      "publicBaseSha256": "0001e03e44b1e8da52d5ec2e80e80b3a06867994ae113147432e803ee5bfd5b9",
+      "sourceSha256": null
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "230d840aa1e162a1ec813b77997272829e74fca86e42b3541692a8b60b9968bb",
+      "path": "packages/hua-ui/src/components/__tests__/MiniBarChart-summary.test.tsx",
+      "publicBaseSha256": "b045961bd50ff808d31b33012f7adabd49bf3e76009f8c3e5cca66d16364f70a",
+      "sourceSha256": "230d840aa1e162a1ec813b77997272829e74fca86e42b3541692a8b60b9968bb"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "4799c65eff35d72f36afbf447df01878250b5624b9fd593f4e0f30d0c9a115a6",
+      "path": "packages/hua-ui/src/components/__tests__/NavigationControls.test.tsx",
       "publicBaseSha256": null,
-      "sourceSha256": "cabaef589459085ffe701570500652b53292b514bdb28f7ab9e66e574f6585e6"
+      "sourceSha256": "4799c65eff35d72f36afbf447df01878250b5624b9fd593f4e0f30d0c9a115a6"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "f7c8300c926d10fc386e06947c132a7085532233eb982bf5ce02e3af2539724c",
-      "path": "packages/hua-ui/src/components/__tests__/Modal.test.tsx",
-      "publicBaseSha256": "aba1755ba9a5f65df4b47bc2c6802feb06eb8ba1d992a3b9d3d969484a272572",
-      "sourceSha256": "f7c8300c926d10fc386e06947c132a7085532233eb982bf5ce02e3af2539724c"
+      "outputSha256": "e4f8492566dea602534978f2bfdc7849b02559f5542572fa9af37535bf69e428",
+      "path": "packages/hua-ui/src/components/__tests__/Pressable.test.tsx",
+      "publicBaseSha256": "2fcbe5fb3fd2b257bb1f43ddc840e7bfdd617f03048783cdb8ead93b5ebca8cd",
+      "sourceSha256": "e4f8492566dea602534978f2bfdc7849b02559f5542572fa9af37535bf69e428"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "36b4a4cf00d72b9dc36294fbf2ebea28c84c5bbe4a1c8a17aa8d3ffc524e32eb",
-      "path": "packages/hua-ui/src/components/__tests__/NumberInput-owner.test.tsx",
-      "publicBaseSha256": "a7e747adf8cc0fb97a943f318b53c4ee3a2b28a8938ce6940e84938d3df84829",
-      "sourceSha256": "36b4a4cf00d72b9dc36294fbf2ebea28c84c5bbe4a1c8a17aa8d3ffc524e32eb"
+      "outputSha256": "f79147ecc8f5240bb99db0f5614972191b9de85cc4fb03b1c946d0ce2f3198e9",
+      "path": "packages/hua-ui/src/components/__tests__/Scroll-owner.test.tsx",
+      "publicBaseSha256": "a1e1a865c19b22be1075729152b32ecaa07b0e6d3027e4e81c502d769ee8fe9f",
+      "sourceSha256": "f79147ecc8f5240bb99db0f5614972191b9de85cc4fb03b1c946d0ce2f3198e9"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "fd3d865e2875bd03e2ce086cf39acc893c743dd0856462ad038cc2879a5565c5",
-      "path": "packages/hua-ui/src/components/__tests__/Popover.test.tsx",
-      "publicBaseSha256": "a94f9e0fff2f2d691a9d29719cf9595ed4e81760a4bc998c065f274d368b381f",
-      "sourceSha256": "fd3d865e2875bd03e2ce086cf39acc893c743dd0856462ad038cc2879a5565c5"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "test",
-      "outputSha256": "5c6430550684fcb101eb4ed1873fafb8822b4515c803e89cfe099f32e8b41a22",
-      "path": "packages/hua-ui/src/components/__tests__/ScrollProgress.test.tsx",
-      "publicBaseSha256": "0fcd3b7e2cd804d1a6c827ddd59bba1062cf1b45d15c883f0df37ef8999d84a9",
-      "sourceSha256": "5c6430550684fcb101eb4ed1873fafb8822b4515c803e89cfe099f32e8b41a22"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "test",
-      "outputSha256": "0d6b95d698cf2b67d25da9688951f41fbc4e0f3e5ca5faa3c2428cfe21ab4248",
+      "outputSha256": "51b25f13c627d32bbae8e300e40e870db662937ac080c3a9e9bf3b07907ba459",
       "path": "packages/hua-ui/src/components/__tests__/ScrollToTop.test.tsx",
-      "publicBaseSha256": "7b9e706e050b5caddac79f522afd3cde7975e0b7dd196bbcc2895358dbd9ac34",
-      "sourceSha256": "0d6b95d698cf2b67d25da9688951f41fbc4e0f3e5ca5faa3c2428cfe21ab4248"
+      "publicBaseSha256": "0d6b95d698cf2b67d25da9688951f41fbc4e0f3e5ca5faa3c2428cfe21ab4248",
+      "sourceSha256": "51b25f13c627d32bbae8e300e40e870db662937ac080c3a9e9bf3b07907ba459"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "7f829f775eac74e2e96d98935f90bf878cf32f76322a71234ebcac7b02b8803b",
-      "path": "packages/hua-ui/src/components/__tests__/Tabs.test.tsx",
-      "publicBaseSha256": "df07ed7fa20f8341725b40435aec8e7dbcd65f076758a413350a323496631641",
-      "sourceSha256": "7f829f775eac74e2e96d98935f90bf878cf32f76322a71234ebcac7b02b8803b"
+      "outputSha256": "78ba8d525c8bb65333819e4a4fd34afe098a28a3b4a9d54747b7a3a75f87af23",
+      "path": "packages/hua-ui/src/components/__tests__/Select.test.tsx",
+      "publicBaseSha256": "99b461978040a871ab610e23f4f3769779b2edaf29e0222d06bf8d044a4750ef",
+      "sourceSha256": "78ba8d525c8bb65333819e4a4fd34afe098a28a3b4a9d54747b7a3a75f87af23"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "69df4297f978a5db357f92ad63540ef412113e42179382044a2b84f0ecf24287",
-      "path": "packages/hua-ui/src/components/__tests__/Timeline.test.tsx",
-      "publicBaseSha256": "31505083e77f0246c7eedf1c1625ed61ddde14e1e0883c4f183cfa91758786f4",
-      "sourceSha256": "69df4297f978a5db357f92ad63540ef412113e42179382044a2b84f0ecf24287"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "test",
-      "outputSha256": "c05eb0d8dfe265af1fffee44b52f4d12ab521f540248b215227298c88276481f",
-      "path": "packages/hua-ui/src/components/__tests__/Toast.test.tsx",
-      "publicBaseSha256": "d3c7bb319d313f08ac9894f3ac2c8e6340ea4ceeaacedb19ee15e46b86c57304",
-      "sourceSha256": "c05eb0d8dfe265af1fffee44b52f4d12ab521f540248b215227298c88276481f"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "test",
-      "outputSha256": "0d5d40aa9ced3b272cf95095371532ff6a30ef85cf6aee794c616bf18e7d3abd",
-      "path": "packages/hua-ui/src/components/__tests__/Tooltip.test.tsx",
-      "publicBaseSha256": "259837b8bcb212e424d1e495c9b40703bdb2fb8df64d1ad64baa23723b31db5e",
-      "sourceSha256": "0d5d40aa9ced3b272cf95095371532ff6a30ef85cf6aee794c616bf18e7d3abd"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "test",
-      "outputSha256": "2d2ac319d99aab6559b9da9fee54706b03f8b0d7bf46c36ae58e9ca444bcc458",
-      "path": "packages/hua-ui/src/components/__tests__/Upload.test.tsx",
-      "publicBaseSha256": "62c50884adfc6fecb081129b829a291e6142f4b1a0ee1fb1e64291a2f7be4692",
-      "sourceSha256": "2d2ac319d99aab6559b9da9fee54706b03f8b0d7bf46c36ae58e9ca444bcc458"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "test",
-      "outputSha256": "6b046a487d0177b2da7f05646d6f0be9f19fcabed71790c9d953299e9438d8ae",
-      "path": "packages/hua-ui/src/components/__tests__/control-focus.test.tsx",
+      "outputSha256": "a82e0875450a400b1d5bf32f14825f883e739267ea76d295ae0dec77690c4ee2",
+      "path": "packages/hua-ui/src/components/__tests__/Skeleton-spacing.test.tsx",
       "publicBaseSha256": null,
-      "sourceSha256": "6b046a487d0177b2da7f05646d6f0be9f19fcabed71790c9d953299e9438d8ae"
+      "sourceSha256": "a82e0875450a400b1d5bf32f14825f883e739267ea76d295ae0dec77690c4ee2"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "8937e29fb77aa918ad23b786d5e7144a6f9125c83407fdd329f6b970535a1edf",
-      "path": "packages/hua-ui/src/components/__tests__/native-selection.test.tsx",
-      "publicBaseSha256": "35f534194244f3a11006aa1d1c50313669e0207ae4bcda00a9a088b6524316f1",
-      "sourceSha256": "8937e29fb77aa918ad23b786d5e7144a6f9125c83407fdd329f6b970535a1edf"
+      "outputSha256": "981a36845c3219af1759a2cee1f13e499df0d51239cdf1ff71916d419dd3779b",
+      "path": "packages/hua-ui/src/components/__tests__/Skeleton.test.tsx",
+      "publicBaseSha256": "febe9d6cd4fb7bbd6630ee2e524dbd6a58baee874da1c9417a4366ad5cbb53b1",
+      "sourceSha256": "981a36845c3219af1759a2cee1f13e499df0d51239cdf1ff71916d419dd3779b"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "d7b85fe6d23d1ae66b20df708af16b7dec4ec9078704c9839e513103553e3fa7",
+      "path": "packages/hua-ui/src/components/__tests__/Slider-owner.test.tsx",
+      "publicBaseSha256": "8d7e0a92db6fc4ab41d12620fd1116a390cc7f851d650cb7fb30081ee20a2aa6",
+      "sourceSha256": "d7b85fe6d23d1ae66b20df708af16b7dec4ec9078704c9839e513103553e3fa7"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "a3f19bca7db18d7e5aee15605612736dcd1b788d8a3da156ee3caa9dc0fee233",
+      "path": "packages/hua-ui/src/components/__tests__/StatsPanel.test.tsx",
+      "publicBaseSha256": "3b590b0cb2f1b8aa5e8806aad7320aff81044aad52ecc5eb2e64c6cc75783bb4",
+      "sourceSha256": "a3f19bca7db18d7e5aee15605612736dcd1b788d8a3da156ee3caa9dc0fee233"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "7f628d0fffe10a0fc88dbd8a84e9ec9fe73f42bf8104d188ea5096ff266336cf",
+      "path": "packages/hua-ui/src/components/__tests__/Table-alignment.test.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "7f628d0fffe10a0fc88dbd8a84e9ec9fe73f42bf8104d188ea5096ff266336cf"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "e51e31bce12aabab3b35cc71817667b769020c3ed2995a5fe3f9143da70d5bdb",
+      "path": "packages/hua-ui/src/components/__tests__/TableRow-input.test.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "e51e31bce12aabab3b35cc71817667b769020c3ed2995a5fe3f9143da70d5bdb"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "3c58bb7ee7815c2fa7aa5f024586ce9fe68aa3126c9bb99d4f36f193eb3246de",
+      "path": "packages/hua-ui/src/components/__tests__/Timeline-hydration.test.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "3c58bb7ee7815c2fa7aa5f024586ce9fe68aa3126c9bb99d4f36f193eb3246de"
+    },
+    {
+      "disposition": "platform-removed",
+      "kind": "test",
+      "outputSha256": null,
+      "path": "packages/hua-ui/src/components/__tests__/TransactionsTable-input.test.tsx",
+      "publicBaseSha256": "016938269918351a7c6b3c43962dfeff8ab6efb284a5685747c30703b140dab5",
+      "sourceSha256": null
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "221267cdf58498062250e5355e9f319dee517b81eca5776b530233ac6784d62b",
+      "path": "packages/hua-ui/src/components/__tests__/YearlyHeatmap-access.test.tsx",
+      "publicBaseSha256": "8dcd4b7187d518825e9a2edc70330d17bb5b0d1206d1d4f5865177444196005d",
+      "sourceSha256": "221267cdf58498062250e5355e9f319dee517b81eca5776b530233ac6784d62b"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "ca27678f45a2be162419da5ee7634a164fc8f8f5c96f1259ab80ca3292acc26b",
+      "path": "packages/hua-ui/src/components/__tests__/core-dot-conformance.test.tsx",
+      "publicBaseSha256": "b4715754fba8ce2deae8f57cde9a1f55808735f1f620165f4b08d41f166d230b",
+      "sourceSha256": "ca27678f45a2be162419da5ee7634a164fc8f8f5c96f1259ab80ca3292acc26b"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "48e5eab3839f8421223d18070aaed484f4df9a01423c1ea1c7bd1df925f373e4",
+      "path": "packages/hua-ui/src/components/__tests__/state-callbacks.test.tsx",
+      "publicBaseSha256": "7d7045d24fcff0fc6c06f9e5c4df90f589d3c4d2425c98f2d9766d3dae0adf5a",
+      "sourceSha256": "48e5eab3839f8421223d18070aaed484f4df9a01423c1ea1c7bd1df925f373e4"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "95ae8e2eeece73c3615e5a59dc30ba5060367622875900efc145378d7529be47",
-      "path": "packages/hua-ui/src/components/advanced/DotNav.tsx",
-      "publicBaseSha256": "4c4bd4b502cb7db9849f7a6d81da5d6dfb03211b354b96737c220d1530822327",
-      "sourceSha256": "95ae8e2eeece73c3615e5a59dc30ba5060367622875900efc145378d7529be47"
+      "outputSha256": "c7be6e58dbbdc7b4d433ec6a21c7e61501bca7cd89215d6d3bf0320e3eefa4ef",
+      "path": "packages/hua-ui/src/components/advanced/Carousel.tsx",
+      "publicBaseSha256": "ca88fb207e492c3ee2ad73db721f9c6f99b3aa3a300a945e28ade2e00eb15c11",
+      "sourceSha256": "c7be6e58dbbdc7b4d433ec6a21c7e61501bca7cd89215d6d3bf0320e3eefa4ef"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "7f458b022a5730f52415c58e85d0261c3939add286f5c52e8e4e3d64e4b3a2cc",
-      "path": "packages/hua-ui/src/components/advanced/TextReveal.tsx",
-      "publicBaseSha256": "8ac8b046ed8215c72cb9bfe599f89efdc1c3e7098694dc68078dbe04b1bf1dc4",
-      "sourceSha256": "7f458b022a5730f52415c58e85d0261c3939add286f5c52e8e4e3d64e4b3a2cc"
+      "outputSha256": "c9b14aa3f41738d4dce6b6909978a74ece5589b9af5b31b9621916ee4cccaf88",
+      "path": "packages/hua-ui/src/components/badge-layout.ts",
+      "publicBaseSha256": null,
+      "sourceSha256": "c9b14aa3f41738d4dce6b6909978a74ece5589b9af5b31b9621916ee4cccaf88"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "214ede5bfe55bbc4c91a468643d63b94ed6bdd296ba1c57c580b3219dd9858b5",
-      "path": "packages/hua-ui/src/components/advanced/emotion/EmotionButton.tsx",
-      "publicBaseSha256": "2dbba2dcc7a09f28f893cd7e536fbcae47bbf294d2c4a1c22176ccf35af511f0",
-      "sourceSha256": "214ede5bfe55bbc4c91a468643d63b94ed6bdd296ba1c57c580b3219dd9858b5"
+      "outputSha256": "1c93aa4f9a37abc6a9c2f9d3bb5c51138f0865f0bf50f1ebb45ccd1ce3bdb091",
+      "path": "packages/hua-ui/src/components/control-labels.ts",
+      "publicBaseSha256": null,
+      "sourceSha256": "1c93aa4f9a37abc6a9c2f9d3bb5c51138f0865f0bf50f1ebb45ccd1ce3bdb091"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "d8d087d9eb277a7c46fdaea2631182a87819bcf4de51245d28ddad450ba7b297",
+      "outputSha256": "8f4a34ec08b1e6cc8632828af90aa2ea64f6c08d1e5a1290184103cdc08a731b",
       "path": "packages/hua-ui/src/components/dashboard/ActivityFeed.tsx",
-      "publicBaseSha256": "fe8a0ecc6f0f5221d81c0560eb327c90a7bc0ddeee54c435986275bb725ab4b3",
-      "sourceSha256": "d8d087d9eb277a7c46fdaea2631182a87819bcf4de51245d28ddad450ba7b297"
+      "publicBaseSha256": "d8d087d9eb277a7c46fdaea2631182a87819bcf4de51245d28ddad450ba7b297",
+      "sourceSha256": "8f4a34ec08b1e6cc8632828af90aa2ea64f6c08d1e5a1290184103cdc08a731b"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "fe0243d3aa25985548a857720be444bb0dba64d34457961db03ef59ad0d7e896",
-      "path": "packages/hua-ui/src/components/dashboard/ActivityHeatmap.tsx",
-      "publicBaseSha256": null,
-      "sourceSha256": "fe0243d3aa25985548a857720be444bb0dba64d34457961db03ef59ad0d7e896"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "aa02ed6f63bd883f7530d2b111302806cfe3b615d80f7bd1ab8dd90d1cb7c09f",
+      "outputSha256": "d3588442f6c00aea57089dca7603de53212150456a7cfe811966056540da09cd",
       "path": "packages/hua-ui/src/components/dashboard/BarChart.tsx",
-      "publicBaseSha256": "22964f931b573501229fd21ae626d721e35b17671874242f5db6b4b4a008b1db",
-      "sourceSha256": "aa02ed6f63bd883f7530d2b111302806cfe3b615d80f7bd1ab8dd90d1cb7c09f"
+      "publicBaseSha256": "aa02ed6f63bd883f7530d2b111302806cfe3b615d80f7bd1ab8dd90d1cb7c09f",
+      "sourceSha256": "d3588442f6c00aea57089dca7603de53212150456a7cfe811966056540da09cd"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "9a9a1fca211c023721a5799d6b28bae8681cc7993a4f27fbb2213fe2e1c69a03",
+      "outputSha256": "88a1d9f8ec889d890a1962f02c36a22839e1b69ec38c7ab93e75b6052e13e90b",
+      "path": "packages/hua-ui/src/components/dashboard/CandlestickChart.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "88a1d9f8ec889d890a1962f02c36a22839e1b69ec38c7ab93e75b6052e13e90b"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "ffd32a4b61418e64020969242077b55bc1f75bc0d888486bb8f7d32199153649",
+      "path": "packages/hua-ui/src/components/dashboard/DashboardGrid.tsx",
+      "publicBaseSha256": "9347e858daaec60c12767e86228220c6d4dca0da044c0cb5e8e3321ed26ea4b2",
+      "sourceSha256": "ffd32a4b61418e64020969242077b55bc1f75bc0d888486bb8f7d32199153649"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "895b31004074bda37fd039adf58f66aa128f79cdb65e24fac384cb046b7f2da6",
+      "path": "packages/hua-ui/src/components/dashboard/DashboardSidebar.tsx",
+      "publicBaseSha256": "d3ea4ffa6908b365c2518356e2e97ae0a726345129e7350b0f786ffa708d54be",
+      "sourceSha256": "895b31004074bda37fd039adf58f66aa128f79cdb65e24fac384cb046b7f2da6"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "5823e58d9a226c225e35ce2768d87b046eb0aef1047d364917e34effe7813f6b",
       "path": "packages/hua-ui/src/components/dashboard/DashboardToolbar.tsx",
-      "publicBaseSha256": "2008552e97d59cf4b307aed9bcc130b2c73ba5de3a7c2891599c9e1b1602ba0c",
-      "sourceSha256": "9a9a1fca211c023721a5799d6b28bae8681cc7993a4f27fbb2213fe2e1c69a03"
+      "publicBaseSha256": "9a9a1fca211c023721a5799d6b28bae8681cc7993a4f27fbb2213fe2e1c69a03",
+      "sourceSha256": "5823e58d9a226c225e35ce2768d87b046eb0aef1047d364917e34effe7813f6b"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "fc741bfbf0cdbecd862a95deb7d57610241b61cd730956f9314f7c8ae738f9af",
+      "outputSha256": "964e1ccf79767c59df08f5cf29be7c4ac05b024b0f1fbc8ff67aa01a29cc2e74",
+      "path": "packages/hua-ui/src/components/dashboard/DetailDrawer.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "964e1ccf79767c59df08f5cf29be7c4ac05b024b0f1fbc8ff67aa01a29cc2e74"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "6500f29b76b610afad455e55b068291bf904da7bbfd9af031743de574178fdd1",
+      "path": "packages/hua-ui/src/components/dashboard/EmptyState.tsx",
+      "publicBaseSha256": "0fc07a2c8344a27505a2634d5d55141e5c050fc51b126ee8496b3a4a2f8f29c0",
+      "sourceSha256": "6500f29b76b610afad455e55b068291bf904da7bbfd9af031743de574178fdd1"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "597d07403e0c8d08804b27896046bc73b0eca5f34630d267a0d75313884ff094",
+      "path": "packages/hua-ui/src/components/dashboard/EntityList.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "597d07403e0c8d08804b27896046bc73b0eca5f34630d267a0d75313884ff094"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "19ad9deb8286c18ae9d01a8e7d46005806bee08886e56340e707b600f765cd84",
+      "path": "packages/hua-ui/src/components/dashboard/MembershipBadge.tsx",
+      "publicBaseSha256": "a95864b654d1f66060c91c91e84813dd244cd959c8893a38e2f4cd0a2c9f59e7",
+      "sourceSha256": "19ad9deb8286c18ae9d01a8e7d46005806bee08886e56340e707b600f765cd84"
+    },
+    {
+      "disposition": "platform-removed",
+      "kind": "production",
+      "outputSha256": null,
       "path": "packages/hua-ui/src/components/dashboard/MerchantList.tsx",
-      "publicBaseSha256": "6588d9854556978397198b0deeaf118d77fd04779d72d02321dea1dbba161a16",
-      "sourceSha256": "fc741bfbf0cdbecd862a95deb7d57610241b61cd730956f9314f7c8ae738f9af"
+      "publicBaseSha256": "fc741bfbf0cdbecd862a95deb7d57610241b61cd730956f9314f7c8ae738f9af",
+      "sourceSha256": null
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "897a85f6324d739de0287931636dfa539538918176e561fd6d90a58557d72034",
+      "outputSha256": "42c1d90a438c0a83cb1783e8585362d2c079cf6b4ccc4b53f368d69570e34dc7",
       "path": "packages/hua-ui/src/components/dashboard/MetricCard.tsx",
-      "publicBaseSha256": "371b2fe700530f197fc44e6cfb1769cbc62a3e8b218c435887504e7a26ffeb00",
-      "sourceSha256": "897a85f6324d739de0287931636dfa539538918176e561fd6d90a58557d72034"
+      "publicBaseSha256": "897a85f6324d739de0287931636dfa539538918176e561fd6d90a58557d72034",
+      "sourceSha256": "42c1d90a438c0a83cb1783e8585362d2c079cf6b4ccc4b53f368d69570e34dc7"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "409eab99bc1c8a39a959458ec460be0a32692b7925301faa4366d308e2227aab",
+      "outputSha256": "4175f188fe00a78a6d3a6e10f5547c7b1981721b1c174c44e5bcb01b2b259a20",
       "path": "packages/hua-ui/src/components/dashboard/MiniBarChart.tsx",
-      "publicBaseSha256": "d672b9d3dd181de0397f3d19b57e1701e7c838f0f3eca4c186c7139bf681f4d6",
-      "sourceSha256": "409eab99bc1c8a39a959458ec460be0a32692b7925301faa4366d308e2227aab"
+      "publicBaseSha256": "409eab99bc1c8a39a959458ec460be0a32692b7925301faa4366d308e2227aab",
+      "sourceSha256": "4175f188fe00a78a6d3a6e10f5547c7b1981721b1c174c44e5bcb01b2b259a20"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "b37cabc7ebe8b0b1aedb8532e219ade892e3f4e9113481350083e6beecf315cb",
+      "outputSha256": "816762ee6ed169a84b994e33e5e3cf42a3abf98da9f336360e63b84da8a5b0c7",
       "path": "packages/hua-ui/src/components/dashboard/NotificationCard.tsx",
-      "publicBaseSha256": "08bb5ce6d85709ea42197f5de2fbf59ecc187f7d426acf75ecdc6d4dc44dc1d0",
-      "sourceSha256": "b37cabc7ebe8b0b1aedb8532e219ade892e3f4e9113481350083e6beecf315cb"
+      "publicBaseSha256": "b37cabc7ebe8b0b1aedb8532e219ade892e3f4e9113481350083e6beecf315cb",
+      "sourceSha256": "816762ee6ed169a84b994e33e5e3cf42a3abf98da9f336360e63b84da8a5b0c7"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "a8bebddd20fdda33fbf99a209db1974ae33715de9f1aebf65a6f28780d172401",
+      "outputSha256": "ef14af054864c7e5cf4e636224e3634edd1b21bbcd0ee8689465338405b0782d",
+      "path": "packages/hua-ui/src/components/dashboard/PieChart.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "ef14af054864c7e5cf4e636224e3634edd1b21bbcd0ee8689465338405b0782d"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "ddc8de7371c1ba0d9c2f36fbbf741b39b527a60e47c71c2696cac716186fdcb8",
       "path": "packages/hua-ui/src/components/dashboard/ProfileCard.tsx",
-      "publicBaseSha256": "5d9b45762781cc92a1865a6de8fbb6f47cb140ba02826155534e78d31f995f59",
-      "sourceSha256": "a8bebddd20fdda33fbf99a209db1974ae33715de9f1aebf65a6f28780d172401"
+      "publicBaseSha256": "a8bebddd20fdda33fbf99a209db1974ae33715de9f1aebf65a6f28780d172401",
+      "sourceSha256": "ddc8de7371c1ba0d9c2f36fbbf741b39b527a60e47c71c2696cac716186fdcb8"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "a50939165a909753b40f6ffc3960a82d42ec54e4b814d3e1a39ac4207546b70a",
+      "outputSha256": "5cd2447faf4e9e872b47159b024288ada688b5e403d1b617bedfc50bf1e2e45d",
       "path": "packages/hua-ui/src/components/dashboard/ProgressCard.tsx",
-      "publicBaseSha256": "f2a2417b73832db2c4e8672e1761661028938698bba50aa636fc039653ba7fed",
-      "sourceSha256": "a50939165a909753b40f6ffc3960a82d42ec54e4b814d3e1a39ac4207546b70a"
+      "publicBaseSha256": "a50939165a909753b40f6ffc3960a82d42ec54e4b814d3e1a39ac4207546b70a",
+      "sourceSha256": "5cd2447faf4e9e872b47159b024288ada688b5e403d1b617bedfc50bf1e2e45d"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "a67f3fd1ab23b71e6887209dd6e78c641c88c6c78fedc12583d357a518c0436a",
+      "outputSha256": "d25e585c0a428f87754857ea91569f4811fffc0d4af80a0f2590b051dfa7ef56",
+      "path": "packages/hua-ui/src/components/dashboard/QuickActionCard.tsx",
+      "publicBaseSha256": "34ae3bbf703898460bc4122f468f40369d13a32e1c559e0bb3de60a2f6381b98",
+      "sourceSha256": "d25e585c0a428f87754857ea91569f4811fffc0d4af80a0f2590b051dfa7ef56"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "docs",
+      "outputSha256": "993b88e2999507eb16fdb1be4bd3ab8a34549d899320c41d6c5f0ee488d3fb2d",
+      "path": "packages/hua-ui/src/components/dashboard/README.md",
+      "publicBaseSha256": "5d610b404386b361b9ab63fb26bac264c306df7cc11a59455e5d9c2480635660",
+      "sourceSha256": "993b88e2999507eb16fdb1be4bd3ab8a34549d899320c41d6c5f0ee488d3fb2d"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "8c984536bce9bc7adb533309a4c73d17c4882ed2a9fb15b2e04dd96ea97cafd3",
+      "path": "packages/hua-ui/src/components/dashboard/RelativeTime.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "8c984536bce9bc7adb533309a4c73d17c4882ed2a9fb15b2e04dd96ea97cafd3"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "7e9610953c608392eb33190cb09e673525f0b9fba12a2dee7981e959cd90914c",
       "path": "packages/hua-ui/src/components/dashboard/RoutingBreakdownCard.tsx",
-      "publicBaseSha256": "a933a7a85dbd2398d21cf47a380f6876526143409d0bce56cd9704e633605ab0",
-      "sourceSha256": "a67f3fd1ab23b71e6887209dd6e78c641c88c6c78fedc12583d357a518c0436a"
+      "publicBaseSha256": "a67f3fd1ab23b71e6887209dd6e78c641c88c6c78fedc12583d357a518c0436a",
+      "sourceSha256": "7e9610953c608392eb33190cb09e673525f0b9fba12a2dee7981e959cd90914c"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "1f5ddaa6a44a431c0cbbd1fac74ac098d5b7fdeb1d6414c99a2bc82f3d7173d3",
+      "outputSha256": "118aabd6e2f843ba288fb4bd06753f62ab5ce00aec3f49c9fa43e6206fd2553f",
       "path": "packages/hua-ui/src/components/dashboard/SettlementTimeline.tsx",
-      "publicBaseSha256": "35cac530c41fe72318d315d5a73d3a4c30cf5b1d34378562c9e91d0daa4be0bc",
-      "sourceSha256": "1f5ddaa6a44a431c0cbbd1fac74ac098d5b7fdeb1d6414c99a2bc82f3d7173d3"
+      "publicBaseSha256": "1f5ddaa6a44a431c0cbbd1fac74ac098d5b7fdeb1d6414c99a2bc82f3d7173d3",
+      "sourceSha256": "118aabd6e2f843ba288fb4bd06753f62ab5ce00aec3f49c9fa43e6206fd2553f"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "4bdb3e559aba482b98d32ed36b2ac9367ed51f1da9c720606e323cbdb5b6c149",
+      "outputSha256": "662c31e4b239017db3ddfc11546440d07d5efaebb3d8e5611dfe1238c8bb5384",
       "path": "packages/hua-ui/src/components/dashboard/StatCard.tsx",
-      "publicBaseSha256": "08387e2e3c80b054343b65d068eb30a29f02416775eaa6ec385b8cc56ce2e345",
-      "sourceSha256": "4bdb3e559aba482b98d32ed36b2ac9367ed51f1da9c720606e323cbdb5b6c149"
+      "publicBaseSha256": "4bdb3e559aba482b98d32ed36b2ac9367ed51f1da9c720606e323cbdb5b6c149",
+      "sourceSha256": "662c31e4b239017db3ddfc11546440d07d5efaebb3d8e5611dfe1238c8bb5384"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "0b525fb20f2b14fccf43d0ce74bfeb62e0b443bf5ddf01690eb152bb933cbaae",
+      "outputSha256": "6170a7ac4e42f8b99f847726dd3af8c9a525882f566213cdfe76ac22802650a2",
+      "path": "packages/hua-ui/src/components/dashboard/SummaryCard.tsx",
+      "publicBaseSha256": "1bbc1f5621b674e4dd2173c9e92289eb35e8ac7a6b2a87062895d091f050c199",
+      "sourceSha256": "6170a7ac4e42f8b99f847726dd3af8c9a525882f566213cdfe76ac22802650a2"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "f0cb9f57def2a4ecce8e1346a82fd2b90eb7b1aa9b677efc44138b2783a1b8ef",
       "path": "packages/hua-ui/src/components/dashboard/TransactionDetailDrawer.tsx",
-      "publicBaseSha256": "517b70b1155148d828021d1e187ea26b46fbd800d616721967e922d4603de85a",
-      "sourceSha256": "0b525fb20f2b14fccf43d0ce74bfeb62e0b443bf5ddf01690eb152bb933cbaae"
+      "publicBaseSha256": "0b525fb20f2b14fccf43d0ce74bfeb62e0b443bf5ddf01690eb152bb933cbaae",
+      "sourceSha256": "f0cb9f57def2a4ecce8e1346a82fd2b90eb7b1aa9b677efc44138b2783a1b8ef"
     },
     {
-      "disposition": "platform-exact",
+      "disposition": "platform-removed",
       "kind": "production",
-      "outputSha256": "46e54f004962bb921af06aca7b3e2c042162bdf293a35b64e3194edd9e417913",
+      "outputSha256": null,
       "path": "packages/hua-ui/src/components/dashboard/TransactionsTable.tsx",
-      "publicBaseSha256": "e264ce7546d0eae147d707d748af11eb3913a548a8c7238afa57c81f0a3831cd",
-      "sourceSha256": "46e54f004962bb921af06aca7b3e2c042162bdf293a35b64e3194edd9e417913"
+      "publicBaseSha256": "46e54f004962bb921af06aca7b3e2c042162bdf293a35b64e3194edd9e417913",
+      "sourceSha256": null
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "c1bbf40fc9c6521111241e595f9bfad3494a7d3e8b8c1db22a8a26e65ffc3c28",
+      "outputSha256": "c7446b7516b0941ee31d9ca93beca6f8d7285a20efdb725dd071550c3486a2ec",
       "path": "packages/hua-ui/src/components/dashboard/TrendChart.tsx",
-      "publicBaseSha256": "d90c61c1ca5a06fc5bb07272551784d67de5aff04ba5b459482c251e6beba3e5",
-      "sourceSha256": "c1bbf40fc9c6521111241e595f9bfad3494a7d3e8b8c1db22a8a26e65ffc3c28"
+      "publicBaseSha256": "c1bbf40fc9c6521111241e595f9bfad3494a7d3e8b8c1db22a8a26e65ffc3c28",
+      "sourceSha256": "c7446b7516b0941ee31d9ca93beca6f8d7285a20efdb725dd071550c3486a2ec"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "04f133c987cc4e80f3107a27a9f2f93c1fc63536aa6ad657f05a1410533b59e5",
-      "path": "packages/hua-ui/src/components/dashboard/card-colors.ts",
+      "outputSha256": "c1b3942f0d031600c8940914b0cdf2d6452f76d9fdfc9c7be57d0408e2f72609",
+      "path": "packages/hua-ui/src/components/dashboard/YearlyHeatmap.tsx",
+      "publicBaseSha256": "9b33f03bffc96310987775c2aa786bf150811083296941efbee50bf99829984c",
+      "sourceSha256": "c1b3942f0d031600c8940914b0cdf2d6452f76d9fdfc9c7be57d0408e2f72609"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "1dda1890e076e241d990e8460e97f3d4ff8345706f58cd79a384711f31c83821",
+      "path": "packages/hua-ui/src/components/dashboard/candlestick-layout.ts",
       "publicBaseSha256": null,
-      "sourceSha256": "04f133c987cc4e80f3107a27a9f2f93c1fc63536aa6ad657f05a1410533b59e5"
+      "sourceSha256": "1dda1890e076e241d990e8460e97f3d4ff8345706f58cd79a384711f31c83821"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "97f887439956b0789f9ccc233dbdc1fe870075f6e96dda70cce1140597a5a971",
+      "outputSha256": "7a20f946e7c16680eca3afc44d478c2a92bd647d46be3648173ec862517b2873",
+      "path": "packages/hua-ui/src/components/dashboard/card-content.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "7a20f946e7c16680eca3afc44d478c2a92bd647d46be3648173ec862517b2873"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "37689a1ff69f44e6cc56fa350be2dd52635d203b5d15deda624f57280483688c",
+      "path": "packages/hua-ui/src/components/dashboard/card-header.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "37689a1ff69f44e6cc56fa350be2dd52635d203b5d15deda624f57280483688c"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "f79ff81b47b87e8b954f53fdbe9283fc1b035b0006f678001570ae42db952024",
+      "path": "packages/hua-ui/src/components/dashboard/chart-defaults.ts",
+      "publicBaseSha256": null,
+      "sourceSha256": "f79ff81b47b87e8b954f53fdbe9283fc1b035b0006f678001570ae42db952024"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "592fdf7307bee268b51c6d99ae3e4b3648ba3933a343cecab8bda5fe8c71e1b9",
+      "path": "packages/hua-ui/src/components/dashboard/chart-shares.ts",
+      "publicBaseSha256": null,
+      "sourceSha256": "592fdf7307bee268b51c6d99ae3e4b3648ba3933a343cecab8bda5fe8c71e1b9"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "25311dc70c85e1bdaf53356a6d37a151552ea5205735c3490a780cc525b51e7c",
+      "path": "packages/hua-ui/src/components/dashboard/chart-style.ts",
+      "publicBaseSha256": null,
+      "sourceSha256": "25311dc70c85e1bdaf53356a6d37a151552ea5205735c3490a780cc525b51e7c"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "430287ff9c8bd2a22f9b0b30c455ee51bbfa5294c7b2b33cfb025fcc8e83d9d0",
+      "path": "packages/hua-ui/src/components/dashboard/chart-value.ts",
+      "publicBaseSha256": null,
+      "sourceSha256": "430287ff9c8bd2a22f9b0b30c455ee51bbfa5294c7b2b33cfb025fcc8e83d9d0"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "6e39a48fbe23740b767bd86d2dc66d91af7d9c0db60c533e820dcce727e1d33f",
       "path": "packages/hua-ui/src/components/dashboard/dashboard-labels.ts",
-      "publicBaseSha256": null,
-      "sourceSha256": "97f887439956b0789f9ccc233dbdc1fe870075f6e96dda70cce1140597a5a971"
+      "publicBaseSha256": "97f887439956b0789f9ccc233dbdc1fe870075f6e96dda70cce1140597a5a971",
+      "sourceSha256": "6e39a48fbe23740b767bd86d2dc66d91af7d9c0db60c533e820dcce727e1d33f"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "8b7899c82c9fe1e1ad5998bd2613436cb4d3fcfafcede2dc396051fc6b432762",
+      "outputSha256": "9460394dd7cbb62855b631867ff88adbe467cc52bad06bf080e3de0f0380c156",
+      "path": "packages/hua-ui/src/components/dashboard/index.ts",
+      "publicBaseSha256": "3c2369b39692b7cbfc41f746fd74b1aea368ee3b3a989bc9a7cc786beecd4736",
+      "sourceSha256": "9460394dd7cbb62855b631867ff88adbe467cc52bad06bf080e3de0f0380c156"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "48e9356bb227f3ddff0ff8a6e49061588041eb8e84c7549cb7b97394d2519068",
+      "path": "packages/hua-ui/src/components/dashboard/kanban/KanbanAddColumn.tsx",
+      "publicBaseSha256": "c4b9153f6eb6cd8e10252d4a39c5a6b813173d2182d20789ceec2159a21710bf",
+      "sourceSha256": "48e9356bb227f3ddff0ff8a6e49061588041eb8e84c7549cb7b97394d2519068"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "5d94f4c76fdb71a677995c3d7bbbbff574f68da897aaac3021f2dab5a001e2c0",
+      "path": "packages/hua-ui/src/components/dashboard/kanban/KanbanBoard.tsx",
+      "publicBaseSha256": "d132327694822e6460ce83ab70aa0bc85d7f077e63bc6f5f4439e02198473bae",
+      "sourceSha256": "5d94f4c76fdb71a677995c3d7bbbbff574f68da897aaac3021f2dab5a001e2c0"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "58861ba4ec2d3b9b667ba26cc0bebf8223b352b3a111c594cb6f2ea7cf47c40f",
       "path": "packages/hua-ui/src/components/dashboard/kanban/KanbanCard.tsx",
-      "publicBaseSha256": "39699fb55da51a3f39be2f5d1bec5808e48b7b8b6163fa16e1fe819c71aa9d72",
-      "sourceSha256": "8b7899c82c9fe1e1ad5998bd2613436cb4d3fcfafcede2dc396051fc6b432762"
+      "publicBaseSha256": "8b7899c82c9fe1e1ad5998bd2613436cb4d3fcfafcede2dc396051fc6b432762",
+      "sourceSha256": "58861ba4ec2d3b9b667ba26cc0bebf8223b352b3a111c594cb6f2ea7cf47c40f"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "551e981d8f65a0c39ebe6c5d00803d3b92c92a94669e954b05a31978cd1337af",
+      "outputSha256": "4d7b4ecbbe0df2980c85d62a39a99370bc8aa5e5803c529d63f2fd6a99f5929c",
       "path": "packages/hua-ui/src/components/dashboard/kanban/KanbanColumn.tsx",
-      "publicBaseSha256": "1d1d93d345e4dc73171e2a77cf168176eda87c77cd3cda1a8699758cfcf0d697",
-      "sourceSha256": "551e981d8f65a0c39ebe6c5d00803d3b92c92a94669e954b05a31978cd1337af"
+      "publicBaseSha256": "551e981d8f65a0c39ebe6c5d00803d3b92c92a94669e954b05a31978cd1337af",
+      "sourceSha256": "4d7b4ecbbe0df2980c85d62a39a99370bc8aa5e5803c529d63f2fd6a99f5929c"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "751ae27d7b4f6c3e7b2ed83ac30441cc27eabff233d0227c02fad55ff8bdafa7",
+      "outputSha256": "36aa01ab994d4049f73065daa2d1caef924cb9137cfab8ec20a7a9ae0a8bf3c3",
       "path": "packages/hua-ui/src/components/dashboard/kanban/KanbanColumnHeader.tsx",
-      "publicBaseSha256": "713b771efe2eed2a2e3f149db5a6f44749bda3fda599ab719aad35b5f0da650f",
-      "sourceSha256": "751ae27d7b4f6c3e7b2ed83ac30441cc27eabff233d0227c02fad55ff8bdafa7"
+      "publicBaseSha256": "751ae27d7b4f6c3e7b2ed83ac30441cc27eabff233d0227c02fad55ff8bdafa7",
+      "sourceSha256": "36aa01ab994d4049f73065daa2d1caef924cb9137cfab8ec20a7a9ae0a8bf3c3"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "docs",
+      "outputSha256": "67912dc93109746f6e881d069ea7ca46391c6c98517bcae97c92291fb157a6b3",
+      "path": "packages/hua-ui/src/components/dashboard/kanban/README.md",
+      "publicBaseSha256": "59ddda5063002437177664336ff1475e6c0585b61f67109c73a762efbe1118ea",
+      "sourceSha256": "67912dc93109746f6e881d069ea7ca46391c6c98517bcae97c92291fb157a6b3"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "c4c6f1418ea0e2d4bb5e1e94cef82d485a3b008313dbba7cd5cb1f58959d8453",
-      "path": "packages/hua-ui/src/components/navigation-web-style.tsx",
-      "publicBaseSha256": "64084213467ccf7dee21408707a4efc347fb6104a8660e0bbe3259a5ad5f34f9",
-      "sourceSha256": "c4c6f1418ea0e2d4bb5e1e94cef82d485a3b008313dbba7cd5cb1f58959d8453"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "f254699e153a277ef4522ed30a9929109ad5d5eaa06324d83a5b7d8165a62da9",
-      "path": "packages/hua-ui/src/components/useControlFocus.ts",
+      "outputSha256": "2cf0c85c7b7dd89949b228fc0075283d39652a0eb0be784ec96d27d43bc5b11f",
+      "path": "packages/hua-ui/src/components/dashboard/kanban/kanban-styles.ts",
       "publicBaseSha256": null,
-      "sourceSha256": "f254699e153a277ef4522ed30a9929109ad5d5eaa06324d83a5b7d8165a62da9"
+      "sourceSha256": "2cf0c85c7b7dd89949b228fc0075283d39652a0eb0be784ec96d27d43bc5b11f"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "5a083c42814f84f42d12605a4e864fb20f51d56f7270c1d371ad6301b05fd0c0",
+      "outputSha256": "3f07e3472622c036a4ce12b6b6fc9b804af45793c442aae13ff6236b1d46dbd6",
+      "path": "packages/hua-ui/src/components/dashboard/paths.ts",
+      "publicBaseSha256": null,
+      "sourceSha256": "3f07e3472622c036a4ce12b6b6fc9b804af45793c442aae13ff6236b1d46dbd6"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "ef75948d461d75b4e6ef482438a1a351dec5089bc080e2a63233c3f946d72de6",
+      "path": "packages/hua-ui/src/components/dashboard/useChartInspection.ts",
+      "publicBaseSha256": null,
+      "sourceSha256": "ef75948d461d75b4e6ef482438a1a351dec5089bc080e2a63233c3f946d72de6"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "4a5fdbc318a2cbfd813bfcdb5b61187d2a9b0541484a9f209a72c771fe8ad62f",
+      "path": "packages/hua-ui/src/components/icons-bold/ArrowUpRight.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "4a5fdbc318a2cbfd813bfcdb5b61187d2a9b0541484a9f209a72c771fe8ad62f"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "1385abd09f04d9829ed2deaf6cf359071c65eaba20cf0fbb5a243b9143cfce72",
+      "path": "packages/hua-ui/src/components/icons-bold/Bookmark2.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "1385abd09f04d9829ed2deaf6cf359071c65eaba20cf0fbb5a243b9143cfce72"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "aa15a0f1ff7cc8920b065524c66efc042fbbef81bc53ce56553c819aced41e7d",
+      "path": "packages/hua-ui/src/components/icons-bold/Calendar.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "aa15a0f1ff7cc8920b065524c66efc042fbbef81bc53ce56553c819aced41e7d"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "c0f6e1a66dcfa5d362a7f82926dfb8e2fc2ff56d69989ceff8dba3f85a64c897",
+      "path": "packages/hua-ui/src/components/icons-bold/Clock.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "c0f6e1a66dcfa5d362a7f82926dfb8e2fc2ff56d69989ceff8dba3f85a64c897"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "0ca627dcd3e3cac92e199c2f11f10eca42f62b96fe4b08138cf427c1e1c87f33",
+      "path": "packages/hua-ui/src/components/icons-bold/DocumentText.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "0ca627dcd3e3cac92e199c2f11f10eca42f62b96fe4b08138cf427c1e1c87f33"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "e2d7c902e86abc40d3d6e6db75e7eadff091ec70c10e86a7b42d0e270e792688",
+      "path": "packages/hua-ui/src/components/icons-bold/Tag.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "e2d7c902e86abc40d3d6e6db75e7eadff091ec70c10e86a7b42d0e270e792688"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "9452d02477691614aff7324a98e60cc8ae6d211740bb05b0b458830d37efc673",
+      "path": "packages/hua-ui/src/components/icons-bold/essential.ts",
+      "publicBaseSha256": "7cc8d0f2f02d9c141e54bb89385f5aa085ef8af9cc7eccb5ebc1d2b1acc070e1",
+      "sourceSha256": "9452d02477691614aff7324a98e60cc8ae6d211740bb05b0b458830d37efc673"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "61aee86df5891f03373b507ddcdbaed3fea99e23e4e65179581d57bf9c0e18dc",
+      "path": "packages/hua-ui/src/components/icons-bold/index.ts",
+      "publicBaseSha256": "ae3d6567b059c5775a5861e4baddcea5b6ba27671f883ac0a2a4efb7876b702f",
+      "sourceSha256": "61aee86df5891f03373b507ddcdbaed3fea99e23e4e65179581d57bf9c0e18dc"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "314a8d494e12ec71f8a95a2907678989cc152d6d2c241a0a7c4ad9f844889a49",
+      "path": "packages/hua-ui/src/components/icons/ArrowUpRight.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "314a8d494e12ec71f8a95a2907678989cc152d6d2c241a0a7c4ad9f844889a49"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "853503e5799db9dfe0e935f03c531c132082614b851891987c3bbf20e36db114",
+      "path": "packages/hua-ui/src/components/icons/Bookmark2.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "853503e5799db9dfe0e935f03c531c132082614b851891987c3bbf20e36db114"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "8d11a887e895367c28d6724e53180e911aa99aace1aaa882e8c8c8f93e2e5045",
+      "path": "packages/hua-ui/src/components/icons/Calendar.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "8d11a887e895367c28d6724e53180e911aa99aace1aaa882e8c8c8f93e2e5045"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "6b086b5a7aaf6a27a6271d753ac91a294483fe95237ab772241249bc7e391408",
+      "path": "packages/hua-ui/src/components/icons/Clock.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "6b086b5a7aaf6a27a6271d753ac91a294483fe95237ab772241249bc7e391408"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "d01b8cc1e1c3f3485783cded21778689ba66df17655309c58289a0a77d5280b7",
+      "path": "packages/hua-ui/src/components/icons/DocumentText.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "d01b8cc1e1c3f3485783cded21778689ba66df17655309c58289a0a77d5280b7"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "62ed3e7a2ec608b8116f6bbeccb7186d8a7e8185452afeeed2f11a8268fdff3e",
+      "path": "packages/hua-ui/src/components/icons/Iconsax-NOTICE.txt",
+      "publicBaseSha256": null,
+      "sourceSha256": "62ed3e7a2ec608b8116f6bbeccb7186d8a7e8185452afeeed2f11a8268fdff3e"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "14ed71e45008a33a92578e232a13787a031479aaac01ef0303ae8c69a650d45f",
+      "path": "packages/hua-ui/src/components/icons/Tag.tsx",
+      "publicBaseSha256": null,
+      "sourceSha256": "14ed71e45008a33a92578e232a13787a031479aaac01ef0303ae8c69a650d45f"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "4ebd4b6dd2d6b0f9368e7e8cb98f12cc7fbb6d6c7e01c2ee9812a211d7ae4ee2",
+      "path": "packages/hua-ui/src/components/icons/essential.ts",
+      "publicBaseSha256": "8b357205c7fbf9434586f7d4a2f75dc6e3e3e97a3259fca47bb0dc6cb5718927",
+      "sourceSha256": "4ebd4b6dd2d6b0f9368e7e8cb98f12cc7fbb6d6c7e01c2ee9812a211d7ae4ee2"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "14ceb9aaf242f8d3897e7fb1a20abf9956d9b09e3cfb96de7bf45232c7eeced9",
+      "path": "packages/hua-ui/src/components/icons/index.ts",
+      "publicBaseSha256": "e7b196d77f09114287d252c9a68afba6e196d16cfeecd7e2561832f78b5b1149",
+      "sourceSha256": "14ceb9aaf242f8d3897e7fb1a20abf9956d9b09e3cfb96de7bf45232c7eeced9"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "86ad0f97ee5e6668081552d0833cbdf96c2f2d1ad980511c2fa32285b0853173",
       "path": "packages/hua-ui/src/data.ts",
-      "publicBaseSha256": "5c1a48dd818bb922b4e468d56f93c6e8050966ae1303608e92728bd59c04c6ee",
-      "sourceSha256": "5a083c42814f84f42d12605a4e864fb20f51d56f7270c1d371ad6301b05fd0c0"
+      "publicBaseSha256": "5a083c42814f84f42d12605a4e864fb20f51d56f7270c1d371ad6301b05fd0c0",
+      "sourceSha256": "86ad0f97ee5e6668081552d0833cbdf96c2f2d1ad980511c2fa32285b0853173"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "d018400263740728698643973795dd85d59f5c7c1ecb4f6203094a26ab923d7b",
+      "outputSha256": "2ae257c4a527ba723655f7a092d17e46d79b4319bf1360fc47276e64c522c218",
       "path": "packages/hua-ui/src/feedback.ts",
-      "publicBaseSha256": "2baf8df2cb6be2367414c2c78ff51be962daf320d2bbe0c17d2a1e42c3a411eb",
-      "sourceSha256": "d018400263740728698643973795dd85d59f5c7c1ecb4f6203094a26ab923d7b"
+      "publicBaseSha256": "d018400263740728698643973795dd85d59f5c7c1ecb4f6203094a26ab923d7b",
+      "sourceSha256": "2ae257c4a527ba723655f7a092d17e46d79b4319bf1360fc47276e64c522c218"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "29fd59361cc5c55d0ba83552db150c666e2062f3612e34f023319e93e8f05667",
-      "path": "packages/hua-ui/src/form.ts",
-      "publicBaseSha256": "37604106b8ffb1620548287f276e127ec81d7d3fcece5846c0c64c6c9878c42b",
-      "sourceSha256": "29fd59361cc5c55d0ba83552db150c666e2062f3612e34f023319e93e8f05667"
+      "outputSha256": "bfcabb1686cc13d415f7dff8afb54f848b95d4ad6491546cbd5f218429a82dbd",
+      "path": "packages/hua-ui/src/hooks/useScrollToggle.ts",
+      "publicBaseSha256": "55ac56966552b36d2b458424ad28c4e4d750eee15c6db2510f16f0ac047789d1",
+      "sourceSha256": "bfcabb1686cc13d415f7dff8afb54f848b95d4ad6491546cbd5f218429a82dbd"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "88962aca5502e6d9c3619949967b24507c16048a60a772098d200e11ac132057",
-      "path": "packages/hua-ui/src/index.ts",
-      "publicBaseSha256": "1b8eb05338f2c36e9bd4b8ef2eb3faadf5ed0c4089f91a29d5db7f712054e399",
-      "sourceSha256": "88962aca5502e6d9c3619949967b24507c16048a60a772098d200e11ac132057"
+      "outputSha256": "29ad3f2e8bb27ac667c2c1b43a4369770c442ab02283eb53d79b010553f5eab2",
+      "path": "packages/hua-ui/src/iconsax-extended.ts",
+      "publicBaseSha256": "b95d62fe7e77967a4517f2b82200d8d794d54f011c0cdff10ca0fc3249dda705",
+      "sourceSha256": "29ad3f2e8bb27ac667c2c1b43a4369770c442ab02283eb53d79b010553f5eab2"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "c9096246db4d4ab39b778fcfc4bbb9fc1880353e6525c4ed1a07ed7a29c64771",
-      "path": "packages/hua-ui/src/lib/loading-motion.tsx",
-      "publicBaseSha256": "27cb7d5ed61c461c733eea4b0fefe6a420e0f0e07116fecefb1446a3e0256f6c",
-      "sourceSha256": "c9096246db4d4ab39b778fcfc4bbb9fc1880353e6525c4ed1a07ed7a29c64771"
+      "outputSha256": "31aee70e1f9dd4b62efa5354d4b4f17a5432a66c827071d88e2e0b1d1ce6bb43",
+      "path": "packages/hua-ui/src/iconsax.ts",
+      "publicBaseSha256": "a6374965f7323fe3b3d38eeb7308567f9afa3b9e842225869aeb66878b8df14a",
+      "sourceSha256": "31aee70e1f9dd4b62efa5354d4b4f17a5432a66c827071d88e2e0b1d1ce6bb43"
     },
     {
       "disposition": "platform-exact",
       "kind": "production",
-      "outputSha256": "8d8481e77d1d40af7a05816d501f48dcb2df3605b644dee2898034d763b9c071",
-      "path": "packages/hua-ui/src/lib/styles/native-selection.tsx",
-      "publicBaseSha256": "bea322755a30911c23e3f6602c0c0c3ae54817730d98cad24ad51f9e3f63e23c",
-      "sourceSha256": "8d8481e77d1d40af7a05816d501f48dcb2df3605b644dee2898034d763b9c071"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "03ea76e365f3e4fdcc63f2830f58ff0fd4edd697b4cd5d8464ae408a16c7c68f",
-      "path": "packages/hua-ui/src/sdui/SDUIRenderer.tsx",
-      "publicBaseSha256": "6ed5f89522e54ddc127de02d31e0d361553dd2334e4a6fe419697843bb4a9409",
-      "sourceSha256": "03ea76e365f3e4fdcc63f2830f58ff0fd4edd697b4cd5d8464ae408a16c7c68f"
+      "outputSha256": "c7156267951a764d584ade57f09f317967a17941fef6e1e12126d8a79aa3ed40",
+      "path": "packages/hua-ui/src/interactive.ts",
+      "publicBaseSha256": "a9ab6018ffda96eaf6a02b836d2f18e97a445cc38146947259b0ffb821494848",
+      "sourceSha256": "c7156267951a764d584ade57f09f317967a17941fef6e1e12126d8a79aa3ed40"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "e1300c9341c386466ae6094850c06e3ea594e4d00a712a66b1ce456949b76f73",
-      "path": "packages/hua-ui/src/sdui/__tests__/core.test.ts",
-      "publicBaseSha256": "b6e556a3d1396579dbe25323efce9a72475d21b2db2ebce5ce857b9d16cb455f",
-      "sourceSha256": "e1300c9341c386466ae6094850c06e3ea594e4d00a712a66b1ce456949b76f73"
+      "outputSha256": "db52e4bc35288a82ab66561c574e5eccc1ce761d6c401f100addaadb3c0fd6a4",
+      "path": "packages/hua-ui/src/lib/__tests__/icon-catalog.test.ts",
+      "publicBaseSha256": "046bcaa5080cbf1181f7851713dfa85530e183ef7e1d34290c0e0aed151ae44a",
+      "sourceSha256": "db52e4bc35288a82ab66561c574e5eccc1ce761d6c401f100addaadb3c0fd6a4"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "d6da92bebac04e0d05f4f38a5833d4fac6b0bc80f8638c8f0cb64bb7fde35288",
+      "outputSha256": "bbd7b60de4b7875b3eff2364173b3f1860851d7da19d3342b8f0e125cf637e1f",
+      "path": "packages/hua-ui/src/lib/__tests__/iconsax-registration.test.ts",
+      "publicBaseSha256": null,
+      "sourceSha256": "bbd7b60de4b7875b3eff2364173b3f1860851d7da19d3342b8f0e125cf637e1f"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "83514eb66c484c5887ca0cf3935d1403f2b90b639a4b2406da3090d226443f04",
+      "path": "packages/hua-ui/src/lib/__tests__/normalize-icon-name.test.ts",
+      "publicBaseSha256": "cdc6228429a99d961c8d51c4f23add1ccf7804f0d63cb352937f0d5f350412ed",
+      "sourceSha256": "83514eb66c484c5887ca0cf3935d1403f2b90b639a4b2406da3090d226443f04"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "6be937aba83b63a69f6bb7f47714bc1d7143f93e76d032bda7d5338f53822eb8",
+      "path": "packages/hua-ui/src/lib/icon-catalog.ts",
+      "publicBaseSha256": "18f78a7c372993f4a11dd8a05e9b38c832aea3ea71554c788beb418b92a4457a",
+      "sourceSha256": "6be937aba83b63a69f6bb7f47714bc1d7143f93e76d032bda7d5338f53822eb8"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "4e75c4409dbb101ab516bf24969c16bf52c443fa0e0ffe1297edad76acb7855d",
+      "path": "packages/hua-ui/src/lib/icons.ts",
+      "publicBaseSha256": "e9f666ece970670ae48272638adfffcacda754fd3a0cbf6987935d8cef0c855a",
+      "sourceSha256": "4e75c4409dbb101ab516bf24969c16bf52c443fa0e0ffe1297edad76acb7855d"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "37f78a2fbec881422be75287036939aa6ee3234604914ac4b89fdd3637b8750a",
+      "path": "packages/hua-ui/src/lib/iconsax-loader.ts",
+      "publicBaseSha256": "9bbabb759a3e521e0d42d210468314abdf432d7defc56301653afc8264db25cd",
+      "sourceSha256": "37f78a2fbec881422be75287036939aa6ee3234604914ac4b89fdd3637b8750a"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "646d2cd92f3ec421b491e1b12e1376cc7a5f7dd29179e0f12469db0ce9f19c41",
+      "path": "packages/hua-ui/src/lib/lucide-icons.generated.ts",
+      "publicBaseSha256": null,
+      "sourceSha256": "646d2cd92f3ec421b491e1b12e1376cc7a5f7dd29179e0f12469db0ce9f19c41"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "5b5063cfcc643955cae973789691052094bb530cfca611acc6d089ea79e27222",
+      "path": "packages/hua-ui/src/lib/relative-time.ts",
+      "publicBaseSha256": null,
+      "sourceSha256": "5b5063cfcc643955cae973789691052094bb530cfca611acc6d089ea79e27222"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "975328b15e88cf839e7384790f1f681ae91ae6f9272e07ca06c5fc9f22810517",
+      "path": "packages/hua-ui/src/lib/select-picker-styles.tsx",
+      "publicBaseSha256": "c907f5b87c4c1b718b022922915d8e30ca4fbe0043936f5a86edf590f245d9c4",
+      "sourceSha256": "975328b15e88cf839e7384790f1f681ae91ae6f9272e07ca06c5fc9f22810517"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "143c7a1c5d94fdfc0ddda7d7bd218717f9196f28180c5eb6028dce34a9737878",
+      "path": "packages/hua-ui/src/lib/utils.ts",
+      "publicBaseSha256": "8e7fe08ffa289c074f993c31a61a0656ec6af521e601d82163d75c600b09778f",
+      "sourceSha256": "143c7a1c5d94fdfc0ddda7d7bd218717f9196f28180c5eb6028dce34a9737878"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "2b331d9e1707c863d957992e9abc4d6b8046a78c6c9964ae1a251178928bf1fe",
+      "path": "packages/hua-ui/src/lib/web-layers.ts",
+      "publicBaseSha256": null,
+      "sourceSha256": "2b331d9e1707c863d957992e9abc4d6b8046a78c6c9964ae1a251178928bf1fe"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "a129c04329145c66ce1bae5074ca5ecc079ee09ca449c79a5d49f0890d31075a",
+      "path": "packages/hua-ui/src/lucide.ts",
+      "publicBaseSha256": "6d6e753a1a1502ec8601ffbd69f8fdf9a1b182d8b83df6eb8a26425623ff8817",
+      "sourceSha256": "a129c04329145c66ce1bae5074ca5ecc079ee09ca449c79a5d49f0890d31075a"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "ecdb71d2a4d10d1158b8079ee71bf6e33c72179ecbc981c946510261b214f6a5",
+      "path": "packages/hua-ui/src/native/__tests__/native-dot-conformance.test.tsx",
+      "publicBaseSha256": "2783976534679ddc6133adc628680d624d86338b1689f8fbf4dda99e6494aa9f",
+      "sourceSha256": "ecdb71d2a4d10d1158b8079ee71bf6e33c72179ecbc981c946510261b214f6a5"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "c88249fa09ee0ac4d6beb2f337e3c0847b426a404a0d1834b5c0366456a993fd",
+      "path": "packages/hua-ui/src/navigation.ts",
+      "publicBaseSha256": "a6a9de9020fce1387216d24d49324402122dadc456ba907ef56c7b4f6784baae",
+      "sourceSha256": "c88249fa09ee0ac4d6beb2f337e3c0847b426a404a0d1834b5c0366456a993fd"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "test",
+      "outputSha256": "5d149bb29e7b30707ed73510e011fa1e3f17e4e21d2956272c30fe82f9dd312c",
       "path": "packages/hua-ui/src/sdui/__tests__/renderer-v1.test.tsx",
-      "publicBaseSha256": "8043f3f71d57667b878b684f131cc792bc9a8861b7cab96a76ea3cfd3ef14c12",
-      "sourceSha256": "d6da92bebac04e0d05f4f38a5833d4fac6b0bc80f8638c8f0cb64bb7fde35288"
+      "publicBaseSha256": "d6da92bebac04e0d05f4f38a5833d4fac6b0bc80f8638c8f0cb64bb7fde35288",
+      "sourceSha256": "5d149bb29e7b30707ed73510e011fa1e3f17e4e21d2956272c30fe82f9dd312c"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "5fe251faa9f48064d59954278945c127983a53f3da75bc85b62b056e89116150",
+      "path": "packages/hua-ui/src/sdui/renderer.tsx",
+      "publicBaseSha256": "b90996dd598c0f87a7774a2ae4ff31a30817cfbc9e22c687625917d8f9ad05bc",
+      "sourceSha256": "5fe251faa9f48064d59954278945c127983a53f3da75bc85b62b056e89116150"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "e536823bfe30c7fd5bacb7237d9fe5457b584876a257fde214cfd6f3978c83d8",
+      "path": "packages/hua-ui/src/styles/button.css",
+      "publicBaseSha256": "fc76230cbb253a35711fc27f61c869b9da0a40772b512bf2c058d8f12ab201ec",
+      "sourceSha256": "e536823bfe30c7fd5bacb7237d9fe5457b584876a257fde214cfd6f3978c83d8"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "72807bdbfadc3fe2762c694de8cf940fef99ffea34cd4570f84d12bffb247dc1",
+      "path": "packages/hua-ui/src/styles/layout.css",
+      "publicBaseSha256": "149af2040f7a6251afccc9f1549a09a3b648f8ca616fc08859ccee5a9de9429d",
+      "sourceSha256": "72807bdbfadc3fe2762c694de8cf940fef99ffea34cd4570f84d12bffb247dc1"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "f7144cb6f6ae2960151b3657cb8671cda2ec4a6e720c5dc97d339a56478eb630",
+      "path": "packages/hua-ui/src/styles/recommended-theme.css",
+      "publicBaseSha256": "7d73b00a17238f0ec5b5795155b4c4313f8efe38ede2d16df76cb08d66227ce8",
+      "sourceSha256": "f7144cb6f6ae2960151b3657cb8671cda2ec4a6e720c5dc97d339a56478eb630"
+    },
+    {
+      "disposition": "platform-exact",
+      "kind": "production",
+      "outputSha256": "fe7df6f18169fd76d37d0ad1c4fa48ef15678494502cfaa21e700e8ccd66addd",
+      "path": "packages/hua-ui/src/styles/web.css",
+      "publicBaseSha256": "dd20aaf6e4ef1773ec660fac9c063fa965022d7cd2d834734e08475baf61a72c",
+      "sourceSha256": "fe7df6f18169fd76d37d0ad1c4fa48ef15678494502cfaa21e700e8ccd66addd"
     },
     {
       "disposition": "platform-exact",
       "kind": "test",
-      "outputSha256": "7c6ce7ca6bee6ee52be7db8745c6d526db4aee0c23b1ec56c375a531f9e4f0ba",
-      "path": "packages/hua-ui/src/sdui/__tests__/web-motion-validation.test.ts",
-      "publicBaseSha256": null,
-      "sourceSha256": "7c6ce7ca6bee6ee52be7db8745c6d526db4aee0c23b1ec56c375a531f9e4f0ba"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "ae336107bdab9932f46f805f4eb97b0503f3d29e3c0f1d5e8070bba0539770c4",
-      "path": "packages/hua-ui/src/sdui/core.ts",
-      "publicBaseSha256": "f44e9a1cbae0bedf1127bf3cf4aa4244e34b8c5551cdee5623ef2048780aa196",
-      "sourceSha256": "ae336107bdab9932f46f805f4eb97b0503f3d29e3c0f1d5e8070bba0539770c4"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "da081b4ddeeb9821c394748c2f74fc769040de2b42ced3bb6c9061457e769149",
-      "path": "packages/hua-ui/src/sdui/host-style.ts",
-      "publicBaseSha256": null,
-      "sourceSha256": "da081b4ddeeb9821c394748c2f74fc769040de2b42ced3bb6c9061457e769149"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "a31bf1cb2e9cf0c8e1d4ca08c2f01b6612b1e041c7f603e096383430f451fe55",
-      "path": "packages/hua-ui/src/sdui/hosts.tsx",
-      "publicBaseSha256": null,
-      "sourceSha256": "a31bf1cb2e9cf0c8e1d4ca08c2f01b6612b1e041c7f603e096383430f451fe55"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "550534c652b8b36c6f13b11990af5432c877420c61f4fb58471e4467af82d10d",
-      "path": "packages/hua-ui/src/sdui/motion-web.tsx",
-      "publicBaseSha256": null,
-      "sourceSha256": "550534c652b8b36c6f13b11990af5432c877420c61f4fb58471e4467af82d10d"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "695116306e3010f40811cc582b406f5ac085eeb6e1936cdc86319ab030990cc6",
-      "path": "packages/hua-ui/src/sdui/registry.tsx",
-      "publicBaseSha256": "67ecf183e9a6329c8cbfc4e6aba6b78f1ac179479b0615e04422fde3949f6546",
-      "sourceSha256": "695116306e3010f40811cc582b406f5ac085eeb6e1936cdc86319ab030990cc6"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "b90996dd598c0f87a7774a2ae4ff31a30817cfbc9e22c687625917d8f9ad05bc",
-      "path": "packages/hua-ui/src/sdui/renderer.tsx",
-      "publicBaseSha256": null,
-      "sourceSha256": "b90996dd598c0f87a7774a2ae4ff31a30817cfbc9e22c687625917d8f9ad05bc"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "4148ab71bee3c10d13f369cfd66afed48a88ec14b9355a8aa090ff442b1fa08f",
-      "path": "packages/hua-ui/src/sdui/types.ts",
-      "publicBaseSha256": "c80a00f2b45cc98e316895920043af2265a8bc4e86b3bd9df6930c1f679c168e",
-      "sourceSha256": "4148ab71bee3c10d13f369cfd66afed48a88ec14b9355a8aa090ff442b1fa08f"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "53f6a55053d531446d4b2ce8c906a321e12a7aba8bd245a93c3ee57b612a58cb",
-      "path": "packages/hua-ui/src/sdui/validation.ts",
-      "publicBaseSha256": "fb4db22d9deced7f99083723fa1b34d25ab0561e35c43229fa23c105a9055981",
-      "sourceSha256": "53f6a55053d531446d4b2ce8c906a321e12a7aba8bd245a93c3ee57b612a58cb"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "5eed69b23cb25ad76f719b6e691cff8ed7808f6200c55cbae8c9a5b4ad824439",
-      "path": "packages/hua-ui/src/sdui/web-motion-validation.ts",
-      "publicBaseSha256": null,
-      "sourceSha256": "5eed69b23cb25ad76f719b6e691cff8ed7808f6200c55cbae8c9a5b4ad824439"
-    },
-    {
-      "disposition": "platform-exact",
-      "kind": "production",
-      "outputSha256": "fc76230cbb253a35711fc27f61c869b9da0a40772b512bf2c058d8f12ab201ec",
-      "path": "packages/hua-ui/src/styles/button.css",
-      "publicBaseSha256": "e450d15bcb6be9365f8c09436b1ed63002cb363e3b134497745f5b3a4156304f",
-      "sourceSha256": "fc76230cbb253a35711fc27f61c869b9da0a40772b512bf2c058d8f12ab201ec"
+      "outputSha256": "b020ef46c8d139155f5650a051ece2086088fd24cb17bb29c0705cc814c3f58b",
+      "path": "packages/hua-ui/src/theme/__tests__/foundation.test.ts",
+      "publicBaseSha256": "10f0a98188ab43eed152ea03d043b31b304849ae5595a38c49a3986452f2baf7",
+      "sourceSha256": "b020ef46c8d139155f5650a051ece2086088fd24cb17bb29c0705cc814c3f58b"
     }
   ],
   "schema": "hua-ui-source-authority.v1",
   "sourceAuthority": {
-    "commit": "5f32bcdec94b2906953d4be8aa1b6391d05b86b2",
-    "packageTree": "6e074d0f432dd4b51ce0d8305214789b4f7f67a7",
-    "sourceTree": "8dc6f87df02e6b6dffdfb07b6046002b693a2d87",
-    "tree": "81a84c858ec280e1167df0be788d0bb8f61c5364"
+    "commit": "4f86a6caa5e8b1fc0cf9e34691bf2feca12add0c",
+    "packageTree": "396e90a5714a06cde46a3cd71cb4a817fcce8a35",
+    "sourceTree": "aa789557889ecb244fde00d50e497e97a6780bc3",
+    "tree": "b8c81846cda620de9ddc906cda57e33378f08698"
   }
 }

@@ -1,4 +1,5 @@
 import React from "react";
+import { MetricCard } from "../dashboard/MetricCard";
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
@@ -61,4 +62,41 @@ describe("MiniBarChart data summaries", () => {
     expect(ref.current).toHaveStyle({ padding: "13px" });
     expect(screen.queryByText(/최고:/)).not.toBeInTheDocument();
   });
+});
+
+it("keeps sizing defaults out of inline styles and respects caller sizing", () => {
+  const { rerender } = render(
+    <MiniBarChart data={[1]} className="narrow" dot="p-4" />,
+  );
+  const root = screen.getByRole("img");
+  expect(root).toHaveClass("narrow");
+  const scope = Array.from(root.classList).find((name) => name !== "narrow");
+  const css = Array.from(
+    document.querySelectorAll("style"),
+    (sheet) => sheet.textContent,
+  ).join("");
+  expect(css.split(":where(." + scope + "){")[1]?.split("}")[0]).toContain(
+    "box-sizing:border-box",
+  );
+  expect(root.style.width).toBe("");
+  expect(root.style.paddingTop).toBe("16px");
+  rerender(<MiniBarChart data={[1]} dot="w-full" style={{ width: 240 }} />);
+  expect(root.style.width).toBe("240px");
+});
+it("uses explicit lang for embedded and standalone summaries unless locale overrides it", () => {
+  const { rerender } = render(
+    <MetricCard
+      title="Runs"
+      value={5}
+      lang="en-US"
+      showChart
+      chartData={[5]}
+    />,
+  );
+  expect(screen.getByRole("img")).toHaveAccessibleName(/^Mini bar chart/);
+  expect(screen.queryByText(/Total:/)).toBeNull();
+  rerender(<MiniBarChart data={[5]} lang="en" />);
+  expect(screen.getByText("Total: 5")).toBeInTheDocument();
+  rerender(<MiniBarChart data={[5]} lang="en" locale="ko" />);
+  expect(screen.getByText("총: 5")).toBeInTheDocument();
 });

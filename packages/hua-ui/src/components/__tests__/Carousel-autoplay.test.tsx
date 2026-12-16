@@ -60,7 +60,9 @@ describe("Carousel live autoplay inputs", () => {
         </Carousel>
       );
       const { rerender } = render(view(initialPause));
-      fireEvent.mouseEnter(screen.getByRole("region"));
+      fireEvent.pointerOver(screen.getByRole("region"), {
+        pointerType: "mouse",
+      });
       act(() => vi.advanceTimersByTime(100));
       expect(changed).toHaveBeenCalledTimes(initialPause ? 0 : 1);
       changed.mockClear();
@@ -68,11 +70,33 @@ describe("Carousel live autoplay inputs", () => {
       act(() => vi.advanceTimersByTime(100));
       expect(changed).toHaveBeenCalledTimes(initialPause ? 1 : 0);
       changed.mockClear();
-      fireEvent.mouseLeave(screen.getByRole("region"));
+      fireEvent.pointerOut(screen.getByRole("region"), {
+        pointerType: "mouse",
+      });
       act(() => vi.advanceTimersByTime(100));
       expect(changed).toHaveBeenCalledTimes(1);
     },
   );
+  it("does not latch hover on a touch tap followed by compatibility mouse events", () => {
+    vi.useFakeTimers();
+    const changed = vi.fn();
+    render(
+      <Carousel
+        autoPlay
+        interval={100}
+        transitionDuration={0}
+        onSlideChange={changed}
+      >
+        {children}
+      </Carousel>,
+    );
+    const region = screen.getByRole("region");
+    fireEvent.pointerOver(region, { pointerType: "touch" });
+    fireEvent.pointerOut(region, { pointerType: "touch" });
+    fireEvent.mouseEnter(region);
+    act(() => vi.advanceTimersByTime(100));
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
   it("keeps explicit manual pause through the autoplay prop cycle", () => {
     vi.useFakeTimers();
     const changed = vi.fn();

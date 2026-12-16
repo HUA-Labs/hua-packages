@@ -1,10 +1,24 @@
 "use client";
 
+import {
+  controlLabels,
+  type LabelOverrides,
+  isEnglish,
+} from "../control-labels";
 import React, { useRef, useState, useCallback, useEffect } from "react";
 import { useInlineWebDotStyle } from "../useInlineWebDotStyle";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { resolveDot } from "../../hooks/useDotMap";
 import { composeRefs } from "../../lib/Slot";
+
+const controlCopy = {
+  region: ["이미지 슬라이더", "Image carousel"],
+  select: ["슬라이드 선택", "Choose a slide"],
+  previous: ["이전 슬라이드", "Previous slide"],
+  next: ["다음 슬라이드", "Next slide"],
+  play: ["재생", "Play"],
+  pause: ["일시정지", "Pause"],
+} as const;
 
 /**
  * Carousel 컴포넌트의 props / Carousel component props
@@ -26,6 +40,10 @@ export interface CarouselProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
   "children"
 > {
+  locale?: string;
+  labels?: LabelOverrides<typeof controlCopy> & {
+    slide?: (slide: number) => string;
+  };
   children: React.ReactNode[];
   dot?: string;
   style?: React.CSSProperties;
@@ -79,6 +97,8 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
       showPlayPause = false,
       playPausePosition = "right",
       onFocusCapture,
+      locale = "ko-KR",
+      labels,
       className,
       style,
       dot: dotProp,
@@ -86,6 +106,10 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
     },
     ref,
   ) => {
+    const label = controlLabels(controlCopy, locale, labels);
+    const slideLabel = (n: number) =>
+      labels?.slide?.(n) ??
+      (isEnglish(locale) ? `Slide ${n}` : `슬라이드 ${n}`);
     const slideCount = React.Children.count(children);
     const hasClones = transition === "slide" && loop && slideCount > 1;
     const [currentIndex, setCurrentIndex] = useState(() => (hasClones ? 1 : 0));
@@ -459,7 +483,7 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
         <div
           style={indicatorContainerStyle}
           role="group"
-          aria-label="슬라이드 선택"
+          aria-label={label("select")}
         >
           {Array.from({ length: slideCount }, (_, index) => {
             const isActive = index === actualIndex;
@@ -484,7 +508,7 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
                     }}
                     aria-current={isActive ? "true" : undefined}
                     aria-disabled={isActive}
-                    aria-label={`슬라이드 ${index + 1}`}
+                    aria-label={slideLabel(index + 1)}
                   />
                 );
 
@@ -517,7 +541,7 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
                     }}
                     aria-current={isActive ? "true" : undefined}
                     aria-disabled={isActive}
-                    aria-label={`슬라이드 ${index + 1}`}
+                    aria-label={slideLabel(index + 1)}
                   >
                     {index + 1}
                   </button>
@@ -544,7 +568,7 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
                     }}
                     aria-current={isActive ? "true" : undefined}
                     aria-disabled={isActive}
-                    aria-label={`슬라이드 ${index + 1}`}
+                    aria-label={slideLabel(index + 1)}
                   />
                 );
             }
@@ -591,7 +615,7 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
             transition: "all 200ms",
             ...positionMap[playPausePosition],
           }}
-          aria-label={isPlaying ? "일시정지" : "재생"}
+          aria-label={label(isPlaying ? "pause" : "play")}
         >
           {isPlaying ? (
             <PauseIcon style={{ ...resolveDot("w-4 h-4") }} />
@@ -642,7 +666,7 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
               opacity: !canGoPrev ? 0.3 : 1,
               cursor: !canGoPrev ? "not-allowed" : "pointer",
             }}
-            aria-label="이전 슬라이드"
+            aria-label={label("previous")}
           >
             <ChevronLeft style={{ ...resolveDot("w-5 h-5") }} />
           </button>
@@ -656,7 +680,7 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
               opacity: !canGoNext ? 0.3 : 1,
               cursor: !canGoNext ? "not-allowed" : "pointer",
             }}
-            aria-label="다음 슬라이드"
+            aria-label={label("next")}
           >
             <ChevronRight style={{ ...resolveDot("w-5 h-5") }} />
           </button>
@@ -706,15 +730,19 @@ const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
             flex: 1,
             minHeight: 0,
           }}
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
+          // Touch taps synthesize mouseenter without a matching mouseleave.
+          onPointerEnter={(event) =>
+            setIsHovered(event.pointerType === "mouse")
+          }
+          onPointerLeave={() => setIsHovered(false)}
+          onPointerCancel={() => setIsHovered(false)}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
           tabIndex={0}
           role="region"
           aria-roledescription="carousel"
-          aria-label="이미지 슬라이더"
+          aria-label={label("region")}
         >
           {renderSlides()}
           {renderArrows()}

@@ -19,11 +19,32 @@ export interface BookmarkProps extends React.HTMLAttributes<HTMLButtonElement> {
   id: string;
   storageKey?: string;
   defaultBookmarked?: boolean;
+  /** Reports the failed step without exposing stored values. Retry by pressing again. */
+  onStorageError?: (reason: "read" | "invalid" | "write") => void;
   onBookmarkChange?: (bookmarked: boolean) => void;
   size?: "sm" | "md" | "lg";
   variant?: "default" | "filled" | "outline";
   dot?: string;
   style?: React.CSSProperties;
+}
+
+function readBookmarks(key: string) {
+  let raw: string | null;
+  try {
+    raw = window.localStorage.getItem(key);
+  } catch {
+    return "read" as const;
+  }
+  if (raw === null) return null;
+  try {
+    const ids: unknown = JSON.parse(raw);
+    if (Array.isArray(ids) && ids.every((id) => typeof id === "string")) {
+      return ids as string[];
+    }
+  } catch {
+    // Malformed lists must never be treated as empty on the next write.
+  }
+  return "invalid" as const;
 }
 
 /**
@@ -59,6 +80,7 @@ const Bookmark = React.forwardRef<HTMLButtonElement, BookmarkProps>(
       storageKey = "bookmarks",
       defaultBookmarked = false,
       onBookmarkChange,
+      onStorageError,
       size = "md",
       variant = "default",
       dot: dotProp,
@@ -68,51 +90,55 @@ const Bookmark = React.forwardRef<HTMLButtonElement, BookmarkProps>(
     ref,
   ) => {
     const [isBookmarked, setIsBookmarked] = useState(defaultBookmarked);
-    const loadedSelection = useRef<{ id: string; storageKey: string } | null>(
-      null,
-    );
+    const selection = useRef<{
+      id: string;
+      storageKey: string;
+      seed: boolean;
+      loaded: boolean;
+    } | null>(null);
 
-    // 로컬 스토리지에서 북마크 상태 불러오기
     useEffect(() => {
-      // A default is a seed for the selected item/list, not a controlled value.
       if (
-        loadedSelection.current?.id === id &&
-        loadedSelection.current.storageKey === storageKey
-      ) {
+        selection.current?.id === id &&
+        selection.current.storageKey === storageKey
+      )
+        return;
+      const ids = readBookmarks(storageKey);
+      const loaded = typeof ids !== "string";
+      selection.current = { id, storageKey, seed: defaultBookmarked, loaded };
+      // Never carry another list's selection through a failed initial read.
+      setIsBookmarked(
+        Array.isArray(ids) ? ids.includes(id) : defaultBookmarked,
+      );
+      if (typeof ids === "string") onStorageError?.(ids);
+    }, [id, storageKey, defaultBookmarked, onStorageError]);
+
+    const toggleBookmark = () => {
+      const ids = readBookmarks(storageKey);
+      if (typeof ids === "string") {
+        onStorageError?.(ids);
         return;
       }
-      const savedBookmarks = localStorage.getItem(storageKey);
-      if (savedBookmarks) {
-        const bookmarks = JSON.parse(savedBookmarks);
-        setIsBookmarked(bookmarks.includes(id));
-      } else {
-        setIsBookmarked(defaultBookmarked);
+
+      // A retry after a failed load must account for an existing saved value.
+      const current = selection.current;
+      const previous =
+        current?.loaded === false
+          ? (ids?.includes(id) ?? current.seed)
+          : isBookmarked;
+      const next = !previous;
+      const remaining = (ids ?? []).filter((item) => item !== id);
+      if (next) remaining.push(id);
+
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(remaining));
+      } catch {
+        onStorageError?.("write");
+        return;
       }
-      loadedSelection.current = { id, storageKey };
-    }, [id, storageKey, defaultBookmarked]);
-
-    // 북마크 토글
-    const toggleBookmark = () => {
-      const newBookmarked = !isBookmarked;
-      setIsBookmarked(newBookmarked);
-
-      // 로컬 스토리지 업데이트
-      const savedBookmarks = localStorage.getItem(storageKey);
-      const bookmarks = savedBookmarks ? JSON.parse(savedBookmarks) : [];
-
-      if (newBookmarked) {
-        if (!bookmarks.includes(id)) {
-          bookmarks.push(id);
-        }
-      } else {
-        const index = bookmarks.indexOf(id);
-        if (index > -1) {
-          bookmarks.splice(index, 1);
-        }
-      }
-
-      localStorage.setItem(storageKey, JSON.stringify(bookmarks));
-      onBookmarkChange?.(newBookmarked);
+      if (current) current.loaded = true;
+      setIsBookmarked(next);
+      onBookmarkChange?.(next);
     };
 
     const sizeClasses = {
@@ -132,6 +158,7 @@ const Bookmark = React.forwardRef<HTMLButtonElement, BookmarkProps>(
       <button
         type="button"
         ref={ref}
+        aria-pressed={isBookmarked}
         onClick={toggleBookmark}
         style={mergeStyles(
           resolveDot(

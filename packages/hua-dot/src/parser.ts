@@ -54,6 +54,8 @@ const STANDALONE_TOKENS = new Set<string>([
   'capitalize',
   'normal-case',
   // overflow
+  'box-border',
+  'box-content',
   'overflow-hidden',
   'overflow-auto',
   'overflow-scroll',
@@ -267,6 +269,11 @@ function parseToken(raw: string): DotToken {
   const negative = utility.length > 1 && utility[0] === '-' && /[a-z]/i.test(utility[1]);
   if (negative) {
     utility = utility.slice(1);
+  }
+
+  // Retain invalid factor spellings for the usual unknown-token diagnostics.
+  if ((negative || utility.endsWith('-')) && /^(?:flex-)?(?:grow|shrink)(?:-|$)/.test(utility)) {
+    return { variants, prefix: '', value: negative ? '-' + utility : utility, raw, negative, important };
   }
 
   // Check standalone tokens first (standalone tokens cannot be negative)

@@ -7,6 +7,31 @@ import { renderToString } from "react-dom/server.node";
 import { WebStylesProvider } from "../WebStylesProvider";
 
 describe("Input", () => {
+  it.each([false, true])(
+    "includes padding and borders in the field width with icon=%s",
+    (icon) => {
+      const field = <Input leftIcon={icon ? <span>icon</span> : null} />;
+      expect(renderToString(field)).toContain("box-sizing:border-box");
+      expect(
+        renderToString(<WebStylesProvider>{field}</WebStylesProvider>),
+      ).toContain("box-sizing: border-box");
+    },
+  );
+
+  it.each([false, true])(
+    "keeps explicit width and box sizing with provider=%s",
+    (shared) => {
+      const field = (
+        <Input dot="w-32" style={{ width: 160, boxSizing: "content-box" }} />
+      );
+      render(shared ? <WebStylesProvider>{field}</WebStylesProvider> : field);
+      expect(screen.getByRole("textbox")).toHaveStyle({
+        width: "160px",
+        boxSizing: "content-box",
+      });
+    },
+  );
+
   it("joins a caller class with recipe and Dot classes on the input inside its icon wrapper", () => {
     const html = renderToString(
       <WebStylesProvider>

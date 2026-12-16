@@ -1,4 +1,5 @@
 "use client";
+import { ProfileMembershipBadge } from "./MembershipBadge";
 import { dashboardLabels, type LabelOverrides } from "./dashboard-labels";
 
 import React, { useMemo } from "react";
@@ -52,6 +53,8 @@ export interface ProfileCardProps extends React.HTMLAttributes<HTMLDivElement> {
   memberSince?: Date | string;
   membershipTier?: MembershipTier["tier"];
   membershipLabel?: string;
+  /** Custom name badge. Takes precedence over the optional tier badge. */
+  badge?: React.ReactNode;
   onSettingsClick?: () => void;
   settingsHref?: string;
   variant?: "default" | "gradient" | "minimal";
@@ -62,37 +65,10 @@ export interface ProfileCardProps extends React.HTMLAttributes<HTMLDivElement> {
   style?: React.CSSProperties;
 }
 
-// ── Tier badge gradient styles (hardcoded — no CSS var equivalent) ────────────
-
-const TIER_BADGE_STYLES: Record<MembershipTier["tier"], React.CSSProperties> = {
-  basic: {
-    background: "linear-gradient(to right, rgb(99,102,241), rgb(6,182,212))",
-    color: "white",
-  },
-  pro: {
-    background: "linear-gradient(to right, rgb(168,85,247), rgb(236,72,153))",
-    color: "white",
-  },
-  premium: {
-    background: "linear-gradient(to right, rgb(250,204,21), rgb(249,115,22))",
-    color: "white",
-  },
-  admin: {
-    background: "linear-gradient(to right, rgb(239,68,68), rgb(236,72,153))",
-    color: "white",
-  },
-};
-
-const tierLabels: Record<MembershipTier["tier"], string> = {
-  basic: "Basic",
-  pro: "Pro",
-  premium: "Premium",
-  admin: "Admin",
-};
-
 // ── Static style constants ────────────────────────────────────────────────────
 
 const CONTAINER_BASE: React.CSSProperties = {
+  boxSizing: "border-box",
   position: "relative",
   overflow: "hidden",
   ...resolveDot("p-6"),
@@ -237,19 +213,6 @@ const NAME_TEXT: React.CSSProperties = {
   whiteSpace: "nowrap",
 };
 
-const TIER_BADGE_BASE: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  ...resolveDot("py-1 px-3 rounded-full"),
-  fontSize: "0.75rem",
-  fontWeight: 600,
-  boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)",
-};
-
-const TIER_ICON: React.CSSProperties = {
-  ...resolveDot("w-3 h-3 mr-1"),
-};
-
 const EMAIL_STYLE: React.CSSProperties = {
   color: "var(--profile-card-email-color)",
   fontSize: "0.875rem",
@@ -314,6 +277,7 @@ export const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
       memberSince,
       membershipTier,
       membershipLabel,
+      badge,
       onSettingsClick,
       settingsHref,
       variant = "default",
@@ -336,9 +300,7 @@ export const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
       });
     };
 
-    const tier = membershipTier || "basic";
-    const tierBadgeStyle = TIER_BADGE_STYLES[tier];
-    const tierLabel = membershipLabel || tierLabels[tier];
+    const tier = membershipTier;
 
     const containerStyle = useMemo(
       () =>
@@ -427,33 +389,11 @@ export const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
 
             {/* 이름과 멤버십 뱃지 */}
             <div style={NAME_ROW}>
-              <span style={NAME_TEXT}>{name}!</span>
-              {showMembership && membershipTier && (
-                <span style={mergeStyles(TIER_BADGE_BASE, tierBadgeStyle)}>
-                  <svg
-                    style={TIER_ICON}
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    {tier === "premium" ? (
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                    ) : tier === "admin" ? (
-                      <path
-                        fillRule="evenodd"
-                        d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z"
-                        clipRule="evenodd"
-                      />
-                    ) : (
-                      <path
-                        fillRule="evenodd"
-                        d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                        clipRule="evenodd"
-                      />
-                    )}
-                  </svg>
-                  {tierLabel}
-                </span>
-              )}
+              <span style={NAME_TEXT}>{name}</span>
+              {badge ??
+                (showMembership && tier && (
+                  <ProfileMembershipBadge tier={tier} label={membershipLabel} />
+                ))}
             </div>
 
             {/* 이메일 */}

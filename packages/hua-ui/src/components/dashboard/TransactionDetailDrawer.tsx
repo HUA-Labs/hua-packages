@@ -7,12 +7,18 @@ import {
 } from "./dashboard-labels";
 
 import React from "react";
-import { Drawer, DrawerHeader, DrawerContent, DrawerFooter } from "../Drawer";
+import { DetailDrawer } from "./DetailDrawer";
 import { Icon } from "../Icon";
 import type { IconName } from "../../lib/icons";
-import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
+import { webRecipeStyle } from "../web-recipe-style";
 import { DashboardEmptyState } from "./EmptyState";
-import type { TransactionStatus } from "./TransactionsTable";
+export type TransactionStatus =
+  | "approved"
+  | "pending"
+  | "failed"
+  | "refunded"
+  | "cancelled"
+  | "review";
 
 const STATUS_STYLES: Record<
   TransactionStatus,
@@ -145,6 +151,7 @@ export interface TransactionEvent {
 
 const copy = {
   ...transactionLabels,
+  noDetails: ["표시할 정보가 없습니다", "No details available"],
   noMerchant: ["가맹점 정보 없음", "Merchant unavailable"],
   noMethod: ["결제수단 미지정", "No payment method"],
   summaryName: ["거래 요약 정보", "Transaction summary"],
@@ -217,6 +224,120 @@ export interface TransactionDetailDrawerProps extends Pick<
   dot?: string;
   className?: string;
 }
+
+const border = "1px solid var(--color-border, #dedee2)";
+const muted = "var(--color-muted-foreground, #52525b)";
+const column = { display: "flex", flexDirection: "column" } as const;
+const row = { display: "flex", alignItems: "center", gap: "0.75rem" };
+const note = { fontSize: "0.75rem", color: muted, margin: 0 };
+const heading = { fontSize: "0.875rem", fontWeight: 600, margin: 0 };
+const detail = webRecipeStyle("transaction-detail", {}, [
+  [
+    " .hua-detail-heading",
+    {
+      fontSize: "0.75rem",
+      letterSpacing: "0.05em",
+      textTransform: "uppercase",
+    },
+  ],
+  [
+    " .hua-detail-ref",
+    {
+      ...note,
+      borderRadius: "9999px",
+      backgroundColor: "var(--color-muted,#f4f4f5)",
+      padding: "0.125rem 0.5rem",
+    },
+  ],
+  [" .hua-detail-row", row],
+  [" .hua-detail-identity", { ...row, flexWrap: "wrap", gap: "0.5rem" }],
+  [" .hua-detail-id", { ...heading, fontSize: "1.125rem" }],
+  [
+    " .hua-detail-badge",
+    {
+      fontWeight: 500,
+      padding: "0.25rem 0.75rem",
+      maxWidth: "100%",
+      boxSizing: "border-box",
+      borderRadius: "9999px",
+      fontSize: "0.75rem",
+    },
+  ],
+  [" .hua-detail-text", { ...note, fontSize: "0.875rem" }],
+  [" .hua-detail-body > .hua-detail-panel", { flexShrink: 0 }],
+  [" .hua-detail-loading", { ...column, gap: "1rem" }],
+  [
+    " .hua-detail-skeleton",
+    {
+      height: "5rem",
+      borderRadius: "0.75rem",
+      border,
+      animation: "pulse 2s infinite",
+      backgroundColor: "var(--color-muted,#f4f4f5)",
+    },
+  ],
+  [
+    " .hua-detail-panel",
+    {
+      border,
+      padding: "1rem",
+      borderRadius: "0.75rem",
+      backgroundColor: "var(--color-card,#fff)",
+      color: "var(--color-card-foreground,#172033)",
+    },
+  ],
+  [
+    " .hua-detail-grid",
+    {
+      display: "grid",
+      gap: "1rem",
+      margin: 0,
+      gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 200px),1fr))",
+    },
+  ],
+  [" .hua-detail-label", { ...note, textTransform: "uppercase" }],
+  [" .hua-detail-amount", { ...heading, fontSize: "1.5rem" }],
+  [" .hua-detail-note", note],
+  [" .hua-detail-summary", { ...column, gap: "0.5rem" }],
+  [" .hua-detail-section", { ...heading, marginBottom: "0.75rem" }],
+  [
+    " .hua-detail-icon",
+    {
+      padding: "0.5rem",
+      borderRadius: "0.5rem",
+      color: muted,
+      backgroundColor: "var(--color-muted,#f4f4f5)",
+    },
+  ],
+  [" .hua-detail-value", { margin: 0, fontSize: "0.875rem" }],
+  [
+    " .hua-detail-spread",
+    {
+      ...row,
+      justifyContent: "space-between",
+      flexWrap: "wrap",
+      gap: "0.5rem",
+    },
+  ],
+  [" .hua-detail-spread + .hua-detail-grid", { marginTop: "1rem" }],
+  [" .hua-detail-heading-text", heading],
+  [
+    " .hua-detail-list",
+    { ...column, gap: "0.75rem", listStyle: "none", padding: 0, margin: 0 },
+  ],
+  [" .hua-detail-medium", { fontWeight: 500, fontSize: "0.875rem" }],
+  [
+    " .hua-detail-event",
+    {
+      ...row,
+      alignItems: "flex-start",
+      border,
+      padding: "0.75rem",
+      borderRadius: "0.75rem",
+    },
+  ],
+  [" .hua-detail-grow", { flex: 1, minWidth: 0 }],
+]);
 
 const formatAmount = (amount?: number, currency?: string, locale = "ko-KR") => {
   if (typeof amount !== "number") return "-";
@@ -329,7 +450,7 @@ export const TransactionDetailDrawer: React.FC<
   labels,
   open,
   onClose,
-  title = isEnglish(locale) ? "Transaction details" : "거래 상세",
+  title,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
@@ -347,268 +468,135 @@ export const TransactionDetailDrawer: React.FC<
   className,
 }) => {
   const t = dashboardLabels(copy, locale, labels);
-  const titleId = `transaction-detail-title-${React.useId()}`;
+  const showEvents =
+    Boolean(transaction) ||
+    events.length > 0 ||
+    emptyState != null ||
+    labels?.empty != null ||
+    labels?.emptyDescription != null;
+  const emptyDetails =
+    !metadata.length && !settlement && !fees.length && !showEvents && !actions;
+  const defaultTitle = transaction
+    ? isEnglish(locale)
+      ? "Transaction details"
+      : "거래 상세"
+    : t("details");
   const statusStyle = transaction && STATUS_STYLES[transaction.status];
 
-  const sectionStyle: React.CSSProperties = {
-    ...resolveDot("rounded-xl p-4"),
-    border: "1px solid var(--color-border, #f1f5f9)",
-    backgroundColor: "var(--color-card, rgba(255,255,255,0.4))",
-  };
-
   return (
-    <Drawer
-      isOpen={open}
-      onClose={onClose}
-      className={className}
-      dot={`flex flex-col max-w-full ${dotProp ?? ""}`}
-      aria-label={ariaLabel}
-      aria-labelledby={
-        ariaLabelledBy ?? (ariaLabel !== undefined ? undefined : titleId)
-      }
-      aria-describedby={ariaDescribedBy}
-    >
-      <DrawerHeader
-        closeButtonLabel={t("close")}
-        onClose={onClose}
-        style={{ flexShrink: 0 }}
-      >
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            ...resolveDot("gap-1"),
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              ...resolveDot("gap-2"),
-              fontSize: "0.75rem",
-              textTransform: "uppercase",
-              letterSpacing: "0.05em",
-              color: "#94a3b8",
-            }}
-          >
-            <span id={titleId}>{title}</span>
-            {transaction?.reference && (
-              <span
-                style={{
-                  borderRadius: "9999px",
-                  backgroundColor: "#f1f5f9",
-                  padding: "0.125rem 0.5rem",
-                  color: "#64748b",
-                }}
-              >
-                {transaction.reference}
-              </span>
-            )}
-          </div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              ...resolveDot("gap-3"),
-            }}
-          >
-            <p
-              style={{
-                fontSize: "1.125rem",
-                fontWeight: 600,
-                color: "var(--color-foreground, #0f172a)",
-              }}
-            >
-              {transaction?.id ?? "—"}
-            </p>
-            {statusStyle && (
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  fontWeight: 500,
-                  padding: "0.25rem 0.75rem",
-                  borderRadius: "9999px",
-                  fontSize: "0.75rem",
-                  ...statusStyle.badgeStyle,
-                }}
-              >
-                {transaction && t(transaction.status)}
-              </span>
-            )}
-          </div>
-          <p style={{ fontSize: "0.875rem", color: "#64748b" }}>
-            {transaction?.merchant ?? t("noMerchant")} ·{" "}
-            {transaction?.method ?? t("noMethod")}
-          </p>
-        </div>
-      </DrawerHeader>
+    <>
+      {detail.resource}
 
-      <DrawerContent
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          minHeight: 0,
-          ...resolveDot("gap-6"),
-        }}
+      <DetailDrawer
+        open={open}
+        onClose={onClose}
+        title={title ?? defaultTitle}
+        closeButtonLabel={t("close")}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
+        aria-describedby={ariaDescribedBy}
+        className={[detail.id, className].filter(Boolean).join(" ")}
+        dot={dotProp}
+        actions={actions}
+        titleAccessory={
+          transaction?.reference && (
+            <span className="hua-detail-ref">{transaction.reference}</span>
+          )
+        }
+        headerContent={
+          transaction && (
+            <>
+              <div className="hua-detail-identity">
+                <p className="hua-detail-id">{transaction?.id ?? "—"}</p>
+                {statusStyle && (
+                  <span
+                    className="hua-detail-badge"
+                    style={statusStyle.badgeStyle}
+                  >
+                    {transaction && t(transaction.status)}
+                  </span>
+                )}
+              </div>
+              <p className="hua-detail-text">
+                {transaction?.merchant ?? t("noMerchant")} ·{" "}
+                {transaction?.method ?? t("noMethod")}
+              </p>
+            </>
+          )
+        }
       >
         {loading ? (
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              ...resolveDot("gap-4"),
-            }}
-          >
+          <div className="hua-detail-loading">
             {[...Array(3)].map((_, idx) => (
-              <div
-                key={idx}
-                style={{
-                  ...resolveDot("h-20 rounded-xl"),
-                  border: "1px solid var(--color-border, #f1f5f9)",
-                  animation: "pulse 2s infinite",
-                  backgroundColor: "var(--color-muted, rgba(248,250,252,0.6))",
-                }}
-              />
+              <div key={idx} className="hua-detail-skeleton" />
             ))}
           </div>
         ) : (
           <>
-            <section
-              style={{
-                ...sectionStyle,
-                display: "grid",
-                ...resolveDot("gap-4"),
-                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              }}
-              aria-label={t("summaryName")}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  ...resolveDot("gap-1"),
-                }}
+            {transaction ? (
+              <section
+                className="hua-detail-panel hua-detail-grid"
+                aria-label={t("summaryName")}
               >
-                <p
-                  style={{
-                    fontSize: "0.75rem",
-                    textTransform: "uppercase",
-                    color: "#94a3b8",
-                  }}
-                >
-                  {t("amount")}
-                </p>
-                <p
-                  style={{
-                    fontSize: "1.5rem",
-                    fontWeight: 600,
-                    color: "var(--color-foreground, #0f172a)",
-                  }}
-                >
-                  {formatAmount(
-                    transaction?.amount,
-                    transaction?.currency ?? defaultCurrency,
-                    locale,
-                  )}
-                </p>
-                <p style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
-                  {t("created")}{" "}
-                  <time
-                    dateTime={
-                      transaction?.createdAt instanceof Date
-                        ? transaction.createdAt.toISOString()
-                        : typeof transaction?.createdAt === "string"
-                          ? transaction.createdAt
-                          : undefined
-                    }
-                  >
-                    {formatDate(transaction?.createdAt, locale)}
-                  </time>
-                </p>
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  ...resolveDot("gap-2"),
-                }}
-              >
-                <p
-                  style={{
-                    fontSize: "0.75rem",
-                    textTransform: "uppercase",
-                    color: "#94a3b8",
-                  }}
-                >
-                  {t("summary")}
-                </p>
-                {summary ?? (
-                  <p style={{ fontSize: "0.875rem", color: "#475569" }}>
-                    {transaction?.customer ?? t("noCustomer")} /{" "}
-                    {transaction?.method ?? t("noMethod")}
+                <div className="hua-detail-stack">
+                  <p className="hua-detail-label">{t("amount")}</p>
+                  <p className="hua-detail-amount">
+                    {formatAmount(
+                      transaction?.amount,
+                      transaction?.currency ?? defaultCurrency,
+                      locale,
+                    )}
                   </p>
-                )}
-              </div>
-            </section>
-
+                  <p className="hua-detail-note">
+                    {t("created")}{" "}
+                    <time
+                      dateTime={
+                        transaction?.createdAt instanceof Date
+                          ? transaction.createdAt.toISOString()
+                          : typeof transaction?.createdAt === "string"
+                            ? transaction.createdAt
+                            : undefined
+                      }
+                    >
+                      {formatDate(transaction?.createdAt, locale)}
+                    </time>
+                  </p>
+                </div>
+                <div className="hua-detail-summary">
+                  <p className="hua-detail-label">{t("summary")}</p>
+                  {summary ?? (
+                    <p className="hua-detail-text">
+                      {transaction?.customer ?? t("noCustomer")} /{" "}
+                      {transaction?.method ?? t("noMethod")}
+                    </p>
+                  )}
+                </div>
+              </section>
+            ) : (
+              (summary ?? (emptyDetails ? <p>{t("noDetails")}</p> : null))
+            )}
             {metadata.length > 0 && (
               <section
-                style={sectionStyle}
-                aria-label={t("detailsName")}
+                className="hua-detail-panel"
+                aria-label={
+                  transaction
+                    ? t("detailsName")
+                    : (labels?.detailsName ?? t("details"))
+                }
                 role="region"
               >
-                <h3
-                  style={{
-                    ...resolveDot("mb-3"),
-                    fontSize: "0.875rem",
-                    fontWeight: 600,
-                    color: "var(--color-foreground, #0f172a)",
-                  }}
-                >
-                  {t("details")}
-                </h3>
-                <dl
-                  style={{
-                    display: "grid",
-                    ...resolveDot("gap-4"),
-                    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                  }}
-                >
+                <h3 className="hua-detail-section">{t("details")}</h3>
+                <dl className="hua-detail-grid">
                   {metadata.map((item) => (
-                    <div
-                      key={item.label}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        ...resolveDot("gap-3"),
-                      }}
-                    >
+                    <div key={item.label} className="hua-detail-row">
                       {item.icon && (
-                        <span
-                          style={{
-                            ...resolveDot("rounded-lg p-2"),
-                            backgroundColor: "var(--color-muted, #f1f5f9)",
-                            color: "#64748b",
-                          }}
-                          aria-hidden="true"
-                        >
+                        <span className="hua-detail-icon" aria-hidden="true">
                           <Icon name={item.icon} dot="w-4 h-4" />
                         </span>
                       )}
                       <div>
-                        <dt
-                          style={{
-                            fontSize: "0.75rem",
-                            textTransform: "uppercase",
-                            color: "#94a3b8",
-                          }}
-                        >
-                          {item.label}
-                        </dt>
-                        <dd style={{ fontSize: "0.875rem", color: "#334155" }}>
-                          {item.value}
-                        </dd>
+                        <dt className="hua-detail-label">{item.label}</dt>
+                        <dd className="hua-detail-value">{item.value}</dd>
                       </div>
                     </div>
                   ))}
@@ -618,68 +606,36 @@ export const TransactionDetailDrawer: React.FC<
 
             {settlement && (
               <section
-                style={sectionStyle}
+                className="hua-detail-panel"
                 aria-label={t("settlement")}
                 role="region"
               >
-                <div
-                  style={{
-                    ...resolveDot("mb-4"),
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                  }}
-                >
+                <div className="hua-detail-spread">
                   <div>
-                    <h3
-                      style={{
-                        fontSize: "0.875rem",
-                        fontWeight: 600,
-                        color: "var(--color-foreground, #0f172a)",
-                      }}
-                    >
+                    <h3 className="hua-detail-heading-text">
                       {t("settlement")}
                     </h3>
 
                     {settlement.note && (
-                      <p style={{ fontSize: "0.75rem", color: "#64748b" }}>
-                        {settlement.note}
-                      </p>
+                      <p className="hua-detail-note">{settlement.note}</p>
                     )}
                   </div>
                   {settlement.status && (
                     <span
-                      style={{
-                        borderRadius: "9999px",
-                        padding: "0.25rem 0.75rem",
-                        fontSize: "0.75rem",
-                        fontWeight: 500,
-                        ...getSettlementBadgeStyle(settlement.status),
-                      }}
+                      className="hua-detail-badge"
+                      style={getSettlementBadgeStyle(settlement.status)}
                       aria-label={`${t("settlementStatus")}: ${t(settlement.status)}`}
                     >
                       {t(settlement.status)}
                     </span>
                   )}
                 </div>
-                <dl
-                  style={{
-                    display: "grid",
-                    ...resolveDot("gap-4"),
-                    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                  }}
-                >
+                <dl className="hua-detail-grid">
                   <div>
-                    <dt
-                      style={{
-                        fontSize: "0.75rem",
-                        textTransform: "uppercase",
-                        color: "#94a3b8",
-                      }}
-                    >
+                    <dt className="hua-detail-label">
                       {t("settlementAmount")}
                     </dt>
-                    <dd style={{ fontSize: "0.875rem", color: "#334155" }}>
+                    <dd className="hua-detail-value">
                       {formatAmount(
                         settlement.amount,
                         settlement.currency ?? defaultCurrency,
@@ -688,16 +644,8 @@ export const TransactionDetailDrawer: React.FC<
                     </dd>
                   </div>
                   <div>
-                    <dt
-                      style={{
-                        fontSize: "0.75rem",
-                        textTransform: "uppercase",
-                        color: "#94a3b8",
-                      }}
-                    >
-                      {t("scheduled")}
-                    </dt>
-                    <dd style={{ fontSize: "0.875rem", color: "#334155" }}>
+                    <dt className="hua-detail-label">{t("scheduled")}</dt>
+                    <dd className="hua-detail-value">
                       {settlement.scheduledDate && (
                         <time
                           dateTime={
@@ -715,32 +663,16 @@ export const TransactionDetailDrawer: React.FC<
                   </div>
                   {settlement.bankAccount && (
                     <div>
-                      <dt
-                        style={{
-                          fontSize: "0.75rem",
-                          textTransform: "uppercase",
-                          color: "#94a3b8",
-                        }}
-                      >
-                        {t("account")}
-                      </dt>
-                      <dd style={{ fontSize: "0.875rem", color: "#334155" }}>
+                      <dt className="hua-detail-label">{t("account")}</dt>
+                      <dd className="hua-detail-value">
                         {settlement.bankAccount}
                       </dd>
                     </div>
                   )}
                   {settlement.expectedPayout && (
                     <div>
-                      <dt
-                        style={{
-                          fontSize: "0.75rem",
-                          textTransform: "uppercase",
-                          color: "#94a3b8",
-                        }}
-                      >
-                        {t("payout")}
-                      </dt>
-                      <dd style={{ fontSize: "0.875rem", color: "#334155" }}>
+                      <dt className="hua-detail-label">{t("payout")}</dt>
+                      <dd className="hua-detail-value">
                         {settlement.expectedPayout}
                       </dd>
                     </div>
@@ -751,44 +683,21 @@ export const TransactionDetailDrawer: React.FC<
 
             {fees.length > 0 && (
               <section
-                style={sectionStyle}
+                className="hua-detail-panel"
                 aria-label={t("feesName")}
                 role="region"
               >
-                <h3
-                  style={{
-                    ...resolveDot("mb-3"),
-                    fontSize: "0.875rem",
-                    fontWeight: 600,
-                    color: "var(--color-foreground, #0f172a)",
-                  }}
-                >
-                  {t("fees")}
-                </h3>
-                <dl
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    ...resolveDot("gap-3"),
-                  }}
-                >
+                <h3 className="hua-detail-section">{t("fees")}</h3>
+                <dl className="hua-detail-list">
                   {fees.map((fee) => (
                     <div
                       key={fee.label}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        fontSize: "0.875rem",
-                        color: "#334155",
-                      }}
+                      className="hua-detail-spread hua-detail-value"
                     >
                       <div>
-                        <dt style={{ fontWeight: 500 }}>{fee.label}</dt>
+                        <dt className="hua-detail-medium">{fee.label}</dt>
                         {fee.description && (
-                          <dd style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
-                            {fee.description}
-                          </dd>
+                          <dd className="hua-detail-note">{fee.description}</dd>
                         )}
                       </div>
                       <dd>
@@ -804,112 +713,85 @@ export const TransactionDetailDrawer: React.FC<
               </section>
             )}
 
-            <section style={sectionStyle} aria-label={t("log")} role="region">
-              <h3
-                style={{
-                  ...resolveDot("mb-4"),
-                  fontSize: "0.875rem",
-                  fontWeight: 600,
-                  color: "var(--color-foreground, #0f172a)",
-                }}
+            {showEvents && (
+              <section
+                className="hua-detail-panel"
+                aria-label={t("log")}
+                role="region"
               >
-                {t("log")}
-              </h3>
-              {events.length === 0 ? (
-                (emptyState ?? (
-                  <DashboardEmptyState
-                    icon="activity"
-                    title={t("empty")}
-                    description={t("emptyDescription")}
-                    size="sm"
-                  />
-                ))
-              ) : (
-                <ol
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    ...resolveDot("gap-3"),
-                  }}
-                  role="list"
-                  aria-label={t("events")}
-                >
-                  {events.map((event) => (
-                    <li
-                      key={event.id}
-                      role="listitem"
-                      style={{
-                        display: "flex",
-                        alignItems: "flex-start",
-                        ...resolveDot("gap-3 rounded-xl p-3"),
-                        border: "1px solid var(--color-border, #f1f5f9)",
-                      }}
-                    >
-                      <div
-                        style={{
-                          ...resolveDot("rounded-lg p-2"),
-                          ...getEventStyle(event.status),
-                        }}
-                        aria-hidden="true"
+                <h3 className="hua-detail-section">{t("log")}</h3>
+                {events.length === 0 ? (
+                  (emptyState ?? (
+                    <DashboardEmptyState
+                      icon="activity"
+                      title={t("empty")}
+                      description={
+                        transaction
+                          ? t("emptyDescription")
+                          : labels?.emptyDescription
+                      }
+                      size="sm"
+                    />
+                  ))
+                ) : (
+                  <ol
+                    className="hua-detail-list"
+                    role="list"
+                    aria-label={t("events")}
+                  >
+                    {events.map((event) => (
+                      <li
+                        key={event.id}
+                        role="listitem"
+                        className="hua-detail-event"
                       >
-                        <Icon name={event.icon ?? "activity"} dot="w-4 h-4" />
-                      </div>
-                      <div style={{ flex: 1 }}>
                         <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            fontSize: "0.875rem",
-                            fontWeight: 500,
-                            color: "var(--color-foreground, #0f172a)",
-                          }}
+                          className="hua-detail-icon"
+                          style={getEventStyle(event.status)}
+                          aria-hidden="true"
                         >
-                          <span>{event.title}</span>
-                          <time
-                            dateTime={
-                              event.timestamp instanceof Date
-                                ? event.timestamp.toISOString()
-                                : typeof event.timestamp === "string"
-                                  ? event.timestamp
-                                  : undefined
-                            }
-                            style={{ fontSize: "0.75rem", color: "#94a3b8" }}
-                          >
-                            {formatDate(event.timestamp, locale)}
-                          </time>
+                          <Icon name={event.icon ?? "activity"} dot="w-4 h-4" />
                         </div>
-                        {event.description && (
-                          <p style={{ fontSize: "0.75rem", color: "#64748b" }}>
-                            {event.description}
-                          </p>
-                        )}
-                        {event.actor && (
-                          <p
-                            style={{
-                              fontSize: "0.75rem",
-                              color: "#94a3b8",
-                              ...resolveDot("mt-1"),
-                            }}
-                            aria-label={`${t("actor")}: ${event.actor}`}
-                          >
-                            {t("actor")}: {event.actor}
-                          </p>
-                        )}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
+                        <div className="hua-detail-grow">
+                          <div className="hua-detail-spread hua-detail-medium">
+                            <span>{event.title}</span>
+                            <time
+                              dateTime={
+                                event.timestamp instanceof Date
+                                  ? event.timestamp.toISOString()
+                                  : typeof event.timestamp === "string"
+                                    ? event.timestamp
+                                    : undefined
+                              }
+                              className="hua-detail-note"
+                            >
+                              {formatDate(event.timestamp, locale)}
+                            </time>
+                          </div>
+                          {event.description && (
+                            <p className="hua-detail-note">
+                              {event.description}
+                            </p>
+                          )}
+                          {event.actor && (
+                            <p
+                              className="hua-detail-note"
+                              aria-label={`${t("actor")}: ${event.actor}`}
+                            >
+                              {t("actor")}: {event.actor}
+                            </p>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
+            )}
           </>
         )}
-      </DrawerContent>
-
-      {actions && (
-        <DrawerFooter style={{ flexShrink: 0 }}>{actions}</DrawerFooter>
-      )}
-    </Drawer>
+      </DetailDrawer>
+    </>
   );
 };
 

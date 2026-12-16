@@ -9,8 +9,10 @@
  * 일반 사용은 '@hua-labs/ui/iconsax' (에센셜만, ~80% 경량)
  */
 
-import { registerIconsaxResolver } from './lib/icon-providers'
-import { getIconsaxIconSync, registerExtendedIcons } from './lib/iconsax-loader'
+import {
+  installIconsaxResolver,
+  registerExtendedIcons,
+} from './lib/iconsax-loader'
 import { getIconsaxIcon } from './components/icons'
 import { getIconsaxBoldIcon } from './components/icons-bold'
 
@@ -18,9 +20,7 @@ import { getIconsaxBoldIcon } from './components/icons-bold'
 registerExtendedIcons(getIconsaxIcon, getIconsaxBoldIcon)
 
 // Auto-register iconsax resolver with full icon set
-registerIconsaxResolver((name: string, variant?: string) => {
-  return getIconsaxIconSync(name, (variant as 'line' | 'bold') ?? 'line')
-})
+installIconsaxResolver('extended')
 
 // Re-export everything from full icon sets
 export { ICONSAX_ICONS, getIconsaxIcon } from './components/icons'
@@ -30,7 +30,10 @@ export type { IconsaxBoldIcon } from './components/icons-bold'
 
 // Gallery (needs all icons)
 export { IconsaxGallery, ICONSAX_ICON_NAMES } from './components/IconsaxGallery'
-export type { IconsaxGalleryProps, IconsaxIconName } from './components/IconsaxGallery'
+export type {
+  IconsaxGalleryProps,
+  IconsaxIconName,
+} from './components/IconsaxGallery'
 
 // Loader utilities
 export {

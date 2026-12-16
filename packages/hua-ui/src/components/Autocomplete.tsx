@@ -1,11 +1,14 @@
 "use client";
 
 import React from "react";
+import { controlLabels, type LabelOverrides } from "./control-labels";
 import { Icon } from "./Icon";
 import { Input } from "./Input";
 import { composeRefs } from "../lib/Slot";
 import { useAccessibleOverlay } from "../lib/accessible-overlay";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+
+const controlCopy = { clear: ["지우기", "Clear"] } as const;
 
 /**
  * Autocomplete 옵션 인터페이스 / Autocomplete option interface
@@ -59,6 +62,9 @@ export interface AutocompleteProps extends Omit<
   loading?: boolean;
   maxHeight?: number;
   clearable?: boolean;
+  /** Locale for the clear button. Defaults to Korean. */
+  locale?: string;
+  labels?: LabelOverrides<typeof controlCopy>;
   filterable?: boolean;
   onSearch?: (
     query: string,
@@ -125,6 +131,8 @@ export const Autocomplete = React.forwardRef<HTMLDivElement, AutocompleteProps>(
       loading = false,
       maxHeight = 300,
       clearable = true,
+      locale = "ko-KR",
+      labels,
       filterable = true,
       onSearch,
       emptyText = "결과가 없습니다",
@@ -135,6 +143,7 @@ export const Autocomplete = React.forwardRef<HTMLDivElement, AutocompleteProps>(
     },
     ref,
   ) => {
+    const label = controlLabels(controlCopy, locale, labels);
     const [isOpen, setIsOpen] = React.useState(false);
     const [inputValue, setInputValue] = React.useState("");
     const [filteredOptions, setFilteredOptions] =
@@ -358,7 +367,7 @@ export const Autocomplete = React.forwardRef<HTMLDivElement, AutocompleteProps>(
                 onMouseLeave={(e) => {
                   (e.currentTarget as HTMLElement).style.backgroundColor = "";
                 }}
-                aria-label="지우기"
+                aria-label={label("clear")}
               >
                 <Icon name="close" dot="h-4 w-4 text-muted-foreground" />
               </button>

@@ -236,3 +236,96 @@ describe("Bookmark form ownership", () => {
     expect(submit).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Bookmark storage failures", () => {
+  it.each(["", "{", "null", "42", '"item"', "{}", '["item",false]'])(
+    "leaves invalid data untouched through load and toggle (%j)",
+    (raw) => {
+      localStorage.setItem("bookmarks", raw);
+      const failed = vi.fn();
+      const changed = vi.fn();
+      render(
+        <Bookmark
+          id="item"
+          defaultBookmarked
+          onStorageError={failed}
+          onBookmarkChange={changed}
+        />,
+      );
+      const button = screen.getByRole("button");
+      fireEvent.click(button);
+      expect(failed.mock.calls).toEqual([["invalid"], ["invalid"]]);
+      expect(localStorage.getItem("bookmarks")).toBe(raw);
+      expect(button).toHaveAttribute("aria-pressed", "true");
+      expect(changed).not.toHaveBeenCalled();
+      localStorage.setItem("bookmarks", '["item","other"]');
+      fireEvent.click(button);
+      expect(changed).toHaveBeenCalledExactlyOnceWith(false);
+      expect(localStorage.getItem("bookmarks")).toBe('["other"]');
+    },
+  );
+
+  it("keeps the last committed state on quota failure and retries", () => {
+    localStorage.setItem("bookmarks", '["other"]');
+    const failed = vi.fn();
+    const changed = vi.fn();
+    render(
+      <Bookmark id="item" onStorageError={failed} onBookmarkChange={changed} />,
+    );
+    const button = screen.getByRole("button");
+    const write = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementationOnce(() => {
+        throw new DOMException("Full", "QuotaExceededError");
+      });
+    try {
+      fireEvent.click(button);
+    } finally {
+      write.mockRestore();
+    }
+    expect(failed).toHaveBeenCalledExactlyOnceWith("write");
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(localStorage.getItem("bookmarks")).toBe('["other"]');
+    expect(changed).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    expect(changed).toHaveBeenCalledExactlyOnceWith(true);
+    expect(localStorage.getItem("bookmarks")).toBe('["other","item"]');
+    expect(button).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("does not carry state between keys when access is denied and rereads on retry", () => {
+    localStorage.setItem("first", '["item"]');
+    localStorage.setItem("second", '["item","other"]');
+    const failed = vi.fn();
+    const changed = vi.fn();
+    const view = (key: string) => (
+      <Bookmark
+        id="item"
+        storageKey={key}
+        onStorageError={failed}
+        onBookmarkChange={changed}
+      />
+    );
+    const { rerender } = render(view("first"));
+    const button = screen.getByRole("button");
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    const read = vi
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementation(() => {
+        throw new DOMException("Denied", "SecurityError");
+      });
+    try {
+      rerender(view("second"));
+      fireEvent.click(button);
+    } finally {
+      read.mockRestore();
+    }
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(failed.mock.calls).toEqual([["read"], ["read"]]);
+    expect(changed).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    expect(changed).toHaveBeenCalledExactlyOnceWith(false);
+    expect(localStorage.getItem("second")).toBe('["other"]');
+    expect(localStorage.getItem("first")).toBe('["item"]');
+  });
+});

@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { mergeStyles, resolveDot } from "../../../hooks/useDotMap";
+import { kanbanStyles } from "./kanban-styles";
 import { cardColors } from "../card-colors";
 import { Icon } from "../../Icon";
 import type { Color } from "../../../lib/types/common";
@@ -42,11 +43,13 @@ export const KanbanColumnHeader = React.forwardRef<
       onToggleCollapse,
       dragHandleProps,
       dot,
+      className,
       style,
       ...props
     },
     ref,
   ) => {
+    const parts = kanbanStyles();
     const [isEditing, setIsEditing] = useState(false);
     const [editTitle, setEditTitle] = useState(column.title);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -132,7 +135,9 @@ export const KanbanColumnHeader = React.forwardRef<
             style,
           )}
           {...props}
+          className={[parts.id, className].filter(Boolean).join(" ")}
         >
+          {parts.resource}
           {/* Expand button */}
           <button
             type="button"
@@ -141,53 +146,11 @@ export const KanbanColumnHeader = React.forwardRef<
               onToggleCollapse?.();
             }}
             onPointerDown={(e) => e.stopPropagation()}
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              ...resolveDot("gap-3 rounded-lg p-2"),
-              width: "100%",
-              height: "100%",
-              justifyContent: "center",
-              cursor: "pointer",
-              background: "none",
-              border: "none",
-              transition: "background-color 150ms",
-            }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                "var(--color-muted, rgba(229,231,235,0.5))";
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                "transparent";
-            }}
+            className="kb-expand"
           >
-            <Icon
-              name="chevronRight"
-              size={16}
-              style={{ color: "var(--color-muted-foreground, #9ca3af)" }}
-            />
-            <span
-              style={{
-                fontSize: "0.875rem",
-                fontWeight: 600,
-                color: "var(--color-foreground, #374151)",
-                letterSpacing: "0.05em",
-                writingMode: "vertical-rl",
-                textOrientation: "mixed",
-              }}
-            >
-              {column.title}
-            </span>
-            <span
-              style={{
-                fontSize: "0.75rem",
-                ...resolveDot("px-2 py-1 rounded-full"),
-                fontWeight: 500,
-                ...badgeStyle,
-              }}
-            >
+            <Icon name="chevronRight" size={16} />
+            <span className="kb-vertical">{column.title}</span>
+            <span className="kb-fold-count" style={badgeStyle}>
               {cardCount}
             </span>
           </button>
@@ -210,54 +173,24 @@ export const KanbanColumnHeader = React.forwardRef<
           style,
         )}
         {...props}
+        className={[parts.id, className].filter(Boolean).join(" ")}
       >
+        {parts.resource}
         {/* Left: Drag handle + Color indicator + Title */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            ...resolveDot("gap-2"),
-            flex: 1,
-            minWidth: 0,
-          }}
-        >
+        <div className="kb-column">
           {/* Drag handle */}
           {dragHandleProps && (
             <div
               {...dragHandleProps}
-              style={{
-                flexShrink: 0,
-                ...resolveDot("p-0.5 rounded"),
-                marginLeft: "-0.25rem",
-                cursor: "grab",
-                transition: "background-color 150ms",
-              }}
+              className="kb-grip"
               title="드래그하여 컬럼 이동"
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                  "var(--color-muted, #e5e7eb)";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                  "transparent";
-              }}
             >
-              <Icon
-                name="moreVertical"
-                size={16}
-                style={{ color: "var(--color-muted-foreground, #9ca3af)" }}
-              />
+              <Icon name="moreVertical" size={16} />
             </div>
           )}
 
           {/* Color dot */}
-          <div
-            style={{
-              ...resolveDot("w-3 h-3 rounded-full"),
-              flexShrink: 0,
-              ...dotStyle,
-            }}
-          />
+          <div className="kb-color" style={dotStyle} />
 
           {/* Title */}
           {isEditing ? (
@@ -269,61 +202,16 @@ export const KanbanColumnHeader = React.forwardRef<
               onChange={(e) => setEditTitle(e.target.value)}
               onBlur={handleTitleSubmit}
               onKeyDown={handleTitleKeyDown}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                ...resolveDot("px-2 py-1 rounded"),
-                fontSize: "0.875rem",
-                fontWeight: 600,
-                backgroundColor: "transparent",
-                border: "1px solid var(--color-primary, #6366f1)",
-                outline: "none",
-                color: "var(--color-card-foreground, #1f2937)",
-              }}
+              className="kb-input"
             />
           ) : (
-            <h3
-              style={{
-                flex: 1,
-                minWidth: 0,
-                fontSize: "0.875rem",
-                fontWeight: 600,
-                color: "var(--color-card-foreground, #1f2937)",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                cursor: onTitleChange ? "pointer" : "default",
-                transition: "color 150ms",
-              }}
-              onMouseEnter={(e) => {
-                if (onTitleChange) {
-                  (e.currentTarget as HTMLHeadingElement).style.color =
-                    "var(--color-primary, #4f46e5)";
-                }
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLHeadingElement).style.color =
-                  "var(--color-card-foreground, #1f2937)";
-              }}
-            >
+            <h3 className={onTitleChange ? "kb-title kb-rename" : "kb-title"}>
               {onTitleChange ? (
                 <button
                   ref={titleButtonRef}
                   type="button"
                   onClick={handleTitleClick}
-                  style={{
-                    font: "inherit",
-                    color: "inherit",
-                    textAlign: "inherit",
-                    background: "none",
-                    border: 0,
-                    padding: 0,
-                    cursor: "pointer",
-                    width: "100%",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
+                  className="kb-title-button"
                 >
                   {column.title}
                 </button>
@@ -335,14 +223,12 @@ export const KanbanColumnHeader = React.forwardRef<
 
           {/* Card count badge */}
           <span
-            style={{
-              fontSize: "0.75rem",
-              ...resolveDot("px-2 py-0.5 rounded-full"),
-              flexShrink: 0,
-              ...(column.limit && cardCount >= column.limit
+            className="kb-count"
+            style={
+              column.limit && cardCount >= column.limit
                 ? wipBadgeStyle
-                : badgeStyle),
-            }}
+                : badgeStyle
+            }
           >
             {cardCount}
             {column.limit && `/${column.limit}`}
@@ -350,14 +236,7 @@ export const KanbanColumnHeader = React.forwardRef<
         </div>
 
         {/* Right: Actions */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            ...resolveDot("gap-1"),
-            flexShrink: 0,
-          }}
-        >
+        <div className="kb-actions">
           {/* Collapse button */}
           {onToggleCollapse && (
             <button
@@ -368,28 +247,10 @@ export const KanbanColumnHeader = React.forwardRef<
                 onToggleCollapse();
               }}
               onPointerDown={(e) => e.stopPropagation()}
-              style={{
-                ...resolveDot("p-1 rounded"),
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                transition: "background-color 150ms",
-              }}
+              className="kb-action kb-collapse"
               aria-label="컬럼 접기"
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                  "var(--color-muted, #e5e7eb)";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                  "transparent";
-              }}
             >
-              <Icon
-                name="chevronLeft"
-                size={14}
-                style={{ color: "var(--color-muted-foreground, #9ca3af)" }}
-              />
+              <Icon name="chevronLeft" size={14} />
             </button>
           )}
 
@@ -403,41 +264,10 @@ export const KanbanColumnHeader = React.forwardRef<
                 onDelete();
               }}
               onPointerDown={(e) => e.stopPropagation()}
-              style={{
-                ...resolveDot("p-1 rounded"),
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                transition: "background-color 150ms",
-              }}
+              className="kb-action kb-danger kb-delete-column"
               aria-label="컬럼 삭제"
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                  "#fee2e2";
-                const icon = (
-                  e.currentTarget as HTMLButtonElement
-                ).querySelector("[data-icon]");
-                if (icon) (icon as HTMLElement).style.color = "#ef4444";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                  "transparent";
-                const icon = (
-                  e.currentTarget as HTMLButtonElement
-                ).querySelector("[data-icon]");
-                if (icon)
-                  (icon as HTMLElement).style.color =
-                    "var(--color-muted-foreground, #9ca3af)";
-              }}
             >
-              <Icon
-                name="delete"
-                size={14}
-                style={{
-                  color: "var(--color-muted-foreground, #9ca3af)",
-                  transition: "color 150ms",
-                }}
-              />
+              <Icon name="delete" size={14} />
             </button>
           )}
         </div>

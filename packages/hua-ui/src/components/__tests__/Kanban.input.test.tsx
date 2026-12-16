@@ -82,8 +82,9 @@ describe("Kanban input and delayed action owners", () => {
       <KanbanBoard columns={columns} cards={cards} onCardDelete={remove} />,
     );
     const button = screen.getByRole("button", { name: "카드 삭제" });
+    expect(button).toHaveClass("kb-action", "kb-remove");
     fireEvent.focus(button);
-    expect(button).toHaveStyle({ opacity: "1" });
+    expect(button).toHaveClass("kb-remove");
     fireEvent.mouseLeave(button);
     fireEvent.click(button);
     expect(button).toBeDisabled();

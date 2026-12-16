@@ -98,7 +98,7 @@ export function createDotTools() {
   return [
     defineTool(
       "dot_discover",
-      "Discover package-backed Dot tools and the web authoring routes for component dot props and DOM classes.",
+      "Unsure how to get hover or responsive CSS for a DOM element? Call with {}. Use data.webAuthoring.dom to choose dot_css and apply its className and stylesheet. Lists installed versions, tools and host limits. To diagnose a specific utility string, use dot_explain.",
       z.object({}).strict(),
       () => DOT_COVERAGE,
     ),

@@ -1,11 +1,10 @@
 "use client";
-import {
-  dashboardLabels,
-  isEnglish,
-  type LabelOverrides,
-} from "./dashboard-labels";
+import { dashboardLabels, type LabelOverrides } from "./dashboard-labels";
 
 import React from "react";
+import { chartShares } from "./chart-shares";
+import { chartFrame, chartMuted, chartTone } from "./chart-style";
+import { webRecipeStyle } from "../web-recipe-style";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
 import { DashboardEmptyState } from "./EmptyState";
 import { Icon } from "../Icon";
@@ -35,22 +34,25 @@ export interface RoutingBreakdownSegment {
 }
 
 const copy = {
+  title: ["항목별 비중", "Breakdown"],
+  description: ["항목별 비율과 상태", "Share and status by item"],
+  total: ["합계", "Total"],
   normal: ["정상", "Normal"],
-  warning: ["감시", "Watch"],
-  critical: ["장애", "Outage"],
-  empty: ["라우팅 데이터가 없습니다", "No routing data"],
+  warning: ["주의", "Warning"],
+  critical: ["위험", "Critical"],
+  empty: ["표시할 데이터가 없습니다", "No data to display"],
   emptyDescription: [
-    "PG 라우팅 혹은 결제수단 정보가 수집되면 자동으로 표시됩니다.",
-    "Routing and payment method data will appear here when available.",
+    "항목을 추가하면 비율을 볼 수 있습니다.",
+    "Add items to see their shares.",
   ],
 } as const;
 /**
  * RoutingBreakdownCard 컴포넌트의 props / RoutingBreakdownCard component props
  * @typedef {Object} RoutingBreakdownCardProps
- * @property {string} [title="PG / 결제수단 비중"] - 카드 제목 / Card title
- * @property {string} [description="라우팅별 처리 비율과 상태"] - 카드 설명 / Card description
+ * @property {string} [title] - 카드 제목 / Card title
+ * @property {string} [description] - 카드 설명 / Card description
  * @property {RoutingBreakdownSegment[]} segments - 세그먼트 배열 / Segments array
- * @property {string} [totalLabel="총 거래"] - 총계 라벨 / Total label
+ * @property {string} [totalLabel] - 총계 라벨 / Total label
  * @property {React.ReactNode} [totalValue] - 총계 값 / Total value
  * @property {string} [highlightId] - 강조할 세그먼트 ID / Highlighted segment ID
  * @property {React.ReactNode} [actions] - 액션 컴포넌트 / Actions component
@@ -77,33 +79,109 @@ export interface RoutingBreakdownCardProps extends React.HTMLAttributes<HTMLDivE
   dot?: string;
 }
 
-const DEFAULT_COLORS = [
-  "#0ea5e9",
-  "#6366f1",
-  "#22c55e",
-  "#f97316",
-  "#a855f7",
-  "#ef4444",
-];
-
-const STATUS_BADGE_STYLES: Record<RoutingStatus, React.CSSProperties> = {
-  normal: { backgroundColor: "#ecfdf5", color: "#047857" },
-  warning: { backgroundColor: "#fffbeb", color: "#b45309" },
-  critical: { backgroundColor: "#fff1f2", color: "#be123c" },
+const caption = {
+  fontSize: "0.8125rem",
+  fontWeight: 400,
+  color: chartMuted,
+  margin: 0,
 };
-
-const formatPercentage = (value: number, total: number) => {
-  if (total <= 0) return "0%";
-  return `${Math.round((value / total) * 1000) / 10}%`;
-};
+const frame = webRecipeStyle(
+  "breakdown",
+  {
+    ...chartFrame,
+    borderRadius: "1rem",
+    overflowWrap: "anywhere",
+    fontSize: "0.875rem",
+    lineHeight: 1.5,
+  },
+  [
+    [
+      " .hua-breakdown-header",
+      {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: "0.75rem",
+      },
+    ],
+    [" .hua-breakdown-title", { margin: 0, fontWeight: 600, fontSize: "1rem" }],
+    [" .hua-breakdown-caption", caption],
+    [
+      " .hua-breakdown-track",
+      {
+        display: "flex",
+        height: "0.75rem",
+        overflow: "hidden",
+        borderRadius: "999px",
+        marginTop: "1rem",
+        backgroundColor: "var(--color-muted,#f4f4f5)",
+      },
+    ],
+    [" .hua-breakdown-total", { ...caption, marginTop: "0.5rem" }],
+    [
+      " .hua-breakdown-items",
+      { listStyle: "none", padding: 0, margin: "1rem 0 0" },
+    ],
+    [
+      " .hua-breakdown-row",
+      {
+        display: "flex",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: "0.625rem",
+        padding: "0.75rem 0.5rem",
+        borderTop: "1px solid var(--color-border,#dedee2)",
+      },
+    ],
+    [
+      " .hua-breakdown-row[data-highlighted]",
+      { backgroundColor: chartTone(8), boxShadow: "inset 3px 0 currentColor" },
+    ],
+    [
+      " .hua-breakdown-marker",
+      {
+        width: "0.75rem",
+        height: "0.75rem",
+        borderRadius: "50%",
+        flexShrink: 0,
+      },
+    ],
+    [
+      " .hua-breakdown-info",
+      { flex: "1 1 7rem", minWidth: 0, fontWeight: 500 },
+    ],
+    [
+      " .hua-breakdown-status",
+      {
+        display: "inline-block",
+        maxWidth: "100%",
+        boxSizing: "border-box",
+        fontSize: "0.75rem",
+        borderRadius: "1rem",
+        padding: "0.125rem 0.5rem",
+        marginInlineStart: "0.375rem",
+        backgroundColor: chartTone(10),
+      },
+    ],
+    [
+      " .hua-breakdown-value",
+      { marginInlineStart: "auto", textAlign: "end", fontWeight: 600 },
+    ],
+    [
+      " :is(.hua-breakdown-row,.hua-breakdown-header) > *",
+      { maxWidth: "100%" },
+    ],
+  ],
+);
 
 /**
  * RoutingBreakdownCard 컴포넌트
  *
- * PG 라우팅 또는 결제수단별 비중을 표시하는 카드 컴포넌트입니다.
+ * 항목별 비중을 표시하는 카드 컴포넌트입니다.
  * 진행 바와 세그먼트별 상세 정보를 제공합니다.
  *
- * Card component that displays PG routing or payment method breakdown.
+ * Card component that displays the share of each item.
  * Provides progress bar and detailed information for each segment.
  *
  * @component
@@ -138,14 +216,10 @@ const formatPercentage = (value: number, total: number) => {
 export const RoutingBreakdownCard: React.FC<RoutingBreakdownCardProps> = ({
   locale = "ko-KR",
   labels,
-  title = isEnglish(locale)
-    ? "Gateway and payment method breakdown"
-    : "PG / 결제수단 비중",
-  description = isEnglish(locale)
-    ? "Share and status by route"
-    : "라우팅별 처리 비율과 상태",
+  title,
+  description,
   segments,
-  totalLabel = isEnglish(locale) ? "Total transactions" : "총 거래",
+  totalLabel,
   totalValue,
   highlightId,
   actions,
@@ -153,249 +227,100 @@ export const RoutingBreakdownCard: React.FC<RoutingBreakdownCardProps> = ({
   formatter,
   dot,
   style,
+  className,
   ...props
 }) => {
   const t = dashboardLabels(copy, locale, labels);
-  const hasSegments = segments.length > 0;
-  const total = segments.reduce((sum, segment) => sum + segment.value, 0);
-
+  const { shares, total, number } = chartShares(segments, locale);
+  const heading = title ?? t("title");
+  const descriptionText = description ?? t("description");
   return (
-    <div
-      style={mergeStyles(
-        {
-          ...resolveDot("rounded-xl p-5"),
-          border: "1px solid var(--color-border, #f1f5f9)",
-          backgroundColor: "var(--color-card, rgba(255,255,255,0.6))",
-        },
-        resolveDot(dot),
-        style,
-      )}
-      {...props}
-    >
+    <>
+      {frame.resource}
       <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          ...resolveDot("gap-3"),
-        }}
+        {...props}
+        className={[frame.id, className].filter(Boolean).join(" ")}
+        style={mergeStyles(resolveDot(dot), style)}
       >
-        <div>
-          <p
-            style={{
-              fontSize: "0.875rem",
-              fontWeight: 600,
-              color: "var(--color-foreground, #0f172a)",
-            }}
-          >
-            {title}
-          </p>
-          <p
-            style={{
-              fontSize: "0.75rem",
-              color: "var(--color-muted-foreground, #475569)",
-            }}
-          >
-            {description}
-          </p>
+        <div className="hua-breakdown-header">
+          <div>
+            <p className="hua-breakdown-title">{heading}</p>
+            {descriptionText && (
+              <p className="hua-breakdown-caption">{descriptionText}</p>
+            )}
+          </div>
+          {actions}
         </div>
-        {actions && (
-          <div
-            style={{
-              fontSize: "0.75rem",
-              color: "var(--color-muted-foreground, #475569)",
-            }}
-          >
-            {actions}
-          </div>
-        )}
-      </div>
-
-      {!hasSegments ? (
-        (emptyState ?? (
-          <DashboardEmptyState
-            icon="pie-chart"
-            title={t("empty")}
-            description={t("emptyDescription")}
-            size="sm"
-            style={{ ...resolveDot("mt-4") }}
-          />
-        ))
-      ) : (
-        <>
-          <div style={{ ...resolveDot("mt-4") }}>
-            <div
-              style={{
-                display: "flex",
-                ...resolveDot("h-3"),
-                overflow: "hidden",
-                borderRadius: "9999px",
-                backgroundColor: "var(--color-muted, #f1f5f9)",
-              }}
-            >
-              {segments.map((segment, index) => {
-                const width = total === 0 ? 0 : (segment.value / total) * 100;
-                const color =
-                  segment.color ??
-                  DEFAULT_COLORS[index % DEFAULT_COLORS.length];
-                return (
-                  <div
-                    key={segment.id}
-                    style={{
-                      height: "100%",
-                      transition: "all 150ms",
-                      width: `${width}%`,
-                      backgroundColor: color,
-                      opacity:
-                        highlightId && highlightId !== segment.id ? 0.4 : 1,
-                    }}
-                    aria-label={`${segment.label} ${formatPercentage(segment.value, total)}`}
-                  />
-                );
-              })}
-            </div>
-            <div
-              style={{
-                ...resolveDot("mt-2"),
-                fontSize: "0.75rem",
-                color: "var(--color-muted-foreground, #475569)",
-              }}
-            >
-              {totalLabel}: {totalValue ?? total.toLocaleString(locale)}
-            </div>
-          </div>
-
-          <div
-            style={{
-              ...resolveDot("mt-4 gap-3"),
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
-            {segments.map((segment, index) => {
-              const color =
-                segment.color ?? DEFAULT_COLORS[index % DEFAULT_COLORS.length];
-              const percentage =
-                total === 0 ? 0 : (segment.value / total) * 100;
-              const badgeStyle = segment.status
-                ? STATUS_BADGE_STYLES[segment.status]
-                : null;
-              const statusLabel = segment.status ? t(segment.status) : null;
-              const customContent = formatter?.(segment, percentage);
-              const isHighlighted = highlightId === segment.id;
-
-              return (
+        {!shares.length ? (
+          (emptyState ?? (
+            <DashboardEmptyState
+              icon="chart"
+              title={t("empty")}
+              description={t("emptyDescription")}
+              size="sm"
+            />
+          ))
+        ) : (
+          <>
+            <div className="hua-breakdown-track" aria-hidden="true">
+              {shares.map(({ item, fraction, fill }) => (
                 <div
-                  key={segment.id}
+                  key={item.id}
+                  data-slot="segment"
                   style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    alignItems: "center",
-                    ...resolveDot("gap-3 rounded-xl p-3"),
-                    border: isHighlighted
-                      ? "2px solid var(--color-border, #e2e8f0)"
-                      : "1px solid var(--color-border, #f1f5f9)",
-                    transition: "border-color 150ms",
+                    width: fraction * 100 + "%",
+                    backgroundColor: fill,
+                    opacity: highlightId && highlightId !== item.id ? 0.4 : 1,
                   }}
+                />
+              ))}
+            </div>
+            <div className="hua-breakdown-total">
+              {totalLabel ?? t("total")}: {totalValue ?? number.format(total)}
+            </div>
+            <ul
+              role="list"
+              aria-label={heading || undefined}
+              className="hua-breakdown-items"
+            >
+              {shares.map(({ item, fill, fraction, percentage }) => (
+                <li
+                  key={item.id}
+                  className="hua-breakdown-row"
+                  data-highlighted={item.id === highlightId || undefined}
                 >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      ...resolveDot("gap-2"),
-                      minWidth: "3rem",
-                    }}
-                  >
-                    {segment.icon && (
-                      <span
-                        style={{
-                          ...resolveDot("rounded-lg p-1.5"),
-                          backgroundColor: "var(--color-muted, #f1f5f9)",
-                          color: "var(--color-muted-foreground, #475569)",
-                        }}
-                      >
-                        <Icon name={segment.icon as IconName} dot="w-4 h-4" />
+                  <span
+                    aria-hidden="true"
+                    className="hua-breakdown-marker"
+                    style={{ backgroundColor: fill }}
+                  />
+                  {item.icon && (
+                    <Icon name={item.icon as IconName} size={16} aria-hidden />
+                  )}
+                  <div className="hua-breakdown-info">
+                    <span>{item.label}</span>
+                    {item.status && (
+                      <span className="hua-breakdown-status">
+                        {t(item.status)}
                       </span>
                     )}
-                    <div
-                      style={{
-                        ...resolveDot("h-2 w-12 rounded-full"),
-                        backgroundColor: color,
-                      }}
-                      aria-hidden="true"
-                    />
+                    {item.detail && (
+                      <div className="hua-breakdown-caption">{item.detail}</div>
+                    )}
                   </div>
-                  <div style={{ flex: 1 }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                        ...resolveDot("gap-2"),
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: "0.875rem",
-                          fontWeight: 500,
-                          color: "var(--color-foreground, #0f172a)",
-                        }}
-                      >
-                        {segment.label}
-                      </span>
-                      {badgeStyle && statusLabel && (
-                        <span
-                          style={{
-                            borderRadius: "9999px",
-                            padding: "0.125rem 0.5rem",
-                            fontSize: "0.6875rem",
-                            fontWeight: 500,
-                            ...badgeStyle,
-                          }}
-                        >
-                          {statusLabel}
-                        </span>
-                      )}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "0.75rem",
-                        color: "var(--color-muted-foreground, #475569)",
-                      }}
-                    >
-                      {segment.detail}
-                    </div>
-                  </div>
-                  {customContent ?? (
-                    <div
-                      style={{
-                        textAlign: "right",
-                        fontSize: "0.875rem",
-                        color: "var(--color-foreground, #334155)",
-                      }}
-                    >
-                      <div style={{ fontWeight: 600 }}>
-                        {segment.value.toLocaleString(locale)}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: "0.75rem",
-                          color: "var(--color-muted-foreground, #475569)",
-                        }}
-                      >
-                        {formatPercentage(segment.value, total)}
-                      </div>
+                  {formatter?.(item, fraction * 100) ?? (
+                    <div className="hua-breakdown-value">
+                      {number.format(item.value)}
+                      <div className="hua-breakdown-caption">{percentage}</div>
                     </div>
                   )}
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
-    </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </>
   );
 };
-
 RoutingBreakdownCard.displayName = "RoutingBreakdownCard";

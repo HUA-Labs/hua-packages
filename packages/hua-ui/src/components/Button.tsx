@@ -52,6 +52,8 @@ type CommonProps = {
   variant?: Variant;
   size?: Size;
   loading?: boolean;
+  /** Screen reader status while loading. Defaults to 로딩 중. */
+  loadingLabel?: string;
   icon?: React.ReactNode;
   iconPosition?: "left" | "right";
   gradient?: GradientName;
@@ -146,6 +148,7 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
       variant = buttonVariantRecipe.defaultVariants.variant,
       size: requestedSize,
       loading = false,
+      loadingLabel = "로딩 중",
       icon,
       iconPosition = "left",
       gradient = "blue",
@@ -349,7 +352,10 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
         // outline only on a plain pointer-focused button. Caller classes and
         // slotted children keep CSS ownership even during stylesheet loading.
         const pointerStyle =
-          focus.pointer && !isDisabled && !asChild && composedClassName === "hua-button"
+          focus.pointer &&
+          !isDisabled &&
+          !asChild &&
+          composedClassName === "hua-button"
             ? { outline: "none" }
             : undefined;
         const merged = mergeCallerBorderStyle(
@@ -374,7 +380,10 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
           DISABLED_STYLES,
         );
 
-      let result = focus.pointer && !unstyled ? mergeStyles(baseStyle, { outline: "none" }) : baseStyle;
+      let result =
+        focus.pointer && !unstyled
+          ? mergeStyles(baseStyle, { outline: "none" })
+          : baseStyle;
 
       if (isFocused && !unstyled) {
         result = mergeStyles(result, getFocusRing(variant));
@@ -451,6 +460,7 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
 
     const Spinner = (
       <span
+        data-hua-icon-only={usesCss && iconOnly ? "" : undefined}
         role="status"
         aria-live="polite"
         className={usesCss ? "hua-button__spinner" : undefined}
@@ -458,8 +468,7 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
           usesCss
             ? undefined
             : {
-                marginLeft: "-4px",
-                ...resolveDot("mr-2"),
+                ...(!iconOnly && { marginLeft: "-4px", ...resolveDot("mr-2") }),
                 display: "inline-flex",
               }
         }
@@ -495,32 +504,43 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
           className={usesCss ? "hua-button__sr-only" : undefined}
           style={usesCss ? undefined : SR_ONLY}
         >
-          로딩 중
+          {loadingLabel}
         </span>
       </span>
     );
 
     const adornment = !loading && icon && (
       <span
-        className={usesCss ? `hua-button__icon-${iconPosition}` : undefined}
+        className={
+          usesCss
+            ? iconOnly
+              ? "hua-button__icon-only"
+              : `hua-button__icon-${iconPosition}`
+            : undefined
+        }
         style={
           usesCss
             ? undefined
-            : resolveDot(iconPosition === "left" ? "mr-2" : "ml-2")
+            : iconOnly
+              ? { display: "inline-flex" }
+              : resolveDot(iconPosition === "left" ? "mr-2" : "ml-2")
         }
       >
         {icon}
       </span>
     );
 
-    const content = (
-      <>
-        {loading && Spinner}
-        {iconPosition === "left" && adornment}
-        {children}
-        {iconPosition === "right" && adornment}
-      </>
-    );
+    const content =
+      loading && iconOnly ? (
+        Spinner
+      ) : (
+        <>
+          {loading && Spinner}
+          {iconPosition === "left" && adornment}
+          {slottableChild ? slottableChild.props.children : children}
+          {iconPosition === "right" && adornment}
+        </>
+      );
 
     if (
       iconOnly &&
@@ -532,16 +552,6 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
 
     // asChild: Slot을 사용하여 자식 요소에 props 병합
     if (asChild) {
-      const slottedContent = slottableChild ? (
-        <>
-          {loading && Spinner}
-          {iconPosition === "left" && adornment}
-          {slottableChild.props.children}
-          {iconPosition === "right" && adornment}
-        </>
-      ) : (
-        children
-      );
       const guardedChildProps = {
         ...(loading ? { "aria-busy": true } : {}),
         ...(isDisabled ? { "aria-disabled": true, tabIndex: -1 } : {}),
@@ -549,11 +559,7 @@ const ButtonInner = React.forwardRef<AnchorOrButton, ButtonProps>(
       const hasAdornment = loading || Boolean(icon);
       const guardedChild = slottableChild
         ? hasAdornment
-          ? React.cloneElement(
-              slottableChild,
-              guardedChildProps,
-              slottedContent,
-            )
+          ? React.cloneElement(slottableChild, guardedChildProps, content)
           : isDisabled
             ? React.cloneElement(slottableChild, guardedChildProps)
             : slottableChild

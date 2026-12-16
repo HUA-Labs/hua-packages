@@ -378,7 +378,7 @@ function flexboxEntries(config: DotConfig): CompletionEntry[] {
     entries.push({ label: k, detail: `placeSelf: ${v}` });
   for (const name of ["grow", "shrink"]) {
     const prefix = `flex-${name}`;
-    for (const value of ["", "0"]) {
+    for (const value of ["", "0", "2", "10", "[0.25]"]) {
       const suffix = value ? `-${value}` : "";
       const detail = styleDetail(resolveFlexbox(prefix, value, config));
       entries.push({ label: `${name}${suffix}`, detail });

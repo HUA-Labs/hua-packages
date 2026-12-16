@@ -16,11 +16,16 @@ const entry = require.resolve("@hua-labs/dot/codegen");
 const cli = join(entry, "..", "cli.mjs");
 const styles = {
   card: "p-4 bg-blue-500 text-white rounded-lg border shadow-md",
+  cappedCard: "w-full max-w-64 h-16 p-4 bg-white",
+  cappedBoth: "w-full max-w-64 h-full max-h-32",
+  bounds: "w-64 max-w-32 h-8 min-h-16",
   fixedAndFlexible: "w-32 h-16 min-w-16 max-h-32",
   expandWithHeight: "w-full h-16 min-w-16",
   flexible: "min-w-16 max-w-64 min-h-8 max-h-32",
   edge: "pt-4 pl-2",
   symmetric: "px-4 py-2",
+  singleLine: "truncate",
+  headline: "truncate line-clamp-2",
   weightOnly: "font-bold",
   text: "text-lg font-bold italic underline text-center tracking-wide leading-relaxed",
   strike: "line-through",

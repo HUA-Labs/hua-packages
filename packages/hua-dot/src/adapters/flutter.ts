@@ -1,3 +1,4 @@
+import { isFlexKey, resolveFlex } from "../flex-child";
 import type { StyleObject } from "../types";
 import type {
   FlutterRecipe,
@@ -18,8 +19,10 @@ import {
   degToRad,
   parseShadowLayers,
   splitShadowLayers,
+  lineHeightFactor,
   transformNumber,
   absoluteBoxEdges,
+  absoluteGaps,
   opacityNumber,
   absoluteRadiusCorners,
   absoluteCornerRadius,
@@ -120,6 +123,7 @@ const CROSS_AXIS_MAP: Record<string, string> = {
 // Properties to skip (unsupported on Flutter via flat style)
 // ---------------------------------------------------------------------------
 const FLUTTER_SKIP = new Set([
+  "boxSizing",
   "transition",
   "transitionProperty",
   "transitionDuration",
@@ -195,7 +199,30 @@ export function adaptFlutter(
   const ensureTextStyle = (): FlutterTextStyle => (recipe.textStyle ??= {});
   const ensureTransform = (): FlutterTransform => (recipe.transform ??= {});
 
+  if (
+    webStyle.gap !== undefined ||
+    webStyle.rowGap !== undefined ||
+    webStyle.columnGap !== undefined
+  ) {
+    const axes = absoluteGaps(webStyle, remBase, dropped);
+    if (axes.rowGap !== undefined || axes.columnGap !== undefined)
+      Object.assign(ensureLayout(), axes);
+  }
+  const { fields, explicitGrow } = resolveFlex(webStyle, remBase, (key) =>
+    dropped.push(key),
+  );
+  if (Object.keys(fields).length) {
+    const child = Object.assign(ensureFlexChild(), fields);
+    if (
+      fields.flexGrow !== undefined &&
+      Number.isSafeInteger(fields.flexGrow)
+    ) {
+      child.flex = fields.flexGrow;
+      if (explicitGrow && fields.flexGrow > 0) child.flexFit = "tight";
+    }
+  }
   for (const [key, rawValue] of Object.entries(webStyle)) {
+    if (isFlexKey(key)) continue;
     // Strip !important — not meaningful in Flutter recipes
     const value = stripImportant(rawValue);
     const sv = String(value);
@@ -297,13 +324,7 @@ export function adaptFlutter(
       continue;
     }
 
-    // ── Gap (maps to layout spacing hint) ──
-    if (key === "gap" || key === "rowGap" || key === "columnGap") {
-      // Gap doesn't have a direct Flutter mapping in decoration/padding
-      // It maps to SizedBox spacing or mainAxisSpacing — recipe-level hint
-      // For now, pass through as layout metadata
-      continue;
-    }
+    if (key === "gap" || key === "rowGap" || key === "columnGap") continue;
 
     // ── Background color ──
     if (key === "backgroundColor") {
@@ -586,24 +607,6 @@ export function adaptFlutter(
     }
 
     // ── Flex child ──
-    if (key === "flex") {
-      const n = typeof value === "number" ? value : parseFloat(sv);
-      if (!isNaN(n)) ensureFlexChild().flex = n;
-      continue;
-    }
-    if (key === "flexGrow") {
-      const n = typeof value === "number" ? value : parseFloat(sv);
-      if (!isNaN(n) && n > 0) {
-        const fc = ensureFlexChild();
-        fc.flex = n;
-        fc.flexFit = "tight";
-      }
-      continue;
-    }
-    if (key === "flexShrink") {
-      // Flutter doesn't have direct flexShrink; handled via Flexible
-      continue;
-    }
     if (key === "alignSelf") {
       // Flutter handles via Align widget — not directly mappable to recipe field
       continue;
@@ -669,27 +672,18 @@ export function adaptFlutter(
       continue;
     }
     if (key === "lineHeight") {
-      if (sv.trim().endsWith("%")) {
-        const factor = transformNumber(sv.trim(), "scale", remBase);
-        if (factor !== undefined) ensureTextStyle().height = factor;
-        continue;
+      const leading = sv.trim();
+      let height = lineHeightFactor(leading);
+      if (/(?:px|rem)$/i.test(leading)) {
+        const absolute = transformNumber(leading, "length", remBase);
+        if (absolute === undefined || absolute < 0) continue;
+        const fontSize = webStyle.fontSize
+          ? toNumber(stripImportant(webStyle.fontSize), remBase)
+          : remBase;
+        height = absolute / (fontSize || remBase);
       }
-      // Convert to Flutter height multiplier
-      const n = parseFloat(sv);
-      if (!isNaN(n)) {
-        // Absolute supported lengths use the same conversion as fontSize.
-        if (/(?:px|rem|em)$/i.test(sv)) {
-          const fontSize = webStyle.fontSize
-            ? toNumber(stripImportant(webStyle.fontSize), remBase)
-            : remBase;
-          const absolute = toNumber(value, remBase);
-          if (absolute !== undefined)
-            ensureTextStyle().height = absolute / (fontSize || remBase);
-        } else {
-          // Already a multiplier (e.g., 1.5)
-          ensureTextStyle().height = n;
-        }
-      }
+      if (height !== undefined && Number.isFinite(height) && height >= 0)
+        ensureTextStyle().height = height;
       continue;
     }
     if (key === "textDecorationLine") {

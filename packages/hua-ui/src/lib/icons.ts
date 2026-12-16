@@ -124,6 +124,12 @@ import { Megaphone } from "@phosphor-icons/react/dist/ssr/Megaphone";
 import { MapPin } from "@phosphor-icons/react/dist/ssr/MapPin";
 import { TextAlignLeft } from "@phosphor-icons/react/dist/ssr/TextAlignLeft";
 import { TextUnderline } from "@phosphor-icons/react/dist/ssr/TextUnderline";
+import { FilePdf } from "@phosphor-icons/react/dist/ssr/FilePdf";
+import { Tag } from "@phosphor-icons/react/dist/ssr/Tag";
+import { PushPin } from "@phosphor-icons/react/dist/ssr/PushPin";
+import { FunctionIcon } from "@phosphor-icons/react/dist/ssr/Function";
+import { Cube } from "@phosphor-icons/react/dist/ssr/Cube";
+import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr/ArrowUpRight";
 
 const PHOSPHOR_COMPONENTS = Object.freeze({
   House,
@@ -242,6 +248,12 @@ const PHOSPHOR_COMPONENTS = Object.freeze({
   MapPin,
   TextAlignLeft,
   TextUnderline,
+  FilePdf,
+  Tag,
+  PushPin,
+  Function: FunctionIcon,
+  Cube,
+  ArrowUpRight,
 });
 
 export type IconName = IconCatalogId;

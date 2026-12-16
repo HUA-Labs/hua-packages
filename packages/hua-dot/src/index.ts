@@ -1,3 +1,4 @@
+import { isFlexKey, mergeFlex } from "./flex-child";
 import { immutable, snapshot, configNamespace } from "./immutable";
 import { _createClassRuntime } from "./adapters/class";
 import type { DotFunction, DotMapFunction, DotOutput } from "./instance-types";
@@ -13,7 +14,7 @@ import type {
   DotAdapterOutput,
 } from "./types";
 import type { FlutterRecipe } from "./adapters/flutter-types";
-import { parse } from "./parser";
+import { parseStyleTokens } from "./style-tokens";
 import { categorizeVariants } from "./variant-selection";
 import { resolveToken } from "./resolver";
 import { DotCache } from "./cache";
@@ -70,6 +71,28 @@ function mergeStyle(
 ): void {
   if (!source) return;
   for (const key of Object.keys(source)) {
+    if (isFlexKey(key)) {
+      mergeFlex(target, key, source[key]);
+      continue;
+    }
+    // Reassigning a shorthand in place would leave an older axis after it.
+    if (key === "gap" || key === "rowGap" || key === "columnGap") {
+      const important = String(source[key]).endsWith("!important");
+      if (!important && String(target[key]).endsWith("!important")) continue;
+      if (key === "gap") {
+        target.gap = source.gap;
+        for (const axis of ["rowGap", "columnGap"]) {
+          const previous = target[axis];
+          delete target[axis];
+          // Native consumers apply compound gaps in object order.
+          if (!important && String(previous).endsWith("!important"))
+            target[axis] = previous;
+        }
+        continue;
+      } else if (!important && String(target.gap).endsWith("!important")) {
+        continue;
+      }
+    }
     if (key === "padding" || key === "margin") {
       // A later physical shorthand replaces earlier side values as a whole.
       for (const side of ["Top", "Right", "Bottom", "Left"])
@@ -308,7 +331,7 @@ function createRuntime(initialConfig: DotConfig, publishConfig = false) {
     }
 
     // Parse input into tokens
-    const tokens = parse(input);
+    const tokens = parseStyleTokens(input, currentConfig);
 
     // Resolve each token into layered buckets
     const base: StyleObject = {};
@@ -684,7 +707,7 @@ function createRuntime(initialConfig: DotConfig, publishConfig = false) {
       }
     }
 
-    const tokens = parse(input);
+    const tokens = parseStyleTokens(input, currentConfig);
 
     // Base buckets (same as dot())
     const base: StyleObject = {};

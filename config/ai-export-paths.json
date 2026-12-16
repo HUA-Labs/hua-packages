@@ -122,6 +122,12 @@
         },
         "CodeBlock": {
           "path": "@hua-labs/ui/data"
+        },
+        "TransactionDetailDrawer": {
+          "path": "@hua-labs/ui/data"
+        },
+        "Toolbar": {
+          "path": "@hua-labs/ui/interactive"
         }
       }
     },

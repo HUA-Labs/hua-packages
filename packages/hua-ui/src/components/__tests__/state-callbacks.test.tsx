@@ -15,7 +15,7 @@ describe("public visual-state callbacks", () => {
       };
       render(
         kind === "Badge" ? (
-          <Badge data-testid="target" {...handlers}>
+          <Badge variant="outline" data-testid="target" {...handlers}>
             Active
           </Badge>
         ) : (
@@ -23,9 +23,18 @@ describe("public visual-state callbacks", () => {
         ),
       );
       const target = screen.getByTestId("target");
+      const initialBackground = target.style.backgroundColor;
       fireEvent.mouseEnter(target);
-      expect(target.style.opacity).toBe("0.8");
+      if (kind === "Badge") {
+        expect(target.style.opacity).toBe("");
+        expect(target.style.backgroundColor).toContain(
+          "--badge-outline-hover-bg",
+        );
+      } else {
+        expect(target.style.opacity).toBe("0.8");
+      }
       fireEvent.mouseLeave(target);
+      expect(target.style.backgroundColor).toBe(initialBackground);
       expect(target.style.opacity).toBe("");
       fireEvent.focus(target);
       expect(target.style.boxShadow).not.toBe("");
