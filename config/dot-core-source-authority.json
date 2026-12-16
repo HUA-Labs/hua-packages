@@ -2447,8 +2447,8 @@
   ],
   "schema": "hua-dot-core-source-authority.v2",
   "sourceAuthority": {
-    "commit": "04bb6b0d0134f56b0bd00194d6e6c246f6ae3cd9",
+    "commit": "4f86a6caa5e8b1fc0cf9e34691bf2feca12add0c",
     "packageTree": "afaf29b08b06680667f97429c1f5fc97708cccc8",
-    "tree": "270d14c66818526bf92cd9f7d22d0391c9ea8018"
+    "tree": "b8c81846cda620de9ddc906cda57e33378f08698"
   }
 }

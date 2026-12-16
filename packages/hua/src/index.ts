@@ -272,7 +272,6 @@ export {
   NotificationCard,
   ProfileCard,
   MembershipBadge,
-  DataTable,
   DetailDrawer,
   BreakdownCard,
   EntityList,

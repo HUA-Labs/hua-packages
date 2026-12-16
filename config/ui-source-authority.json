@@ -1354,9 +1354,9 @@
   ],
   "schema": "hua-ui-source-authority.v1",
   "sourceAuthority": {
-    "commit": "04bb6b0d0134f56b0bd00194d6e6c246f6ae3cd9",
+    "commit": "4f86a6caa5e8b1fc0cf9e34691bf2feca12add0c",
     "packageTree": "396e90a5714a06cde46a3cd71cb4a817fcce8a35",
     "sourceTree": "aa789557889ecb244fde00d50e497e97a6780bc3",
-    "tree": "270d14c66818526bf92cd9f7d22d0391c9ea8018"
+    "tree": "b8c81846cda620de9ddc906cda57e33378f08698"
   }
 }

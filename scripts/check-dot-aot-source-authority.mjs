@@ -55,9 +55,9 @@ const REVIEWED_PUBLIC_BASE = Object.freeze({
   tree: "2fa71fc11d1519513608a1bcd005ac223b26db07",
 });
 const REVIEWED_SOURCE_AUTHORITY = Object.freeze({
-  commit: "04bb6b0d0134f56b0bd00194d6e6c246f6ae3cd9",
+  commit: "4f86a6caa5e8b1fc0cf9e34691bf2feca12add0c",
   packageTree: "c97f1b0323259ee51d6cbb8899e42e3aa82fcdbb",
-  tree: "270d14c66818526bf92cd9f7d22d0391c9ea8018",
+  tree: "b8c81846cda620de9ddc906cda57e33378f08698",
 });
 const ALLOWED_DISPOSITIONS = new Set([
   "platform-exact",
