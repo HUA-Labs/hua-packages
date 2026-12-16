@@ -1,5 +1,13 @@
 # @hua-labs/dot-aot
 
+## 0.3.2
+
+### Patch Changes
+
+- Resolve utility classes with Dot 0.5 so compiled text sizes and flex styles agree with runtime output.
+- Updated dependencies
+  - @hua-labs/dot@0.5.0
+
 ## 0.3.1
 
 ### Patch Changes

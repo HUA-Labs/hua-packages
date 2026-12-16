@@ -44,11 +44,11 @@ const GIT_ENV = Object.freeze({
 const GIT_HASH = /^[0-9a-f]{40}$/u;
 const SHA256 = /^[0-9a-f]{64}$/u;
 const REVIEWED_MAP_DIGEST =
-  "566a5fc233b80d50342a0127367d5dd29362ab99d0f395f902e2f976c4f5a407";
+  "758f9b9dfe0f49352e1125618afd4da60746f3f9c6b418126b5de27b80bd32d4";
 const REVIEWED_ARTIFACT_ROSTER_DIGEST =
-  "8fe42c9d4de593fc649986ff2373e3323c0eb52a3df7ef974c6a7356733b8dc8";
+  "8e96455676712762aecc8e19470bb67e232877e9041438b4b01cbbdf406f8efc";
 const REVIEWED_TAR_STREAM_SHA256 =
-  "1d81e3fd8c628a11acca9c17b56544ba6db76495621e9c54ac0939d1ef0acdc2";
+  "f51b957cf51f63345142fbf6d198cbdb388fde2c9be1a21430ab0e1360bbd5fe";
 const REVIEWED_PUBLIC_BASE = Object.freeze({
   commit: "a92a4237025e07adedb6edd177000b127edfccd2",
   packageTree: "19c370f6a7e55d6b62c0e67755d97d4fd5b9c3ac",
@@ -274,7 +274,7 @@ function validateArtifact(artifact, rows) {
   );
   if (artifact.packageName !== "@hua-labs/dot-mcp")
     fail("invalid-package-name");
-  if (artifact.packageVersion !== "0.3.1") fail("invalid-package-version");
+  if (artifact.packageVersion !== "0.3.2") fail("invalid-package-version");
   if (!SHA256.test(artifact.sourceManifestSha256)) {
     fail("invalid-source-manifest-sha");
   }

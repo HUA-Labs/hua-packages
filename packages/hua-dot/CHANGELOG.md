@@ -1,5 +1,11 @@
 # @hua-labs/dot
 
+## 0.5.0
+
+### Minor Changes
+
+- Support explicit flex basis and grow and shrink factors, distinguish text lengths from colors, and carry layout constraints into SwiftUI and Compose output. Regenerate native layouts with the updated compiler.
+
 ## 0.4.1
 
 ### Patch Changes

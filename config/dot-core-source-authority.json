@@ -8,8 +8,8 @@
       },
       {
         "path": "package/CHANGELOG.md",
-        "sha256": "b049d1a6fceea84f012292efbd194105439e1c2e7c2842415a47c4d511b0a94d",
-        "size": 3777
+        "sha256": "4cf1f6205b36bfd14f9c1555a232330d0061ca4aaab8c3bd44e9a5aedae973a7",
+        "size": 4019
       },
       {
         "path": "package/DETAILED_GUIDE.md",
@@ -183,13 +183,13 @@
       },
       {
         "path": "package/package.json",
-        "sha256": "24673545ed04f636ec56b8cb33bf361b9ba79b8b5d27e5140dfcb281ee804415",
+        "sha256": "c35b0aa6b95f67c7e2c12de31c26caea342cc755b142e637742fce892370b637",
         "size": 2243
       }
     ],
     "packageName": "@hua-labs/dot",
-    "packageVersion": "0.4.1",
-    "packedManifestSha256": "24673545ed04f636ec56b8cb33bf361b9ba79b8b5d27e5140dfcb281ee804415",
+    "packageVersion": "0.5.0",
+    "packedManifestSha256": "c35b0aa6b95f67c7e2c12de31c26caea342cc755b142e637742fce892370b637",
     "requiredTargets": [
       "package/dist/flutter.d.mts",
       "package/dist/flutter.mjs",
@@ -198,13 +198,13 @@
       "package/dist/native.d.mts",
       "package/dist/native.mjs"
     ],
-    "rosterDigest": "a8aa45b8fa9ebd5e230fcea6a1f4d8e2f49af56225bf0c8855abd028f51f4d7c",
-    "sourceManifestSha256": "7d319d4fa85f8b77ba4b44315b2225f9eb86511454b873ac27eeb22c99d7c25a",
+    "rosterDigest": "53d7624c9719a2ae981f110b06dcd423defe666c300f83a3d6f76e43b247c8cc",
+    "sourceManifestSha256": "c1bc3961ad9d245e21bc0e348ed705f184911ea5754f61641ff685193774661e",
     "tarStreamBytes": 1403904,
-    "tarStreamSha256": "6d190a6c4a6fb9d2d0b930951aeec56822d057cf9b1bf22f356df93c824e38a2"
+    "tarStreamSha256": "f8b2021e145f4986ca0e18480d5369981a761bf797c7ac176083c7636deeadc1"
   },
   "authorityKind": "platform-dot-package-projection",
-  "mapDigest": "05197afc962428fa455873da8509b771b75182214999377b65398ae319da6425",
+  "mapDigest": "093d76d2a6e3574785a9ba89439433f2b59831bd86cd716070a0f65cacaf303e",
   "packagePath": "packages/hua-dot",
   "publicBase": {
     "commit": "a92a4237025e07adedb6edd177000b127edfccd2",
@@ -221,9 +221,9 @@
       "sourceSha256": "109462919e054dbac4b24fac7a4b9f4dbbe9a06497db09005284a2f39578120f"
     },
     {
-      "disposition": "public-preserved",
+      "disposition": "derived-reviewed",
       "kind": "docs",
-      "outputSha256": "b049d1a6fceea84f012292efbd194105439e1c2e7c2842415a47c4d511b0a94d",
+      "outputSha256": "4cf1f6205b36bfd14f9c1555a232330d0061ca4aaab8c3bd44e9a5aedae973a7",
       "path": "packages/hua-dot/CHANGELOG.md",
       "publicBaseSha256": "b049d1a6fceea84f012292efbd194105439e1c2e7c2842415a47c4d511b0a94d",
       "sourceSha256": "6c402b367a530a9420d2da7ce9e0ece53e611e752a35963e2a3052899888c979"
@@ -269,9 +269,9 @@
       "sourceSha256": "d30436699ff336ce89bef7d0d149be09517efcb9a4d558424b46d0053e05457a"
     },
     {
-      "disposition": "public-preserved",
+      "disposition": "derived-reviewed",
       "kind": "manifest",
-      "outputSha256": "7d319d4fa85f8b77ba4b44315b2225f9eb86511454b873ac27eeb22c99d7c25a",
+      "outputSha256": "c1bc3961ad9d245e21bc0e348ed705f184911ea5754f61641ff685193774661e",
       "path": "packages/hua-dot/package.json",
       "publicBaseSha256": "7d319d4fa85f8b77ba4b44315b2225f9eb86511454b873ac27eeb22c99d7c25a",
       "sourceSha256": "04500f0ffd6d6fea18d818ad9125a92f35da3283446402eb46ddde566407cb14"

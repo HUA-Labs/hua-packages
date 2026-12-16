@@ -1,5 +1,16 @@
 # @hua-labs/dot-lsp
 
+## 0.3.0
+
+### Minor Changes
+
+- Complete flex factors and basis values in plain text and snippet clients. Replace the current token as a unit and validate it against Dot 0.5.
+
+### Patch Changes
+
+- Updated dependencies
+  - @hua-labs/dot@0.5.0
+
 ## 0.2.1
 
 ### Patch Changes

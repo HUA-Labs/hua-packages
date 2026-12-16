@@ -1,5 +1,15 @@
 # @hua-labs/dot-mcp
 
+## 0.3.2
+
+### Patch Changes
+
+- Use Dot 0.5 for style resolution and clarify how to inspect dropped and approximated styles with dot_explain.
+- Updated dependencies
+- Updated dependencies
+  - @hua-labs/dot-aot@0.3.2
+  - @hua-labs/dot@0.5.0
+
 ## 0.3.1
 
 ### Patch Changes
