@@ -1,50 +1,14 @@
 {
-  "claim": {
-    "artifactManifestSha256": "432798787b3ceca12357532032f52a9feb108b755100359f030feb483e30cde6",
-    "branch": "main",
-    "runId": "49001117398",
-    "sourceHead": "cd1984344bf650faaeb34fe5b0a64760bb438f74"
-  },
-  "planDigest": "691e15139496e368a0740557a1df81d366098c4c415cb625d3858f266eb895a6",
+  "claim": null,
+  "planDigest": "cfc71ca33b95b5170888eecbefa71b97ab19f2a32d7eff10e4d9339e81e44982",
   "policy": {
     "platformCommit": "049aa34d8b6ea06316f126310ebc89a16b445e86",
     "policySha256": "5437a8de81b1f31bfc7dfc7a974314a22e5e8181ebcea24e6d67fc5cdb5a6a00",
     "registryBlob": "7127872f2f042cdaa2c2497500ae71e31d25ddac"
   },
-  "releases": [
-    {
-      "changesets": [
-        {
-          "id": "motion-web-presets",
-          "sha256": "3059af2d5d6b720608bcb7e669524de56531de6861748f0027a199ff411cfaf8"
-        }
-      ],
-      "fromVersion": "3.0.1",
-      "manifestSha256": "f97a910640d3953ea0a1aaba10ece5fa35596fdbbc87b3ad8667088ae5b30070",
-      "name": "@hua-labs/motion-core",
-      "path": "packages/hua-motion-core",
-      "sourceManifestSha256": "79adf51e1a5d9c957866c8ee5a81cbc2a0604ebfe7ff1f7741ff471f47b62d5f",
-      "toVersion": "3.1.0",
-      "type": "minor"
-    },
-    {
-      "changesets": [
-        {
-          "id": "ui-motion-web-controls",
-          "sha256": "562d4276ce2d3332818cf4c748bfe163a6705793bae19b789865f5c44d5a97c1"
-        }
-      ],
-      "fromVersion": "3.0.1",
-      "manifestSha256": "07a7c44020cf55bf6567bb458cdd0efe351a9ea59a13fc3d1d630c2d284c6f39",
-      "name": "@hua-labs/ui",
-      "path": "packages/hua-ui",
-      "sourceManifestSha256": "207e81618b28992f3fb4b82453f80f6cfcb0c31ede3d7e9936c61820e68bdaad",
-      "toVersion": "3.1.0",
-      "type": "minor"
-    }
-  ],
+  "releases": [],
   "schemaVersion": 1,
-  "status": "publishing",
+  "status": "empty",
   "workspaceManifests": [
     {
       "name": "@hua-labs/dot",
