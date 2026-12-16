@@ -44,3 +44,6 @@ export { Tooltip, TooltipLight, TooltipDark } from "./components/Tooltip";
 // EmptyState (promoted from dashboard)
 export { DashboardEmptyState as EmptyState } from "./components/dashboard/EmptyState";
 export type { DashboardEmptyStateProps as EmptyStateProps } from "./components/dashboard/EmptyState";
+
+export { ErrorState } from "./components/ErrorState";
+export type { ErrorStateProps } from "./components/ErrorState";

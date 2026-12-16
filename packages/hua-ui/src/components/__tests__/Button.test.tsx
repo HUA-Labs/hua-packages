@@ -23,6 +23,95 @@ describe("Button package CSS", () => {
     expect(html).toContain('aria-label="Add"');
   });
 
+  it.each([true, false])(
+    "centers standalone icons and localizes loading with shared CSS %s",
+    (shared) => {
+      const buttons = (
+        <>
+          <Button
+            iconOnly
+            aria-label="Add"
+            icon={<svg />}
+            iconPosition="right"
+          />
+          <Button iconOnly aria-label="Save" loading loadingLabel="Saving" />
+        </>
+      );
+      render(
+        shared ? (
+          <ButtonStylesProvider>{buttons}</ButtonStylesProvider>
+        ) : (
+          buttons
+        ),
+      );
+      const icon = screen
+        .getByRole("button", { name: "Add" })
+        .querySelector("svg")!.parentElement!;
+      const status = screen.getByRole("status");
+      expect(status).toHaveTextContent("Saving");
+      expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute(
+        "aria-busy",
+        "true",
+      );
+      if (shared) {
+        expect(icon).toHaveClass("hua-button__icon-only");
+        expect(status).toHaveAttribute("data-hua-icon-only");
+      } else {
+        expect(icon.style.display).toBe("inline-flex");
+        for (const node of [status, icon]) {
+          expect(node.style.marginLeft).toBe("");
+          expect(node.style.marginRight).toBe("");
+        }
+      }
+    },
+  );
+
+  it.each([true, false])(
+    "replaces direct and slotted icons only while loading (CSS %s)",
+    (shared) => {
+      const example = (loading: boolean) => {
+        const buttons = (
+          <>
+            <Button size="icon" iconOnly aria-label="Save" loading={loading}>
+              <svg data-original="" />
+            </Button>
+            <Button
+              size="icon"
+              iconOnly
+              aria-label="Open"
+              loading={loading}
+              asChild
+            >
+              <a href="#open">
+                <svg data-original="" />
+              </a>
+            </Button>
+            <Button loading={loading}>Submit</Button>
+          </>
+        );
+        return shared ? (
+          <ButtonStylesProvider>{buttons}</ButtonStylesProvider>
+        ) : (
+          buttons
+        );
+      };
+      const { rerender } = render(example(true));
+      const button = screen.getByRole("button", { name: "Save" });
+      const link = screen.getByRole("link", { name: "Open" });
+      expect(link).toHaveAttribute("href", "#open");
+      expect(screen.getByText("Submit")).toHaveAttribute("aria-busy", "true");
+      for (const host of [button, link]) {
+        expect(host.querySelectorAll("svg")).toHaveLength(1);
+        expect(host.querySelector('[role="status"] svg')).toBeInTheDocument();
+      }
+      rerender(example(false));
+      for (const host of [button, link]) {
+        expect(host.querySelector("svg[data-original]")).toBeInTheDocument();
+        expect(host.querySelector('[role="status"]')).toBeNull();
+      }
+    },
+  );
+
   it("emits shared geometry CSS for native and slotted Buttons with caller style intact", () => {
     const html = renderToString(
       <WebStylesProvider>

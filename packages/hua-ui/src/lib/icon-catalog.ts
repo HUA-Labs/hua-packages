@@ -771,10 +771,10 @@ const ICON_CATALOG_DEFINITION: readonly IconCatalogRecord[] = [
         capabilities: ["line"],
       },
       iconsax: {
-        component: null,
-        requestedComponent: "Download",
-        tier: "unsupported",
-        capabilities: [],
+        component: "Import2",
+        requestedComponent: "Import2",
+        tier: "full",
+        capabilities: ["line", "bold"],
       },
     },
   },
@@ -1185,10 +1185,10 @@ const ICON_CATALOG_DEFINITION: readonly IconCatalogRecord[] = [
         capabilities: ["line"],
       },
       iconsax: {
-        component: null,
-        requestedComponent: null,
-        tier: "unsupported",
-        capabilities: [],
+        component: "Bookmark2",
+        requestedComponent: "Bookmark2",
+        tier: "essential",
+        capabilities: ["line", "bold"],
       },
     },
   },
@@ -1415,10 +1415,10 @@ const ICON_CATALOG_DEFINITION: readonly IconCatalogRecord[] = [
         capabilities: ["line"],
       },
       iconsax: {
-        component: null,
-        requestedComponent: null,
-        tier: "unsupported",
-        capabilities: [],
+        component: "Calendar",
+        requestedComponent: "Calendar",
+        tier: "essential",
+        capabilities: ["line", "bold"],
       },
     },
   },
@@ -1484,10 +1484,10 @@ const ICON_CATALOG_DEFINITION: readonly IconCatalogRecord[] = [
         capabilities: ["line"],
       },
       iconsax: {
-        component: null,
-        requestedComponent: null,
-        tier: "unsupported",
-        capabilities: [],
+        component: "Clock",
+        requestedComponent: "Clock",
+        tier: "essential",
+        capabilities: ["line", "bold"],
       },
     },
   },
@@ -1714,10 +1714,10 @@ const ICON_CATALOG_DEFINITION: readonly IconCatalogRecord[] = [
         capabilities: ["line"],
       },
       iconsax: {
-        component: null,
-        requestedComponent: null,
-        tier: "unsupported",
-        capabilities: [],
+        component: "Flash",
+        requestedComponent: "Flash",
+        tier: "full",
+        capabilities: ["line", "bold"],
       },
     },
   },
@@ -2289,10 +2289,10 @@ const ICON_CATALOG_DEFINITION: readonly IconCatalogRecord[] = [
         capabilities: ["line"],
       },
       iconsax: {
-        component: null,
-        requestedComponent: null,
-        tier: "unsupported",
-        capabilities: [],
+        component: "DocumentText",
+        requestedComponent: "DocumentText",
+        tier: "essential",
+        capabilities: ["line", "bold"],
       },
     },
   },
@@ -3225,6 +3225,150 @@ const ICON_CATALOG_DEFINITION: readonly IconCatalogRecord[] = [
       },
     },
   },
+  {
+    id: "arrowUpRight",
+    aliases: ["ArrowUpRight", "arrow-up-right"],
+    projectSpellings: [],
+    providers: {
+      phosphor: {
+        component: "ArrowUpRight",
+        tier: "default",
+        capabilities: ["weights"],
+      },
+      lucide: {
+        component: "ArrowUpRight",
+        requestedComponent: "ArrowUpRight",
+        tier: "optional",
+        capabilities: ["line"],
+      },
+      iconsax: {
+        component: "ArrowUpRight",
+        requestedComponent: "ArrowUpRight",
+        tier: "essential",
+        capabilities: ["line", "bold"],
+      },
+    },
+  },
+  {
+    id: "cube",
+    aliases: ["Cube"],
+    projectSpellings: [],
+    providers: {
+      phosphor: {
+        component: "Cube",
+        tier: "default",
+        capabilities: ["weights"],
+      },
+      lucide: {
+        component: "Box",
+        requestedComponent: "Box",
+        tier: "optional",
+        capabilities: ["line"],
+      },
+      iconsax: {
+        component: "Box",
+        requestedComponent: "Box",
+        tier: "full",
+        capabilities: ["line", "bold"],
+      },
+    },
+  },
+  {
+    id: "function",
+    aliases: ["Function"],
+    projectSpellings: [],
+    providers: {
+      phosphor: {
+        component: "Function",
+        tier: "default",
+        capabilities: ["weights"],
+      },
+      lucide: {
+        component: "SquareFunction",
+        requestedComponent: "SquareFunction",
+        tier: "optional",
+        capabilities: ["line"],
+      },
+      iconsax: {
+        component: null,
+        requestedComponent: null,
+        tier: "unsupported",
+        capabilities: [],
+      },
+    },
+  },
+  {
+    id: "pushPin",
+    aliases: ["PushPin", "push-pin"],
+    projectSpellings: [],
+    providers: {
+      phosphor: {
+        component: "PushPin",
+        tier: "default",
+        capabilities: ["weights"],
+      },
+      lucide: {
+        component: "Pin",
+        requestedComponent: "Pin",
+        tier: "optional",
+        capabilities: ["line"],
+      },
+      iconsax: {
+        component: null,
+        requestedComponent: null,
+        tier: "unsupported",
+        capabilities: [],
+      },
+    },
+  },
+  {
+    id: "tag",
+    aliases: ["Tag"],
+    projectSpellings: [],
+    providers: {
+      phosphor: {
+        component: "Tag",
+        tier: "default",
+        capabilities: ["weights"],
+      },
+      lucide: {
+        component: "Tag",
+        requestedComponent: "Tag",
+        tier: "optional",
+        capabilities: ["line"],
+      },
+      iconsax: {
+        component: "Tag",
+        requestedComponent: "Tag",
+        tier: "essential",
+        capabilities: ["line", "bold"],
+      },
+    },
+  },
+  {
+    id: "filePdf",
+    aliases: ["FilePdf", "file-pdf"],
+    projectSpellings: [],
+    providers: {
+      phosphor: {
+        component: "FilePdf",
+        tier: "default",
+        capabilities: ["weights"],
+      },
+      lucide: {
+        component: null,
+        requestedComponent: null,
+        tier: "unsupported",
+        capabilities: [],
+      },
+      iconsax: {
+        component: null,
+        requestedComponent: null,
+        tier: "unsupported",
+        capabilities: [],
+      },
+    },
+  },
 ] as const;
 
 export const ICON_CATALOG: readonly IconCatalogRecord[] = defineIconCatalog(
@@ -3364,7 +3508,13 @@ export type IconCatalogId =
   | "megaphone"
   | "mapPin"
   | "alignLeft"
-  | "underline";
+  | "underline"
+  | "arrowUpRight"
+  | "cube"
+  | "function"
+  | "pushPin"
+  | "tag"
+  | "filePdf";
 /* icon-catalog-id:generated:end */
 /* icon-catalog-alias:generated:start */
 export type IconCatalogAlias =
@@ -3537,7 +3687,16 @@ export type IconCatalogAlias =
   | "hide"
   | "hidden"
   | "email"
-  | "envelope";
+  | "envelope"
+  | "ArrowUpRight"
+  | "arrow-up-right"
+  | "Cube"
+  | "Function"
+  | "PushPin"
+  | "push-pin"
+  | "Tag"
+  | "FilePdf"
+  | "file-pdf";
 /* icon-catalog-alias:generated:end */
 export type IconCatalogName = IconCatalogId | IconCatalogAlias;
 /* icon-catalog-legacy:generated:start */

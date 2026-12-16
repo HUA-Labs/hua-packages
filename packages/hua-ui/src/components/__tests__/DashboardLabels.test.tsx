@@ -4,9 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { ActivityFeed } from "../dashboard/ActivityFeed";
 import { NotificationCard } from "../dashboard/NotificationCard";
 import { BarChart } from "../dashboard/BarChart";
-import { TransactionsTable } from "../dashboard/TransactionsTable";
 import { TransactionDetailDrawer } from "../dashboard/TransactionDetailDrawer";
 import { SettlementTimeline } from "../dashboard/SettlementTimeline";
+
+import { ProfileCard } from "../dashboard/ProfileCard";
+import { Timeline } from "../Timeline";
 
 const rows = [
   {
@@ -66,26 +68,6 @@ describe("dashboard copy and accessible names", () => {
       screen.getByRole("button", { name: /Show more activity - 1 more/ }),
     ).toBeInTheDocument();
   });
-  it("keeps caller columns, status and row action above localized defaults", () => {
-    render(
-      <TransactionsTable
-        locale="en-US"
-        rows={rows}
-        labels={{ fee: "Cost", approved: "Default status" }}
-        columns={[
-          { key: "amount", label: "Pay" },
-          { key: "status", label: "Phase" },
-        ]}
-        statusLabels={{ approved: "OK" }}
-        onRowClick={vi.fn()}
-        rowActionLabel={() => "Inspect"}
-      />,
-    );
-    expect(screen.getByText("Cost 4")).toBeVisible();
-    expect(screen.getByText("Pay")).toBeVisible();
-    expect(screen.getByText("OK")).toBeVisible();
-    expect(screen.getByLabelText("Inspect")).toBeInTheDocument();
-  });
   it("uses the same override in the visible timeline and list name", () => {
     render(
       <SettlementTimeline
@@ -120,4 +102,63 @@ describe("dashboard copy and accessible names", () => {
     expect(screen.getByText("Done")).toBeVisible();
     expect(screen.getByText("No events")).toBeVisible();
   });
+});
+
+it("does not invent a tier or punctuation and allows a custom badge", () => {
+  const { rerender } = render(<ProfileCard name="Alex" />);
+  expect(screen.getByText("Alex")).toBeVisible();
+  expect(screen.queryByText("Basic")).toBeNull();
+  rerender(
+    <ProfileCard name="Alex" membershipTier="pro" membershipLabel="Member" />,
+  );
+  expect(screen.getByText("Member")).toBeVisible();
+  rerender(
+    <ProfileCard
+      name="Alex"
+      membershipTier="pro"
+      badge={<strong>Author</strong>}
+    />,
+  );
+  expect(screen.getByText("Author")).toBeVisible();
+  expect(screen.queryByText("Pro")).toBeNull();
+});
+
+it("keeps generic steps separate from settlement defaults and uses a registered empty icon", () => {
+  const { rerender } = render(
+    <Timeline
+      locale="en"
+      items={[{ id: "1", title: "Draft", status: "active" }]}
+    />,
+  );
+  expect(screen.getByText("Draft")).toBeVisible();
+  expect(screen.queryByText(/settlement/i)).toBeNull();
+  rerender(<SettlementTimeline locale="en" items={[]} />);
+  expect(screen.getByText("No settlement steps")).toBeVisible();
+  expect(screen.queryByLabelText(/아이콘을 찾을 수 없음/)).toBeNull();
+});
+
+it("keeps generic detail content and explicit copy without payment placeholders", () => {
+  const props = { open: true, onClose: vi.fn(), locale: "en" };
+  const { rerender } = render(<TransactionDetailDrawer {...props} />);
+  const dialog = screen.getByRole("dialog", { name: "Details" });
+  expect(dialog).toHaveTextContent("No details available");
+  rerender(
+    <TransactionDetailDrawer
+      {...props}
+      title="Issue"
+      summary="Notes"
+      metadata={[{ label: "Owner", value: "Alex" }]}
+      labels={{ detailsName: "Fields" }}
+    />,
+  );
+  expect(screen.getByRole("region", { name: "Fields" })).toHaveTextContent(
+    "Alex",
+  );
+  expect(dialog).toHaveTextContent("Notes");
+  expect(dialog).not.toHaveTextContent(
+    /merchant|payment|transaction|approval|settlement|event log/i,
+  );
+  rerender(<TransactionDetailDrawer {...props} transaction={rows[0]} />);
+  expect(dialog).toHaveAccessibleName("Transaction details");
+  expect(dialog).toHaveTextContent("Transaction amount");
 });

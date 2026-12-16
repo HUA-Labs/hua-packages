@@ -267,11 +267,8 @@ describe('arbitrary values', () => {
     expect(dot('bg-[#ff0000]')).toEqual({ backgroundColor: '#ff0000' });
   });
 
-  it('text-[14px] → falls through to color resolver (color: "14px", not fontSize)', () => {
-    // text-[...] arbitrary values fall through to resolveColor, not resolveTypography fontSize.
-    // text-sm uses fontSize token lookup; text-[14px] ends up as color:'14px' (known limitation).
-    const r = dot('text-[14px]');
-    expect(r.color).toBe('14px');
+  it('keeps arbitrary font size separate from color', () => {
+    expect(dot('text-[14px]')).toEqual({ fontSize: '14px' });
   });
 
   it('z-[9999] → zIndex 9999 (arbitrary z-index supported)', () => {

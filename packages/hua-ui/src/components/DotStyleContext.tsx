@@ -1,5 +1,6 @@
 "use client";
 
+import { componentLayers } from "../lib/web-layers";
 import {
   createContext,
   useContext,
@@ -19,7 +20,8 @@ import { scopedWebStyleId } from "../lib/scoped-web-style";
 
 const DotStyleContext = createContext(false);
 
-export const webDotLayerCss = wrapDotWebStyles;
+export const webDotLayerCss: typeof wrapDotWebStyles = (layer, css) =>
+  componentLayers(wrapDotWebStyles(layer, css));
 
 export function DotStylesProvider({ children }: PropsWithChildren) {
   return (
@@ -54,7 +56,7 @@ function compileWebDot(
     inlineBorderRules,
     resource: (
       <style href={href} precedence="hua-ui">
-        {css}
+        {componentLayers(css)}
       </style>
     ),
   };

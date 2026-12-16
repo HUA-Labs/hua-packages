@@ -51,10 +51,10 @@ export type { ScrollIndicatorProps } from "./components/ScrollIndicator";
 export { ScrollProgress } from "./components/ScrollProgress";
 export type { ScrollProgressProps } from "./components/ScrollProgress";
 
-// Sidebar (promoted from dashboard)
-export { DashboardSidebar as Sidebar } from "./components/dashboard/DashboardSidebar";
+// Sidebar
+export { Sidebar } from "./components/Sidebar";
 export type {
-  DashboardSidebarProps as SidebarProps,
+  SidebarProps,
   SidebarNavItem,
   SidebarSection,
-} from "./components/dashboard/DashboardSidebar";
+} from "./components/Sidebar";

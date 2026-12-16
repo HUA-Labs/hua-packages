@@ -28,10 +28,15 @@ export {
 } from "./components/Table";
 
 // Code Display
-export { CodeBlock, InlineCode } from "./components/CodeBlock";
+export { CodeBlock, CodeBlockWrapProvider, InlineCode } from "./components/CodeBlock";
 export type { CodeBlockProps } from "./components/CodeBlock";
 
 // ─── Charts ───
+export { CandlestickChart } from "./components/dashboard/CandlestickChart";
+export type { CandlestickChartProps } from "./components/dashboard/CandlestickChart";
+export type { CandlestickDatum } from "./components/dashboard/candlestick-layout";
+export { PieChart } from "./components/dashboard/PieChart";
+export type { PieChartProps } from "./components/dashboard/PieChart";
 export { BarChart } from "./components/dashboard/BarChart";
 export type { BarChartProps } from "./components/dashboard/BarChart";
 export { MiniBarChart } from "./components/dashboard/MiniBarChart";
@@ -85,34 +90,29 @@ export { MembershipBadge } from "./components/dashboard/MembershipBadge";
 export type { MembershipBadgeProps } from "./components/dashboard/MembershipBadge";
 
 // ─── Data Tables & Lists (renamed from PG-specific) ───
-export { TransactionsTable as DataTable } from "./components/dashboard/TransactionsTable";
-export type {
-  TransactionsTableProps as DataTableProps,
-  TransactionRow,
-  TransactionColumnConfig,
-  TransactionColumnKey,
-  TransactionStatus,
-} from "./components/dashboard/TransactionsTable";
+export type { TransactionStatus } from "./components/dashboard/TransactionDetailDrawer";
 export { RoutingBreakdownCard as BreakdownCard } from "./components/dashboard/RoutingBreakdownCard";
 export type {
   RoutingBreakdownCardProps as BreakdownCardProps,
   RoutingBreakdownSegment as BreakdownSegment,
 } from "./components/dashboard/RoutingBreakdownCard";
-export { MerchantList as EntityList } from "./components/dashboard/MerchantList";
+export { EntityList } from "./components/dashboard/EntityList";
 export type {
-  MerchantListProps as EntityListProps,
-  MerchantListItem as EntityListItem,
-  MerchantHealth as EntityHealth,
-} from "./components/dashboard/MerchantList";
+  EntityListProps,
+  EntityListItem,
+  EntityHealth,
+} from "./components/dashboard/EntityList";
 export { SettlementTimeline } from "./components/dashboard/SettlementTimeline";
 export type {
   SettlementTimelineProps,
   SettlementTimelineItem,
   SettlementTimelineStatus,
 } from "./components/dashboard/SettlementTimeline";
-export { TransactionDetailDrawer as DetailDrawer } from "./components/dashboard/TransactionDetailDrawer";
+export { DetailDrawer } from "./components/dashboard/DetailDrawer";
+export type { DetailDrawerProps } from "./components/dashboard/DetailDrawer";
+export { TransactionDetailDrawer } from "./components/dashboard/TransactionDetailDrawer";
 export type {
-  TransactionDetailDrawerProps as DetailDrawerProps,
+  TransactionDetailDrawerProps,
   TransactionDetail,
   TransactionMetadataItem,
   SettlementInfo,

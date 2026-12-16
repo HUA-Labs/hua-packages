@@ -1,3 +1,4 @@
+import { isFlexKey, resolveFlex } from "../flex-child";
 /**
  * StyleObject → DotIR conversion.
  *
@@ -23,15 +24,17 @@ import type {
   IRFlexChild,
 } from "./ir";
 import {
+  hasSingleLineEllipsis,
   toAbsoluteNumber,
   parseShadowLayers,
   splitShadowLayers,
+  lineHeightFactor,
   transformNumber,
   absoluteBoxEdges,
   opacityNumber,
   absoluteRadiusCorners,
   absoluteCornerRadius,
-  absoluteGapAxes,
+  absoluteGaps,
 } from "../adapters/shared";
 
 // ---------------------------------------------------------------------------
@@ -73,6 +76,14 @@ export function toIR(
   const remBase = options?.remBase ?? 16;
   const ir: DotIR = { name, input };
 
+  // Follow the resolved declarations, including resets and priority metadata.
+  const clamp = Number(stripImportant(style.WebkitLineClamp ?? ""));
+  if (Number.isInteger(clamp) && clamp > 0 && clamp <= 0x7fffffff) {
+    ir.textLayout = { maxLines: clamp, overflow: "ellipsis" };
+  } else if (hasSingleLineEllipsis(style)) {
+    ir.textLayout = { maxLines: 1, overflow: "ellipsis" };
+  }
+
   // Lazy initializers
   let padding: IREdgeInsets | undefined;
   let margin: IREdgeInsets | undefined;
@@ -86,9 +97,15 @@ export function toIR(
   let positioning: IRPositioning | undefined;
   let transform: IRTransform | undefined;
   let gradient: IRGradient | undefined;
-  let flexChild: IRFlexChild | undefined;
+  const { fields } = resolveFlex(style, remBase);
+  let flexChild: IRFlexChild | undefined = Object.keys(fields).length
+    ? fields
+    : undefined;
+  if (flexChild && style.flex !== undefined && fields.flexGrow !== undefined)
+    flexChild.flex = fields.flexGrow;
 
   for (const [key, rawValue] of Object.entries(style)) {
+    if (isFlexKey(key)) continue;
     const sv = stripImportant(rawValue);
 
     // Absolute box shorthands use CSS edge order, not one numeric prefix.
@@ -194,27 +211,30 @@ export function toIR(
     }
     if (key === "letterSpacing") {
       const n = toNum(rawValue, remBase);
-      if (n !== undefined) (typography ??= {}).letterSpacing = n;
+      if (n !== undefined) {
+        (typography ??= {}).letterSpacing = n;
+        if (/\dem$/i.test(sv) && Number.isFinite(parseFloat(sv)))
+          typography.letterSpacingEm = parseFloat(sv);
+      }
       continue;
     }
     if (key === "lineHeight") {
-      if (sv.trim().endsWith("%")) {
-        const factor = transformNumber(sv.trim(), "scale", remBase);
-        if (factor !== undefined) (typography ??= {}).lineHeight = factor;
-        continue;
-      }
-      const n = parseFloat(sv);
-      if (!isNaN(n)) {
-        // IR/Swift consume a multiplier, not a unit-stripped CSS length.
+      const value = sv.trim();
+      // Keep absolute leading for Compose and a multiplier for SwiftUI.
+      if (/(?:px|rem)$/i.test(value)) {
+        const absolute = transformNumber(value, "length", remBase);
+        if (absolute === undefined || absolute < 0) continue;
         const fontSize =
           style.fontSize === undefined
             ? remBase
             : toNum(style.fontSize, remBase);
-        const absolute = /(?:px|rem|em)$/i.test(sv)
-          ? toNum(rawValue, remBase)
-          : undefined;
-        (typography ??= {}).lineHeight =
-          absolute === undefined ? n : absolute / (fontSize || remBase);
+        (typography ??= {}).lineHeightPx = absolute;
+        typography.lineHeight = absolute / (fontSize || remBase);
+      } else {
+        // One em equals one current font size. Validate the whole token.
+        const factor = lineHeightFactor(value);
+        if (factor !== undefined && factor >= 0)
+          (typography ??= {}).lineHeight = factor;
       }
       continue;
     }
@@ -330,6 +350,7 @@ export function toIR(
       continue;
     }
     if (key === "flexDirection") {
+      if (sv.endsWith("-reverse")) (layout ??= {}).reverse = true;
       (layout ??= {}).direction =
         sv === "row" || sv === "row-reverse" ? "row" : "column";
       continue;
@@ -346,43 +367,9 @@ export function toIR(
       if (sv === "wrap" || sv === "wrap-reverse") (layout ??= {}).wrap = true;
       continue;
     }
-    if (key === "gap") {
-      if (/\s/.test(sv.trim())) {
-        const axes = absoluteGapAxes(sv, remBase);
-        if (axes) Object.assign((layout ??= {}), axes);
-        continue;
-      }
-      const n = toNum(rawValue, remBase);
-      if (n !== undefined) (layout ??= {}).gap = n;
-      continue;
-    }
-    if (key === "rowGap") {
-      const n = toNum(rawValue, remBase);
-      if (n !== undefined) (layout ??= {}).rowGap = n;
-      continue;
-    }
-    if (key === "columnGap") {
-      const n = toNum(rawValue, remBase);
-      if (n !== undefined) (layout ??= {}).columnGap = n;
-      continue;
-    }
+    if (key === "gap" || key === "rowGap" || key === "columnGap") continue;
 
     // ── Flex child ──
-    if (key === "flex") {
-      const n = parseFloat(sv);
-      if (!isNaN(n)) (flexChild ??= {}).flex = n;
-      continue;
-    }
-    if (key === "flexGrow") {
-      const n = parseFloat(sv);
-      if (!isNaN(n)) (flexChild ??= {}).flexGrow = n;
-      continue;
-    }
-    if (key === "flexShrink") {
-      const n = parseFloat(sv);
-      if (!isNaN(n)) (flexChild ??= {}).flexShrink = n;
-      continue;
-    }
     if (key === "order") {
       const n = parseInt(sv, 10);
       if (!isNaN(n)) (flexChild ??= {}).order = n;
@@ -568,8 +555,43 @@ export function toIR(
     ir.border = border;
   }
   if (shadows && shadows.length > 0) ir.shadows = shadows;
+  if (
+    style.gap !== undefined ||
+    style.rowGap !== undefined ||
+    style.columnGap !== undefined
+  ) {
+    const axes = absoluteGaps(style, remBase);
+    if (axes.rowGap !== undefined || axes.columnGap !== undefined) {
+      // Preserve the public scalar IR for a single uniform shorthand.
+      if (
+        style.rowGap === undefined &&
+        style.columnGap === undefined &&
+        !/\s/.test(stripImportant(style.gap).trim())
+      )
+        (layout ??= {}).gap = axes.rowGap;
+      else Object.assign((layout ??= {}), axes);
+    }
+  }
   if (layout) ir.layout = layout;
-  if (sizing) ir.sizing = sizing;
+  if (sizing) {
+    // A minimum wins over a conflicting maximum. Constrain fixed sizes
+    // before either emitter builds its nested frames or modifiers.
+    for (const [axis, min, max] of [
+      ["width", "minWidth", "maxWidth"],
+      ["height", "minHeight", "maxHeight"],
+    ] as const) {
+      const lower = sizing[min] ?? 0;
+      const upper = sizing[max];
+      if (upper !== undefined && upper < lower) sizing[max] = lower;
+      const fixed = sizing[axis];
+      if (fixed !== undefined)
+        sizing[axis] = Math.max(
+          lower,
+          Math.min(fixed, sizing[max] ?? Infinity),
+        );
+    }
+    ir.sizing = sizing;
+  }
   if (positioning) ir.positioning = positioning;
   if (transform) ir.transform = transform;
   if (gradient) ir.gradient = gradient;

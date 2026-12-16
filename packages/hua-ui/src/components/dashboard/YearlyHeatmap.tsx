@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
+import { webRecipeStyle } from "../web-recipe-style";
 import type { Color } from "../../lib/types/common";
 
 /**
@@ -117,6 +118,84 @@ export interface YearlyHeatmapProps extends React.HTMLAttributes<HTMLDivElement>
   dot?: string;
 }
 
+const muted = "var(--color-muted-foreground, #6b7280)";
+const foreground = "var(--color-foreground, #111827)";
+const track = { display: "flex", gap: "2px" };
+const recipe = webRecipeStyle(
+  "year-heatmap",
+  {
+    minWidth: 0,
+    boxSizing: "border-box",
+    overflowWrap: "anywhere",
+    backgroundColor: "var(--color-card, #ffffff)",
+    borderRadius: "0.75rem",
+    padding: "1rem",
+  },
+  [
+    [
+      " .hua-year-header",
+      {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        flexWrap: "wrap",
+        gap: "0.5rem",
+        marginBottom: "0.75rem",
+      },
+    ],
+    [
+      " .hua-year-title",
+      { margin: 0, fontSize: "0.875rem", fontWeight: 600, color: foreground },
+    ],
+    [" .hua-year-count", { fontSize: "0.75rem", color: muted }],
+    [" .hua-year-scroll", { width: "100%", overflowX: "auto" }],
+    [" .hua-year-months", { ...track, marginBottom: "0.25rem" }],
+    [
+      " .hua-year-month",
+      { fontSize: "9px", color: muted, whiteSpace: "nowrap" },
+    ],
+    [" .hua-year-grid", track],
+    [" .hua-year-column", { flex: 1, minWidth: "10px" }],
+    [
+      " .hua-year-grid > .hua-year-column",
+      { ...track, flexDirection: "column" },
+    ],
+    [" .hua-year-cell", { aspectRatio: "1 / 1", borderRadius: "2px" }],
+    [
+      " .hua-year-details",
+      { marginTop: "0.75rem", fontSize: "0.75rem", color: foreground },
+    ],
+    [" .hua-year-details > summary", { cursor: "pointer" }],
+    [
+      " .hua-year-details > ul",
+      {
+        maxHeight: "12rem",
+        overflowY: "auto",
+        margin: "0.5rem 0 0",
+        paddingInlineStart: "1.5rem",
+      },
+    ],
+    [
+      " .hua-year-legend",
+      {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "flex-end",
+        gap: "6px",
+        flexWrap: "wrap",
+        marginTop: "0.75rem",
+        fontSize: "10px",
+        color: muted,
+      },
+    ],
+    [" .hua-year-scale", { display: "flex", gap: "6px" }],
+    [
+      " .hua-year-swatch",
+      { width: "0.75rem", height: "0.75rem", borderRadius: "2px" },
+    ],
+  ],
+);
+
 /**
  * GitHub 잔디 스타일 1년 히트맵
  * 가로: 주(52~53주), 세로: 요일(일~토)
@@ -127,6 +206,7 @@ export function YearlyHeatmap({
   locale = "en-US",
   labels = {},
   dot,
+  className,
   style,
   ...props
 }: YearlyHeatmapProps) {
@@ -227,185 +307,74 @@ export function YearlyHeatmap({
       : `${dateStr}: ${count}`;
   };
 
-  const totalDays = useMemo(
-    () => Object.values(data).filter((v) => v > 0).length,
-    [data],
-  );
-
   return (
-    <div
-      style={mergeStyles(
-        {
-          backgroundColor: "var(--color-card, #ffffff)",
-          borderRadius: "0.75rem",
-          padding: "1rem",
-        },
-        resolveDot(dot),
-        style,
-      )}
-      {...props}
-    >
-      {/* 헤더 */}
-      {(labels.title || labels.totalDays) && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: "0.75rem",
-          }}
-        >
-          {labels.title && (
-            <h3
-              style={{
-                fontSize: "0.875rem",
-                fontWeight: 600,
-                color: "var(--color-foreground, #111827)",
-              }}
-            >
-              {labels.title}
-            </h3>
-          )}
-          {labels.totalDays && (
-            <span
-              style={{
-                fontSize: "0.75rem",
-                color: "var(--color-muted-foreground, #6b7280)",
-              }}
-            >
-              {labels.totalDays}
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* 히트맵 */}
-      <div style={{ width: "100%", overflowX: "auto" }}>
-        {/* 월 라벨 */}
-        <div style={{ display: "flex", marginBottom: "0.25rem", gap: "2px" }}>
-          {weeks.map((_, wi) => {
-            const ml = monthLabels.find((m) => m.colIndex === wi);
-            return (
-              <div key={wi} style={{ flex: 1, minWidth: "10px" }}>
-                {ml && (
-                  <span
-                    style={{
-                      fontSize: "9px",
-                      color: "var(--color-muted-foreground, #6b7280)",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {ml.label}
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* 셀 그리드 */}
-        <div style={{ display: "flex", gap: "2px" }}>
-          {weeks.map((week, wi) => (
-            <div
-              key={wi}
-              style={{
-                flex: 1,
-                minWidth: "10px",
-                display: "flex",
-                flexDirection: "column",
-                gap: "2px",
-              }}
-            >
-              {week.map((date, di) => (
-                <div
-                  key={di}
-                  style={{
-                    aspectRatio: "1 / 1",
-                    borderRadius: "2px",
-                    ...getCellStyle(date),
-                  }}
-                  title={getTooltip(date)}
-                />
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <details
-        style={{
-          marginTop: "0.75rem",
-          fontSize: "0.75rem",
-          color: "var(--color-foreground, #111827)",
-        }}
-      >
-        <summary style={{ cursor: "pointer" }}>
-          {labels.details || "Daily data"}
-        </summary>
-        <ul
-          style={{
-            maxHeight: "12rem",
-            overflowY: "auto",
-            overflowWrap: "anywhere",
-            margin: "0.5rem 0 0",
-            paddingInlineStart: "1.5rem",
-          }}
-        >
-          {weeks
-            .flat()
-            .map((date) =>
-              date ? <li key={getDateKey(date)}>{getTooltip(date)}</li> : null,
-            )}
-        </ul>
-      </details>
-
-      {/* 범례 */}
+    <>
+      {recipe.resource}
       <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "flex-end",
-          gap: "6px",
-          marginTop: "0.75rem",
-          fontSize: "10px",
-          color: "var(--color-muted-foreground, #6b7280)",
-        }}
+        {...props}
+        className={[recipe.id, className].filter(Boolean).join(" ")}
+        style={mergeStyles(resolveDot(dot), style)}
       >
-        <span>{labels.less || "Less"}</span>
-        <div
-          style={{
-            width: "0.75rem",
-            height: "0.75rem",
-            borderRadius: "2px",
-            backgroundColor: steps.empty,
-          }}
-        />
-        <div
-          style={{
-            width: "0.75rem",
-            height: "0.75rem",
-            borderRadius: "2px",
-            backgroundColor: steps.s1,
-          }}
-        />
-        <div
-          style={{
-            width: "0.75rem",
-            height: "0.75rem",
-            borderRadius: "2px",
-            backgroundColor: steps.s2,
-          }}
-        />
-        <div
-          style={{
-            width: "0.75rem",
-            height: "0.75rem",
-            borderRadius: "2px",
-            backgroundColor: steps.s3,
-          }}
-        />
-        <span>{labels.more || "More"}</span>
+        {(labels.title || labels.totalDays) && (
+          <div className="hua-year-header">
+            {labels.title && <h3 className="hua-year-title">{labels.title}</h3>}
+            {labels.totalDays && (
+              <span className="hua-year-count">{labels.totalDays}</span>
+            )}
+          </div>
+        )}
+        <div className="hua-year-scroll">
+          <div className="hua-year-months">
+            {weeks.map((_, wi) => {
+              const ml = monthLabels.find((m) => m.colIndex === wi);
+              return (
+                <div key={wi} className="hua-year-column">
+                  {ml && <span className="hua-year-month">{ml.label}</span>}
+                </div>
+              );
+            })}
+          </div>
+          <div className="hua-year-grid">
+            {weeks.map((week, wi) => (
+              <div key={wi} className="hua-year-column">
+                {week.map((date, di) => (
+                  <div
+                    key={di}
+                    className="hua-year-cell"
+                    style={getCellStyle(date)}
+                    title={getTooltip(date)}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+        <details className="hua-year-details">
+          <summary>{labels.details || "Daily data"}</summary>
+          <ul>
+            {weeks
+              .flat()
+              .map((date) =>
+                date ? (
+                  <li key={getDateKey(date)}>{getTooltip(date)}</li>
+                ) : null,
+              )}
+          </ul>
+        </details>
+        <div className="hua-year-legend">
+          <span>{labels.less || "Less"}</span>
+          <div className="hua-year-scale" aria-hidden="true">
+            {(["empty", "s1", "s2", "s3"] as const).map((step) => (
+              <div
+                key={step}
+                className="hua-year-swatch"
+                style={{ backgroundColor: steps[step] }}
+              />
+            ))}
+          </div>
+          <span>{labels.more || "More"}</span>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

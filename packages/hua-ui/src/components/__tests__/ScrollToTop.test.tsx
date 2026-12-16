@@ -1,9 +1,112 @@
-import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { StrictMode } from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ScrollToTop } from "../ScrollToTop";
 import { IconProvider } from "../Icon/IconProvider";
 
 describe("ScrollToTop", () => {
+  it("reports measured threshold changes independently of suppression and callback identity", () => {
+    const notify = vi.fn();
+    const sample = (threshold: number, suppressed = false) => (
+      <StrictMode>
+        <ScrollToTop
+          showOnMount
+          threshold={threshold}
+          suppressed={suppressed}
+          onThresholdChange={(value) => notify(value)}
+        />
+      </StrictMode>
+    );
+    let y = 400;
+    const original = Object.getOwnPropertyDescriptor(window, "pageYOffset")!;
+    Object.defineProperty(window, "pageYOffset", {
+      configurable: true,
+      get: () => y,
+    });
+    try {
+      const { rerender, unmount } = render(sample(400));
+      expect(notify.mock.calls).toEqual([[false]]);
+      rerender(sample(400, true));
+      y = 401;
+      fireEvent.scroll(window);
+      fireEvent.resize(window);
+      expect(screen.getByLabelText("Scroll to top")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      rerender(sample(400));
+      expect(screen.getByRole("button")).toBeEnabled();
+      rerender(sample(401));
+      unmount();
+      y = 402;
+      fireEvent.scroll(window);
+      expect(notify.mock.calls).toEqual([[false], [true], [false]]);
+    } finally {
+      Object.defineProperty(window, "pageYOffset", original);
+    }
+  });
+
+  it.each([
+    [400, 100, true],
+    [100, 400, false],
+    [400, 500, false],
+  ] as const)(
+    "subscribes during threshold change %i → %i without reporting the old result",
+    (before, after, passed) => {
+      const notify = vi.fn();
+      const original = Object.getOwnPropertyDescriptor(window, "pageYOffset")!;
+      Object.defineProperty(window, "pageYOffset", {
+        configurable: true,
+        value: 200,
+      });
+      try {
+        const { rerender } = render(<ScrollToTop threshold={before} />);
+        const sample = () => (
+          <ScrollToTop threshold={after} onThresholdChange={(v) => notify(v)} />
+        );
+        rerender(sample());
+        rerender(sample());
+        fireEvent.resize(window);
+        expect(notify.mock.calls).toEqual([[passed]]);
+      } finally {
+        Object.defineProperty(window, "pageYOffset", original);
+      }
+    },
+  );
+
+  it("keeps the measured button, releases focus and restores caller settings", () => {
+    const click = vi.fn((event: React.MouseEvent) => event.preventDefault());
+    const notify = vi.fn();
+    const sample = (suppressed: boolean) => (
+      <ScrollToTop
+        threshold={-1}
+        tabIndex={2}
+        suppressed={suppressed}
+        onThresholdChange={notify}
+        onClick={click}
+        style={{ pointerEvents: "auto", opacity: 1 }}
+      />
+    );
+    const { rerender } = render(sample(false));
+    const button = screen.getByRole("button");
+    button.focus();
+    rerender(sample(true));
+    expect(button).not.toHaveFocus();
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-hidden", "true");
+    expect(button.tabIndex).toBe(-1);
+    expect(button).toHaveStyle({ visibility: "hidden", pointerEvents: "none" });
+    fireEvent.click(button);
+    expect(click).not.toHaveBeenCalled();
+    rerender(sample(false));
+    expect(screen.getByRole("button")).toBe(button);
+    expect(button.tabIndex).toBe(2);
+    expect(button).not.toHaveFocus();
+    fireEvent.click(button);
+    expect(click).toHaveBeenCalledOnce();
+    expect(notify.mock.calls).toEqual([[true]]);
+  });
+
   it("keeps the 20px default and sizes both the wrapper and SVG without changing button size", () => {
     const sample = (iconSize?: number) => (
       <IconProvider set="phosphor" size={48}>

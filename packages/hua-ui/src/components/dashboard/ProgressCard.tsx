@@ -1,11 +1,33 @@
 "use client";
 
+import {
+  cardBounds,
+  CardValue,
+  CardPlaceholder,
+  secondaryInk,
+} from "./card-content";
+
 import React, { useMemo } from "react";
 import { dot as dotFn } from "@hua-labs/dot";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
 import { Icon } from "../Icon";
 import type { IconName } from "../../lib/icons";
+import { cardColors, ink } from "./card-colors";
 import type { Color } from "../../lib/types/common";
+import { webRecipeStyle } from "../web-recipe-style";
+
+const loadingStack = webRecipeStyle("dashboard-loading-stack", {
+  display: "flex",
+  flexDirection: "column",
+  gap: "0.5rem",
+});
+const currentUnit = webRecipeStyle("dashboard-current-unit", {
+  fontSize: "0.875rem",
+  marginLeft: "0.25rem",
+});
+const totalUnit = webRecipeStyle("dashboard-total-unit", {
+  marginLeft: "0.25rem",
+});
 
 const s = (input: string) => dotFn(input) as React.CSSProperties;
 
@@ -43,119 +65,6 @@ export interface ProgressCardProps extends React.HTMLAttributes<HTMLDivElement> 
   dot?: string;
   style?: React.CSSProperties;
 }
-
-// ---------------------------------------------------------------------------
-// Color palette — CSS color values per Color token
-// ---------------------------------------------------------------------------
-type ColorTokens = {
-  /** main accent (e.g. progress bar fill) */
-  accent: string;
-  /** lighter accent for dark-mode text */
-  accentLight: string;
-  /** card border (light mode) */
-  border: string;
-  /** card background (light mode, low opacity) */
-  bgLight: string;
-  /** icon container background */
-  iconBg: string;
-  /** gradient start */
-  gradFrom: string;
-  /** gradient end */
-  gradTo: string;
-};
-
-const COLOR_TOKENS: Record<Color, ColorTokens> = {
-  blue: {
-    accent: "#3b82f6",
-    accentLight: "#93c5fd",
-    border: "#bfdbfe",
-    bgLight: "rgba(239,246,255,0.5)",
-    iconBg: "rgba(219,234,254,0.6)",
-    gradFrom: "#3b82f6",
-    gradTo: "#2563eb",
-  },
-  purple: {
-    accent: "#a855f7",
-    accentLight: "#d8b4fe",
-    border: "#e9d5ff",
-    bgLight: "rgba(250,245,255,0.5)",
-    iconBg: "rgba(233,213,255,0.6)",
-    gradFrom: "#a855f7",
-    gradTo: "#9333ea",
-  },
-  green: {
-    accent: "#22c55e",
-    accentLight: "#86efac",
-    border: "#bbf7d0",
-    bgLight: "rgba(240,253,244,0.5)",
-    iconBg: "rgba(187,247,208,0.6)",
-    gradFrom: "#22c55e",
-    gradTo: "#16a34a",
-  },
-  orange: {
-    accent: "#f97316",
-    accentLight: "#fdba74",
-    border: "#fed7aa",
-    bgLight: "rgba(255,247,237,0.5)",
-    iconBg: "rgba(254,215,170,0.6)",
-    gradFrom: "#f97316",
-    gradTo: "#ea580c",
-  },
-  red: {
-    accent: "#ef4444",
-    accentLight: "#fca5a5",
-    border: "#fecaca",
-    bgLight: "rgba(254,242,242,0.5)",
-    iconBg: "rgba(254,202,202,0.6)",
-    gradFrom: "#ef4444",
-    gradTo: "#dc2626",
-  },
-  indigo: {
-    accent: "#6366f1",
-    accentLight: "#a5b4fc",
-    border: "#c7d2fe",
-    bgLight: "rgba(238,242,255,0.5)",
-    iconBg: "rgba(199,210,254,0.6)",
-    gradFrom: "#6366f1",
-    gradTo: "#4f46e5",
-  },
-  pink: {
-    accent: "#ec4899",
-    accentLight: "#f9a8d4",
-    border: "#fbcfe8",
-    bgLight: "rgba(253,242,248,0.5)",
-    iconBg: "rgba(251,207,232,0.6)",
-    gradFrom: "#ec4899",
-    gradTo: "#db2777",
-  },
-  gray: {
-    accent: "#6b7280",
-    accentLight: "#9ca3af",
-    border: "#d1d5db",
-    bgLight: "rgba(249,250,251,0.5)",
-    iconBg: "rgba(209,213,219,0.6)",
-    gradFrom: "#6b7280",
-    gradTo: "#4b5563",
-  },
-  cyan: {
-    accent: "#06b6d4",
-    accentLight: "#67e8f9",
-    border: "#a5f3fc",
-    bgLight: "rgba(236,254,255,0.5)",
-    iconBg: "rgba(165,243,252,0.6)",
-    gradFrom: "#06b6d4",
-    gradTo: "#0891b2",
-  },
-  primary: {
-    accent: "var(--color-primary, #06b6d4)",
-    accentLight: "var(--color-primary, #06b6d4)",
-    border: "var(--color-primary, #06b6d4)",
-    bgLight: "rgba(var(--color-primary-rgb, 6,182,212),0.05)",
-    iconBg: "rgba(var(--color-primary-rgb, 6,182,212),0.15)",
-    gradFrom: "var(--color-primary, #06b6d4)",
-    gradTo: "var(--color-primary, #0891b2)",
-  },
-};
 
 // ---------------------------------------------------------------------------
 // Size tokens — CSSProperties equivalents of the old Tailwind sizeStyles
@@ -240,7 +149,7 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
       unit = "",
       description,
       icon,
-      color = "blue",
+      color = "gray",
       variant = "elevated",
       showPercentage = true,
       showLabel = true,
@@ -255,7 +164,7 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
     const progressId = React.useId();
     const titleId = `${progressId}-title`;
     const descriptionId = `${progressId}-description`;
-    const tokens = COLOR_TOKENS[color];
+    const tokens = useMemo(() => cardColors(color), [color]);
     const sizes = SIZE_TOKENS[size];
     const percentage =
       total > 0 ? Math.min(Math.max((current / total) * 100, 0), 100) : 0;
@@ -277,8 +186,8 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
           return {
             ...base,
             borderRadius: "1rem",
-            background: `linear-gradient(135deg, ${tokens.gradFrom}, ${tokens.gradTo})`,
-            borderColor: tokens.gradFrom,
+            background: tokens.gradientBg,
+            borderColor: tokens.from,
             color: "#ffffff",
           };
         case "outline":
@@ -286,7 +195,7 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
             ...base,
             borderRadius: "1rem",
             borderWidth: 2,
-            borderColor: tokens.accent,
+            borderColor: tokens.iconText,
             background: "transparent",
           };
         case "elevated":
@@ -294,17 +203,16 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
             ...base,
             borderRadius: "1.5rem",
             background: "var(--color-card, #ffffff)",
-            borderColor: tokens.border,
-            boxShadow:
-              "0 4px 6px -1px rgba(0,0,0,.07), 0 2px 4px -2px rgba(0,0,0,.05)",
+            borderColor: tokens.defaultBorder,
+            boxShadow: "0 2px 6px rgba(0,0,0,.08)",
           };
         case "default":
         default:
           return {
             ...base,
             borderRadius: "1rem",
-            background: tokens.bgLight,
-            borderColor: tokens.border,
+            background: tokens.defaultBg,
+            borderColor: tokens.defaultBorder,
           };
       }
     }, [variant, tokens, sizes.containerPadding]);
@@ -320,7 +228,7 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
         alignItems: "center",
         justifyContent: "center",
         flexShrink: 0,
-        background: isGradient ? "rgba(255,255,255,0.2)" : tokens.iconBg,
+        background: isGradient ? "rgba(0,0,0,0.16)" : tokens.iconBg,
       }),
       [sizes.iconBox, isGradient, tokens.iconBg],
     );
@@ -332,18 +240,18 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
       (): React.CSSProperties => ({
         ...sizes.titleSize,
         fontWeight: 600,
+        marginTop: 0,
         marginBottom: "0.25rem",
-        color: isGradient ? "#ffffff" : "var(--color-foreground, #1f2937)",
+        color: isGradient ? "#ffffff" : ink,
       }),
       [sizes.titleSize, isGradient],
     );
 
     const descriptionStyle = useMemo(
       (): React.CSSProperties => ({
+        margin: 0,
         fontSize: "0.875rem",
-        color: isGradient
-          ? "rgba(255,255,255,0.9)"
-          : "var(--color-muted-foreground, #6b7280)",
+        color: isGradient ? "rgba(255,255,255,0.9)" : secondaryInk,
       }),
       [isGradient],
     );
@@ -351,18 +259,15 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
     const valueStyle = useMemo(
       (): React.CSSProperties => ({
         ...sizes.valueSize,
-        fontWeight: 700,
-        color: isGradient ? "#ffffff" : tokens.accent,
+        color: isGradient ? "#ffffff" : tokens.iconText,
       }),
-      [sizes.valueSize, isGradient, tokens.accent],
+      [sizes.valueSize, isGradient, tokens.iconText],
     );
 
     const totalLabelStyle = useMemo(
       (): React.CSSProperties => ({
         fontSize: "0.875rem",
-        color: isGradient
-          ? "rgba(255,255,255,0.8)"
-          : "var(--color-muted-foreground, #6b7280)",
+        color: isGradient ? "rgba(255,255,255,0.8)" : secondaryInk,
       }),
       [isGradient],
     );
@@ -371,9 +276,7 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
       (): React.CSSProperties => ({
         fontSize: "0.75rem",
         fontWeight: 600,
-        color: isGradient
-          ? "rgba(255,255,255,0.9)"
-          : "var(--color-foreground, #1f2937)",
+        color: isGradient ? "rgba(255,255,255,0.9)" : ink,
       }),
       [isGradient],
     );
@@ -402,16 +305,16 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
         width: `${percentage}%`,
         background: isGradient
           ? `linear-gradient(90deg, rgba(255,255,255,0.7), rgba(255,255,255,0.9))`
-          : tokens.accent,
+          : tokens.iconText,
       }),
-      [percentage, isGradient, tokens.accent],
+      [percentage, isGradient, tokens.iconText],
     );
 
     // ------------------------------------------------------------------
     // Merge final container style with dot prop + consumer style override
     // ------------------------------------------------------------------
     const computedStyle = useMemo(
-      () => mergeStyles(containerStyle, resolveDot(dotProp), style),
+      () => mergeStyles(cardBounds, containerStyle, resolveDot(dotProp), style),
       [containerStyle, dotProp, style],
     );
 
@@ -435,7 +338,9 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
                   name={icon as IconName}
                   dot={iconDot}
                   style={
-                    isGradient ? { color: "#ffffff" } : { color: tokens.accent }
+                    isGradient
+                      ? { color: "#ffffff" }
+                      : { color: tokens.iconText }
                   }
                 />
               ) : (
@@ -464,43 +369,38 @@ export const ProgressCard = React.forwardRef<HTMLDivElement, ProgressCardProps>(
 
         {/* Progress section */}
         {loading ? (
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}
-          >
-            <div
-              style={{
-                height: "1rem",
-                borderRadius: "0.25rem",
-                background: "var(--color-muted, #e5e7eb)",
-                animation: "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite",
-              }}
-            />
-            <div
-              style={{
-                height: sizes.progressHeight,
-                borderRadius: "0.25rem",
-                background: "var(--color-muted, #e5e7eb)",
-                animation: "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite",
-              }}
-            />
-          </div>
+          <>
+            {loadingStack.resource}
+            <div className={loadingStack.id}>
+              <CardPlaceholder height="1rem" />
+              <CardPlaceholder height={sizes.progressHeight} />
+            </div>
+          </>
         ) : (
           <>
             {/* Value row */}
-            <div style={s("flex items-baseline justify-between mb-2")}>
-              <span style={valueStyle}>
+            <div
+              style={s(
+                "flex flex-wrap gap-1 items-baseline justify-between mb-2",
+              )}
+            >
+              <CardValue as="span" style={valueStyle}>
                 {current.toLocaleString()}
                 {unit && (
-                  <span style={{ fontSize: "0.875rem", marginLeft: "0.25rem" }}>
-                    {unit}
-                  </span>
+                  <>
+                    {currentUnit.resource}
+                    <span className={currentUnit.id}>{unit}</span>
+                  </>
                 )}
-              </span>
+              </CardValue>
               {showLabel && (
                 <span style={totalLabelStyle}>
                   / {total.toLocaleString()}
                   {unit && (
-                    <span style={{ marginLeft: "0.25rem" }}>{unit}</span>
+                    <>
+                      {totalUnit.resource}
+                      <span className={totalUnit.id}>{unit}</span>
+                    </>
                   )}
                 </span>
               )}

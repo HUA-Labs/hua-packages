@@ -7,6 +7,13 @@
  *   3. Style modifier extension functions (Modifier.dotCardBase())
  */
 
+import {
+  composeChild,
+  composeFlex,
+  flexChildType,
+  flexAllocator,
+} from "./compose-flex";
+import { composeStack } from "./compose-stack";
 import type { DotIR, IREdgeInsets, IRShadow, IRBorderRadius } from "./ir";
 import type { DotEmitter, CodegenTarget } from "./emitter";
 import { normalizeCodegenColor, normalizeCodegenRgb } from "./color";
@@ -87,18 +94,82 @@ function emitPadding(p: IREdgeInsets, indent: string): string {
   return `${indent}.padding(${parts.join(", ")})`;
 }
 
+function textStyleArgs(ir: DotIR): string[] {
+  const args: string[] = [];
+  const color = ir.colors?.text;
+  if (color && (normalizeCodegenColor(color) || normalizeCodegenRgb(color)))
+    args.push(`color = ${composeColor(color)}`);
+  const t = ir.typography;
+  if (!t) return args;
+  if (t.fontSize !== undefined)
+    args.push(`fontSize = ${fmtNum(t.fontSize)}.sp`);
+  const weight = Number(t.fontWeight);
+  if (Number.isInteger(weight) && weight >= 1 && weight <= 1000)
+    args.push(`fontWeight = FontWeight(${weight})`);
+  if (t.fontStyle === "italic" || t.fontStyle === "normal")
+    args.push(
+      `fontStyle = FontStyle.${t.fontStyle === "italic" ? "Italic" : "Normal"}`,
+    );
+  const family = t.fontFamily
+    ?.split(",")
+    .map((name) => name.trim())
+    .find((name) => ["monospace", "serif", "sans-serif"].includes(name));
+  if (family)
+    args.push(
+      `fontFamily = FontFamily.${family === "monospace" ? "Monospace" : family === "serif" ? "Serif" : "SansSerif"}`,
+    );
+  if (t.letterSpacingEm !== undefined)
+    args.push(`letterSpacing = ${fmtNum(t.letterSpacingEm)}.em`);
+  else if (t.letterSpacing !== undefined)
+    args.push(`letterSpacing = ${fmtNum(t.letterSpacing)}.sp`);
+  if (t.lineHeightPx !== undefined && t.lineHeightPx >= 0)
+    args.push(`lineHeight = ${fmtNum(t.lineHeightPx)}.sp`);
+  else if (
+    t.lineHeight !== undefined &&
+    t.lineHeight >= 0 &&
+    Number.isFinite(t.lineHeight)
+  )
+    args.push(`lineHeight = ${fmtNum(t.lineHeight)}.em`);
+  const align = t.textAlign;
+  if (
+    align &&
+    ["left", "right", "center", "justify", "start", "end"].includes(align)
+  )
+    args.push(
+      `textAlign = TextAlign.${align[0].toUpperCase() + align.slice(1)}`,
+    );
+  if (t.textDecoration === "underline")
+    args.push("textDecoration = TextDecoration.Underline");
+  if (t.textDecoration === "line-through")
+    args.push("textDecoration = TextDecoration.LineThrough");
+  if (t.textDecoration === "none")
+    args.push("textDecoration = TextDecoration.None");
+  return args;
+}
+
 function emitSize(ir: DotIR, indent: string): string[] {
   const lines: string[] = [];
   const s = ir.sizing;
   if (!s) return lines;
 
+  // Constraints
+  if (s.minWidth !== undefined)
+    lines.push(`${indent}.widthIn(min = ${dp(s.minWidth)})`);
+  if (s.maxWidth !== undefined)
+    lines.push(`${indent}.widthIn(max = ${dp(s.maxWidth)})`);
+  if (s.minHeight !== undefined)
+    lines.push(`${indent}.heightIn(min = ${dp(s.minHeight)})`);
+  if (s.maxHeight !== undefined)
+    lines.push(`${indent}.heightIn(max = ${dp(s.maxHeight)})`);
+
   // Fixed dimensions
-  if (s.width !== undefined || s.height !== undefined) {
-    const parts: string[] = [];
-    if (s.width !== undefined) parts.push(`width = ${dp(s.width)}`);
-    if (s.height !== undefined) parts.push(`height = ${dp(s.height)}`);
-    lines.push(`${indent}.size(${parts.join(", ")})`);
-  }
+  if (s.width !== undefined && s.height !== undefined)
+    lines.push(
+      `${indent}.size(width = ${dp(s.width)}, height = ${dp(s.height)})`,
+    );
+  else if (s.width !== undefined) lines.push(`${indent}.width(${dp(s.width)})`);
+  else if (s.height !== undefined)
+    lines.push(`${indent}.height(${dp(s.height)})`);
 
   // Expand width/height
   if (s.expandWidth) {
@@ -107,16 +178,6 @@ function emitSize(ir: DotIR, indent: string): string[] {
   if (s.expandHeight) {
     lines.push(`${indent}.fillMaxHeight()`);
   }
-
-  // Constraints
-  if (s.minWidth !== undefined)
-    lines.push(`${indent}.widthIn(min = ${dp(s.minWidth)})`);
-  if (s.maxWidth !== undefined && !s.expandWidth)
-    lines.push(`${indent}.widthIn(max = ${dp(s.maxWidth)})`);
-  if (s.minHeight !== undefined)
-    lines.push(`${indent}.heightIn(min = ${dp(s.minHeight)})`);
-  if (s.maxHeight !== undefined && !s.expandHeight)
-    lines.push(`${indent}.heightIn(max = ${dp(s.maxHeight)})`);
 
   return lines;
 }
@@ -154,6 +215,9 @@ function emitShadow(shadow: IRShadow, indent: string): string {
 
 export class ComposeEmitter implements DotEmitter {
   readonly target: CodegenTarget = "compose";
+  private hasFlex = false;
+  private hasChild = false;
+  private hasTextStyles = false;
   private fragments: string[] = [];
   private collectedColors: Map<string, string> = new Map(); // hex → name
 
@@ -165,14 +229,50 @@ export class ComposeEmitter implements DotEmitter {
     // Collect colors
     this.collectColors(ir);
 
-    // Build modifier chain
-    lines.push(`    /** dot: "${ir.input}" */`);
-    lines.push(`    fun Modifier.${funcName}(): Modifier = this`);
-
-    // Padding
-    if (ir.padding) {
-      lines.push(emitPadding(ir.padding, indent));
+    // The parent stack owns spacing between children.
+    for (const [axis, n] of [
+      ["Row", ir.layout?.rowGap ?? ir.layout?.gap],
+      ["Column", ir.layout?.columnGap ?? ir.layout?.gap],
+    ] as const) {
+      if (n !== undefined)
+        lines.push(`    val ${funcName}${axis}Gap = ${fmtNum(n)}.dp`);
     }
+
+    lines.push(...composeStack(funcName, ir.layout, dp));
+    const child = ir.flexChild && composeChild(funcName, ir.flexChild);
+    if (child) {
+      this.hasChild = true;
+      lines.push(child);
+    }
+    const policy = composeFlex(funcName, ir.layout, dp);
+    if (policy) {
+      this.hasFlex = true;
+      lines.push(policy);
+    }
+    const args = textStyleArgs(ir);
+    if (args.length) {
+      this.hasTextStyles = true;
+      lines.push(`    val ${funcName}TextStyle = TextStyle(`);
+      for (const arg of args) lines.push(`${indent}${arg},`);
+      lines.push("    )");
+    }
+
+    // Compose consumes line limits on Text itself, outside the Modifier chain.
+    if (ir.textLayout) {
+      lines.push(
+        `    const val ${funcName}MaxLines: Int = ${ir.textLayout.maxLines}`,
+      );
+      lines.push(
+        `    val ${funcName}Overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis`,
+      );
+      lines.push(
+        `    /** Pass ${funcName}MaxLines and ${funcName}Overflow to Text alongside this modifier. */`,
+      );
+    }
+
+    // Build modifier chain
+    if (!ir.textLayout) lines.push(`    /** dot: "${ir.input}" */`);
+    lines.push(`    fun Modifier.${funcName}(): Modifier = this`);
 
     // Size
     lines.push(...emitSize(ir, indent));
@@ -258,6 +358,10 @@ export class ComposeEmitter implements DotEmitter {
       lines.push(`${indent}.offset(x = ${dp(tx)}, y = ${dp(ty)})`);
     }
 
+    // Compose applies modifiers from the outside in. Padding belongs inside
+    // the measured and painted box, including its border and aspect ratio.
+    if (ir.padding) lines.push(emitPadding(ir.padding, indent));
+
     const fragment = lines.join("\n");
     this.fragments.push(fragment);
     return fragment;
@@ -292,11 +396,29 @@ export class ComposeEmitter implements DotEmitter {
     sections.push("import androidx.compose.ui.draw.shadow");
     sections.push("import androidx.compose.ui.graphics.Color");
     sections.push("import androidx.compose.ui.graphics.RectangleShape");
+    if (this.hasTextStyles) {
+      sections.push("import androidx.compose.ui.text.TextStyle");
+      sections.push("import androidx.compose.ui.text.font.FontFamily");
+      sections.push("import androidx.compose.ui.text.font.FontStyle");
+      sections.push("import androidx.compose.ui.text.font.FontWeight");
+      sections.push("import androidx.compose.ui.text.style.TextAlign");
+      sections.push("import androidx.compose.ui.text.style.TextDecoration");
+      sections.push("import androidx.compose.ui.unit.em");
+    }
     sections.push("import androidx.compose.ui.unit.dp");
     sections.push("import androidx.compose.ui.unit.sp");
     sections.push("import androidx.compose.ui.zIndex");
     sections.push("");
 
+    if (this.hasFlex)
+      sections.push(
+        "import androidx.compose.ui.layout.MeasurePolicy",
+        "import androidx.compose.ui.unit.Constraints",
+        "import androidx.compose.ui.unit.constrainWidth",
+        "import androidx.compose.ui.unit.constrainHeight",
+        "import kotlin.math.roundToInt",
+        "",
+      );
     // Color palette
     if (this.collectedColors.size > 0) {
       sections.push("/** Color palette generated from dot utility styles */");
@@ -311,6 +433,8 @@ export class ComposeEmitter implements DotEmitter {
     // Style modifiers
     sections.push("/** Style modifiers generated from dot utility strings */");
     sections.push(`object ${moduleName} {`);
+    if (this.hasFlex || this.hasChild) sections.push(flexChildType);
+    if (this.hasFlex) sections.push(flexAllocator);
     sections.push(this.fragments.join("\n\n"));
     sections.push("}");
     sections.push("");

@@ -1,5 +1,6 @@
 "use client";
 
+import { componentLayers } from "../lib/web-layers";
 import {
   createContext,
   useContext,
@@ -20,7 +21,7 @@ export function LayoutStylesProvider({ children }: PropsWithChildren) {
     <LayoutStyleContext.Provider value={value}>
       {id && css && (
         <style href={id} precedence="hua-ui">
-          {css}
+          {componentLayers(css)}
         </style>
       )}
       {children}

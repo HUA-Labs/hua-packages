@@ -1,8 +1,74 @@
 "use client";
+import { type ChartUnit, chartValue } from "./chart-value";
 import { dashboardLabels, type LabelOverrides } from "./dashboard-labels";
 
 import React from "react";
+import {
+  barWidthLimit,
+  chartFrame,
+  chartTitle,
+  chartTone,
+  chartMuted,
+} from "./chart-style";
+import { ink } from "./card-colors";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
+import { webRecipeStyle } from "../web-recipe-style";
+
+const recipe = webRecipeStyle("bar-chart", {}, [
+  [" .hua-bar-chart-plot", { position: "relative" }],
+  [
+    " .hua-bar-chart-grid-line",
+    { borderTop: "1px solid var(--color-border, #e5e7eb)", opacity: 0.65 },
+  ],
+  [
+    " .hua-bar-chart-column",
+    {
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      minWidth: 0,
+    },
+  ],
+  [
+    " .hua-bar-chart-top",
+    {
+      position: "absolute",
+      inset: 0,
+      background: "#fff5",
+      clipPath:
+        "polygon(0 var(--hua-bar-y),var(--hua-bar-x) 0,100% 0,calc(100% - var(--hua-bar-x)) var(--hua-bar-y))",
+    },
+  ],
+  [
+    " .hua-bar-chart-side",
+    {
+      position: "absolute",
+      inset: 0,
+      background: "#0a16334a",
+      clipPath:
+        "polygon(100% 0,100% calc(100% - var(--hua-bar-y)),calc(100% - var(--hua-bar-x)) 100%,calc(100% - var(--hua-bar-x)) var(--hua-bar-y))",
+    },
+  ],
+  [
+    " .hua-bar-chart-reading",
+    { marginTop: "8px", fontSize: "13px", overflowWrap: "anywhere" },
+  ],
+  [
+    " .hua-bar-chart-stats",
+    {
+      marginTop: "12px",
+      display: "flex",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      alignItems: "center",
+      fontSize: "0.75rem",
+      color: "var(--color-muted-foreground, #6b7280)",
+      gap: "8px",
+      borderTop: "1px solid var(--color-border, #dedee2)",
+      paddingTop: "12px",
+    },
+  ],
+]);
 
 /**
  * BarChartData 인터페이스 / BarChartData interface
@@ -39,23 +105,29 @@ const copy = {
  * @property {boolean} [showValues=true] - 값 표시 여부 / Show values
  * @property {boolean} [showLabels=true] - 라벨 표시 여부 / Show labels
  * @property {number} [maxValue] - 최대값 (자동 계산 시 생략) / Maximum value (omit for auto-calculation)
- * @property {"blue" | "purple" | "green" | "orange" | "red" | "indigo" | "pink" | "gray"} [colorScheme="blue"] - 색상 스킴 / Color scheme
- * @property {"default" | "gradient"} [variant="gradient"] - 차트 스타일 변형 / Chart style variant
+ * @property {"neutral" | "blue" | "purple" | "green" | "orange" | "red" | "indigo" | "pink" | "gray"} [colorScheme="neutral"] - 색상 스킴 / Color scheme
+ * @property {"default" | "gradient"} [variant="default"] - 차트 스타일 변형 / Chart style variant
  * @property {boolean} [showGrid=true] - 그리드 표시 여부 / Show grid
  * @property {boolean} [showTooltip] - 툴팁 표시 여부 / Show tooltip
  * @property {string} [dot] - dot 유틸리티 스트링 / dot utility string
  */
-export interface BarChartProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface BarChartProps
+  extends ChartUnit, React.HTMLAttributes<HTMLDivElement> {
   /** Overrides built-in text. Explicit content props take precedence. */
   labels?: LabelOverrides<typeof copy>;
   locale?: string;
   data: BarChartData[];
   title?: string;
   height?: number;
+  /** Maximum painted width in pixels. The whole column remains interactive. */
+  maxBarWidth?: number;
+  /** Projected side in pixels (0–12). Zero paints flat bars. */
+  depth?: number;
   showValues?: boolean;
   showLabels?: boolean;
   maxValue?: number;
   colorScheme?:
+    | "neutral"
     | "blue"
     | "purple"
     | "green"
@@ -72,6 +144,11 @@ export interface BarChartProps extends React.HTMLAttributes<HTMLDivElement> {
 
 // Color scheme maps — using explicit hex values to avoid Tailwind class resolution issues
 const colorSchemeValues = {
+  neutral: {
+    default: chartTone(60),
+    gradient: [chartTone(80), chartTone(50)],
+    highlight: [ink, chartTone(75)],
+  },
   blue: {
     default: "#6366f1",
     gradient: ["#6366f1", "#0891b2"],
@@ -155,24 +232,33 @@ const colorSchemeValues = {
 export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
   (
     {
+      unit,
       locale = "ko-KR",
       labels,
       data,
       title,
+      maxBarWidth,
+      depth: requestedDepth = 5,
       height = 200,
       showValues = true,
       showLabels = true,
       maxValue,
-      colorScheme = "blue",
-      variant = "gradient",
+      colorScheme = "neutral",
+      variant = "default",
       showGrid = true,
       showTooltip = true,
       dot,
       style,
+      onKeyDown,
+      onBlur,
       ...props
     },
     ref,
   ) => {
+    const depth = Number.isFinite(requestedDepth)
+      ? Math.min(12, Math.max(0, requestedDepth))
+      : 0;
+    const format = (n: number) => chartValue(n, locale, unit);
     const t = dashboardLabels(copy, locale, labels);
     const colors = colorSchemeValues[colorScheme];
 
@@ -197,51 +283,116 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
             : t("chart")
           : key === "count"
             ? String(data.length)
-            : dataMax.toLocaleString(locale),
+            : format(dataMax),
     );
     const [hoveredIndex, setHoveredIndex] = React.useState<number | null>(null);
-    const _chartId = React.useId();
+    const keyboardSelection = React.useRef(false);
+    const columns = React.useRef<HTMLDivElement>(null);
+    const plotHeight = Math.max(0, height - 40);
+    const inspectable = showTooltip && data.length > 0;
+    // A non-interactive chart only needs a tab stop when the plot can scroll.
+    const [scrollable, setScrollable] = React.useState(false);
+    React.useEffect(() => {
+      const row = columns.current;
+      if (inspectable || !row) return;
+      const measure = () => setScrollable(row.scrollWidth > row.clientWidth);
+      measure();
+      if (typeof ResizeObserver === "undefined") return;
+      const observer = new ResizeObserver(measure);
+      observer.observe(row);
+      for (const column of Array.from(row.children)) observer.observe(column);
+      return () => observer.disconnect();
+    }, [inspectable, data.length, showValues]);
+    // Discard lost columns before a later dataset can reuse their index.
+    if (
+      hoveredIndex !== null &&
+      (!inspectable || hoveredIndex >= data.length)
+    ) {
+      setHoveredIndex(null);
+    }
+    const selected = hoveredIndex === null ? undefined : data[hoveredIndex];
+    const description = data
+      .map((item) => item.label + ": " + format(item.value))
+      .join(", ");
 
     return (
       <div
         ref={ref}
         role="img"
         aria-label={chartLabel}
-        style={mergeStyles(
-          resolveDot("rounded-2xl p-6"),
-          {
-            backgroundColor: "var(--color-background, #ffffff)",
-            boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)",
-            border: "1px solid var(--color-border, #e5e7eb)",
-          },
-          resolveDot(dot),
-          style,
-        )}
+        aria-description={description || undefined}
+        tabIndex={inspectable || scrollable ? 0 : undefined}
+        onBlur={(event) => {
+          onBlur?.(event);
+          keyboardSelection.current = false;
+          setHoveredIndex(null);
+        }}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (event.defaultPrevented) return;
+          const row = columns.current;
+          if (!inspectable) {
+            if (
+              row &&
+              scrollable &&
+              (event.key === "ArrowLeft" || event.key === "ArrowRight")
+            ) {
+              event.preventDefault();
+              row.scrollLeft +=
+                (event.key === "ArrowRight" ? 1 : -1) * row.clientWidth * 0.8;
+            }
+            return;
+          }
+          if (event.key === "Escape") {
+            setHoveredIndex(null);
+            return;
+          }
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          keyboardSelection.current = true;
+          const step = event.key === "ArrowRight" ? 1 : -1;
+          const next =
+            hoveredIndex === null
+              ? step === 1
+                ? 0
+                : data.length - 1
+              : (hoveredIndex + step + data.length) % data.length;
+          setHoveredIndex(next);
+          const column = row?.children[next] as HTMLElement | undefined;
+          if (row && column && row.scrollWidth > row.clientWidth) {
+            // The positioned row is the offset parent, even inside a scaled card.
+            const left = column.offsetLeft;
+            const right = left + column.offsetWidth;
+            if (left < row.scrollLeft) row.scrollLeft = left;
+            else if (right > row.scrollLeft + row.clientWidth)
+              row.scrollLeft = right - row.clientWidth;
+          }
+        }}
+        style={mergeStyles(chartFrame, resolveDot(dot), style)}
         {...props}
+        className={[recipe.id, props.className].filter(Boolean).join(" ")}
       >
+        {recipe.resource}
         {title && (
-          <h3
-            style={{
-              fontSize: "1.125rem",
-              fontWeight: 600,
-              ...resolveDot("mb-4"),
-              color: "var(--color-foreground, #111827)",
-            }}
-          >
+          <h3 style={chartTitle}>
             {title}
+            {unit && (
+              <small style={{ fontWeight: 400, color: chartMuted }}>
+                {" "}
+                ({unit.trim()})
+              </small>
+            )}
           </h3>
         )}
 
-        <div
-          style={{ position: "relative", height: `${height}px` }}
-          aria-hidden="true"
-        >
+        <div className="hua-bar-chart-plot" aria-hidden="true">
           {/* 그리드 라인 */}
           {showGrid && (
             <div
               style={{
                 position: "absolute",
-                inset: 0,
+                inset: showValues ? "16px 0 auto" : "0 0 auto",
+                height: plotHeight,
                 pointerEvents: "none",
                 display: "flex",
                 flexDirection: "column",
@@ -249,107 +400,82 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
               }}
             >
               {[0, 25, 50, 75, 100].map((percent) => (
-                <div
-                  key={percent}
-                  style={{
-                    borderTop: "1px solid var(--color-border, #e5e7eb)",
-                    opacity: 0.3,
-                  }}
-                />
+                <div key={percent} className="hua-bar-chart-grid-line" />
               ))}
             </div>
           )}
 
-          {/* 막대 그래프 */}
+          {/* Keep each value and its unit together. Only the plot scrolls. */}
           <div
+            ref={columns}
+            tabIndex={-1}
             style={{
               position: "relative",
-              height: "100%",
-              display: "flex",
-              alignItems: "flex-end",
-              justifyContent: "space-between",
-              ...resolveDot("gap-2 px-2"),
+              display: "grid",
+              gridAutoFlow: "column",
+              gridAutoColumns: showValues
+                ? "minmax(max-content, 1fr)"
+                : "minmax(0, 1fr)",
+              alignItems: "end",
+              gap: "min(1.5%,12px)",
+              overflowX: "auto",
             }}
           >
             {data.map((item, index) => {
               const barHeight =
-                max > 0 ? (item.value / max) * (height - 40) : 0;
+                max > 0
+                  ? Math.min(1, Math.max(0, item.value / max)) * plotHeight
+                  : 0;
               const isHighlighted = item.highlight || hoveredIndex === index;
-              const barColor = item.color
-                ? item.color
-                : variant === "gradient"
-                  ? isHighlighted
-                    ? colors.highlight[0]
-                    : colors.gradient[0]
-                  : colors.default;
-
+              const stops = isHighlighted ? colors.highlight : colors.gradient;
+              const barColor =
+                item.color ??
+                (isHighlighted ? colors.highlight[0] : colors.default);
               return (
                 <div
                   key={index}
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    flex: 1,
-                    position: "relative",
+                  className="hua-bar-chart-column"
+                  onPointerUp={(event) => {
+                    if (event.pointerType === "touch" && inspectable) {
+                      keyboardSelection.current = false;
+                      setHoveredIndex(index);
+                    }
                   }}
-                  onMouseEnter={() => setHoveredIndex(index)}
-                  onMouseLeave={() => setHoveredIndex(null)}
+                  onMouseEnter={
+                    inspectable
+                      ? () => {
+                          if (!keyboardSelection.current)
+                            setHoveredIndex(index);
+                        }
+                      : undefined
+                  }
+                  onMouseMove={() => {
+                    if (inspectable && keyboardSelection.current) {
+                      keyboardSelection.current = false;
+                      setHoveredIndex(index);
+                    }
+                  }}
+                  onMouseLeave={() => {
+                    if (!keyboardSelection.current) setHoveredIndex(null);
+                  }}
                 >
-                  {/* 툴팁 */}
-                  {showTooltip && (
-                    <div
-                      style={{
-                        position: "absolute",
-                        bottom: "100%",
-                        left: "50%",
-                        transform: "translateX(-50%)",
-                        ...resolveDot("mb-2"),
-                        ...resolveDot("py-1 px-2"),
-                        backgroundColor: "#111827",
-                        color: "#ffffff",
-                        fontSize: "0.75rem",
-                        ...resolveDot("rounded-md"),
-                        opacity: hoveredIndex === index ? 1 : 0,
-                        transition: "opacity 200ms",
-                        pointerEvents: "none",
-                        whiteSpace: "nowrap",
-                        zIndex: 10,
-                      }}
-                    >
-                      {item.label}: {item.value.toLocaleString(locale)}
-                      <div
-                        style={{
-                          position: "absolute",
-                          top: "100%",
-                          left: "50%",
-                          transform: "translateX(-50%)",
-                          width: 0,
-                          height: 0,
-                          borderLeft: "4px solid transparent",
-                          borderRight: "4px solid transparent",
-                          borderTop: "4px solid #111827",
-                        }}
-                      />
-                    </div>
-                  )}
-
                   {/* 값 표시 */}
                   {showValues && (
                     <div
                       style={{
                         fontSize: "0.75rem",
                         fontWeight: 500,
-                        ...resolveDot("mb-1"),
-                        transition: "opacity 200ms",
-                        opacity: hoveredIndex === index ? 1 : 0,
+                        lineHeight: "16px",
+                        whiteSpace: "nowrap",
                         color:
                           hoveredIndex === index
                             ? "var(--color-foreground, #111827)"
                             : "var(--color-muted-foreground, #6b7280)",
                       }}
                     >
-                      {item.value.toLocaleString(locale)}
+                      {title
+                        ? chartValue(item.value, locale)
+                        : format(item.value)}
                     </div>
                   )}
 
@@ -358,40 +484,46 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                     style={{
                       position: "relative",
                       width: "100%",
-                      flex: 1,
+                      height: plotHeight,
                       display: "flex",
+                      justifyContent: "center",
                       alignItems: "flex-end",
                     }}
                   >
                     <div
                       style={{
                         width: "100%",
-                        ...resolveDot("rounded-tl-lg rounded-tr-lg"),
-                        transition: "all 500ms ease-out",
+                        maxWidth: barWidthLimit(maxBarWidth, 48),
+                        position: "relative",
+                        borderRadius: depth > 0 ? 0 : "2px 2px 0 0",
                         backgroundColor: barColor,
-                        height: `${Math.max(barHeight, 4)}px`,
-                        minHeight: "4px",
-                        boxShadow: isHighlighted
-                          ? "0 10px 15px -3px rgba(0,0,0,0.1)"
-                          : undefined,
-                        transform: isHighlighted ? "scaleX(1.05)" : undefined,
+                        backgroundImage:
+                          !item.color && variant === "gradient"
+                            ? `linear-gradient(${stops[0]}, ${stops[1]})`
+                            : undefined,
+                        minHeight:
+                          item.value > 0 && plotHeight >= 4 ? "4px" : 0,
+                        height: barHeight,
+                        ...(depth > 0
+                          ? {
+                              clipPath:
+                                "polygon(0 var(--hua-bar-y),var(--hua-bar-x) 0,100% 0,100% calc(100% - var(--hua-bar-y)),calc(100% - var(--hua-bar-x)) 100%,0 100%)",
+                              "--hua-bar-x": "min(" + depth + "px, 28%)",
+                              "--hua-bar-y":
+                                "min(" +
+                                depth * 0.55 +
+                                "px, " +
+                                barWidthLimit(maxBarWidth, 48) * 0.15 +
+                                "px, 22%)",
+                            }
+                          : {}),
                       }}
                     >
-                      {/* 막대 위 점 */}
-                      {item.value > 0 && (
-                        <div
-                          style={{
-                            position: "absolute",
-                            top: "-4px",
-                            left: "50%",
-                            transform: "translateX(-50%)",
-                            width: "8px",
-                            height: "8px",
-                            backgroundColor: "var(--color-background, #ffffff)",
-                            borderRadius: "50%",
-                            boxShadow: "0 1px 2px rgba(0,0,0,0.1)",
-                          }}
-                        />
+                      {depth > 0 && (
+                        <>
+                          <div className="hua-bar-chart-top" />
+                          <div className="hua-bar-chart-side" />
+                        </>
                       )}
                     </div>
                   </div>
@@ -399,14 +531,19 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                   {/* 라벨 */}
                   {showLabels && (
                     <div
+                      title={item.label}
                       style={{
                         fontSize: "0.75rem",
                         fontWeight: 500,
-                        ...resolveDot("mt-2"),
-                        transition: "color 200ms",
-                        color: isHighlighted
-                          ? "#9333ea"
-                          : "var(--color-muted-foreground, #6b7280)",
+                        width: "100%",
+                        contain: "inline-size",
+                        textAlign: "center",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        height: 24,
+                        lineHeight: "24px",
+                        color: isHighlighted ? ink : chartMuted,
                       }}
                     >
                       {item.label}
@@ -418,33 +555,31 @@ export const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
           </div>
         </div>
 
+        {inspectable && (
+          <div className="hua-bar-chart-reading">
+            {selected
+              ? selected.label + ": " + format(selected.value)
+              : "\u00a0"}
+          </div>
+        )}
+
         {/* 하단 통계 */}
         {data.length > 0 && (
-          <div
-            style={{
-              ...resolveDot("mt-4"),
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              fontSize: "0.75rem",
-              color: "var(--color-muted-foreground, #6b7280)",
-              ...resolveDot("px-2"),
-            }}
-          >
+          <div className="hua-bar-chart-stats">
             <div>
               {t("total")}:{" "}
-              {data
-                .reduce((sum, item) => sum + item.value, 0)
-                .toLocaleString(locale)}
+              {format(data.reduce((sum, item) => sum + item.value, 0))}
             </div>
             <div>
               {t("average")}:{" "}
-              {Math.round(
-                data.reduce((sum, item) => sum + item.value, 0) / data.length,
-              ).toLocaleString(locale)}
+              {format(
+                Math.round(
+                  data.reduce((sum, item) => sum + item.value, 0) / data.length,
+                ),
+              )}
             </div>
             <div>
-              {t("max")}: {dataMax.toLocaleString(locale)}
+              {t("max")}: {format(dataMax)}
             </div>
           </div>
         )}

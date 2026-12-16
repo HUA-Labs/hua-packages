@@ -39,6 +39,12 @@ export { ArrowSquareRight } from './ArrowSquareRight';
 export { ArrowSquareUp } from './ArrowSquareUp';
 export { ArrowSwapHorizontal } from './ArrowSwapHorizontal';
 export { ArrowUp } from './ArrowUp';
+export { Bookmark2 } from './Bookmark2';
+export { Calendar } from './Calendar';
+export { Clock } from './Clock';
+export { DocumentText } from './DocumentText';
+export { Tag } from './Tag';
+export { ArrowUpRight } from './ArrowUpRight';
 export { ArrowUp1 } from './ArrowUp1';
 export { ArrowUp2 } from './ArrowUp2';
 export { ArrowUp3 } from './ArrowUp3';
@@ -371,6 +377,12 @@ import { ArrowSquareRight } from './ArrowSquareRight';
 import { ArrowSquareUp } from './ArrowSquareUp';
 import { ArrowSwapHorizontal } from './ArrowSwapHorizontal';
 import { ArrowUp } from './ArrowUp';
+import { Bookmark2 } from './Bookmark2';
+import { Calendar } from './Calendar';
+import { Clock } from './Clock';
+import { DocumentText } from './DocumentText';
+import { Tag } from './Tag';
+import { ArrowUpRight } from './ArrowUpRight';
 import { ArrowUp1 } from './ArrowUp1';
 import { ArrowUp2 } from './ArrowUp2';
 import { ArrowUp3 } from './ArrowUp3';
@@ -704,6 +716,12 @@ export const ICONSAX_BOLD_ICONS: Record<string, IconsaxBoldIcon> = {
   'ArrowSquareUp': ArrowSquareUp,
   'ArrowSwapHorizontal': ArrowSwapHorizontal,
   'ArrowUp': ArrowUp,
+  'Bookmark2': Bookmark2,
+  'Calendar': Calendar,
+  'Clock': Clock,
+  'DocumentText': DocumentText,
+  'Tag': Tag,
+  'ArrowUpRight': ArrowUpRight,
   'ArrowUp1': ArrowUp1,
   'ArrowUp2': ArrowUp2,
   'ArrowUp3': ArrowUp3,

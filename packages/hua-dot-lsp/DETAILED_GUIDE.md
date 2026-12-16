@@ -10,6 +10,16 @@ mission: M1082
 
 ## Supported environment and first run
 
+The install commands pin a reproducible baseline. Core 0.4.1 pairs with
+AOT 0.3.1, LSP 0.2.1 and MCP 0.3.1. The candidate set is Core 0.5.0, AOT 0.3.2, LSP 0.3.0 and MCP 0.3.2.
+Check availability before upgrading. Run
+`npm ls @hua-labs/dot @hua-labs/dot-aot @hua-labs/dot-lsp @hua-labs/dot-mcp`
+in each installation. Updating the app alone can leave tools resolving
+tokens with a different Core.
+Restart the editor server after upgrading. Check its initialize response.
+The 0.3.0 candidate suggests numeric factors such as `grow-3` and
+bracketed lengths like `basis-[120px]`. Verify the token in the app.
+
 Use Node.js `^24.22.3 || ^26.13.1` for this release. Run `node --version`
 in the process that will install or run the package.
 
@@ -419,7 +429,7 @@ file paths, so keep them private and do not attach raw logs without review.
 Update the Node executable used by the editor and update the project's installed
 `dot-lsp`. The `dot-lsp --stdio` launch remains valid; the server reports its
 installed version in the initialize response. The direct Core dependency
-moves from 0.3.0 to 0.4.0.
+moves from 0.3.0 to 0.4.1 in LSP 0.2.1.
 
 Pass JSON `initializationOptions.dot.projectConfig` when the project uses
 custom tokens or breakpoints. Configuration updates replace that snapshot.

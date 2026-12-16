@@ -7,7 +7,7 @@ import {
 
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
-import { formatRelativeTime } from "../../lib/utils";
+import { RelativeTime } from "./RelativeTime";
 import { Icon } from "../Icon";
 import type { IconName } from "../../lib/icons";
 
@@ -348,17 +348,7 @@ const ActivityItemRow: React.FC<ActivityItemRowProps> = ({
 
       {/* 타임스탬프 */}
       <p style={TIMESTAMP_STYLE}>
-        <time
-          dateTime={
-            item.timestamp instanceof Date
-              ? item.timestamp.toISOString()
-              : typeof item.timestamp === "string"
-                ? item.timestamp
-                : undefined
-          }
-        >
-          {formatRelativeTime(item.timestamp, locale)}
-        </time>
+        <RelativeTime timestamp={item.timestamp} locale={locale} />
       </p>
     </div>
   );

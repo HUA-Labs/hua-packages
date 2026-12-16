@@ -1,17 +1,61 @@
 "use client";
+import { TimelineRow, useTimelineDate } from "../TimelineRow";
+import { statusBadgeStyle } from "../badge-layout";
 import { dashboardLabels, type LabelOverrides } from "./dashboard-labels";
 
 import React from "react";
+import { webRecipeStyle } from "../web-recipe-style";
 import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
 import { Icon } from "../Icon";
 import type { IconName } from "../../lib/icons";
 import { DashboardEmptyState } from "./EmptyState";
 
+const frame = webRecipeStyle("settlement", { overflowWrap: "anywhere" }, [
+  [
+    " .hua-settlement-header",
+    { display: "flex", alignItems: "center", justifyContent: "space-between" },
+  ],
+  [" .hua-settlement-title", { margin: 0 }],
+  [" .hua-settlement-subtitle", { margin: 0 }],
+  [
+    " :is(.hua-settlement-title, .hua-settlement-item-title)",
+    {
+      fontSize: "0.875rem",
+      fontWeight: 600,
+      color: "var(--color-foreground, #0f172a)",
+    },
+  ],
+  [
+    " :is(.hua-settlement-subtitle, .hua-settlement-meta)",
+    { fontSize: "0.75rem", color: "#64748b" },
+  ],
+  // Icon renders a span in both SSR and hydrated output. Passing className
+  // directly to Icon would opt it out of its web recipe.
+  [
+    " :is(.hua-settlement-amount, .hua-settlement-date) > span",
+    { color: "#94a3b8" },
+  ],
+  [" .hua-settlement-list", { display: "flex", flexDirection: "column" }],
+  [" .hua-settlement-list > li", { position: "relative", display: "flex" }],
+  [" .hua-settlement-marker", { zIndex: 10, flexShrink: 0 }],
+  [" .hua-settlement-body", { flex: 1 }],
+  [
+    " .hua-settlement-heading",
+    { display: "flex", flexWrap: "wrap", alignItems: "center" },
+  ],
+  [" .hua-settlement-status", { padding: "0.125rem 0.5rem" }],
+  [" .hua-settlement-description", { marginBottom: 0 }],
+  [" .hua-settlement-facts", { display: "flex", flexWrap: "wrap" }],
+  [" .hua-settlement-amount", { display: "flex", alignItems: "center" }],
+  [" .hua-settlement-date", { display: "flex", alignItems: "center" }],
+  [
+    " .hua-settlement-list > li > div > [data-connector=vertical]",
+    { flex: 1, width: "1px" },
+  ],
+]);
+
 export type SettlementTimelineStatus =
-  | "pending"
-  | "processing"
-  | "completed"
-  | "failed";
+  "pending" | "processing" | "completed" | "failed";
 
 /**
  * 정산 타임라인 아이템 인터페이스 / SettlementTimelineItem interface
@@ -127,19 +171,6 @@ const formatAmount = (amount?: number, currency?: string, locale = "ko-KR") => {
   }
 };
 
-const formatDate = (value?: string | Date, locale = "ko-KR") => {
-  if (!value) return undefined;
-  const parsed = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(parsed.getTime())) return undefined;
-  return {
-    label: parsed.toLocaleString(locale, {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }),
-    iso: parsed.toISOString(),
-  };
-};
-
 /**
  * SettlementTimeline 컴포넌트
  *
@@ -183,6 +214,7 @@ const formatDate = (value?: string | Date, locale = "ko-KR") => {
  *
  * @param {SettlementTimelineProps} props - SettlementTimeline 컴포넌트의 props / SettlementTimeline component props
  * @returns {JSX.Element} SettlementTimeline 컴포넌트 / SettlementTimeline component
+ * @see Timeline from @hua-labs/ui/data for general steps without settlement copy or currency.
  */
 export const SettlementTimeline: React.FC<SettlementTimelineProps> = ({
   locale = "ko-KR",
@@ -193,232 +225,200 @@ export const SettlementTimeline: React.FC<SettlementTimelineProps> = ({
   emptyState,
   dot,
   style,
+  className,
   ...props
 }) => {
   const t = dashboardLabels(copy, locale, labels);
+  const timelineDate = useTimelineDate(locale);
   const hasItems = items.length > 0;
 
   return (
-    <div
-      style={mergeStyles(
-        {
-          ...resolveDot("rounded-xl p-4"),
-          border: "1px solid var(--color-border, #f1f5f9)",
-          backgroundColor: "var(--color-card, rgba(255,255,255,0.5))",
-        },
-        resolveDot(dot),
-        style,
-      )}
-      {...props}
-    >
+    <>
+      {frame.resource}
       <div
-        style={{
-          ...resolveDot("mb-4"),
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
+        className={[frame.id, className].filter(Boolean).join(" ")}
+        style={mergeStyles(
+          {
+            ...resolveDot("rounded-xl p-4"),
+            border: "1px solid var(--color-border, #f1f5f9)",
+            backgroundColor: "var(--color-card, rgba(255,255,255,0.5))",
+          },
+          resolveDot(dot),
+          style,
+        )}
+        {...props}
       >
-        <div>
-          <p
-            style={{
-              fontSize: "0.875rem",
-              fontWeight: 600,
-              color: "var(--color-foreground, #0f172a)",
-            }}
-          >
-            {t("title")}
-          </p>
-          <p style={{ fontSize: "0.75rem", color: "#64748b" }}>
-            {t("description")}
-          </p>
-        </div>
-      </div>
-
-      {!hasItems ? (
-        (emptyState ?? (
-          <DashboardEmptyState
-            icon="calendar-clock"
-            title={t("empty")}
-            description={t("emptyDescription")}
-            size="sm"
-          />
-        ))
-      ) : (
-        <ol
+        <div
+          className="hua-settlement-header"
           style={{
-            display: "flex",
-            flexDirection: "column",
-            ...resolveDot("gap-4"),
+            ...resolveDot("mb-4"),
           }}
-          role="list"
-          aria-label={t("title")}
         >
-          {items.map((item, index) => {
-            const statusConfig = STATUS_CONFIG[item.status];
-            const amount = formatAmount(
-              item.amount,
-              item.currency ?? defaultCurrency,
-              locale,
-            );
-            const date = formatDate(item.date, locale);
-            const isHighlighted = highlightedId === item.id;
-            const showConnector = index !== items.length - 1;
+          <div>
+            <p className="hua-settlement-title">{t("title")}</p>
+            <p className="hua-settlement-subtitle">{t("description")}</p>
+          </div>
+        </div>
 
-            const itemLabel = `${item.title}, ${t("status")}: ${t(item.status)}${amount ? `, ${t("amount")}: ${amount}` : ""}${date ? `, ${t("date")}: ${date.label}` : ""}`;
+        {!hasItems ? (
+          (emptyState ?? (
+            <DashboardEmptyState
+              icon="calendar"
+              title={t("empty")}
+              description={t("emptyDescription")}
+              size="sm"
+            />
+          ))
+        ) : (
+          <ol
+            className="hua-settlement-list"
+            style={{
+              ...resolveDot("gap-4"),
+            }}
+            role="list"
+            aria-label={t("title")}
+          >
+            {items.map((item, index) => {
+              const statusConfig = STATUS_CONFIG[item.status];
+              const amount = formatAmount(
+                item.amount,
+                item.currency ?? defaultCurrency,
+                locale,
+              );
+              const date = timelineDate(item.date);
+              const isHighlighted = highlightedId === item.id;
+              const showConnector = index !== items.length - 1;
 
-            return (
-              <li
-                key={item.id}
-                role="listitem"
-                aria-label={itemLabel}
-                style={{
-                  position: "relative",
-                  display: "flex",
-                  ...resolveDot("gap-4"),
-                }}
-              >
-                <div
+              const itemLabel = `${item.title}, ${t("status")}: ${t(item.status)}${amount ? `, ${t("amount")}: ${amount}` : ""}${date ? `, ${t("date")}: ${date.label}` : ""}`;
+
+              return (
+                <TimelineRow
+                  key={item.id}
+                  label={itemLabel}
                   style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
+                    ...resolveDot("gap-4"),
                   }}
-                >
-                  <span
-                    style={{
-                      zIndex: 10,
-                      ...resolveDot("h-3.5 w-3.5 rounded-full"),
-                      border: "2px solid",
-                      backgroundColor: statusConfig.dotColor,
-                      borderColor: statusConfig.dotColor,
-                      boxShadow: statusConfig.shadow,
-                      transform: isHighlighted ? "scale(1.1)" : undefined,
-                      flexShrink: 0,
-                    }}
-                    aria-label={`${t(item.status)} ${t("status")}`}
-                  />
-                  {showConnector && (
+                  marker={
                     <span
+                      className="hua-settlement-marker"
                       style={{
-                        ...resolveDot("mt-1"),
-                        flex: 1,
-                        width: "1px",
-                        backgroundColor: "var(--color-border, #e2e8f0)",
+                        ...resolveDot("h-3.5 w-3.5 rounded-full"),
+                        border: "2px solid",
+                        backgroundColor: statusConfig.dotColor,
+                        borderColor: statusConfig.dotColor,
+                        boxShadow: statusConfig.shadow,
+                        transform: isHighlighted ? "scale(1.1)" : undefined,
                       }}
-                      aria-hidden="true"
+                      aria-label={`${t(item.status)} ${t("status")}`}
                     />
-                  )}
-                </div>
+                  }
+                  connector={
+                    showConnector
+                      ? {
+                          ...resolveDot("mt-1"),
 
-                <div
-                  style={{
-                    flex: 1,
-                    ...resolveDot("rounded-xl p-4 mb-2"),
-                    border: isHighlighted ? "2px solid" : "1px solid",
-                    borderColor: statusConfig.borderColor,
-                    boxShadow: isHighlighted
-                      ? "0 1px 3px rgba(0,0,0,0.1)"
-                      : undefined,
-                  }}
+                          backgroundColor: "var(--color-border, #e2e8f0)",
+                        }
+                      : undefined
+                  }
                 >
                   <div
+                    className="hua-settlement-body"
                     style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      ...resolveDot("gap-2"),
+                      ...resolveDot("rounded-xl p-4 mb-2"),
+                      border: isHighlighted ? "2px solid" : "1px solid",
+                      borderColor: statusConfig.borderColor,
+                      boxShadow: isHighlighted
+                        ? "0 1px 3px rgba(0,0,0,0.1)"
+                        : undefined,
                     }}
                   >
-                    <span
+                    <div
+                      className="hua-settlement-heading"
                       style={{
-                        fontSize: "0.875rem",
-                        fontWeight: 600,
-                        color: "var(--color-foreground, #0f172a)",
+                        ...resolveDot("gap-2"),
                       }}
                     >
-                      {item.title}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: "0.75rem",
-                        fontWeight: 500,
-                        borderRadius: "9999px",
-                        padding: "0.125rem 0.5rem",
-                        color: statusConfig.textColor,
-                      }}
-                    >
-                      {t(item.status)}
-                    </span>
-                    {item.meta && (
-                      <span style={{ fontSize: "0.75rem", color: "#64748b" }}>
-                        {item.meta}
+                      <span className="hua-settlement-item-title">
+                        {item.title}
                       </span>
+                      <span
+                        className="hua-settlement-status"
+                        style={{
+                          ...statusBadgeStyle,
+
+                          color: statusConfig.textColor,
+                        }}
+                      >
+                        {t(item.status)}
+                      </span>
+                      {item.meta && (
+                        <span className="hua-settlement-meta">{item.meta}</span>
+                      )}
+                    </div>
+                    {item.description && (
+                      <p
+                        className="hua-settlement-description"
+                        style={{
+                          ...resolveDot("mt-1"),
+                          fontSize: "0.875rem",
+                          color: "#475569",
+                        }}
+                      >
+                        {item.description}
+                      </p>
                     )}
-                  </div>
-                  {item.description && (
-                    <p
+                    <div
+                      className="hua-settlement-facts"
                       style={{
-                        ...resolveDot("mt-1"),
-                        fontSize: "0.875rem",
-                        color: "#475569",
+                        ...resolveDot("mt-3 gap-4"),
+
+                        fontSize: "0.75rem",
+                        color: "#64748b",
                       }}
                     >
-                      {item.description}
-                    </p>
-                  )}
-                  <div
-                    style={{
-                      ...resolveDot("mt-3 gap-4"),
-                      display: "flex",
-                      flexWrap: "wrap",
-                      fontSize: "0.75rem",
-                      color: "#64748b",
-                    }}
-                  >
-                    {amount && (
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          ...resolveDot("gap-1"),
-                          fontSize: "0.875rem",
-                          color: "var(--color-foreground, #334155)",
-                        }}
-                      >
-                        <Icon
-                          name="wallet"
-                          dot="w-3.5 h-3.5"
-                          style={{ color: "#94a3b8" }}
-                        />
-                        {amount}
-                      </div>
-                    )}
-                    {date && (
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          ...resolveDot("gap-1"),
-                        }}
-                      >
-                        <Icon
-                          name="clock"
-                          dot="w-3.5 h-3.5"
-                          style={{ color: "#94a3b8" }}
-                          aria-hidden={true}
-                        />
-                        <time dateTime={date.iso}>{date.label}</time>
-                      </div>
-                    )}
+                      {amount && (
+                        <div
+                          className="hua-settlement-amount"
+                          style={{
+                            ...resolveDot("gap-1"),
+                            fontSize: "0.875rem",
+                            color: "var(--color-foreground, #334155)",
+                          }}
+                        >
+                          <Icon
+                            name="wallet"
+                            variant="inherit"
+                            dot="w-3.5 h-3.5"
+                          />
+                          {amount}
+                        </div>
+                      )}
+                      {date && (
+                        <div
+                          className="hua-settlement-date"
+                          style={{
+                            ...resolveDot("gap-1"),
+                          }}
+                        >
+                          <Icon
+                            name="clock"
+                            variant="inherit"
+                            dot="w-3.5 h-3.5"
+                            aria-hidden={true}
+                          />
+                          <time dateTime={date.iso}>{date.label}</time>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </div>
+                </TimelineRow>
+              );
+            })}
+          </ol>
+        )}
+      </div>
+    </>
   );
 };
 

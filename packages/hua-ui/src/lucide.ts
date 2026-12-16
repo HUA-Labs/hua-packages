@@ -6,30 +6,17 @@
  */
 
 import type { ComponentType } from "react";
-import * as LucideIcons from "lucide-react";
 
-import { ICON_CATALOG } from "./lib/icon-catalog";
+import { lucideIcons } from "./lib/lucide-icons.generated";
 import { registerLucideResolver } from "./lib/icon-providers";
 
 export type LucideIconComponent = ComponentType<Record<string, unknown>>;
 
-const approvedNames = [
-  ...new Set(
-    ICON_CATALOG.flatMap((record) =>
-      record.providers.lucide.component === null
-        ? []
-        : [record.providers.lucide.component],
-    ),
-  ),
-].sort();
-
-export const LUCIDE_ICON_NAMES = Object.freeze(approvedNames);
-const LUCIDE_ICON_NAME_SET = new Set<string>(LUCIDE_ICON_NAMES);
+export const LUCIDE_ICON_NAMES = Object.freeze(Object.keys(lucideIcons));
 
 export function getLucideIconSync(name: string): LucideIconComponent | null {
-  if (!LUCIDE_ICON_NAME_SET.has(name)) return null;
-  const candidate = LucideIcons[name as keyof typeof LucideIcons];
-  return (candidate as LucideIconComponent | undefined) ?? null;
+  if (!Object.prototype.hasOwnProperty.call(lucideIcons, name)) return null;
+  return lucideIcons[name as keyof typeof lucideIcons] as LucideIconComponent;
 }
 
 registerLucideResolver(getLucideIconSync);

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as sugar from "sugar-high";
-import { CodeBlock } from "../CodeBlock";
+import { CodeBlock, CodeBlockWrapProvider } from "../CodeBlock";
 
 vi.mock("sugar-high", async (importOriginal) => {
   const real = await importOriginal<typeof import("sugar-high")>();
@@ -23,6 +23,76 @@ afterEach(() => {
 });
 
 describe("CodeBlock compact public presentation", () => {
+  it("allows a localized region name without changing the filename", () => {
+    render(
+      <CodeBlock
+        variant="compact"
+        code="42"
+        filename="index.ts"
+        regionLabel="예시 코드"
+      />,
+    );
+    expect(screen.getByRole("region", { name: "예시 코드" })).toHaveAttribute(
+      "tabindex",
+      "0",
+    );
+    expect(screen.getByText("index.ts")).toBeInTheDocument();
+  });
+
+  it("toggles local wrapping without changing source numbering or clipboard bytes", async () => {
+    const code = "  first\r\n\tsecond  ";
+    const { container } = render(
+      <CodeBlock
+        variant="compact"
+        showWrapToggle
+        code={code}
+        startLine={8}
+        showLineNumbers
+      />,
+    );
+    const toggle = screen.getByRole("button", { name: "Wrap lines" });
+    const pre = container.querySelector("pre")!;
+    const initialPadding = pre.style.padding;
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(toggle);
+    expect(pre.style.whiteSpace).toBe("pre-wrap");
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(
+      Array.from(container.querySelectorAll("[data-hua-code-line]"), (row) =>
+        row.getAttribute("data-hua-code-line"),
+      ),
+    ).toEqual(["8", "9"]);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+    });
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(code);
+    fireEvent.click(toggle);
+    expect(pre.style.whiteSpace).toBe("pre");
+    expect(pre.style.padding).toBe(initialPadding);
+    expect(pre.style.paddingRight).toBe("16px");
+  });
+
+  it("honors shared wrapping, explicit overrides and controlled updates", () => {
+    const change = vi.fn();
+    const { container } = render(
+      <CodeBlockWrapProvider wrap onWrapChange={change} wrapLabel="줄바꿈">
+        <CodeBlock code="a" />
+        <CodeBlock code="b" wrap={false} />
+        <CodeBlock code="c" showWrapToggle={false} />
+      </CodeBlockWrapProvider>,
+    );
+    const toggle = screen.getByRole("button", { name: "줄바꿈" });
+    fireEvent.click(toggle);
+    expect(change).toHaveBeenCalledExactlyOnceWith(false);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(
+      Array.from(
+        container.querySelectorAll("pre"),
+        (pre) => pre.style.whiteSpace,
+      ),
+    ).toEqual(["pre-wrap", "pre", "pre-wrap"]);
+  });
+
   it("owns semantic, decoration-free geometry and a Phosphor 44px copy control", () => {
     const { container } = render(
       <CodeBlock

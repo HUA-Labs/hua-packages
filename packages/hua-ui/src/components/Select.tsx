@@ -73,7 +73,10 @@ export const selectVariantStyles = dotVariants({
 });
 
 /** Extra base styles per variant (can't be expressed as dot utilities) */
+const OPEN_EDGE = { borderColor: "var(--hua-select-open-edge, transparent)" };
 const VARIANT_EXTRAS: Record<string, CSSProperties> = {
+  filled: OPEN_EDGE,
+  ghost: OPEN_EDGE,
   glass: {
     ...createGlassStyle("light"),
     borderColor: "rgba(255, 255, 255, 0.3)",
@@ -251,9 +254,13 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       ariaInvalid === "spelling";
     const emittedAriaInvalid = error ? true : ariaInvalid;
 
-    const chevronRight = size === "sm" ? 8 : size === "lg" ? 14 : 12;
+    // Center the glyph in a square end cap, preserving space for larger icons.
+    const indicatorWidth = Math.max(
+      size === "sm" ? 32 : size === "lg" ? 48 : 40,
+      indicatorSize + 16,
+    );
     const paddingRight =
-      (size === "sm" ? 32 : size === "lg" ? 44 : 40) +
+      (size === "sm" ? 36 : size === "lg" ? 48 : 40) +
       Math.max(0, indicatorSize - 16);
 
     // Keep the legacy inline cascade for raw classes while allowing CSS rules
@@ -278,7 +285,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         } as CSSProperties,
         selectVariantStyles({ variant, size }) as CSSProperties,
         {
-          borderRadius: "var(--hua-select-open-radius, var(--radius-md, 6px))",
+          borderRadius: "var(--hua-select-open-radius, var(--radius-sm, 4px))",
         },
         VARIANT_EXTRAS[variant],
         hasLeftIcon ? { paddingLeft: "40px" } : undefined,
@@ -307,12 +314,11 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         }
       }
 
-      // A native top-layer picker is outside the trigger's box. Share the
-      // state color, but split its open focus edge across both surfaces.
+      // The open picker inherits the trigger border. Keep the extra keyboard
+      // focus ring only when closed or using the platform picker.
       if (isFocused && stateStyles.boxShadow) {
         stateStyles = {
           ...stateStyles,
-          "--hua-select-focus-color": stateStyles.borderColor,
           boxShadow: `var(--hua-select-open-shadow, ${stateStyles.boxShadow})`,
         } as CSSProperties;
       }
@@ -326,12 +332,6 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         }
       }
 
-      if (focus.pointer && (isInvalid || success)) {
-        stateStyles = {
-          ...stateStyles,
-          "--hua-select-focus-color": stateStyles.borderColor,
-        } as CSSProperties;
-      }
       return mergeStyles(
         base,
         focus.pointer ? { outline: "none" } : undefined,
@@ -375,7 +375,10 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           styleProp,
         );
     const chevronPosition: CSSProperties = {
-      right: `${chevronRight}px`,
+      right: 0,
+      width: `${indicatorWidth}px`,
+      justifyContent: "center",
+      alignItems: "center",
       transform: `translateY(-50%) rotate(var(--hua-select-chevron-rotation, ${isFocused || focus.pointer ? "180deg" : "0deg"}))`,
     };
 

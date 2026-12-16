@@ -74,8 +74,7 @@ describe("StatsPanel", () => {
 
   it("should show loading skeleton", () => {
     const { container } = render(<StatsPanel items={[]} loading columns={3} />);
-    // animate-pulse → { animation: 'pulse 2s...' } inline style — query by style attribute
-    const skeletons = container.querySelectorAll('[style*="pulse"]');
+    const skeletons = container.querySelectorAll("[data-hua-skeleton]");
     expect(skeletons.length).toBeGreaterThanOrEqual(3);
   });
 
@@ -95,7 +94,7 @@ describe("StatsPanel", () => {
 
   it("includes its existing breakpoint policy and instance column values in server markup", () => {
     const markup = renderToStaticMarkup(
-      <StatsPanel items={items} columns={3} />,
+      <StatsPanel items={[...items, ...items]} columns={3} />,
     );
     expect(markup).toContain("min-width: 1024px");
     expect(markup).toContain("min-width: 1280px");
@@ -120,4 +119,21 @@ describe("StatsPanel", () => {
     expect(markup).toContain("@keyframes hua-ui-skeleton-pulse");
     expect(markup).toContain("prefers-reduced-motion: reduce");
   });
+});
+
+it("uses panel width and populated tracks without changing values", () => {
+  const markup = renderToStaticMarkup(
+    <StatsPanel columns={4} items={[{ label: "Jobs", value: <b>001</b> }]} />,
+  );
+  expect(markup).toContain("container-name:hua-stats");
+  expect(markup).toContain(
+    "@container hua-stats (min-width: calc(24rem + 20px))",
+  );
+  expect(markup).toContain("--hua-ui-stats-panel-large-columns:1");
+  expect(markup).toContain("--hua-ui-stats-panel-columns:1");
+  expect(markup).toContain("<b>001</b>");
+  const loading = renderToStaticMarkup(
+    <StatsPanel loading columns={4} items={[]} />,
+  );
+  expect(loading).toContain("--hua-ui-stats-panel-columns:4");
 });

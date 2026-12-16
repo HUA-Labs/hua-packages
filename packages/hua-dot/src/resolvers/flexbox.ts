@@ -1,3 +1,4 @@
+import { parseArbitrary } from './utils';
 import type { StyleObject, DotConfig } from '../types';
 import {
   FLEX_DIRECTION,
@@ -60,17 +61,10 @@ export function resolveFlexbox(_prefix: string, value: string, _config: DotConfi
     }
     return {};
   }
-  // flex-shrink-0 → { flexShrink: '0' }, flex-shrink (bare) → { flexShrink: '1' }
-  if (_prefix === 'flex-shrink') {
-    if (value === '0') return { flexShrink: '0' };
-    if (value === '' || value === '1') return { flexShrink: '1' };
-    return {};
-  }
-  // flex-grow-0 → { flexGrow: '0' }, flex-grow (bare) → { flexGrow: '1' }
-  if (_prefix === 'flex-grow') {
-    if (value === '0') return { flexGrow: '0' };
-    if (value === '' || value === '1') return { flexGrow: '1' };
-    return {};
+  if (_prefix === 'grow' || _prefix === 'shrink' || _prefix === 'flex-grow' || _prefix === 'flex-shrink') {
+    const raw = value === '' ? '1' : /^\d+$/.test(value) ? value : /^\[(\d*\.\d+|\d+)\]$/.exec(value)?.[1];
+    if (!raw || !Number.isFinite(Number(raw))) return {};
+    return _prefix.endsWith('grow') ? { flexGrow: raw } : { flexShrink: raw };
   }
   if (_prefix === 'order') {
     if (ORDER_VALUES[value]) {
@@ -79,6 +73,8 @@ export function resolveFlexbox(_prefix: string, value: string, _config: DotConfi
     return {};
   }
   if (_prefix === 'basis') {
+    const arbitrary = parseArbitrary(value);
+    if (arbitrary) return { flexBasis: arbitrary };
     // Check keywords first
     if (FLEX_BASIS[value]) {
       return { flexBasis: FLEX_BASIS[value] };

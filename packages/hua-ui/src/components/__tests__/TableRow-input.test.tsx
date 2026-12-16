@@ -2,28 +2,34 @@ import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import {
-  TransactionsTable,
-  type TransactionRow,
-} from "../dashboard/TransactionsTable";
-const row: TransactionRow = {
-  id: "TX-1",
-  merchant: "Alpha",
-  amount: 100,
-  status: "approved",
-  date: "2026-01-01",
-};
-function mount(child: React.ReactNode, onRowClick = vi.fn()) {
-  render(
-    <TransactionsTable
-      rows={[row]}
-      columns={[{ key: "id", label: "ID", render: () => child }]}
-      onRowClick={onRowClick}
-      rowActionLabel={() => "Open record"}
-    />,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "../Table";
+function example(child: React.ReactNode, action?: () => void) {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>ID</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow onRowAction={action} aria-label="Open record">
+          <TableCell>{child}</TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
   );
-  return onRowClick;
 }
-describe("TransactionsTable descendant input ownership", () => {
+function mount(child: React.ReactNode, action = vi.fn()) {
+  render(example(child, action));
+  return action;
+}
+describe("TableRow descendant input ownership", () => {
   it("retains row Enter/Space and ordinary nested cell clicks", () => {
     const select = mount(<span>Plain cell</span>);
     const tr = screen.getByRole("row", { name: "Open record" });
@@ -35,7 +41,6 @@ describe("TransactionsTable descendant input ownership", () => {
     fireEvent.keyDown(tr, { key: " " });
     fireEvent.click(screen.getByText("Plain cell"));
     expect(select).toHaveBeenCalledTimes(3);
-    expect(select).toHaveBeenLastCalledWith(row);
   });
   it.each(["input", "textarea"])("does not cancel %s editing keys", (tag) => {
     const select = mount(React.createElement(tag, { "aria-label": "Editor" }));
@@ -77,7 +82,7 @@ describe("TransactionsTable descendant input ownership", () => {
     expect(select).not.toHaveBeenCalled();
   });
   it("leaves a static table without a row action or tab stop", () => {
-    const { container } = render(<TransactionsTable rows={[row]} />);
+    const { container } = render(example("Static"));
     const tr = container.querySelector("tbody tr")!;
     expect(tr).not.toHaveAttribute("tabindex");
     expect(tr).not.toHaveAttribute("role", "button");

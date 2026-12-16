@@ -122,6 +122,7 @@ describe("scroll component owner boundaries", () => {
     expect(bar).toHaveAttribute("aria-valuenow", "100");
   });
   it("composes top-click callback once and never submits the ancestor form", () => {
+    vi.stubGlobal("pageYOffset", 500);
     const scroll = vi.fn();
     vi.stubGlobal("scrollTo", scroll);
     const click = vi.fn();
@@ -131,16 +132,17 @@ describe("scroll component owner boundaries", () => {
         <ScrollToTop onClick={click} smooth={false} />
       </form>,
     );
-    fireEvent.click(screen.getByLabelText("Scroll to top"));
+    fireEvent.click(screen.getByRole("button", { name: "Scroll to top" }));
     expect(click).toHaveBeenCalledTimes(1);
     expect(scroll).toHaveBeenCalledExactlyOnceWith(0, 0);
     expect(submit).not.toHaveBeenCalled();
   });
   it("honors click cancellation before scrolling", () => {
+    vi.stubGlobal("pageYOffset", 500);
     const scroll = vi.fn();
     vi.stubGlobal("scrollTo", scroll);
     render(<ScrollToTop onClick={(event) => event.preventDefault()} />);
-    fireEvent.click(screen.getByLabelText("Scroll to top"));
+    fireEvent.click(screen.getByRole("button", { name: "Scroll to top" }));
     expect(scroll).not.toHaveBeenCalled();
   });
   it("excludes the visually hidden top control from Tab and accessible navigation", () => {

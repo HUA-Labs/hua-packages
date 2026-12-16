@@ -33,11 +33,11 @@ describe("edge cases — new coverage", () => {
       expect(dot("bg-[#ff0000]")).toEqual({ backgroundColor: "#ff0000" });
     });
 
-    it("text-[14px] → passes to color resolver (falls through)", () => {
-      // text-[arbitrary] is ambiguous: dot treats it as color, not fontSize
-      const result = dot("text-[14px]");
-      // Either color (fall-through behavior) or no-op — just verify no crash
-      expect(result).toBeDefined();
+    it("keeps arbitrary font size separate from color", () => {
+      expect(dot("text-[#29251f] text-[14px]")).toEqual({
+        color: "#29251f",
+        fontSize: "14px",
+      });
     });
 
     it("m-[calc(100%-20px)] → margin: calc(100%-20px)", () => {

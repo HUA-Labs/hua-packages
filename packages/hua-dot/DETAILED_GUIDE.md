@@ -2,6 +2,14 @@
 
 ## Supported environment and first run
 
+The install commands pin a reproducible baseline. Core 0.4.1 pairs with
+AOT 0.3.1, LSP 0.2.1 and MCP 0.3.1. The candidate set is Core 0.5.0, AOT 0.3.2, LSP 0.3.0 and MCP 0.3.2.
+Check availability before upgrading. Run
+`npm ls @hua-labs/dot @hua-labs/dot-aot @hua-labs/dot-lsp @hua-labs/dot-mcp`
+in each installation. Updating the app alone can leave tools resolving
+tokens with a different Core.
+Use the local dot-codegen binary from the same Core as the runtime.
+
 Use Node.js `^24.22.3 || ^26.13.1` for this release. Run `node --version`
 in the process that will install or run the package.
 
@@ -772,8 +780,10 @@ as a whole by these two scalar consumers; they are not reduced to a numeric
 prefix. Web CSS still receives the original value. This is not full CSS grammar,
 layout-dependent gap resolution, inherited em or arbitrary cascade validation.
 
-Flutter currently ignores gap properties, and Swift/Compose emitters do not
-consume IR gap fields; this change does not add a renderer or widget layout.
+Core 0.4.1 omits Flutter layout gaps and generated stack spacing.
+The 0.5.0 candidate exposes absolute gaps for the Flutter host and generated
+SwiftUI and Compose parents. Apply each gap once in the parent.
+See [parent spacing](./README.md#parent-spacing).
 Native/IR data and browser computed styles are separate from RN/Flutter/device
 geometry, target compiler, RTL or physical accessibility acceptance.
 
@@ -814,9 +824,9 @@ is unchanged and does not imply device support.
 The existing native conversion convention treats both rem and em as multiples
 of `remBase`; this is **not** browser-relative em inheritance. Percentage leading
 has the bounded conversion described below. `calc()`, inherited/font-metric-dependent
-line heights and device rendering are not covered by this numeric contract. Swift retains its existing approximate
-`lineSpacing` translation for multipliers above 1; Compose currently does not
-emit IR line height. Correct recipe/IR numbers do not certify a device layout.
+line heights and device rendering are not covered by this numeric contract. In the 0.5.0 candidate, Swift uses exact absolute leading with Swift 6.2
+and a matching Apple 26 SDK and runtime. Earlier environments approximate
+positive extra spacing. Compose uses sp for absolute and em for relative leading. Correct recipe/IR numbers do not certify a device layout.
 
 #### Unitless leading spellings
 
@@ -1365,7 +1375,7 @@ import { createDotConfig } from "@hua-labs/dot";
 
 // Configure once before accepting requests; configuration is process-global.
 createDotConfig({ theme: { spacing: { "18": "72px" } } });
-// Keep for older/public installs; #3168 retains this as a cache/emission reset.
+// Keep for 0.3.0. In 0.4.1 this resets caches and emission state.
 syncClassConfig();
 
 const { result: className, css } = await dotRunInScopeAsync(async () => {
@@ -1826,17 +1836,17 @@ const result = codegen(definitions, new SwiftEmitter(), {
 // Write result.content to result.fileName, then compile it with your target SDK.
 ```
 
-Equivalent installed CLI (JSON input is recommended):
+From the project where you installed Dot, save the style definitions in `styles.json` and run the local CLI:
 
 ```sh
-dot-codegen --target swift --input styles.json --output Generated --module DotStyles
+npm exec -- dot-codegen --target swift --input styles.json --output Generated --module DotStyles
 swiftc -typecheck Generated/DotStyles.swift
-dot-codegen --target compose --input styles.json --output Generated
+npm exec -- dot-codegen --target compose --input styles.json --output Generated
 ```
 
 Options: `--target/-t` is `swift` or `compose`; `--input/-i` is required;
 `--output/-o` defaults to the current directory; `--module/-m` defaults to
-`DotStyles`; `--rem-base` defaults to16; `--watch/-w` watches the input with a
+`DotStyles`; `--rem-base` defaults to 16; `--watch/-w` watches the input with a
 100ms debounce. `--help/-h` prints usage. Existing output is overwritten on
 generation; use an owned output directory. Missing input, unsupported extension
 or target, invalid JSON and nonpositive rem-base fail. Empty extraction emits no
@@ -1857,6 +1867,10 @@ Input boundaries:
   tokens and uses the supplied emitter's target. Align the options and emitter.
   `StubEmitter` is diagnostic IR text, not compilable native source.
 
+The following mappings describe the 0.5.0 candidate. Compare the
+[card example](./README.md#one-card-five-outputs) before replacing old files.
+Core 0.4.1 omits the generated width cap and flex child helpers.
+
 Swift output uses complete `EdgeInsets`, fixed `.frame(width:height:)` followed
 by a separate flexible `.frame(minWidth:maxWidth:minHeight:maxHeight:)`, and
 `.fontWeight` when no size is supplied. That order is a SwiftUI mapping, not a
@@ -1864,7 +1878,7 @@ claim of identical CSS min/max layout in all parent contexts. Weight-only styles
 keep inherited sizing instead of inventing a font size.
 
 Codegen is a bounded mapping: it does not implement every resolver/IR property.
-For example, Swift currently does not generate layout containers, positioning,
+For example, Swift supports single-line forward stacks but omits positioning,
 margin, gradients, per-corner radii or font-family loading; border sides are
 simplified, shadow spread/inset and line-height are approximate. Supply concrete
 colors; CSS variables need application-side resolution, not `Color(hex: var(...))`.
@@ -2096,9 +2110,7 @@ remBase option is still separate from token configuration.
 
 This is conversion data, not inherited CSS font metrics, negative/nonfinite input
 validation, full percentage/expression grammar or target/device rendering.
-Swift retains approximate additional lineSpacing for multipliers above1;
-Compose still does not emit IR line height. Unchanged compiler/device matrices
-are not implied. DS001 semantic density/font policy remains application-owned.
+See [generated text styles](./README.md#text-styles-and-limits-in-generated-swiftui-and-compose-code) for the 0.5.0 candidate. DS001 semantic density/font policy remains application-owned.
 
 ## Upgrade from 0.3.0
 

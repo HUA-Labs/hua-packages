@@ -17,27 +17,26 @@ optional DnD peers are needed when that entry is bundled. Do not import internal
 | Public entry                      | Exports covered here                                                                                                           |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `@hua-labs/ui/data`               | StatCard, QuickActionCard, MetricCard, SummaryCard, ProgressCard, ProfileCard, MembershipBadge, ActivityFeed, NotificationCard |
-| `@hua-labs/ui/data`               | DashboardGrid, StatsPanel, SectionHeader, BarChart, MiniBarChart, TrendChart, YearlyHeatmap                                    |
-| `@hua-labs/ui/data`               | DataTable, DetailDrawer, BreakdownCard, EntityList, SettlementTimeline                                                         |
+| `@hua-labs/ui/data`               | DashboardGrid, StatsPanel, SectionHeader, BarChart, PieChart, MiniBarChart, TrendChart, YearlyHeatmap                                    |
+| `@hua-labs/ui/data`               | Table, DetailDrawer, TransactionDetailDrawer, BreakdownCard, EntityList, SettlementTimeline                                                         |
 | `@hua-labs/ui/interactive`        | Toolbar                                                                                                                        |
 | `@hua-labs/ui/navigation`         | Sidebar                                                                                                                        |
 | `@hua-labs/ui/feedback`           | EmptyState                                                                                                                     |
 | `@hua-labs/ui/interactive/kanban` | Kanban and its compound components; see the [Kanban guide](kanban/README.md)                                                   |
 
-DataTable, DetailDrawer, BreakdownCard, EntityList, Toolbar, Sidebar and EmptyState
-are aliases, not new generic implementations. The compatibility names are
-TransactionsTable, TransactionDetailDrawer, RoutingBreakdownCard, MerchantList,
-DashboardToolbar, DashboardSidebar and DashboardEmptyState. DataTable still
-requires `TransactionRow` and predefined column keys; EntityList still calls
-`onMerchantSelect`. Import the public types from the same split entry (for example
-`DataTableProps`, `TransactionRow`, `SidebarProps`, `SidebarSection`, `ToolbarProps`).
+Use Table for shared tabular layouts and EntityList for typed records and selection.
+Use DetailDrawer with a title and children for generic content. For the 3.x
+DetailDrawer props, use TransactionDetailDrawer from the same data entry.
+BreakdownCard, Toolbar, Sidebar and EmptyState retain the compatibility
+names RoutingBreakdownCard, DashboardToolbar,
+DashboardSidebar and DashboardEmptyState.
 
 ## Table, explicit actions and controlled detail
 
 This complete example owns its data and selection. `onRefresh` is a notification,
 not an HTTP client; the application owns fetching, authorization, errors and
 cancellation. No router or backend is assumed. The table action is available by
-click or Enter/Space on the row. DetailDrawer is controlled by `open` and
+click or Enter/Space on the row. TransactionDetailDrawer is controlled by `open` and
 `onClose`; it does not fetch transaction data or open itself.
 
 <!-- example:ledger -->
@@ -47,27 +46,27 @@ click or Enter/Space on the row. DetailDrawer is controlled by `open` and
 
 import { useState } from "react";
 import {
-  DataTable,
-  DetailDrawer,
-  type TransactionRow,
+  Table, TableCaption, TableHead, TableBody, TableHeader, TableRow, TableCell,
+  TransactionDetailDrawer,
+  type TransactionDetail,
 } from "@hua-labs/ui/data";
 import { Toolbar } from "@hua-labs/ui/interactive";
 import { EmptyState } from "@hua-labs/ui/feedback";
 
-const initialRows: TransactionRow[] = [
+const initialRows: TransactionDetail[] = [
   {
     id: "TX-1",
     merchant: "Sample shop",
     amount: 1200,
     currency: "KRW",
     status: "approved",
-    date: "2026-10-01T00:00:00.000Z",
+    createdAt: "2026-10-01T00:00:00.000Z",
   },
 ];
 
 export function DashboardLedger() {
   const [rows, setRows] = useState(initialRows);
-  const [selected, setSelected] = useState<TransactionRow>();
+  const [selected, setSelected] = useState<TransactionDetail>();
   const [refreshes, setRefreshes] = useState(0);
   return (
     <section aria-label="Sample ledger">
@@ -80,19 +79,26 @@ export function DashboardLedger() {
           { label: "Restore rows", onClick: () => setRows(initialRows) },
         ]}
       />
-      <DataTable
-        rows={rows}
-        caption="Sample transactions"
-        columns={[
-          { key: "id", label: "ID" },
-          { key: "merchant", label: "Merchant" },
-          { key: "amount", label: "Amount" },
-        ]}
-        onRowClick={setSelected}
-        rowActionLabel={(row) => `Open ${row.id}`}
-        emptyState={<EmptyState title="No transactions" size="sm" />}
-      />
-      <DetailDrawer
+      <Table>
+        <TableCaption>Sample transactions</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead>ID</TableHead>
+            <TableHead>Merchant</TableHead>
+            <TableHead style={{ textAlign: "right" }}>Amount</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.length ? rows.map((row) => (
+            <TableRow key={row.id} aria-label={`Open ${row.id}`} onRowAction={() => setSelected(row)}>
+              <TableCell>{row.id}</TableCell>
+              <TableCell>{row.merchant}</TableCell>
+              <TableCell style={{ textAlign: "right" }}>{row.amount}</TableCell>
+            </TableRow>
+          )) : <TableRow><TableCell colSpan={3}><EmptyState title="No transactions" size="sm" /></TableCell></TableRow>}
+        </TableBody>
+      </Table>
+      <TransactionDetailDrawer
         open={selected !== undefined}
         onClose={() => setSelected(undefined)}
         transaction={selected}
@@ -108,34 +114,39 @@ export function DashboardLedger() {
 }
 ```
 
-- `isLoading` belongs to DataTable; `loading` belongs to DetailDrawer. Neither is
-  an error state. Use `emptyState`, `filters`, `footer`, `summary`, `actions` and
-  application-owned error messages where appropriate.
-- Table formatters include `amountFormatter`, `methodFormatter`, `dateFormatter`
-  and `statusRenderer`. `columns[].render` overrides a selected cell. There is no
-  built-in pagination, sorting, fetch or arbitrary generic row schema.
-- DetailDrawer retains transaction-specific labels and optional `metadata`,
+- The app owns rows, formatting, filters, loading and empty states. Render cell
+  values as children of TableCell. Pass `loading` to TransactionDetailDrawer while fetching.
+- TransactionDetailDrawer retains transaction-specific labels and optional `metadata`,
   `settlement`, `fees` and `events`. It is not an arbitrary resource inspector.
   The landed PR2604 preset connects its visible title to the dialog's
   instance-local accessible name, including empty/loading states. Explicit
   `aria-label`/`aria-labelledby` remain caller-owned overrides. The earlier
   unnamed-dialog observation is historical; successful open/close and naming
   evidence are not full accessibility acceptance of this preset.
-- Clickable DataTable rows retain native row/cell semantics, their existing Tab
-  stop and Enter/Space shortcut. `rowActionLabel`/`rowActionHint` name and describe
-  that row; it is no longer exposed as `role="button"`. Cell controls keep their
-  own activation. Use a native `type="button"` with its own handler in a custom
-  cell when a separately announced button action is needed. Physical screen
-  readers and a full grid keyboard model remain unverified.
+- TableRow accepts `onRowAction`. Use `aria-label` and `aria-describedby` for
+  action names and instructions. Nested controls keep their own activation.
 
 ## EntityList item and percentage contract
 
-`EntityList` (`MerchantList` in the compatibility entry) exposes a list of
-`listitem` wrappers, each containing its existing native `type="button"` card.
-The button remains disabled without `onMerchantSelect`; loading and empty states
-retain their existing behavior. Selectors targeting a list's direct button
-children must account for the item wrapper. Button labels and keyboard activation
-remain separate from list structure; this is not a listbox selection model.
+Import `EntityList` from `@hua-labs/ui/data`. Only `id` and `name` are required.
+Each list item contains one non-submit button. Without a selection callback it
+is disabled. Use non-interactive metadata. Loading and empty states replace the list.
+
+```tsx
+import { EntityList } from "@hua-labs/ui/data";
+
+const projects = [
+  { id: "docs", name: "Docs", description: "Open issues", value: 0, slug: "docs" },
+] as const;
+
+export function Projects() {
+  return <EntityList items={projects} onItemSelect={item => console.log(item.slug)} />;
+}
+```
+
+Explicit `description` and `value` replace the category/region line and formatted
+volume respectively. The legacy dashboard entry also exposes `MerchantList`.
+`onItemSelect` supersedes `onMerchantSelect` when both are provided.
 
 `approvalRate` is a percentage value: `98.5` renders `98.5%`, and `0` renders
 `0.0%`. The formatter rounds to one decimal without ratio conversion, clamping
@@ -146,6 +157,33 @@ examples are preserved. Nested interactive metadata and physical AT need separat
 validation.
 
 ## Data visualization with a textual alternative
+
+In this source candidate, import `BarChart` and `PieChart` from
+`@hua-labs/ui/data`. Both accept the same array of labeled values. Use bars
+to compare quantities and a pie for nonnegative parts of a whole.
+
+```tsx
+import { BarChart, PieChart } from "@hua-labs/ui/data";
+
+export function Traffic() {
+  const data = [{ label: "Search", value: 42 }, { label: "Direct", value: 58 }];
+  return <>
+    <BarChart title="Visits" data={data} locale="en" />
+    <PieChart title="Traffic mix" data={data} donut locale="en" />
+  </>;
+}
+```
+
+The bar defaults are now neutral and solid. Tap a column or focus the chart
+and use the left and right arrows to inspect values. The selected value appears below the plot so neighboring values stay visible.
+Escape clears the selection. Use `maxBarWidth={12}` on BarChart or MiniBarChart
+to cap the painted width at 12px without shrinking the interaction area.
+Defaults are 48px and 56px respectively. Narrow columns still fit the available width.
+Use a pie legend button to select a slice and press again to clear it.
+The pie ignores negative and nonfinite values and shows an empty state for
+a zero total. In donut mode, innerRadius is a percentage from 0 to 90.
+Keep the legend visible for keyboard interaction. These additions require
+the updated package. The 3.1.0 entry does not include PieChart.
 
 Supply finite numbers and matching category/series lengths. BarChart takes
 `{ label, value }[]`; TrendChart takes `series` and `categories`; MiniBarChart takes
@@ -238,7 +276,7 @@ shared automatically across every card.
 | ActivityFeed       | `items: ActivityItem[]` (id, title, timestamp); optional description/badge/metadata/action; maxItems, onViewAll, emptyState | [ActivityFeedProps](ActivityFeed.tsx)                 |
 | NotificationCard   | `items: NotificationItem[]` (id, title, message, timestamp); optional type/action/link; maxItems, showCount, emptyState     | [NotificationCardProps](NotificationCard.tsx)         |
 | BreakdownCard      | `segments: BreakdownSegment[]` (id, label, value); highlightId, formatter, totals, emptyState                               | [RoutingBreakdownCardProps](RoutingBreakdownCard.tsx) |
-| EntityList         | `items: EntityListItem[]` (id, name); onMerchantSelect, isLoading, filters, emptyState                                      | [MerchantListProps](MerchantList.tsx)                 |
+| EntityList         | `items: EntityListItem[]` (id, name); onItemSelect, isLoading, filters, emptyState                                      | [EntityListProps](EntityList.tsx)                 |
 | SettlementTimeline | `items: SettlementTimelineItem[]` (id, title, status); highlightedId, optional amount/date/meta, emptyState                 | [SettlementTimelineProps](SettlementTimeline.tsx)     |
 | StatsPanel         | `items: StatsPanelItem[]` (label, value); columns, title, loading                                                           | [StatsPanelProps](../StatsPanel.tsx)                  |
 | SectionHeader      | `title`; description, action                                                                                                | [SectionHeaderProps](../SectionHeader.tsx)            |

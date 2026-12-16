@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  controlLabels,
+  type LabelOverrides,
+  isEnglish,
+} from "./control-labels";
 import React, { useState, useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
 import { IconWithServerFallback } from "./Icon/Icon";
@@ -224,6 +229,13 @@ const PageButton = React.memo(function PageButton({
 // PaginationProps
 // ---------------------------------------------------------------------------
 
+const controlCopy = {
+  first: ["첫 페이지로 이동", "Go to first page"],
+  previous: ["이전 페이지로 이동", "Go to previous page"],
+  next: ["다음 페이지로 이동", "Go to next page"],
+  last: ["마지막 페이지로 이동", "Go to last page"],
+} as const;
+
 /**
  * Pagination 컴포넌트의 props / Pagination component props
  * @typedef {Object} PaginationProps
@@ -241,6 +253,10 @@ const PageButton = React.memo(function PageButton({
  * @property {React.CSSProperties} [style] - Inline style overrides
  */
 export interface PaginationProps extends React.HTMLAttributes<HTMLDivElement> {
+  locale?: string;
+  labels?: LabelOverrides<typeof controlCopy> & {
+    page?: (page: number) => string;
+  };
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
@@ -299,6 +315,8 @@ const Pagination = React.forwardRef<HTMLDivElement, PaginationProps>(
     {
       dot: dotProp,
       style,
+      locale = "ko-KR",
+      labels,
       className,
       currentPage,
       totalPages,
@@ -313,8 +331,9 @@ const Pagination = React.forwardRef<HTMLDivElement, PaginationProps>(
     },
     ref,
   ) => {
-    const getVisiblePages = (): (number | string)[] => {
-      const pages: (number | string)[] = [];
+    const label = controlLabels(controlCopy, locale, labels);
+    const getVisiblePages = (): (number | "...")[] => {
+      const pages: (number | "...")[] = [];
       const halfVisible = Math.floor(maxVisiblePages / 2);
 
       let start = Math.max(1, currentPage - halfVisible);
@@ -387,7 +406,7 @@ const Pagination = React.forwardRef<HTMLDivElement, PaginationProps>(
               variant={variant}
               size={size}
               shape={shape}
-              aria-label="첫 페이지로 이동"
+              aria-label={label("first")}
             >
               <IconWithServerFallback name="arrowLeft" size={16} aria-hidden />
             </PageButton>
@@ -400,7 +419,7 @@ const Pagination = React.forwardRef<HTMLDivElement, PaginationProps>(
               variant={variant}
               size={size}
               shape={shape}
-              aria-label="이전 페이지로 이동"
+              aria-label={label("previous")}
             >
               <IconWithServerFallback
                 name="chevronLeft"
@@ -425,12 +444,17 @@ const Pagination = React.forwardRef<HTMLDivElement, PaginationProps>(
                 </span>
               ) : (
                 <PageButton
-                  onClick={() => handlePageClick(page as number)}
+                  onClick={() => handlePageClick(page)}
                   isActive={page === currentPage}
                   variant={variant}
                   size={size}
                   shape={shape}
-                  aria-label={`${page}페이지로 이동`}
+                  aria-label={
+                    labels?.page?.(page) ??
+                    (isEnglish(locale)
+                      ? `Go to page ${page}`
+                      : `${page}페이지로 이동`)
+                  }
                   aria-current={page === currentPage ? "page" : undefined}
                 >
                   {page}
@@ -446,7 +470,7 @@ const Pagination = React.forwardRef<HTMLDivElement, PaginationProps>(
               variant={variant}
               size={size}
               shape={shape}
-              aria-label="다음 페이지로 이동"
+              aria-label={label("next")}
             >
               <IconWithServerFallback
                 name="chevronRight"
@@ -463,7 +487,7 @@ const Pagination = React.forwardRef<HTMLDivElement, PaginationProps>(
               variant={variant}
               size={size}
               shape={shape}
-              aria-label="마지막 페이지로 이동"
+              aria-label={label("last")}
             >
               <IconWithServerFallback name="arrowRight" size={16} aria-hidden />
             </PageButton>

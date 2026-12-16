@@ -30,6 +30,8 @@ export function resolveLayout(value: string): StyleObject {
     case 'lowercase': return { textTransform: 'lowercase' };
     case 'capitalize': return { textTransform: 'capitalize' };
     case 'normal-case': return { textTransform: 'none' };
+    case 'box-border': return { boxSizing: 'border-box' };
+    case 'box-content': return { boxSizing: 'content-box' };
     // Overflow standalone
     case 'overflow-hidden': return { overflow: 'hidden' };
     case 'overflow-auto': return { overflow: 'auto' };

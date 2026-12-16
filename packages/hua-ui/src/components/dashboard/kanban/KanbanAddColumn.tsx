@@ -1,4 +1,6 @@
 "use client";
+import { webRecipeStyle } from "../../web-recipe-style";
+import { getDotConfigVersion } from "@hua-labs/dot";
 
 import React, { useState, useRef, useEffect } from "react";
 import { mergeStyles, resolveDot } from "../../../hooks/useDotMap";
@@ -23,6 +25,7 @@ export const KanbanAddColumn = React.forwardRef<
       placeholder = "컬럼 제목 입력...",
       dot,
       style,
+      className,
       ...props
     },
     ref,
@@ -80,7 +83,7 @@ export const KanbanAddColumn = React.forwardRef<
     };
 
     // Variant base styles
-    const variantBaseStyle: React.CSSProperties = (() => {
+    const variantBaseStyle: React.CSSProperties = React.useMemo(() => {
       switch (variant) {
         case "gradient":
           return {
@@ -99,30 +102,47 @@ export const KanbanAddColumn = React.forwardRef<
             backgroundColor: "var(--color-muted, rgba(243,244,246,0.5))",
           };
       }
-    })();
+    }, [variant]);
 
-    // Adding form
-    if (isAdding) {
-      return (
-        <div
-          ref={ref}
-          style={mergeStyles(
-            { flexShrink: 0, ...resolveDot("rounded-xl p-3") },
-            variantBaseStyle,
-            resolveDot(dot),
-            style,
-          )}
-          {...props}
-        >
-          <input
-            ref={inputRef}
-            type="text"
-            aria-label={placeholder}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={placeholder}
-            style={{
+    const version = getDotConfigVersion();
+    const sheet = React.useMemo(
+      () =>
+        webRecipeStyle("kanban-add-column", { flexShrink: 0 }, [
+          [
+            ".kb-form",
+            { ...resolveDot("rounded-xl p-3"), ...variantBaseStyle },
+          ],
+          [
+            ".kb-trigger",
+            {
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              ...resolveDot("gap-3 rounded-xl"),
+              border: "2px dashed var(--color-border, #d1d5db)",
+              color: "var(--color-muted-foreground, #9ca3af)",
+              background: "none",
+              cursor: "pointer",
+              transition: "all 200ms",
+              minHeight: "300px",
+            },
+          ],
+          [
+            " .kb-plus",
+            {
+              ...resolveDot("w-12 h-12 rounded-full"),
+              border: "2px dashed currentColor",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              transition: "all 200ms",
+            },
+          ],
+          [" .kb-label", { fontSize: "0.875rem", fontWeight: 500 }],
+          [
+            " .kb-new-title",
+            {
               width: "100%",
               ...resolveDot("px-3 py-2 rounded-lg"),
               fontSize: "0.875rem",
@@ -131,56 +151,88 @@ export const KanbanAddColumn = React.forwardRef<
               outline: "none",
               color: "var(--color-card-foreground, #1f2937)",
               boxSizing: "border-box",
-            }}
-          />
-          <div
-            style={{
+            },
+          ],
+          [
+            " .kb-buttons",
+            {
               display: "flex",
               alignItems: "center",
               justifyContent: "flex-end",
               ...resolveDot("gap-2 mt-3"),
-            }}
-          >
-            <button
-              type="button"
-              onClick={handleCancel}
-              style={{
-                ...resolveDot("px-3 py-1.5"),
-                fontSize: "0.875rem",
-                color: "var(--color-muted-foreground, #6b7280)",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-              }}
-            >
+            },
+          ],
+          [
+            " .kb-cancel",
+            {
+              ...resolveDot("px-3 py-1.5"),
+              fontSize: "0.875rem",
+              color: "var(--color-muted-foreground, #6b7280)",
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+            },
+          ],
+          [
+            " .kb-submit",
+            {
+              ...resolveDot("px-4 py-1.5 rounded-lg"),
+              fontSize: "0.875rem",
+              fontWeight: 500,
+              border: "none",
+            },
+          ],
+          [
+            " .kb-submit:enabled",
+            {
+              backgroundColor: "var(--color-primary, #6366f1)",
+              color: "var(--color-primary-foreground, #ffffff)",
+              cursor: "pointer",
+              transition: "background-color 150ms",
+            },
+          ],
+          [
+            " .kb-submit:disabled",
+            {
+              backgroundColor: "var(--color-muted, #e5e7eb)",
+              color: "var(--color-muted-foreground, #9ca3af)",
+              cursor: "not-allowed",
+            },
+          ],
+        ]),
+      // resolveDot reads mutable configuration outside React.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [version, variantBaseStyle],
+    );
+    // Adding form
+    if (isAdding) {
+      return (
+        <div
+          ref={ref}
+          className={[sheet.id, "kb-form", className].filter(Boolean).join(" ")}
+          style={mergeStyles(resolveDot(dot), style)}
+          {...props}
+        >
+          {sheet.resource}
+          <input
+            ref={inputRef}
+            type="text"
+            aria-label={placeholder}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={placeholder}
+            className="kb-new-title"
+          />
+          <div className="kb-buttons">
+            <button type="button" onClick={handleCancel} className="kb-cancel">
               취소
             </button>
             <button
               type="button"
               onClick={handleSubmit}
               disabled={!title.trim()}
-              style={
-                title.trim()
-                  ? {
-                      ...resolveDot("px-4 py-1.5 rounded-lg"),
-                      fontSize: "0.875rem",
-                      fontWeight: 500,
-                      backgroundColor: "var(--color-primary, #6366f1)",
-                      color: "var(--color-primary-foreground, #ffffff)",
-                      border: "none",
-                      cursor: "pointer",
-                      transition: "background-color 150ms",
-                    }
-                  : {
-                      ...resolveDot("px-4 py-1.5 rounded-lg"),
-                      fontSize: "0.875rem",
-                      fontWeight: 500,
-                      backgroundColor: "var(--color-muted, #e5e7eb)",
-                      color: "var(--color-muted-foreground, #9ca3af)",
-                      border: "none",
-                      cursor: "not-allowed",
-                    }
-              }
+              className="kb-submit"
             >
               추가
             </button>
@@ -195,41 +247,17 @@ export const KanbanAddColumn = React.forwardRef<
         ref={ref as React.Ref<HTMLButtonElement>}
         type="button"
         onClick={handleStartAdding}
-        style={mergeStyles(
-          {
-            flexShrink: 0,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            ...resolveDot("gap-3 rounded-xl"),
-            border: "2px dashed var(--color-border, #d1d5db)",
-            color: "var(--color-muted-foreground, #9ca3af)",
-            background: "none",
-            cursor: "pointer",
-            transition: "all 200ms",
-            minHeight: 300,
-          },
-          resolveDot(dot),
-          style,
-        )}
+        className={[sheet.id, "kb-trigger", className]
+          .filter(Boolean)
+          .join(" ")}
+        style={mergeStyles(resolveDot(dot), style)}
         {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
       >
-        <div
-          style={{
-            ...resolveDot("w-12 h-12 rounded-full"),
-            border: "2px dashed currentColor",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            transition: "all 200ms",
-          }}
-        >
+        {sheet.resource}
+        <div className="kb-plus">
           <Icon name="add" size={24} />
         </div>
-        <span style={{ fontSize: "0.875rem", fontWeight: 500 }}>
-          새 컬럼 추가
-        </span>
+        <span className="kb-label">새 컬럼 추가</span>
       </button>
     );
   },

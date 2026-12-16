@@ -714,3 +714,31 @@ describe("SDUIRenderer V1 ingestion", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe("SDUI root identity", () => {
+  it.each(["id", "key"] as const)(
+    "resets only a replaced %s subtree",
+    (field) => {
+      const view = (identity: string) => {
+        const input = { type: "Input", props: { defaultValue: identity } };
+        const schema =
+          field === "id"
+            ? {
+                type: "Box",
+                id: identity,
+                children: [{ ...input, id: "name" }],
+              }
+            : { type: "Box", key: identity, children: [input] };
+        return <SDUIRenderer schema={schema} />;
+      };
+      const { rerender } = render(view("first"));
+      const input = screen.getByRole("textbox");
+      fireEvent.change(input, { target: { value: "draft" } });
+      rerender(view("first"));
+      expect(screen.getByRole("textbox")).toBe(input);
+      expect(input).toHaveValue("draft");
+      rerender(view("second"));
+      expect(screen.getByRole("textbox")).toHaveValue("second");
+    },
+  );
+});

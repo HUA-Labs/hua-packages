@@ -344,4 +344,4 @@ urgent/high/medium 우선순위·WIP·삭제/기한 경고 팔레트는 고정�
 - `StatCard` - 통계 카드
 - `MetricCard` - 메트릭 카드
 - `ActivityFeed` - 활동 피드
-- `TransactionsTable` - 트랜잭션 테이블
+- `Table` - 표

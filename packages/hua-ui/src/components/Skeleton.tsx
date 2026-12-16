@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React from "react";
 import { dotVariants, dot as dotFn } from "@hua-labs/dot";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
+import { webRecipeStyle } from "./web-recipe-style";
+import { callerClassName, joinWebClassNames } from "../lib/web-classname";
+import { hasLayerRollback } from "./DotStyleContext";
 
 const s = (input: string) => dotFn(input) as React.CSSProperties;
 
@@ -84,46 +87,92 @@ export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
  * <Skeleton variant="circular" width={40} height={40} />
  * <Skeleton variant="rounded" width="100%" height={200} animation="wave" />
  */
-const Skeleton = React.forwardRef<HTMLDivElement, SkeletonProps>(
-  (
-    {
-      variant = "text",
-      width,
-      height,
-      animation = "pulse",
-      dot: dotProp,
-      style,
-      ...props
-    },
-    ref,
-  ) => {
-    const computedStyle = useMemo(() => {
-      const base = skeletonVariantStyles({
-        variant,
-        animation,
-      }) as React.CSSProperties;
-      const animStyle = animation === "pulse" ? PULSE_STYLE : SHIMMER_STYLE;
-      return mergeStyles(
-        base,
-        animStyle,
-        width != null
-          ? { width: typeof width === "number" ? `${width}px` : width }
-          : undefined,
-        height != null
-          ? { height: typeof height === "number" ? `${height}px` : height }
-          : undefined,
-        resolveDot(dotProp),
-        style,
-      );
-    }, [variant, animation, width, height, dotProp, style]);
+// Only package-owned declarations enter the stylesheet. Dynamic dimensions,
+// caller dot and style keep their original inline precedence.
+type FrameProps = React.HTMLAttributes<HTMLDivElement> & { dot?: string };
+function frame(
+  defaults: React.CSSProperties,
+  {
+    dot,
+    style,
+    className,
+    ...props
+  }: FrameProps & { "data-hua-skeleton"?: string },
+  ref: React.ForwardedRef<HTMLDivElement> = null,
+) {
+  const overrides = mergeStyles(resolveDot(dot), style);
+  // Explicit clears must also remove the corresponding default.
+  const inline =
+    hasLayerRollback(style) ||
+    style?.all != null ||
+    Object.values(style ?? {}).some((value) => value == null || value === "");
+  const recipe = inline ? null : webRecipeStyle("skeleton", defaults);
+  return (
+    <>
+      {recipe?.resource}
+      <div
+        {...props}
+        ref={ref}
+        className={joinWebClassNames(recipe?.id, callerClassName(className))}
+        style={inline ? mergeStyles(defaults, overrides) : overrides}
+      />
+    </>
+  );
+}
 
-    return (
-      <>
-        <style>{SKELETON_MOTION_CSS}</style>
-        <div ref={ref} style={computedStyle} {...props} data-hua-skeleton="" />
-      </>
-    );
-  },
+function Shape({
+  variant = "text",
+  animation = "pulse",
+  size,
+  attributes,
+  forwardedRef,
+}: {
+  variant?: SkeletonProps["variant"];
+  animation?: SkeletonProps["animation"];
+  size?: React.CSSProperties;
+  attributes?: FrameProps;
+  forwardedRef?: React.ForwardedRef<HTMLDivElement>;
+}) {
+  const defaults = mergeStyles(
+    skeletonVariantStyles({ variant, animation }) as React.CSSProperties,
+    animation === "pulse" ? PULSE_STYLE : SHIMMER_STYLE,
+    size,
+  );
+  return (
+    <>
+      <style href="hua-ui-skeleton-motion" precedence="hua-ui">
+        {SKELETON_MOTION_CSS}
+      </style>
+      {frame(
+        defaults,
+        { ...attributes, "data-hua-skeleton": "" },
+        forwardedRef,
+      )}
+    </>
+  );
+}
+
+const Skeleton = React.forwardRef<HTMLDivElement, SkeletonProps>(
+  ({ variant, animation, width, height, dot, style, ...props }, ref) => (
+    <Shape
+      variant={variant}
+      animation={animation}
+      forwardedRef={ref}
+      attributes={{
+        ...props,
+        style: mergeStyles(
+          width != null
+            ? { width: typeof width === "number" ? width + "px" : width }
+            : undefined,
+          height != null
+            ? { height: typeof height === "number" ? height + "px" : height }
+            : undefined,
+          resolveDot(dot),
+          style,
+        ),
+      }}
+    />
+  ),
 );
 Skeleton.displayName = "Skeleton";
 
@@ -160,285 +209,125 @@ export const SkeletonRounded = React.forwardRef<
 ));
 SkeletonRounded.displayName = "SkeletonRounded";
 
-// Composite skeleton components
-export const SkeletonCard = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & {
-    dot?: string;
-    style?: React.CSSProperties;
-  }
->(({ dot: dotProp, style: styleProp, ...props }, ref) => {
-  const containerStyle = useMemo(
-    () =>
-      mergeStyles(
-        s("p-6"),
-        {
-          display: "flex",
-          flexDirection: "column" as const,
-          ...resolveDot("gap-4"),
-        },
-        resolveDot(dotProp),
-        styleProp,
-      ),
-    [dotProp, styleProp],
-  );
-
-  return (
-    <div ref={ref} style={containerStyle} {...props}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          ...resolveDot("gap-4"),
-        }}
-      >
-        <SkeletonCircle style={{ width: "48px", height: "48px" }} />
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            ...resolveDot("gap-2"),
-            flex: 1,
-          }}
-        >
-          <SkeletonText style={{ height: "16px", width: "75%" }} />
-          <SkeletonText style={{ height: "12px", width: "50%" }} />
-        </div>
-      </div>
-      <SkeletonRounded style={{ width: "100%", height: "128px" }} />
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          ...resolveDot("gap-2"),
-        }}
-      >
-        <SkeletonText style={{ height: "16px", width: "100%" }} />
-        <SkeletonText style={{ height: "16px", width: "83.333%" }} />
-        <SkeletonText style={{ height: "16px", width: "66.667%" }} />
-      </div>
-    </div>
-  );
+function Group({
+  layout,
+  children,
+}: {
+  layout: () => React.CSSProperties;
+  children: React.ReactNode;
+}) {
+  return frame(layout(), { children });
+}
+// Resolve spacing at render time so a configured Dot scale still applies.
+const cells = () => ({ display: "flex", ...resolveDot("gap-4") });
+const row = () => ({ ...cells(), alignItems: "center" });
+const column = () => ({
+  display: "flex",
+  flexDirection: "column" as const,
+  ...resolveDot("gap-2"),
 });
-SkeletonCard.displayName = "SkeletonCard";
-
-export const SkeletonAvatar = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & {
-    dot?: string;
-    style?: React.CSSProperties;
-  }
->(({ dot: dotProp, style: styleProp, ...props }, ref) => {
-  const containerStyle = useMemo(
-    () =>
-      mergeStyles(
-        { display: "flex", alignItems: "center", ...resolveDot("gap-4") },
-        resolveDot(dotProp),
-        styleProp,
-      ),
-    [dotProp, styleProp],
-  );
-
+const stack = () => ({ ...cells(), flexDirection: "column" as const });
+const growingColumn = () => ({ ...column(), flex: 1 });
+// The composite designs use fixed text lines even when h-4 is customized.
+function Line({
+  width = "100%",
+  height = "16px",
+}: {
+  width?: string;
+  height?: string;
+}) {
+  return <Shape size={{ width, height }} />;
+}
+function Summary({
+  diameter,
+  profile = false,
+}: {
+  diameter: string;
+  profile?: boolean;
+}) {
   return (
-    <div ref={ref} style={containerStyle} {...props}>
-      <SkeletonCircle style={{ width: "48px", height: "48px" }} />
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          ...resolveDot("gap-2"),
-          flex: 1,
-        }}
-      >
-        <SkeletonText style={{ height: "16px", width: "75%" }} />
-        <SkeletonText style={{ height: "12px", width: "50%" }} />
-      </div>
-    </div>
+    <>
+      <Shape variant="circular" size={{ width: diameter, height: diameter }} />
+      <Group layout={growingColumn}>
+        <Line
+          width={profile ? "50%" : "75%"}
+          height={profile ? "20px" : "16px"}
+        />
+        <Line height="12px" width={profile ? "33.333%" : "50%"} />
+      </Group>
+    </>
   );
-});
-SkeletonAvatar.displayName = "SkeletonAvatar";
-
-export const SkeletonImage = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & {
-    dot?: string;
-    style?: React.CSSProperties;
-  }
->(({ dot: dotProp, style: styleProp, ...props }, ref) => {
-  const containerStyle = useMemo(
-    () =>
-      mergeStyles(
-        {
-          display: "flex",
-          flexDirection: "column" as const,
-          ...resolveDot("gap-2"),
-        },
-        resolveDot(dotProp),
-        styleProp,
-      ),
-    [dotProp, styleProp],
+}
+function composite(
+  name: string,
+  layout: () => React.CSSProperties,
+  children: React.ReactNode,
+) {
+  const Component = React.forwardRef<HTMLDivElement, FrameProps>((props, ref) =>
+    frame(layout(), { ...props, children }, ref),
   );
-
-  return (
-    <div ref={ref} style={containerStyle} {...props}>
-      <SkeletonRounded style={{ width: "100%", height: "192px" }} />
-      <SkeletonText style={{ height: "16px", width: "50%" }} />
-    </div>
-  );
-});
-SkeletonImage.displayName = "SkeletonImage";
-
-export const SkeletonUserProfile = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & {
-    dot?: string;
-    style?: React.CSSProperties;
-  }
->(({ dot: dotProp, style: styleProp, ...props }, ref) => {
-  const containerStyle = useMemo(
-    () =>
-      mergeStyles(
-        {
-          display: "flex",
-          flexDirection: "column" as const,
-          ...resolveDot("gap-4"),
-        },
-        resolveDot(dotProp),
-        styleProp,
-      ),
-    [dotProp, styleProp],
-  );
-
-  return (
-    <div ref={ref} style={containerStyle} {...props}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          ...resolveDot("gap-4"),
-        }}
-      >
-        <SkeletonCircle style={{ width: "64px", height: "64px" }} />
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            ...resolveDot("gap-2"),
-            flex: 1,
-          }}
-        >
-          <SkeletonText style={{ height: "20px", width: "50%" }} />
-          <SkeletonText style={{ height: "12px", width: "33.333%" }} />
-        </div>
-      </div>
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          ...resolveDot("gap-2"),
-        }}
-      >
-        <SkeletonText style={{ height: "16px", width: "100%" }} />
-        <SkeletonText style={{ height: "16px", width: "83.333%" }} />
-      </div>
-    </div>
-  );
-});
-SkeletonUserProfile.displayName = "SkeletonUserProfile";
-
-export const SkeletonList = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & {
-    dot?: string;
-    style?: React.CSSProperties;
-  }
->(({ dot: dotProp, style: styleProp, ...props }, ref) => {
-  const containerStyle = useMemo(
-    () =>
-      mergeStyles(
-        {
-          display: "flex",
-          flexDirection: "column" as const,
-          ...resolveDot("gap-4"),
-        },
-        resolveDot(dotProp),
-        styleProp,
-      ),
-    [dotProp, styleProp],
-  );
-
-  return (
-    <div ref={ref} style={containerStyle} {...props}>
-      {Array.from({ length: 3 }).map((_, index) => (
-        <div
-          key={index}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            ...resolveDot("gap-4"),
-          }}
-        >
-          <SkeletonCircle style={{ width: "40px", height: "40px" }} />
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              ...resolveDot("gap-2"),
-              flex: 1,
-            }}
-          >
-            <SkeletonText style={{ height: "16px", width: "75%" }} />
-            <SkeletonText style={{ height: "12px", width: "50%" }} />
-          </div>
-        </div>
+  Component.displayName = name;
+  return Component;
+}
+export const SkeletonCard = composite(
+  "SkeletonCard",
+  () => ({ ...s("p-6"), ...stack() }),
+  <>
+    <Group layout={row}>
+      <Summary diameter="48px" />
+    </Group>
+    <Shape variant="rounded" size={{ height: "128px" }} />
+    <Group layout={column}>
+      <Line />
+      <Line width="83.333%" />
+      <Line width="66.667%" />
+    </Group>
+  </>,
+);
+export const SkeletonAvatar = composite(
+  "SkeletonAvatar",
+  row,
+  <Summary diameter="48px" />,
+);
+export const SkeletonImage = composite(
+  "SkeletonImage",
+  column,
+  <>
+    <Shape variant="rounded" size={{ height: "192px" }} />
+    <Line width="50%" />
+  </>,
+);
+export const SkeletonUserProfile = composite(
+  "SkeletonUserProfile",
+  stack,
+  <>
+    <Group layout={row}>
+      <Summary diameter="64px" profile />
+    </Group>
+    <Group layout={column}>
+      <Line />
+      <Line width="83.333%" />
+    </Group>
+  </>,
+);
+export const SkeletonList = composite(
+  "SkeletonList",
+  stack,
+  Array.from({ length: 3 }, (_, i) => (
+    <Group key={i} layout={row}>
+      <Summary diameter="40px" />
+    </Group>
+  )),
+);
+export const SkeletonTable = composite(
+  "SkeletonTable",
+  stack,
+  Array.from({ length: 6 }, (_, i) => (
+    <Group key={i} layout={cells}>
+      {Array.from({ length: 4 }, (_, j) => (
+        <Line key={j} width="25%" />
       ))}
-    </div>
-  );
-});
-SkeletonList.displayName = "SkeletonList";
-
-export const SkeletonTable = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & {
-    dot?: string;
-    style?: React.CSSProperties;
-  }
->(({ dot: dotProp, style: styleProp, ...props }, ref) => {
-  const containerStyle = useMemo(
-    () =>
-      mergeStyles(
-        {
-          display: "flex",
-          flexDirection: "column" as const,
-          ...resolveDot("gap-4"),
-        },
-        resolveDot(dotProp),
-        styleProp,
-      ),
-    [dotProp, styleProp],
-  );
-
-  return (
-    <div ref={ref} style={containerStyle} {...props}>
-      {/* Header */}
-      <div style={{ display: "flex", ...resolveDot("gap-4") }}>
-        <SkeletonText style={{ height: "16px", width: "25%" }} />
-        <SkeletonText style={{ height: "16px", width: "25%" }} />
-        <SkeletonText style={{ height: "16px", width: "25%" }} />
-        <SkeletonText style={{ height: "16px", width: "25%" }} />
-      </div>
-      {/* Rows */}
-      {Array.from({ length: 5 }).map((_, index) => (
-        <div key={index} style={{ display: "flex", ...resolveDot("gap-4") }}>
-          <SkeletonText style={{ height: "16px", width: "25%" }} />
-          <SkeletonText style={{ height: "16px", width: "25%" }} />
-          <SkeletonText style={{ height: "16px", width: "25%" }} />
-          <SkeletonText style={{ height: "16px", width: "25%" }} />
-        </div>
-      ))}
-    </div>
-  );
-});
-SkeletonTable.displayName = "SkeletonTable";
-
+    </Group>
+  )),
+);
 export { Skeleton };

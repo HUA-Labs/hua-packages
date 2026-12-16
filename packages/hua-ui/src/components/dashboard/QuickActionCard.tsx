@@ -6,6 +6,15 @@ import { mergeStyles, resolveDot } from "../../hooks/useDotMap";
 import { Icon } from "../Icon";
 import type { IconName } from "../../lib/icons";
 import type { Color } from "../../lib/types/common";
+import { webRecipeStyle } from "../web-recipe-style";
+
+const loadingBar = webRecipeStyle("dashboard-loading-bar", {
+  marginTop: "8px",
+  height: "16px",
+  backgroundColor: "rgba(255,255,255,0.2)",
+  borderRadius: "4px",
+  animation: "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite",
+});
 
 // ─── Dark-mode detection ────────────────────────────────────────
 
@@ -369,6 +378,7 @@ export const QuickActionCard = React.forwardRef<
         : {};
 
       return mergeStyles(
+        { overflowWrap: "anywhere" },
         BASE_LAYOUT,
         variantStyle,
         positionStyle,
@@ -440,15 +450,10 @@ export const QuickActionCard = React.forwardRef<
 
         {/* Loading bar */}
         {loading && (
-          <div
-            style={{
-              marginTop: 8,
-              height: 16,
-              backgroundColor: "rgba(255,255,255,0.2)",
-              borderRadius: 4,
-              animation: "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite",
-            }}
-          />
+          <>
+            {loadingBar.resource}
+            <div className={loadingBar.id} />
+          </>
         )}
       </>
     );

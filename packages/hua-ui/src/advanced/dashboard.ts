@@ -14,18 +14,14 @@ export type * from "../components/dashboard";
 // ─── New generic aliases (value + type) ───
 export { DashboardEmptyState as EmptyState } from "../components/dashboard/EmptyState";
 export type { DashboardEmptyStateProps as EmptyStateProps } from "../components/dashboard/EmptyState";
-export { DashboardToolbar as Toolbar } from "../components/dashboard/DashboardToolbar";
-export type { DashboardToolbarProps as ToolbarProps } from "../components/dashboard/DashboardToolbar";
-export { DashboardSidebar as Sidebar } from "../components/dashboard/DashboardSidebar";
-export type { DashboardSidebarProps as SidebarProps } from "../components/dashboard/DashboardSidebar";
-export { TransactionsTable as DataTable } from "../components/dashboard/TransactionsTable";
-export type { TransactionsTableProps as DataTableProps } from "../components/dashboard/TransactionsTable";
-export { TransactionDetailDrawer as DetailDrawer } from "../components/dashboard/TransactionDetailDrawer";
-export type { TransactionDetailDrawerProps as DetailDrawerProps } from "../components/dashboard/TransactionDetailDrawer";
+export { Toolbar } from "../components/Toolbar";
+export type { ToolbarProps } from "../components/Toolbar";
+export { Sidebar } from "../components/Sidebar";
+export type { SidebarProps } from "../components/Sidebar";
+export { DetailDrawer } from "../components/dashboard/DetailDrawer";
+export type { DetailDrawerProps } from "../components/dashboard/DetailDrawer";
 export { RoutingBreakdownCard as BreakdownCard } from "../components/dashboard/RoutingBreakdownCard";
 export type { RoutingBreakdownCardProps as BreakdownCardProps } from "../components/dashboard/RoutingBreakdownCard";
-export { MerchantList as EntityList } from "../components/dashboard/MerchantList";
-export type { MerchantListProps as EntityListProps } from "../components/dashboard/MerchantList";
 
 // Dashboard-related components
 export { StatsPanel } from "../components/StatsPanel";

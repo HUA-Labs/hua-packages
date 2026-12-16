@@ -275,3 +275,16 @@ describe("Pressable", () => {
     expect(enabledMarkup).toContain('tabindex="0"');
   });
 });
+
+it("clears pressed feedback if disable interrupts mouseup", () => {
+  const view = (disabled: boolean) => (
+    <Pressable disabled={disabled}>Press</Pressable>
+  );
+  const { rerender } = render(view(false));
+  const button = screen.getByRole("button", { name: "Press" });
+  fireEvent.mouseDown(button);
+  expect(button.style.transform).toBe("scale(0.98)");
+  rerender(view(true));
+  rerender(view(false));
+  expect(button.style.transform).toBe("");
+});

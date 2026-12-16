@@ -119,6 +119,59 @@ describe("Select", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["sm", 32, 36],
+    ["md", 40, 40],
+    ["lg", 48, 48],
+  ] as const)(
+    "centers the %s indicator and separates long values",
+    (size, width, padding) => {
+      const { container } = render(
+        <Select aria-label="Size" size={size}>
+          <option>Long option</option>
+        </Select>,
+      );
+      expect(screen.getByRole("combobox").style.paddingRight).toBe(
+        `${padding}px`,
+      );
+      expect(
+        container.querySelector("[data-hua-select-indicator]"),
+      ).toHaveStyle({
+        width: `${width}px`,
+        justifyContent: "center",
+        alignItems: "center",
+      });
+    },
+  );
+
+  it.each(["ghost", "filled"] as const)(
+    "supplies a visible open edge for %s",
+    (variant) => {
+      const html = renderToString(
+        <Select variant={variant}>
+          <option>Option</option>
+        </Select>,
+      );
+      expect(html).toContain("var(--hua-select-open-edge, transparent)");
+      expect(html).toContain(
+        "--hua-select-open-edge: var(--color-input, #71717a)",
+      );
+    },
+  );
+
+  it("joins the picker without an extra stroke and keeps custom trigger edges", () => {
+    const html = renderToString(
+      <Select style={{ borderRadius: 10, paddingRight: 52 }}>
+        <option>Long option</option>
+      </Select>,
+    );
+    expect(html).toContain("--hua-select-open-shadow: none");
+    expect(html).toContain("border-block-start-width: 0");
+    expect(html).toContain("0 0 var(--radius-sm, 4px) var(--radius-sm, 4px)");
+    expect(html).toContain("border-radius:10px");
+    expect(html).toContain("padding-right:52px");
+  });
+
   it("should render select element with options", () => {
     render(
       <Select aria-label="Choose option">

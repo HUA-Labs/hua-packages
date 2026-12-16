@@ -1,4 +1,6 @@
 "use client";
+import { webRecipeStyle } from "../../web-recipe-style";
+import { getDotConfigVersion } from "@hua-labs/dot";
 
 import React, {
   useState,
@@ -577,8 +579,8 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
       allowCardDrag = true,
       readOnly = false,
       // Layout
-      columnMinWidth = 280,
-      columnMaxWidth = 320,
+      columnMinWidth = "min(280px, 100%)",
+      columnMaxWidth = "min(320px, 100%)",
       // Drag effects
       showDragOverlay = true,
       dragOverlayStyle,
@@ -587,6 +589,7 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
       // Standard props
       dot,
       style,
+      className,
       ...props
     },
     ref,
@@ -1051,38 +1054,63 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
       return columns.find((c) => c.id === activeId);
     }, [activeId, activeType, columns]);
 
-    // Board styles based on variant
-    const boardBaseStyle = useMemo((): React.CSSProperties => {
-      const base: React.CSSProperties = {
-        display: "flex",
-        ...resolveDot("gap-4 pb-4"),
-        overflowX: "auto",
-        minHeight: "400px",
-      };
-
-      switch (variant) {
-        case "gradient":
-          return {
-            ...base,
-            ...resolveDot("p-4 rounded-xl"),
-            background: "linear-gradient(135deg, #f3f4f6, #e5e7eb)",
-          };
-        case "outline":
-          return {
-            ...base,
-            ...resolveDot("p-4 rounded-xl"),
-            border: "2px dashed #d1d5db",
-          };
-        case "elevated":
-          return {
-            ...base,
-            ...resolveDot("p-4 rounded-xl"),
-            backgroundColor: "rgba(249,250,251,0.5)",
-          };
-        default:
-          return base;
-      }
-    }, [variant]);
+    const version = getDotConfigVersion();
+    const sheet = React.useMemo(
+      () =>
+        webRecipeStyle(
+          "kanban-board",
+          {
+            display: "flex",
+            ...resolveDot("gap-4 pb-4"),
+            overflowX: "auto",
+            minHeight: "400px",
+          },
+          [
+            [
+              ".kb-gradient",
+              {
+                ...resolveDot("p-4 rounded-xl"),
+                background: "linear-gradient(135deg, #f3f4f6, #e5e7eb)",
+              },
+            ],
+            [
+              ".kb-outline",
+              { ...resolveDot("p-4 rounded-xl"), border: "2px dashed #d1d5db" },
+            ],
+            [
+              ".kb-elevated",
+              {
+                ...resolveDot("p-4 rounded-xl"),
+                backgroundColor: "rgba(249,250,251,0.5)",
+              },
+            ],
+            [".kb-dragging", { position: "relative", zIndex: 50 }],
+            [
+              " .kb-placeholder-column",
+              {
+                flexShrink: 0,
+                backgroundColor: "#f3f4f6",
+                ...resolveDot("rounded-xl p-3"),
+              },
+            ],
+            [
+              " .kb-placeholder-list",
+              {
+                display: "flex",
+                flexDirection: "column",
+                ...resolveDot("gap-2"),
+              },
+            ],
+          ],
+        ),
+      // resolveDot reads mutable configuration outside React.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [version],
+    );
+    const boardClass = [sheet.id, "kb-" + variant, className]
+      .filter(Boolean)
+      .join(" ");
+    const boardStyle = mergeStyles(resolveDot(dot), style);
 
     // Column IDs for SortableContext
     const columnIds = useMemo(() => columns.map((c) => c.id), [columns]);
@@ -1102,28 +1130,22 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
           ref={ref}
           role="region"
           aria-label="칸반 보드"
-          style={mergeStyles(boardBaseStyle, resolveDot(dot), style)}
+          className={boardClass}
+          style={boardStyle}
           {...props}
         >
+          {sheet.resource}
           {columns.map((column) => (
             <div
               key={column.id}
+              className="kb-placeholder-column"
               style={{
-                flexShrink: 0,
-                backgroundColor: "#f3f4f6",
-                ...resolveDot("rounded-xl p-3"),
                 minWidth: columnMinWidth,
                 maxWidth: columnMaxWidth,
               }}
             >
               <Skeleton variant="text" dot="h-8 mb-3" />
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  ...resolveDot("gap-2"),
-                }}
-              >
+              <div className="kb-placeholder-list">
                 {getColumnCards(column.id)
                   .slice(0, 3)
                   .map((card) => (
@@ -1171,16 +1193,8 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
           {/* Dimmed overlay when dragging column */}
           {showDragOverlay && isDragging && isDraggingColumn && (
             <div
-              style={mergeStyles(
-                {
-                  position: "fixed",
-                  inset: 0,
-                  backgroundColor: "rgba(0,0,0,0.2)",
-                  zIndex: 40,
-                  transition: "opacity 200ms",
-                },
-                dragOverlayStyle,
-              )}
+              className={overlay.id + " kb-dim"}
+              style={dragOverlayStyle}
               aria-hidden="true"
             />
           )}
@@ -1189,14 +1203,12 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
             ref={ref}
             role="region"
             aria-label="칸반 보드"
-            style={mergeStyles(
-              boardBaseStyle,
-              isDragging ? { position: "relative", zIndex: 50 } : undefined,
-              resolveDot(dot),
-              style,
-            )}
+            className={isDragging ? boardClass + " kb-dragging" : boardClass}
+            style={boardStyle}
             {...props}
           >
+            {sheet.resource}
+            {overlay.resource}
             <SortableContext
               items={columnIds}
               strategy={horizontalListSortingStrategy}
@@ -1237,22 +1249,19 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
               easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)",
             }}
           >
+            {/* dnd-kit measures the first child. Keep rotation and scale inside
+                the card footprint so ArrowRight cannot target its own column. */}
             {activeCard && (
-              <div
-                style={{
-                  ...cardOverlayStyle,
-                  boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)",
-                }}
-              >
-                <KanbanCard card={activeCard} index={0} isDragging />
+              <div className={overlay.id + " kb-footprint"}>
+                <div className="kb-shadow" style={cardOverlayStyle}>
+                  <KanbanCard card={activeCard} index={0} isDragging />
+                </div>
               </div>
             )}
             {activeColumnData && (
               <div
+                className={overlay.id + " kb-column-preview"}
                 style={{
-                  opacity: 0.9,
-                  boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)",
-                  transform: "rotate(1deg)",
                   minWidth: columnMinWidth,
                   maxWidth: columnMaxWidth,
                 }}
@@ -1271,4 +1280,23 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
   },
 );
 
+const shadow = { boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)" };
+const overlay = webRecipeStyle("kanban-overlay", {}, [
+  [
+    ".kb-dim",
+    {
+      position: "fixed",
+      inset: 0,
+      backgroundColor: "rgba(0,0,0,0.2)",
+      zIndex: 40,
+      transition: "opacity 200ms",
+    },
+  ],
+  [".kb-footprint", { height: "100%", display: "flow-root" }],
+  [" .kb-shadow", shadow],
+  [
+    ".kb-column-preview",
+    { ...shadow, opacity: 0.9, transform: "rotate(1deg)" },
+  ],
+]);
 KanbanBoard.displayName = "KanbanBoard";

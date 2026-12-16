@@ -1,3 +1,4 @@
+import { isFlexKey, resolveFlex } from "../flex-child";
 import type { StyleObject } from "../types";
 import type {
   RNStyleObject,
@@ -8,6 +9,7 @@ import {
   splitShadowLayers,
   toNumericValue,
   parseShadowLayers,
+  lineHeightFactor,
   transformNumber,
   absoluteBoxEdges,
   opacityNumber,
@@ -106,6 +108,7 @@ const SKIP_PROPS = new Set([
   "wordBreak",
   "backgroundImage",
   // Phase 0: web-only properties
+  "boxSizing",
   "backgroundClip",
   "WebkitBackgroundClip",
   "WebkitFontSmoothing",
@@ -157,11 +160,7 @@ const NUMERIC_PROPS = new Set([
   "fontSize",
   "letterSpacing",
   "lineHeight",
-  "flexBasis",
 ]);
-
-/** Properties that should be parseFloat'd */
-const FLOAT_PROPS = new Set(["flexGrow", "flexShrink"]);
 
 /** Properties that should be parseInt'd */
 const INT_PROPS = new Set(["zIndex", "order"]);
@@ -377,8 +376,17 @@ export function adaptNative(
   const remBase = options?.remBase ?? 16;
   const warn = options?.warnDropped === true;
   const result: RNStyleObject = {};
+  const { fields, numeric } = resolveFlex(
+    webStyle,
+    remBase,
+    warn ? (key) => warnOnce(key, "Unresolved flex value") : undefined,
+    true,
+  );
+  Object.assign(result, fields);
+  if (numeric !== undefined) result.flex = numeric;
 
   for (const [key, rawValue] of Object.entries(webStyle)) {
+    if (isFlexKey(key)) continue;
     // Strip !important — not meaningful in RN
     const value = stripImportant(rawValue);
 
@@ -453,6 +461,18 @@ export function adaptNative(
       continue;
     }
 
+    // Do not let a dropped axis fall back to the earlier shorthand.
+    if (
+      (key === "rowGap" || key === "columnGap") &&
+      (String(value).includes("var(") ||
+        toNumeric(value, remBase) === undefined)
+    ) {
+      const other = key === "rowGap" ? "columnGap" : "rowGap";
+      if (result.gap !== undefined) result[other] ??= result.gap;
+      delete result.gap;
+      delete result[key];
+    }
+
     // Skip CSS variable values — not supported in React Native.
     // boxShadow is handled above because mixed ring+shadow values can contain
     // an unsupported var(...) ring layer while still preserving a later real
@@ -487,56 +507,6 @@ export function adaptNative(
       continue;
     }
 
-    // Flex shorthand
-    if (key === "flex") {
-      const sv = String(value).trim();
-      const keywords: Record<string, string> = {
-        none: "0 0 auto",
-        auto: "1 1 auto",
-        initial: "0 1 auto",
-      };
-      const keyword = sv.toLowerCase();
-      const parts = (
-        Object.prototype.hasOwnProperty.call(keywords, keyword)
-          ? keywords[keyword]
-          : sv
-      ).split(/\s+/);
-      if (parts.length > 1) {
-        // RN numeric flex cannot retain CSS shrink and basis members.
-        const number = /^[+]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?$/i;
-        const grow = Number(parts[0]);
-        const shrink = Number(parts[1]);
-        const basisText = parts[2] ?? "";
-        const basisNumber = transformNumber(basisText, "length", remBase);
-        const basis =
-          basisText.toLowerCase() === "auto"
-            ? "auto"
-            : basisText.endsWith("%") &&
-                number.test(basisText.slice(0, -1)) &&
-                Number.isFinite(Number(basisText.slice(0, -1)))
-              ? basisText
-              : basisNumber;
-        if (
-          parts.length === 3 &&
-          number.test(parts[0]) &&
-          number.test(parts[1]) &&
-          Number.isFinite(grow) &&
-          Number.isFinite(shrink) &&
-          basis !== undefined &&
-          (typeof basis !== "number" || basis >= 0)
-        ) {
-          result.flexGrow = grow;
-          result.flexShrink = shrink;
-          result.flexBasis = basis;
-        } else if (warn) warnOnce(key, "Unresolved flex shorthand");
-        continue;
-      }
-      // Preserve the existing direct one-number native shorthand.
-      const num = parseFloat(sv);
-      result.flex = isNaN(num) ? 0 : num;
-      continue;
-    }
-
     // Multi-value radius shorthand is circular per corner; corner pairs are ellipses.
     if (
       /^border(?:TopLeft|TopRight|BottomLeft|BottomRight)?Radius$/.test(key) &&
@@ -560,23 +530,9 @@ export function adaptNative(
 
     // Numeric conversion (px → number)
     if (NUMERIC_PROPS.has(key)) {
-      // lineHeight: unitless multiplier → absolute px (RN requires absolute values)
       if (key === "lineHeight") {
-        const strVal = String(value).trim();
-        const num = parseFloat(strVal);
-        const percentageFactor = strVal.endsWith("%")
-          ? transformNumber(strVal, "scale", remBase)
-          : undefined;
-        // CSS numbers and percentages use the effective font-size context.
-        // Multiply unitless leading by fontSize or the configured fallback.
-        if (
-          percentageFactor !== undefined ||
-          (!isNaN(num) &&
-            /^[+-]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?$/i.test(strVal) &&
-            !strVal.endsWith("px") &&
-            !strVal.endsWith("em") &&
-            !strVal.endsWith("rem"))
-        ) {
+        const factor = lineHeightFactor(String(value));
+        if (factor !== undefined) {
           const convertedFontSize =
             webStyle.fontSize === undefined
               ? remBase
@@ -586,8 +542,7 @@ export function adaptNative(
             Number.isFinite(convertedFontSize)
               ? convertedFontSize
               : remBase;
-          result[key] =
-            Math.round((percentageFactor ?? num) * fontSize * 100) / 100;
+          result[key] = Math.round(factor * fontSize * 100) / 100;
           continue;
         }
       }
@@ -603,15 +558,6 @@ export function adaptNative(
       const num = opacityNumber(value);
       if (num !== undefined) result.opacity = num;
       else if (warn) warnOnce(key, `unsupported opacity "${String(value)}"`);
-      continue;
-    }
-
-    // Float conversion
-    if (FLOAT_PROPS.has(key)) {
-      const num = typeof value === "number" ? value : parseFloat(String(value));
-      if (!isNaN(num)) {
-        result[key] = num;
-      }
       continue;
     }
 

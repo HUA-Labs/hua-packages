@@ -31,6 +31,7 @@ const GIT_HASH = /^[0-9a-f]{40}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const ALLOWED_DISPOSITIONS = new Set([
   "platform-exact",
+  "platform-removed",
   "public-preserved",
   "derived-reviewed",
   "deferred",
@@ -202,6 +203,14 @@ function validateRows(rows) {
     if (row.disposition === "platform-exact") {
       if (!row.sourceSha256 || row.outputSha256 !== row.sourceSha256) {
         fail("invalid-platform-exact-row", row.path);
+      }
+    } else if (row.disposition === "platform-removed") {
+      if (
+        !row.publicBaseSha256 ||
+        row.sourceSha256 !== null ||
+        row.outputSha256 !== null
+      ) {
+        fail("invalid-platform-removed-row", row.path);
       }
     } else if (row.disposition === "public-preserved") {
       if (!row.publicBaseSha256 || !row.outputSha256) {

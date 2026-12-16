@@ -10,6 +10,14 @@ mission: M1082
 
 ## Supported environment and first run
 
+The install commands pin a reproducible baseline. Core 0.4.1 pairs with
+AOT 0.3.1, LSP 0.2.1 and MCP 0.3.1. The candidate set is Core 0.5.0, AOT 0.3.2, LSP 0.3.0 and MCP 0.3.2.
+Check availability before upgrading. Run
+`npm ls @hua-labs/dot @hua-labs/dot-aot @hua-labs/dot-lsp @hua-labs/dot-mcp`
+in each installation. Updating the app alone can leave tools resolving
+tokens with a different Core.
+Keep static extraction and dynamic calls on the same Core and project settings.
+
 Use Node.js `^24.22.3 || ^26.13.1` for this release. Run `node --version`
 in the process that will install or run the package.
 
@@ -593,8 +601,8 @@ Metro resolves the Babel plugin per-file. The `target: "native"` option ensures 
 
 ## Upgrade from 0.2.0
 
-Upgrade Node and Core together. The previous package used Core 0.3.0. The new
-package directly depends on Core 0.4.0 and retains the root, Vite and Babel
+Upgrade Node and Core together. The previous package used Core 0.3.0. AOT 0.3.1
+directly depends on Core 0.4.1 and retains the root, Vite and Babel
 entries. Vite is an optional peer at `>=5`.
 
 Pass the same data-only `projectConfig` to the client runtime and the static

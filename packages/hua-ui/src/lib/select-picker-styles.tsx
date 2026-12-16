@@ -1,3 +1,4 @@
+import { componentLayers } from "./web-layers";
 import React from "react";
 import { wrapDotWebStyles } from "@hua-labs/dot/class";
 
@@ -27,7 +28,7 @@ export function SelectPickerStyles({ web }: { web: boolean }) {
     <>
       {web && (
         <style href="hua-native-select-picker-web" precedence="hua-ui">
-          {webTriggerDefaults}
+          {componentLayers(webTriggerDefaults)}
         </style>
       )}
       <style href="hua-native-select-picker" precedence="hua-components">{`
@@ -60,10 +61,9 @@ select[data-hua-select] > [data-hua-select-value] { display: none; }
   }
   select[data-hua-select]:not([multiple])::picker-icon { display: none; }
   select[data-hua-select]:not([multiple]):open {
-    --hua-select-open-radius: var(--radius-md, 6px) var(--radius-md, 6px) 0 0;
-    --hua-select-open-shadow: -1px 0 0 var(--hua-select-focus-color, var(--color-ring)),
-      1px 0 0 var(--hua-select-focus-color, var(--color-ring)),
-      0 -1px 0 var(--hua-select-focus-color, var(--color-ring));
+    --hua-select-open-radius: var(--radius-sm, 4px) var(--radius-sm, 4px) 0 0;
+    --hua-select-open-edge: var(--color-input, #71717a);
+    --hua-select-open-shadow: none;
   }
   select[data-hua-select]:not([multiple]) + [data-hua-select-indicator] {
     --hua-select-chevron-rotation: 0deg;
@@ -90,17 +90,12 @@ select[data-hua-select] > [data-hua-select-value] { display: none; }
     border: 1px solid;
     border-color: inherit;
     border-block-start-width: 0;
-    border-radius: 0 0 var(--radius-md, 6px) var(--radius-md, 6px);
+    border-radius: 0 0 var(--radius-sm, 4px) var(--radius-sm, 4px);
     background: var(--color-popover, white);
     color: var(--color-popover-foreground, #111);
-    /* Inset outline paints the rounded edge above the native scrollbar track. */
-    outline: 1px solid;
-    outline-color: var(--hua-select-focus-color, var(--color-ring));
-    outline-offset: -1px;
-    box-shadow: -1px 0 0 var(--hua-select-focus-color, var(--color-ring)),
-      1px 0 0 var(--hua-select-focus-color, var(--color-ring)),
-      0 1px 0 var(--hua-select-focus-color, var(--color-ring)),
-      var(--hua-elevation-shadow-md, 0 0 transparent);
+    /* The trigger supplies the seam. Keep one edge around the picker. */
+    outline: none;
+    box-shadow: var(--hua-elevation-shadow-md, none);
     scrollbar-width: var(--hua-scrollbar-width, thin);
     scrollbar-color: var(--hua-scrollbar-thumb, var(--color-muted-foreground, #64748b))
       var(--hua-scrollbar-track, transparent);
@@ -123,8 +118,8 @@ select[data-hua-select] > [data-hua-select-value] { display: none; }
     margin: 0;
     /* Block padding leaks a third line through legacy line-clamp. Transparent
        borders reserve the same row spacing outside the two-line content box. */
-    padding: 0 .75rem;
-    padding-inline-start: 2rem;
+    padding: 0 1rem;
+    padding-inline-start: 2.25rem;
     white-space: normal;
     overflow-wrap: anywhere;
     background: transparent;
@@ -152,7 +147,7 @@ select[data-hua-select] > [data-hua-select-value] { display: none; }
   }
   select[data-hua-select]:not([multiple]) option:focus-visible {
     outline: 1px solid var(--color-ring, #2b6cd6);
-    outline-offset: -2px;
+    outline-offset: -4px;
   }
   select[data-hua-select]:not([multiple]) option:not(:disabled):hover {
     background: var(--color-accent, #e7f0ff);

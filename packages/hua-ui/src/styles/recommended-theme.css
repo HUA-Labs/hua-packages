@@ -13,6 +13,9 @@
 /* 프레임워크 필수 설정 (다크모드 등) */
 @import "./base.css";
 
+/* Reserve the same order as web.css before this sheet registers base. */
+@layer theme, base, components, utilities;
+
 /* Optional Tailwind adapter. The ordinary CSS declarations below own theme values. */
 @theme {
   --color-background: var(--hua-ui-semantic-background);

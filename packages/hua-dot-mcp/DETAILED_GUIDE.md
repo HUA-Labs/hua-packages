@@ -2,6 +2,15 @@
 
 ## Supported environment and first run
 
+The install commands pin a reproducible baseline. Core 0.4.1 pairs with
+AOT 0.3.1, LSP 0.2.1 and MCP 0.3.1. The candidate set is Core 0.5.0, AOT 0.3.2, LSP 0.3.0 and MCP 0.3.2.
+Check availability before upgrading. Run
+`npm ls @hua-labs/dot @hua-labs/dot-aot @hua-labs/dot-lsp @hua-labs/dot-mcp`
+in each installation. Updating the app alone can leave tools resolving
+tokens with a different Core.
+Check the binary path in your MCP client. Restart the server and call
+`tools/list` before relying on its installed Core and AOT.
+
 Use Node.js `^24.22.3 || ^26.13.1` for this release. Run `node --version`
 in the process that will install or run the package.
 
@@ -94,7 +103,7 @@ error envelope instead of assuming every response reached package code.
 ## Installation & Setup
 
 Start `./node_modules/.bin/dot-mcp` in the MCP client's stdio
-configuration and call `tools/list`. Version 0.3.0 lists nine tools:
+configuration and call `tools/list`. Version 0.3.1 lists nine tools:
 `dot_resolve`, `dot_explain`, `dot_flutter_wire`, `dot_complete`,
 `dot_capabilities`, `dot_validate`, `dot_discover`, `dot_css` and
 `dot_aot_transform`.
@@ -139,6 +148,32 @@ limits. For a specific input, use `dot_validate` to check token recognition and
 `dot_explain` to read styles and target exclusions. Both diagnostic tools return
 JSON in `content[0].text`. Discovery uses the `hua.package-mcp.v1` envelope. See
 the [web and Native example](#example-web-and-native-numerals).
+
+### Choose discovery or diagnosis
+
+- **A DOM utility needs hover and breakpoint CSS.** Call `dot_discover({})`
+  after `tools/list`. In the `dot_discover` response, read
+  `structuredContent.data.webAuthoring.dom` for the tool and input and
+  `structuredContent.data.limitations` for checks the app needs to perform.
+  The installed example calls
+  `dot_css({ input: "p-4 md:p-8 hover:bg-gray-100" })`. From the `dot_css`
+  response, apply `data.className` to the element and load `data.css` in the
+  stylesheet.
+- **Native grid columns disappear.** Call
+  `dot_explain({ input: "grid grid-cols-3 p-4", target: "native" })`.
+  Parse `content[0].text` as JSON. The output keeps `styles.padding: 16`,
+  lists `gridTemplateColumns` in `report._dropped` and lists `display` in
+  `report._approximated`. If the intended layout is a single row, try
+  `flex flex-row p-4` with the same target. The next call returns
+  `{ "display": "flex", "flexDirection": "row", "padding": 16 }` in
+  `styles` and an empty `report`. Use a Native layout for multi-column grids.
+  Pass the app's `projectConfig`, `dark` or `breakpoint` when those affect
+  your input.
+
+For repeated comparisons in one process, use the same
+`dotExplain(input, { target: "native" })` workflow in the installed SDK.
+The [Dot AI Guide](https://github.com/HUA-Labs/hua-packages/blob/main/packages/hua-dot/AI_GUIDE.md#start-with-mcp-when-it-is-connected)
+covers SDK batching and project tokens.
 
 ### Engine contract for agents
 
@@ -605,7 +640,7 @@ Input:
 
 #### Example: web and Native numerals
 
-Use 0.3.0. Call each tool with the input shown
+Using the installed server, call each tool with the input shown
 and parse `content[0].text` as JSON.
 
 | Tool           | Input                                                         | Relevant result                                                                                                   |
@@ -767,12 +802,13 @@ data. Neither an envelope nor a successful capability query proves device suppor
 
 ### Cross-Platform Workflow: capabilities → validate → resolve → explain
 
-A common pattern when targeting non-web platforms:
+After connecting the client, pass each JSON object below to the MCP SDK’s
+`client.callTool()`. These are the `params` of a `tools/call` request.
 
 **Step 1 — Inspect target capability families first:**
 
 ```json
-{ "tool": "dot_capabilities", "target": "native", "level": "unsupported" }
+{ "name": "dot_capabilities", "arguments": { "target": "native", "level": "unsupported" } }
 ```
 
 This is a read-only package metadata query. It does not execute `dot()` or a
@@ -781,7 +817,7 @@ target adapter.
 **Step 2 — Validate the utility string:**
 
 ```json
-{ "tool": "dot_validate", "input": "p-4 blur-md grid grid-cols-3" }
+{ "name": "dot_validate", "arguments": { "input": "p-4 blur-md grid grid-cols-3" } }
 ```
 
 Confirms all tokens are recognized before committing to a target.
@@ -790,30 +826,28 @@ Confirms all tokens are recognized before committing to a target.
 
 ```json
 {
-  "tool": "dot_resolve",
-  "input": "p-4 blur-md grid grid-cols-3",
-  "target": "native"
+  "name": "dot_resolve",
+  "arguments": { "input": "p-4 blur-md grid grid-cols-3", "target": "native" }
 }
 ```
 
-Returns the style object that will actually be applied.
+Read the resolved style object from the JSON text response. For this input, the Native adapter returns `{ "padding": 16 }`.
 
 **Step 4 — Explain what was dropped:**
 
 ```json
 {
-  "tool": "dot_explain",
-  "input": "p-4 blur-md grid grid-cols-3",
-  "target": "native"
+  "name": "dot_explain",
+  "arguments": { "input": "p-4 blur-md grid grid-cols-3", "target": "native" }
 }
 ```
 
-The `report._dropped` list shows which properties from Step 2 are absent on the native target, and `summary` provides a human-readable count. Use this information to substitute platform-compatible alternatives.
+For the input resolved in Step 3, `report._dropped` lists `filter` and `gridTemplateColumns`, and `report._approximated` lists `display`. Use these details to choose a layout the app can render.
 
 **Step 5 — Complete alternative tokens if needed:**
 
 ```json
-{ "tool": "dot_complete", "partial": "shadow" }
+{ "name": "dot_complete", "arguments": { "partial": "shadow" } }
 ```
 
 Discover available tokens in a category to replace dropped properties.
@@ -823,8 +857,8 @@ Discover available tokens in a category to replace dropped properties.
 ## Upgrade from 0.2.0
 
 Upgrade Node in the process that launches the MCP server and update any
-client pin to 0.3.0. The project-local `dot-mcp` stdio command remains valid.
-0.3.0 installs Core 0.4.0 and AOT 0.3.0 as direct dependencies.
+client pin to 0.3.1. The project-local `dot-mcp` stdio command remains valid.
+0.3.1 installs Core 0.4.1 and AOT 0.3.1 as direct dependencies.
 
 Use version-specific discovery. The previous 0.2.0 listed six tools and
 provided no `hua-dot://capabilities` resource. Version 0.3.0 keeps the six

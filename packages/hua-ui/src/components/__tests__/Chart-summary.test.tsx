@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { BarChart } from "../dashboard/BarChart";
 import { TrendChart } from "../dashboard/TrendChart";
@@ -56,9 +56,9 @@ describe("chart data summaries", () => {
     expect(screen.getByRole("img")).toHaveAccessibleName(
       "트렌드 차트 - 1개 시리즈, 2개 카테고리, 최대값 3",
     );
-    expect(container.querySelector("path")).toHaveAttribute(
+    expect(container.querySelector('path[fill="none"]')).toHaveAttribute(
       "d",
-      "M 0,90 L 100,70",
+      "M0 90C37 90 63 70 100 70",
     );
   });
   it("does not count the empty category placeholder as supplied data", () => {
@@ -102,4 +102,36 @@ describe("chart data summaries", () => {
       screen.getByRole("img", { name: "Custom trend" }),
     ).toBeInTheDocument();
   });
+});
+
+it("keeps zero at the baseline and exposes a full long label on hover", () => {
+  const label = "QuarterlyRevenue".repeat(6);
+  render(
+    <BarChart
+      data={[
+        { label, value: 0 },
+        { label: "B", value: 10 },
+      ]}
+    />,
+  );
+  const caption = screen.getByTitle(label);
+  const column = caption.parentElement!;
+  const scope = column.closest('[role="img"]')!.classList[0];
+  expect(column).toHaveClass("hua-bar-chart-column");
+  expect(column).not.toHaveAttribute("style");
+  const css = Array.from(
+    document.querySelectorAll("style"),
+    (node) => node.textContent,
+  ).join("\n");
+  expect(css).toContain(
+    `:where(.${scope} .hua-bar-chart-column){display:flex;flex-direction:column;align-items:center;min-width:0}`,
+  );
+  expect(caption.previousElementSibling?.firstElementChild).toHaveStyle({
+    height: "0px",
+  });
+  expect(screen.queryByText(label + ": 0")).not.toBeInTheDocument();
+  fireEvent.mouseEnter(column);
+  expect(screen.getByText(label + ": 0")).toBeVisible();
+  fireEvent.mouseLeave(column);
+  expect(screen.queryByText(label + ": 0")).not.toBeInTheDocument();
 });

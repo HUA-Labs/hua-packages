@@ -213,3 +213,70 @@ describe("Slider input owner", () => {
     expect(screen.getByRole("slider")).toHaveValue("1000000000001");
   });
 });
+
+describe("Slider skin slots", () => {
+  it("keeps native classes, range hit zones and focus over the skin", () => {
+    const { container } = render(
+      <Slider
+        defaultValue={[20, 80]}
+        className="native"
+        style={{ width: 240 }}
+        slotProps={{
+          track: { style: { backgroundColor: "#123456" } },
+          fill: { className: "accent" },
+          thumb: { style: { boxShadow: "none" } },
+          inputArea: { style: { height: 44 } },
+          input: { className: "drag", style: { cursor: "ew-resize" } },
+        }}
+      />,
+    );
+    const [low, high] = screen.getAllByRole("slider");
+    expect(container.firstChild).toHaveStyle({ width: "240px" });
+    expect(container.querySelector('[data-slot="track"]')).toHaveStyle({
+      backgroundColor: "#123456",
+    });
+    expect(container.querySelector('[data-slot="fill"].accent')).toHaveStyle({
+      left: "20%",
+      width: "60%",
+    });
+    expect(container.querySelector('[data-slot="inputArea"]')).toHaveStyle({
+      height: "44px",
+    });
+    for (const input of [low, high]) {
+      expect(input).toHaveAttribute("data-slot", "input");
+      expect(input).toHaveClass("native", "drag");
+      expect(input).toHaveStyle({ cursor: "ew-resize" });
+    }
+    expect(low.style.clipPath).not.toBe(high.style.clipPath);
+    const thumbs = container.querySelectorAll<HTMLElement>(
+      '[data-slot="thumb"]',
+    );
+    expect(thumbs).toHaveLength(2);
+    act(() => high.focus());
+    expect(thumbs[0].style.boxShadow).toBe("none");
+    expect(thumbs[1].style.boxShadow).toContain("--color-ring");
+    act(() => high.blur());
+    expect(thumbs[1].style.boxShadow).toBe("none");
+  });
+
+  it("keeps vertical endpoints and read-only protection", () => {
+    const { container } = render(
+      <Slider
+        orientation="vertical"
+        readOnly
+        defaultValue={100}
+        slotProps={{
+          thumb: { className: "knob" },
+          input: { style: { pointerEvents: "auto" } },
+        }}
+      />,
+    );
+    expect(container.querySelector('[data-slot="thumb"].knob')).toHaveStyle({
+      bottom: "100%",
+    });
+    expect(screen.getByRole("slider")).toHaveStyle({
+      pointerEvents: "none",
+      direction: "rtl",
+    });
+  });
+});

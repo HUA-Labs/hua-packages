@@ -1,4 +1,6 @@
 "use client";
+import { TimelineRow, markerColumn, useTimelineDate } from "./TimelineRow";
+import { statusBadgeStyle } from "./badge-layout";
 
 import React, { useMemo } from "react";
 import { mergeStyles, resolveDot } from "../hooks/useDotMap";
@@ -11,12 +13,7 @@ import type { IconName } from "../lib/icons";
  * @typedef {"pending" | "active" | "completed" | "error" | "warning" | "info"} TimelineStatus
  */
 export type TimelineStatus =
-  | "pending"
-  | "active"
-  | "completed"
-  | "error"
-  | "warning"
-  | "info";
+  "pending" | "active" | "completed" | "error" | "warning" | "info";
 
 /**
  * 타임라인 아이템 인터페이스 / TimelineItem interface
@@ -155,16 +152,6 @@ const SIZE_CONFIG = {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const formatDate = (value?: string | Date, locale = "ko-KR") => {
-  if (!value) return undefined;
-  const parsed = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(parsed.getTime())) return undefined;
-  return parsed.toLocaleString(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-};
-
 // ── Static styles ─────────────────────────────────────────────────────────────
 
 const WRAP_STYLE: React.CSSProperties = {
@@ -222,12 +209,6 @@ const OL_VERTICAL: React.CSSProperties = {
   display: "flex",
   flexDirection: "column",
   ...resolveDot("gap-4"),
-};
-
-const DOT_COL: React.CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
 };
 
 const CONNECTOR_VERTICAL: React.CSSProperties = {
@@ -331,6 +312,7 @@ export const Timeline: React.FC<TimelineProps> = ({
   ...props
 }) => {
   const ko = /^ko(?:-|$)/i.test(locale);
+  const timelineDate = useTimelineDate(locale);
   const hasItems = items.length > 0;
   const sizeConfig = SIZE_CONFIG[size];
 
@@ -380,7 +362,7 @@ export const Timeline: React.FC<TimelineProps> = ({
             const status = item.status ?? "pending";
             const sc = STATUS_COLORS[status];
             const statusLabel = ko ? sc.label : sc.labelEn;
-            const date = formatDate(item.date, locale);
+            const date = timelineDate(item.date)?.label;
             const isHighlighted = highlightedId === item.id;
             const showLine = showConnector && index !== items.length - 1;
 
@@ -413,7 +395,7 @@ export const Timeline: React.FC<TimelineProps> = ({
 
             return (
               <li key={item.id} style={LI_HORIZONTAL} role="listitem">
-                <div style={DOT_COL}>
+                <div style={markerColumn}>
                   <span
                     style={dotStyle}
                     role="img"
@@ -489,7 +471,7 @@ export const Timeline: React.FC<TimelineProps> = ({
           const status = item.status ?? "pending";
           const sc = STATUS_COLORS[status];
           const statusLabel = ko ? sc.label : sc.labelEn;
-          const date = formatDate(item.date, locale);
+          const date = timelineDate(item.date)?.label;
           const isHighlighted = highlightedId === item.id;
           const showLine = showConnector && index !== items.length - 1;
           const isAlternateRight = align === "alternate" && index % 2 === 1;
@@ -536,9 +518,7 @@ export const Timeline: React.FC<TimelineProps> = ({
           };
 
           const badgeStyle: React.CSSProperties = {
-            fontSize: "0.75rem",
-            fontWeight: 500,
-            borderRadius: "9999px",
+            ...statusBadgeStyle,
             ...resolveDot("px-2 py-0.5"),
             backgroundColor: sc.badgeBg,
             color: sc.badgeText,
@@ -561,9 +541,11 @@ export const Timeline: React.FC<TimelineProps> = ({
           const iconNode = renderIcon();
 
           return (
-            <li key={item.id} role="listitem" style={liStyle} data-size={size}>
-              {/* Dot and Connector */}
-              <div style={DOT_COL}>
+            <TimelineRow
+              key={item.id}
+              size={size}
+              style={liStyle}
+              marker={
                 <span
                   style={dotStyle}
                   role="img"
@@ -571,15 +553,9 @@ export const Timeline: React.FC<TimelineProps> = ({
                   data-status={status}
                   data-hua-loading-motion={sc.pulse ? "" : undefined}
                 />
-                {showLine && (
-                  <span
-                    style={CONNECTOR_VERTICAL}
-                    aria-hidden="true"
-                    data-connector="vertical"
-                  />
-                )}
-              </div>
-
+              }
+              connector={showLine ? CONNECTOR_VERTICAL : undefined}
+            >
               {/* Card */}
               <div
                 style={cardStyle}
@@ -628,7 +604,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                   </div>
                 )}
               </div>
-            </li>
+            </TimelineRow>
           );
         })}
       </ol>

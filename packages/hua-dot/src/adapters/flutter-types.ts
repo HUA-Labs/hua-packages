@@ -77,11 +77,21 @@ export interface FlutterLayout {
   mainAxisAlignment?: string;
   crossAxisAlignment?: string;
   wrap?: boolean;
+  /** Vertical space between rows, including runs of a horizontal Wrap. */
+  rowGap?: number;
+  /** Horizontal space between columns, including runs of a vertical Wrap. */
+  columnGap?: number;
 }
 
 /** Flex child props — maps to Flexible/Expanded */
 export interface FlutterFlexChild {
+  /** Flexible/Expanded compatibility hint for safe integer growth only. */
   flex?: number;
+  /** Parent layout distributes fractional weights without rounding. */
+  flexGrow?: number;
+  flexShrink?: number;
+  flexBasis?: number | 'auto' | `${number}%`;
+  /** Omitted with flex for fractional growth. */
   flexFit?: 'tight' | 'loose';
   order?: number;
 }

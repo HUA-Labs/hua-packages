@@ -32,7 +32,6 @@ const TR_BASE: React.CSSProperties = {
 
 const TH_BASE: React.CSSProperties = {
   ...resolveDot("h-12 px-4"),
-  textAlign: "left",
   verticalAlign: "middle",
   fontWeight: 500,
   color: "var(--color-muted-foreground)",
@@ -97,7 +96,25 @@ const ROW_HOVER_RULES: readonly WebRecipeRule[] = [[":hover", ROW_HOVER]];
 
 // ── Context ────────────────────────────────────────────────────────────────
 
+type AlignmentPreset = "auto" | "balanced" | "center";
+
+// Scope to direct rows so nested tables retain their own defaults. Count cells
+// only, since React style resources can also be siblings of a cell.
+const ALIGNMENT_CSS = (["th", "td"] as const)
+  .map((tag) => {
+    const selector = (preset: AlignmentPreset) =>
+      `table[data-hua-${tag}-align="${preset}"] > :is(thead,tbody,tfoot) > tr > ${tag}`;
+    const balanced = selector("balanced");
+    return `
+    :where(${selector("center")}, ${balanced}) { text-align: center; }
+    :where(${balanced}:first-of-type) { text-align: left; }
+    :where(${balanced}:last-of-type:not(:first-of-type)) { text-align: right; }
+  `;
+  })
+  .join("");
+
 interface TableContextValue {
+  headerAlign?: AlignmentPreset;
   variant: "default" | "bordered" | "striped";
   size: "sm" | "md" | "lg";
 }
@@ -119,6 +136,10 @@ const TableContext = React.createContext<TableContextValue>({
  * @property {React.CSSProperties} [style] - inline style overrides
  */
 export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
+  /** Header alignment. Balanced uses left, centered interior labels and right. */
+  headerAlign?: AlignmentPreset;
+  /** Independent body alignment. Auto preserves existing cell styles. */
+  cellAlign?: AlignmentPreset;
   children: React.ReactNode;
   variant?: "default" | "bordered" | "striped";
   size?: "sm" | "md" | "lg";
@@ -174,6 +195,8 @@ export interface TableFooterProps extends React.HTMLAttributes<HTMLTableSectionE
  * @property {React.CSSProperties} [style] - inline style overrides
  */
 export interface TableRowProps extends React.HTMLAttributes<HTMLTableRowElement> {
+  /** Activate a row with Enter, Space or a plain cell click. Nested controls keep their own actions. */
+  onRowAction?: () => void;
   children: React.ReactNode;
   variant?: "default" | "hover";
   dot?: string;
@@ -266,7 +289,16 @@ export interface TableCellProps extends React.TdHTMLAttributes<HTMLTableCellElem
  */
 const Table = React.forwardRef<HTMLTableElement, TableProps>(
   (
-    { dot, variant = "default", size = "md", style, className, ...props },
+    {
+      dot,
+      variant = "default",
+      size = "md",
+      headerAlign = "auto",
+      cellAlign = "auto",
+      style,
+      className,
+      ...props
+    },
     ref,
   ) => {
     const base = useMemo(
@@ -291,8 +323,13 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     });
 
     return (
-      <TableContext.Provider value={{ variant, size }}>
+      <TableContext.Provider value={{ variant, size, headerAlign }}>
         {wrapper.resources}
+        {(headerAlign !== "auto" || cellAlign !== "auto") && (
+          <style href="hua-ui-table-alignment" precedence="hua-ui">
+            {ALIGNMENT_CSS}
+          </style>
+        )}
         {web.resources}
         {variant === "striped" &&
           (wrapper.enabled ? (
@@ -316,6 +353,8 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
             style={web.style}
             {...props}
             data-hua-table-variant={variant}
+            data-hua-th-align={headerAlign === "auto" ? undefined : headerAlign}
+            data-hua-td-align={cellAlign === "auto" ? undefined : cellAlign}
             data-hua-table-web={wrapper.enabled ? "" : undefined}
           />
         </div>
@@ -447,6 +486,9 @@ const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(
       variant = "default",
       style,
       className,
+      onRowAction,
+      onClick,
+      onKeyDown,
       onMouseEnter,
       onMouseLeave,
       ...props
@@ -483,6 +525,52 @@ const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(
           ref={ref}
           className={web.className}
           style={web.style}
+          tabIndex={onRowAction ? 0 : undefined}
+          onKeyDown={
+            onRowAction
+              ? (event) => {
+                  onKeyDown?.(event);
+                  if (
+                    event.defaultPrevented ||
+                    event.repeat ||
+                    event.target !== event.currentTarget
+                  )
+                    return;
+                  if (
+                    event.key === "Enter" ||
+                    event.key === " " ||
+                    event.key === "Spacebar"
+                  ) {
+                    event.preventDefault();
+                    onRowAction();
+                  }
+                }
+              : onKeyDown
+          }
+          onClick={
+            onRowAction
+              ? (event) => {
+                  onClick?.(event);
+                  const target = event.target;
+                  if (
+                    event.defaultPrevented ||
+                    !(target instanceof Element) ||
+                    target.closest("tr") !== event.currentTarget
+                  )
+                    return;
+                  const control = target.closest(
+                    'a[href],button,input,select,textarea,label,summary,[tabindex],[contenteditable]:not([contenteditable="false"]),[role="button"],[role="link"]',
+                  );
+                  if (
+                    control &&
+                    control !== event.currentTarget &&
+                    event.currentTarget.contains(control)
+                  )
+                    return;
+                  onRowAction();
+                }
+              : onClick
+          }
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
           {...props}
@@ -505,11 +593,16 @@ TableRow.displayName = "TableRow";
  */
 const TableHead = React.forwardRef<HTMLTableCellElement, TableHeadProps>(
   ({ dot, style, className, ...props }, ref) => {
-    const { size } = React.useContext(TableContext);
+    const { size, headerAlign = "auto" } = React.useContext(TableContext);
 
     const base = useMemo(
-      () => mergeStyles(TH_BASE, SIZE_PADDING[size].th),
-      [size],
+      () =>
+        mergeStyles(
+          TH_BASE,
+          SIZE_PADDING[size].th,
+          headerAlign === "auto" ? { textAlign: "left" } : {},
+        ),
+      [size, headerAlign],
     );
     const web = useWebRecipeStyle({
       part: "table-th",

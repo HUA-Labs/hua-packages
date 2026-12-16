@@ -1,6 +1,7 @@
 "use client";
 
 import { useControlFocus } from "../../useControlFocus";
+import { kanbanStyles } from "./kanban-styles";
 import { cardColors } from "../card-colors";
 import React, { useCallback, useState, useEffect, useMemo } from "react";
 import { useSortable } from "@dnd-kit/sortable";
@@ -136,6 +137,7 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
       isDragging: isDraggingProp = false,
       isOver = false,
       dot,
+      className,
       style,
       onClick: consumerOnClick,
       onKeyDown: consumerOnKeyDown,
@@ -147,6 +149,7 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
     },
     ref,
   ) => {
+    const parts = kanbanStyles();
     // Inject keyframes
     useCardKeyframes();
     const focus = useControlFocus();
@@ -335,7 +338,11 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
         ...resolveDot("rounded-lg p-3 mb-2"),
         cursor: allowCardDrag ? "grab" : "default",
         transition: "all 200ms",
-        outline: isOver ? "1px solid var(--color-primary, #6366f1)" : focus.pointer ? "none" : undefined,
+        outline: isOver
+          ? "1px solid var(--color-primary, #6366f1)"
+          : focus.pointer
+            ? "none"
+            : undefined,
       },
       variantStyle,
       isDragging
@@ -364,6 +371,7 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
         tabIndex={0}
         style={cardStyle}
         {...props}
+        className={[parts.id, className].filter(Boolean).join(" ")}
         onFocus={(event) => {
           focus.enter(event);
           props.onFocus?.(event);
@@ -378,214 +386,84 @@ export const KanbanCard = React.forwardRef<HTMLDivElement, KanbanCardProps>(
         onPointerDown={handleRootPointerDown}
         onTouchStart={handleRootTouchStart}
       >
-        {/* Delete button (shown on hover) */}
+        {parts.resource}
+        {/* Delete button stays visible on touch screens */}
         {!readOnly && (
           <button
             type="button"
             disabled={isDeleting}
             onClick={handleDelete}
-            onFocus={(e) => {
-              e.currentTarget.style.opacity = "1";
-            }}
-            onBlur={(e) => {
-              e.currentTarget.style.opacity = e.currentTarget.matches(":hover")
-                ? "1"
-                : "0";
-            }}
-            style={{
-              position: "absolute",
-              ...resolveDot("top-2 right-2 p-1 rounded"),
-              opacity: 0,
-              border: "none",
-              background: "none",
-              cursor: "pointer",
-              transition: "opacity 150ms, background-color 150ms",
-            }}
+            className="kb-action kb-remove kb-danger"
             aria-label="카드 삭제"
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.opacity = "1";
-              (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                "#fee2e2";
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.opacity =
-                e.currentTarget.matches(":focus") ? "1" : "0";
-              (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                "transparent";
-            }}
           >
-            <Icon
-              name="close"
-              size={12}
-              style={{ color: "var(--color-muted-foreground, #9ca3af)" }}
-            />
+            <Icon name="close" size={12} />
           </button>
         )}
 
         {/* Title */}
         <h4
-          style={{
-            fontSize: "0.875rem",
-            fontWeight: 500,
-            color: "var(--color-card-foreground, #1f2937)",
-            marginTop: 0,
-            overflowWrap: "anywhere",
-            ...resolveDot("pr-6 mb-1"),
-          }}
+          className={
+            readOnly ? "kb-card-title" : "kb-card-title kb-editable-card"
+          }
         >
           {card.title}
         </h4>
 
         {/* Description */}
         {card.description && (
-          <p
-            style={
-              {
-                fontSize: "0.75rem",
-                color: "var(--color-muted-foreground, #6b7280)",
-                marginTop: 0,
-                ...resolveDot("mb-2"),
-                overflow: "hidden",
-                display: "-webkit-box",
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: "vertical",
-              } as React.CSSProperties
-            }
-          >
-            {card.description}
-          </p>
+          <p className="kb-description">{card.description}</p>
         )}
 
         {/* Tags */}
         {card.tags && card.tags.length > 0 && (
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              ...resolveDot("gap-1 mb-2"),
-            }}
-          >
+          <div className="kb-tags">
             {card.tags.slice(0, 3).map((tag) => (
-              <span
-                key={tag}
-                style={{
-                  fontSize: "0.75rem",
-                  ...resolveDot("px-1.5 py-0.5 rounded"),
-                  backgroundColor: "var(--color-muted, #f3f4f6)",
-                  color: "var(--color-muted-foreground, #4b5563)",
-                }}
-              >
+              <span key={tag} className="kb-tag">
                 {tag}
               </span>
             ))}
             {card.tags.length > 3 && (
-              <span
-                style={{
-                  fontSize: "0.75rem",
-                  color: "var(--color-muted-foreground, #9ca3af)",
-                }}
-              >
-                +{card.tags.length - 3}
-              </span>
+              <span className="kb-more">+{card.tags.length - 3}</span>
             )}
           </div>
         )}
 
         {/* Footer: Assignee, Due date, Priority */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            ...resolveDot("mt-2"),
-          }}
-        >
+        <div className="kb-footer">
           {/* Assignee */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              ...resolveDot("gap-1"),
-            }}
-          >
+          <div className="kb-owner">
             {card.assignee && (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  ...resolveDot("gap-1.5"),
-                }}
-              >
+              <div className="kb-person">
                 {card.assignee.avatar ? (
                   <img
                     src={card.assignee.avatar}
                     alt={card.assignee.name}
-                    style={{ ...resolveDot("w-5 h-5 rounded-full") }}
+                    className="kb-avatar"
                   />
                 ) : (
-                  <div
-                    style={{
-                      ...resolveDot("w-5 h-5 rounded-full"),
-                      backgroundColor: "var(--color-muted, #d1d5db)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: "0.625rem",
-                        fontWeight: 500,
-                        color: "var(--color-muted-foreground, #4b5563)",
-                      }}
-                    >
+                  <div className="kb-avatar kb-placeholder">
+                    <span className="kb-initial">
                       {card.assignee.name.charAt(0).toUpperCase()}
                     </span>
                   </div>
                 )}
-                <span
-                  style={{
-                    fontSize: "0.75rem",
-                    color: "var(--color-muted-foreground, #6b7280)",
-                  }}
-                >
-                  {card.assignee.name}
-                </span>
+                <span className="kb-name">{card.assignee.name}</span>
               </div>
             )}
           </div>
 
           {/* Due date & Priority */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              ...resolveDot("gap-2"),
-            }}
-          >
+          <div className="kb-meta">
             {dueText && (
-              <span
-                style={{
-                  fontSize: "0.75rem",
-                  display: "flex",
-                  alignItems: "center",
-                  ...resolveDot("gap-0.5"),
-                  color: isOverdue
-                    ? "var(--color-destructive,#b91c1c)"
-                    : "var(--color-muted-foreground,#475569)",
-                }}
-              >
+              <span className={isOverdue ? "kb-due kb-overdue" : "kb-due"}>
                 <Icon name="clock" size={12} />
                 {dueText}
               </span>
             )}
             {card.priority && (
               <span
-                style={{
-                  fontSize: "0.625rem",
-                  ...resolveDot("px-1.5 py-0.5 rounded"),
-                  ...priorityBadgeStyles[card.priority],
-                }}
+                className="kb-priority"
+                style={priorityBadgeStyles[card.priority]}
               >
                 {priorityLabels[card.priority]}
               </span>

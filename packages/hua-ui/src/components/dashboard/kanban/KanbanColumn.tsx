@@ -1,4 +1,6 @@
 "use client";
+import { webRecipeStyle } from "../../web-recipe-style";
+import { getDotConfigVersion } from "@hua-labs/dot";
 
 import React, { useMemo, useEffect } from "react";
 import { useSortable } from "@dnd-kit/sortable";
@@ -67,8 +69,9 @@ const columnVariantStyles: Record<string, React.CSSProperties> = {
  * @dnd-kit의 useSortable을 사용하여 컬럼 재정렬을 지원합니다.
  * 카드는 SortableContext로 감싸서 세로 정렬을 지원합니다.
  */
+
 export const KanbanColumn = React.forwardRef<HTMLDivElement, KanbanColumnProps>(
-  ({ column, cards, index, style, dot: dotProp, ...props }, ref) => {
+  ({ column, cards, index, style, dot: dotProp, className, ...props }, ref) => {
     // Inject keyframes
     useColumnKeyframes();
 
@@ -99,6 +102,7 @@ export const KanbanColumn = React.forwardRef<HTMLDivElement, KanbanColumnProps>(
     const sortableStyle: React.CSSProperties = mergeStyles(
       {
         transform: CSS.Transform.toString(transform),
+        opacity: isDragging ? 0.4 : 1,
         transition,
         animation: isDragging
           ? "none"
@@ -129,23 +133,53 @@ export const KanbanColumn = React.forwardRef<HTMLDivElement, KanbanColumnProps>(
       updateColumn(column.id, { collapsed: !column.collapsed });
     };
 
-    // Variant base style
-    const variantStyle =
-      columnVariantStyles[variant] ?? columnVariantStyles.elevated;
-
-    const columnStyle: React.CSSProperties = mergeStyles(
-      {
-        display: "flex",
-        flexDirection: "column",
-        ...resolveDot("rounded-xl"),
-        transition: "all 300ms ease-out",
-        opacity: isDragging ? 0.4 : 1,
-        ...(column.collapsed
-          ? { width: "4rem", minWidth: "4rem", maxWidth: "4rem" }
-          : { flexShrink: 0 }),
-      },
-      variantStyle,
-      sortableStyle,
+    const version = getDotConfigVersion();
+    const sheet = React.useMemo(
+      () =>
+        webRecipeStyle(
+          "kanban-column",
+          {
+            display: "flex",
+            flexDirection: "column",
+            ...resolveDot("rounded-xl"),
+            ...(columnVariantStyles[variant] ?? columnVariantStyles.elevated),
+          },
+          [
+            [
+              ".kb-collapsed",
+              { width: "4rem", minWidth: "4rem", maxWidth: "4rem" },
+            ],
+            [".kb-open", { flexShrink: 0 }],
+            [" .kb-lane-pad", resolveDot("px-2 pb-2")],
+            [
+              " .kb-list",
+              {
+                flex: 1,
+                overflowY: "auto",
+                overflowX: "hidden",
+                minHeight: "100px",
+              },
+            ],
+            [
+              " .kb-empty",
+              {
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                height: "5rem",
+                fontSize: "0.875rem",
+                color: "var(--color-muted-foreground, #9ca3af)",
+              },
+            ],
+            [
+              " .kb-limit",
+              { fontSize: "0.75rem", textAlign: "center", color: "#d97706" },
+            ],
+          ],
+        ),
+      // resolveDot reads mutable configuration outside React.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [version, variant],
     );
 
     return (
@@ -153,9 +187,17 @@ export const KanbanColumn = React.forwardRef<HTMLDivElement, KanbanColumnProps>(
         ref={setNodeRef}
         role="group"
         aria-label={`${column.title} 컬럼`}
-        style={columnStyle}
+        className={[
+          sheet.id,
+          column.collapsed ? "kb-collapsed" : "kb-open",
+          className,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        style={sortableStyle}
         {...props}
       >
+        {sheet.resource}
         {/* Column Header */}
         <KanbanColumnHeader
           column={column}
@@ -175,13 +217,7 @@ export const KanbanColumn = React.forwardRef<HTMLDivElement, KanbanColumnProps>(
         {/* Cards Container */}
         {!column.collapsed && (
           <div
-            style={{
-              flex: 1,
-              ...resolveDot("px-2 pb-2"),
-              overflowY: "auto",
-              overflowX: "hidden",
-              minHeight: "100px",
-            }}
+            className="kb-lane-pad kb-list"
             role="list"
             aria-label={`${column.title} 카드 목록`}
           >
@@ -196,39 +232,21 @@ export const KanbanColumn = React.forwardRef<HTMLDivElement, KanbanColumnProps>(
 
             {/* Empty state */}
             {cards.length === 0 && (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  height: "5rem",
-                  fontSize: "0.875rem",
-                  color: "var(--color-muted-foreground, #9ca3af)",
-                }}
-              >
-                카드를 드래그하세요
-              </div>
+              <div className="kb-empty">카드를 드래그하세요</div>
             )}
           </div>
         )}
 
         {/* Add Card Button */}
         {!column.collapsed && allowAddCard && !readOnly && !isAtLimit && (
-          <div style={{ ...resolveDot("px-2 pb-2") }}>
+          <div className="kb-lane-pad">
             <KanbanAddCard columnId={column.id} />
           </div>
         )}
 
         {/* WIP Limit Warning */}
         {!column.collapsed && isAtLimit && (
-          <div
-            style={{
-              ...resolveDot("px-2 pb-2"),
-              fontSize: "0.75rem",
-              textAlign: "center",
-              color: "#d97706",
-            }}
-          >
+          <div className="kb-lane-pad kb-limit">
             WIP 제한 도달 ({column.limit}개)
           </div>
         )}

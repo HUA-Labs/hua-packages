@@ -1,6 +1,6 @@
 import { configNamespace, immutable } from "../immutable";
 import type { StyleObject, DotToken, DotConfig } from "../types";
-import { parse } from "../parser";
+import { parseStyleTokens } from "../style-tokens";
 import { resolveToken } from "../resolver";
 import { getGlobalConfig } from "../config";
 import { categorizeVariants } from "../variant-selection";
@@ -990,7 +990,7 @@ export function _createClassRuntime(initialConfig: DotConfig, namespace = "") {
     const borderRules = options.projectInlineBorder
       ? ([] as DotInlineRule[])
       : undefined;
-    const tokens = parse(input);
+    const tokens = parseStyleTokens(input, config);
     const identity = [scope, order, darkMode === "media" ? "media" : null];
     if (variantMode !== "selector") identity.push(variantMode);
     if (options.inlinePadding) identity.push("inline-padding");

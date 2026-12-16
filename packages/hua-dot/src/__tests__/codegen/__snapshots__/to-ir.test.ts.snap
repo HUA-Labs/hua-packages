@@ -104,6 +104,7 @@ exports[`toIR() > converts a complex heading style 1`] = `
     "fontSize": 24,
     "fontWeight": "700",
     "letterSpacing": -0.4,
+    "letterSpacingEm": -0.025,
     "lineHeight": 1.25,
   },
 }

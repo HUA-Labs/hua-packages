@@ -17,14 +17,31 @@ nodes on Web. Your app owns data and actions.
 Requires Node.js `^24.22.3 || ^26.13.1`.
 
 ```bash
-npm install --engine-strict @hua-labs/ui@3.1.0
+npm install --engine-strict @hua-labs/ui
 ```
 
 ## Quick Start
 
+Use the registry package for released versions. To test a local build,
+replace `@hua-labs/ui` with its tarball path. On Web, install matching
+versions of `react` and `react-dom` (for example, both 19.2.4).
+
+In UI 3.1 and 4, import `MetricCard` from `@hua-labs/ui/data` to avoid
+drag-and-drop dependencies. The `@hua-labs/ui/advanced/dashboard` entry
+statically exports Kanban, so even a named import needs the same peers
+as `@hua-labs/ui/interactive/kanban`.
+
+```bash
+npm install @dnd-kit/core@6.3.1 @dnd-kit/sortable@10.0.0 @dnd-kit/utilities@3.2.2
+```
+
 In a React Web app, render a responsive Box inside the provider.
 In Next App Router, load the CSS in your layout and put the component
 in a client module.
+
+The UI 4 Web stylesheet includes neutral light and dark defaults. In
+UI 3.1, also load `@hua-labs/ui/styles/recommended-theme.css` or provide
+your own semantic colors.
 
 ```tsx
 "use client";
@@ -41,13 +58,11 @@ export function App() {
 }
 ```
 
-For a V1 descriptor, use `validateSDUIPageSchemaV1` from
-`@hua-labs/ui/sdui` and render with `SDUIRenderer` when the issues list is empty.
-The [runnable V1 example](./DETAILED_GUIDE.md#sdui-form-validation) shows
-how to display validation issues.
-For date ranges, DOT swatches and scrollable panels, see
-[Web component controls](./DETAILED_GUIDE.md#web-component-controls).
+In UI 4, `DetailDrawer` accepts arbitrary content. For the UI 3.x transaction
+preset, migrate to `TransactionDetailDrawer` from `@hua-labs/ui/data`.
 
+For a V1 descriptor, use `validateSDUIPageSchemaV1` and `SDUIRenderer`
+from `@hua-labs/ui/sdui`. Follow the guide's runnable schema example.
 See the [public changelog](https://github.com/HUA-Labs/hua-packages/blob/main/packages/hua-ui/CHANGELOG.md)
 when upgrading.
 

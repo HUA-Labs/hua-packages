@@ -9,7 +9,7 @@ import { useScrollToggle } from "../hooks/useScrollToggle";
 /**
  * ScrollToTop 컴포넌트의 props / ScrollToTop component props
  * @typedef {Object} ScrollToTopProps
- * @property {number} [threshold=400] - 표시 임계값 (px, 이 값 이상 스크롤 시 표시) / Display threshold (px, shows when scrolled beyond this value)
+ * @property {number} [threshold=400] - 표시 임계값 (px, 이 값 초과 스크롤 시 표시) / Display threshold (px, shows when scrolled beyond this value)
  * @property {boolean} [smooth=true] - 부드러운 스크롤 여부 / Smooth scroll
  * @property {IconName} [icon='arrowUp'] - 아이콘 이름 / Icon name
  * @property {"sm" | "md" | "lg"} [size="md"] - 버튼 크기 / Button size
@@ -27,6 +27,11 @@ export interface ScrollToTopProps extends React.HTMLAttributes<HTMLButtonElement
   size?: "sm" | "md" | "lg";
   variant?: "default" | "primary" | "secondary" | "outline" | "ghost";
   showOnMount?: boolean;
+  /** Reports the first measured scrollY > threshold and subsequent changes, independent of suppression. */
+  onThresholdChange?: (passed: boolean) => void;
+  /** Temporarily hide and disable the button without removing its layout box. */
+  suppressed?: boolean;
+  disabled?: boolean;
   /** dot 유틸리티 스트링 (인라인 스타일로 변환) / dot utility string (converted to inline style) */
   dot?: string;
 }
@@ -35,7 +40,7 @@ export interface ScrollToTopProps extends React.HTMLAttributes<HTMLButtonElement
  * ScrollToTop 컴포넌트 / ScrollToTop component
  *
  * 페이지 상단으로 스크롤하는 버튼 컴포넌트입니다.
- * 지정된 임계값 이상 스크롤 시 자동으로 표시됩니다.
+ * 지정된 임계값을 넘겨 스크롤하면 자동으로 표시됩니다.
  *
  * Button component that scrolls to top of page.
  * Automatically appears when scrolled beyond specified threshold.
@@ -65,21 +70,38 @@ const ScrollToTop = ({
   size = "md",
   variant = "default",
   showOnMount = false,
+  onThresholdChange,
+  suppressed = false,
   dot: dotProp,
   style: styleProp,
   onClick,
   ...props
 }: ScrollToTopProps) => {
-  // HUA Motion의 useScrollToggle 훅 사용
-  const {
-    isVisible,
-    scrollToTop,
-    mounted: _mounted,
-  } = useScrollToggle({
+  const { isVisible, scrollToTop, thresholdPassed } = useScrollToggle({
     threshold,
     showOnMount,
     smooth,
   });
+
+  const button = React.useRef<HTMLButtonElement>(null);
+  const reported = React.useRef<boolean | undefined>(undefined);
+  React.useEffect(() => {
+    if (!onThresholdChange) {
+      reported.current = undefined;
+    } else if (
+      thresholdPassed !== undefined &&
+      reported.current !== thresholdPassed
+    ) {
+      reported.current = thresholdPassed;
+      onThresholdChange(thresholdPassed);
+    }
+  }, [thresholdPassed, onThresholdChange]);
+
+  const available = isVisible && !suppressed;
+  React.useEffect(() => {
+    if (!available && button.current === document.activeElement)
+      button.current?.blur();
+  }, [available]);
 
   const sizeClasses = {
     sm: "w-8 h-8 sm:w-10 sm:h-10",
@@ -116,6 +138,7 @@ const ScrollToTop = ({
 
   return (
     <button
+      ref={button}
       type="button"
       onClick={(event) => {
         onClick?.(event);
@@ -125,11 +148,20 @@ const ScrollToTop = ({
         resolveDot(baseClasses),
         resolveDot(dotProp),
         styleProp,
+        // Suppression must leave the same rect for app-owned overlap checks.
+        suppressed
+          ? {
+              visibility: "hidden",
+              pointerEvents: "none",
+              transitionProperty: "none",
+            }
+          : undefined,
       )}
       aria-label="Scroll to top"
       {...props}
-      aria-hidden={!isVisible || props["aria-hidden"]}
-      tabIndex={isVisible ? props.tabIndex : -1}
+      disabled={!available || props.disabled}
+      aria-hidden={!available || props["aria-hidden"]}
+      tabIndex={available ? props.tabIndex : -1}
     >
       <Icon name={icon} size={iconSize} aria-hidden />
     </button>

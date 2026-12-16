@@ -1,5 +1,6 @@
 "use client";
 
+import { componentLayers } from "../lib/web-layers";
 import React, { useMemo } from "react";
 import { GRID_LAYOUT_POLICY, type GridBreakpoints } from "./grid-layout-policy";
 import { dotVariants } from "@hua-labs/dot";
@@ -142,7 +143,9 @@ const Grid = React.forwardRef<HTMLDivElement, GridProps>(
             precedence="hua-ui"
           >
             {packaged
-              ? `@layer ${LAYOUT_LAYER} {\n${responsiveStyle}\n}`
+              ? componentLayers(
+                  `@layer ${LAYOUT_LAYER} {\n${responsiveStyle}\n}`,
+                )
               : responsiveStyle}
           </style>
         )}

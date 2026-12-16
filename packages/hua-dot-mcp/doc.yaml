@@ -1,11 +1,19 @@
 overview: "Resolve, validate, and inspect Dot styles over MCP stdio."
 
 readmeIntro: |-
-  Connect a local MCP client to inspect utility output, CSS and static
-  extraction. Call `tools/list` to see the tools in your installed version.
-  Use `dot_discover` or read `hua-dot://capabilities` for coverage and
-  limits. The server returns data over stdio. Your application owns
-  styling and rendering.
+  Set your MCP client's stdio command to the absolute path of the installed
+  `node_modules/.bin/dot-mcp` executable. Call `tools/list` to see the tools
+  in that installation. Call `dot_discover` with `{}` to choose a tool, or
+  read `hua-dot://capabilities` for coverage and limits.
+
+  The install commands pin a reproducible baseline. Core 0.4.1 pairs with
+  AOT 0.3.1, LSP 0.2.1 and MCP 0.3.1. The candidate set is Core 0.5.0, AOT 0.3.2, LSP 0.3.0 and MCP 0.3.2.
+  Check availability before upgrading. Run
+  `npm ls @hua-labs/dot @hua-labs/dot-aot @hua-labs/dot-lsp @hua-labs/dot-mcp`
+  in each installation. Updating the app alone can leave tools resolving
+  tokens with a different Core.
+  Check the binary path in your MCP client. Restart the server and call
+  `tools/list` before relying on its installed Core and AOT.
 
 readmeMode: quickstart
 installation: |-
@@ -49,7 +57,12 @@ apiNotes:
     description: "Get style data for one render context using input, target, dark and breakpoint. Use the package's dotMap for explicit state buckets. When the installed tool list includes dot_css, use it for hover or media-query CSS and apply that CSS in the host."
     kind: "function"
   dot_explain:
-    description: "Read styles for the resolved output and report for adapter drops or approximations. On Web, report is empty. A zero-exclusion summary can appear even when a token was skipped. Use dot_validate to check token recognition, and verify CSS value acceptance, cascade and rendering in the browser."
+    description: >-
+      Missing or changed styles on a target? Pass the exact input and target.
+      For Native grid columns, use input `grid grid-cols-3 p-4` and target `native`.
+      Read styles, report._dropped and report._approximated in content[0].text.
+      If a row is intended, try `flex flex-row p-4` and inspect the resolved styles.
+      The Web report is empty. Use dot_validate to check token recognition.
     kind: "function"
   dot_flutter_wire:
     description: "Produce the canonical Flutter recipe wire string. Params: input, dark?, breakpoint?. Flutter is fixed; target selectors and other unknown members are rejected."
@@ -64,7 +77,11 @@ apiNotes:
     description: "Check valid, errors and resolved_count first. With non-empty input that resolves and an explicit target, read report and summary for adapter caveats. Validation errors take priority in the summary. Empty input or a failed resolution can leave those two fields absent."
     kind: "function"
   dot_discover:
-    description: "Start here after tools/list. Pass {} for installed tools, versions, Dot documentation and host limits in hua.package-mcp.v1."
+    description: >-
+      Unsure how to get hover or responsive CSS for a DOM element? Pass {} after
+      tools/list and check data.webAuthoring.dom for dot_css and how to use its
+      className and stylesheet. Read the installed versions and host limits in
+      the hua.package-mcp.v1 envelope. Diagnose an existing input with dot_explain.
     kind: "function"
   dot_css:
     description: "Try input p-4 md:p-8, apply the returned className and load the css in your host. Input accepts up to 8192 characters. Choose naming (hash/atomic) and darkMode (class/media) as needed. The reply uses hua.package-mcp.v1."
