@@ -1,5 +1,16 @@
 # @hua-labs/ui
 
+## 4.0.0
+
+### Major Changes
+
+- Remove TransactionsTable and its DataTable alias. Update imports from @hua-labs/ui/data and @hua-labs/ui/advanced/dashboard that use these exports before upgrading. Use EntityList for entity lists. Add CandlestickChart and improve chart keyboard navigation, responsive dashboard grids, and timeline hydration. Import charts and metrics from @hua-labs/ui/data when drag and drop is unnecessary.
+
+### Patch Changes
+
+- Updated dependencies
+  - @hua-labs/dot@0.5.0
+
 ## 3.1.0
 
 ### Minor Changes

@@ -1,7 +1,7 @@
 {
   "manifest": {
     "name": "@hua-labs/ui",
-    "version": "3.1.0",
+    "version": "4.0.0",
     "description": "TypeScript-first React UI components with modular Web and React Native entry points",
     "main": "./dist/index.mjs",
     "module": "./dist/index.mjs",
@@ -133,7 +133,7 @@
     ],
     "dependencies": {
       "@floating-ui/react": "^0.27.20",
-      "@hua-labs/dot": "0.4.1",
+      "@hua-labs/dot": "0.5.0",
       "@phosphor-icons/react": "^2.1.10",
       "clsx": "^2.1.1",
       "markdown-it": "14.3.3",
@@ -268,6 +268,6 @@
     "package/AI_GUIDE.md": "5d91f2cf88182141c8b644da3113611631f11158741776831f38eae9fd81fa9e",
     "package/DETAILED_GUIDE.md": "63c3de28a09b42866e192c54932fd1fd1fdc4317ed429d445ca086ced20d8f3b",
     "package/PUBLIC_GUIDE.md": "63c3de28a09b42866e192c54932fd1fd1fdc4317ed429d445ca086ced20d8f3b",
-    "package/CHANGELOG.md": "02c9da9c6661d6dcf60f57b81f49fb995cc081484ca608aab8ca8d3ccda20e19"
+    "package/CHANGELOG.md": "d3d5803a6a9122bc11105d50e71dbed87db9cf5246e32a41383598cf79cbe0e3"
   }
 }

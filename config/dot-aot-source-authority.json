@@ -3,8 +3,8 @@
     "files": [
       {
         "path": "package/CHANGELOG.md",
-        "sha256": "7a568ab56df61a0656b3611d20b1392ac3e2c61ac1208e33de09677b8cf5d332",
-        "size": 2919
+        "sha256": "daaaf086fb353696c7324c6de6f41c5b855abb0787bd2f323c7f8a684f7396e5",
+        "size": 3101
       },
       {
         "path": "package/DETAILED_GUIDE.md",
@@ -88,13 +88,13 @@
       },
       {
         "path": "package/package.json",
-        "sha256": "3376f9d8cffd52f65498d25fad0641eb4da4c3d0f5b46f951f5db9f152e13605",
+        "sha256": "2f66905a2dba1fb9b5b7cd81edd988fc62ce673860343832d1be386b8f867b4f",
         "size": 1695
       }
     ],
     "packageName": "@hua-labs/dot-aot",
-    "packageVersion": "0.3.1",
-    "packedManifestSha256": "3376f9d8cffd52f65498d25fad0641eb4da4c3d0f5b46f951f5db9f152e13605",
+    "packageVersion": "0.3.2",
+    "packedManifestSha256": "2f66905a2dba1fb9b5b7cd81edd988fc62ce673860343832d1be386b8f867b4f",
     "requiredTargets": [
       "package/dist/babel.d.mts",
       "package/dist/babel.mjs",
@@ -103,13 +103,13 @@
       "package/dist/vite.d.mts",
       "package/dist/vite.mjs"
     ],
-    "rosterDigest": "d4b796878bea75fa2e47e74c9f392634d362e4a427181d33a1a0e80915028030",
-    "sourceManifestSha256": "fa2c0be9938f8493a5f40bf35e0c5d569a44fe5c2ec756a92044605d52f507a8",
-    "tarStreamBytes": 121856,
-    "tarStreamSha256": "cf6d9a03a98d96ed00eea4dbbfe303202225e31df7530dcde3fd22335f94ad02"
+    "rosterDigest": "f86e2200628362b8d3a928654a4df1cac75e5d0b13567f8d05aa2cb8cf4cf6cf",
+    "sourceManifestSha256": "d526536d82ac7f3edc2d94dcd8394e0c1eadb17251067809272f759025fb6a6f",
+    "tarStreamBytes": 122368,
+    "tarStreamSha256": "1634a91b179401ac12a54026e14943c982ba7d6da2ac616888c624efe623dd63"
   },
   "authorityKind": "platform-dot-aot-package-projection",
-  "mapDigest": "86c726da75cc60b01dc823211b7d64c66f812c83a8735d6ca39d1e1d42c993d8",
+  "mapDigest": "014968eca0abf727732650799e51ac174fcf25c998f83867a3ddb6c285955558",
   "packagePath": "packages/hua-dot-aot",
   "publicBase": {
     "commit": "a92a4237025e07adedb6edd177000b127edfccd2",
@@ -118,9 +118,9 @@
   },
   "rows": [
     {
-      "disposition": "public-preserved",
+      "disposition": "derived-reviewed",
       "kind": "docs",
-      "outputSha256": "7a568ab56df61a0656b3611d20b1392ac3e2c61ac1208e33de09677b8cf5d332",
+      "outputSha256": "daaaf086fb353696c7324c6de6f41c5b855abb0787bd2f323c7f8a684f7396e5",
       "path": "packages/hua-dot-aot/CHANGELOG.md",
       "publicBaseSha256": "7a568ab56df61a0656b3611d20b1392ac3e2c61ac1208e33de09677b8cf5d332",
       "sourceSha256": "14ae349bfcf46e9a37b74c700f46e756c7dd8cdf7aa0e70e7e32baf3537ac88a"
@@ -158,9 +158,9 @@
       "sourceSha256": "9a72b61562bd1c50f30b4397204a93f51294ff67c33322dfc7b5e55a54431b44"
     },
     {
-      "disposition": "public-preserved",
+      "disposition": "derived-reviewed",
       "kind": "manifest",
-      "outputSha256": "fa2c0be9938f8493a5f40bf35e0c5d569a44fe5c2ec756a92044605d52f507a8",
+      "outputSha256": "d526536d82ac7f3edc2d94dcd8394e0c1eadb17251067809272f759025fb6a6f",
       "path": "packages/hua-dot-aot/package.json",
       "publicBaseSha256": "fa2c0be9938f8493a5f40bf35e0c5d569a44fe5c2ec756a92044605d52f507a8",
       "sourceSha256": "b16666b01cb648a9ab09b72f24f30a929cbb92447a95ef73e776fd834d9aff05"

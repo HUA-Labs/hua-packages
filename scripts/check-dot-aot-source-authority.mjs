@@ -44,11 +44,11 @@ const GIT_ENV = Object.freeze({
 const GIT_HASH = /^[0-9a-f]{40}$/u;
 const SHA256 = /^[0-9a-f]{64}$/u;
 const REVIEWED_MAP_DIGEST =
-  "86c726da75cc60b01dc823211b7d64c66f812c83a8735d6ca39d1e1d42c993d8";
+  "014968eca0abf727732650799e51ac174fcf25c998f83867a3ddb6c285955558";
 const REVIEWED_ARTIFACT_ROSTER_DIGEST =
-  "d4b796878bea75fa2e47e74c9f392634d362e4a427181d33a1a0e80915028030";
+  "f86e2200628362b8d3a928654a4df1cac75e5d0b13567f8d05aa2cb8cf4cf6cf";
 const REVIEWED_TAR_STREAM_SHA256 =
-  "cf6d9a03a98d96ed00eea4dbbfe303202225e31df7530dcde3fd22335f94ad02";
+  "1634a91b179401ac12a54026e14943c982ba7d6da2ac616888c624efe623dd63";
 const REVIEWED_PUBLIC_BASE = Object.freeze({
   commit: "a92a4237025e07adedb6edd177000b127edfccd2",
   packageTree: "bcde2107a7ab8205237aa5b690886b232a78af19",
@@ -278,7 +278,7 @@ function validateArtifact(artifact, rows) {
   );
   if (artifact.packageName !== "@hua-labs/dot-aot")
     fail("invalid-package-name");
-  if (artifact.packageVersion !== "0.3.1") fail("invalid-package-version");
+  if (artifact.packageVersion !== "0.3.2") fail("invalid-package-version");
   if (!SHA256.test(artifact.sourceManifestSha256)) {
     fail("invalid-source-manifest-sha");
   }
